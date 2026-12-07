@@ -480,13 +480,13 @@ void main() {
       },
     );
 
-    testWidgets('Rekomendasi: urut bawaan peluang dan dapat diganti', (
+    testWidgets('Rekomendasi: urut bawaan Rekomendasi AI dan dapat diganti', (
       t,
     ) async {
       final s = ServerPalsu(_rutePokok());
       await _pasang(t, s);
       await _tab(t, 'Rekomendasi');
-      expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'peluang');
+      expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'kecocokan');
       await t.ensureVisible(find.text('Tenggat terdekat'));
       await t.pumpAndSettle();
       await t.tap(find.text('Tenggat terdekat'));

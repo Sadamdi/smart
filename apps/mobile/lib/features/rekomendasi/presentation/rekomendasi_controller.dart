@@ -13,8 +13,8 @@ class RekomendasiController extends GetxController {
   /// Wilayah yang sedang dipilih: dalam atau luar negeri. Dipakai Beranda, Rekomendasi, dan ringkasannya.
   final wilayah = 'dalam'.obs;
 
-  /// Urutan daftar: peluang (bawaan, estimasi peluang tertinggi dulu), tenggat, atau kecocokan.
-  final urut = 'peluang'.obs;
+  /// Urutan daftar: kecocokan (bawaan, urutan model pemeringkat), peluang, atau tenggat.
+  final urut = 'kecocokan'.obs;
 
   /// Batas bawah estimasi peluang (0 berarti semua).
   final minPeluang = 0.obs;

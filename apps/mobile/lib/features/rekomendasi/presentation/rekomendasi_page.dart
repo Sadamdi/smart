@@ -100,9 +100,9 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
                   Text('Urutkan', style: t.labelLarge),
                   const SizedBox(width: 8),
                   for (final (kode, label) in const [
+                    ('kecocokan', 'Rekomendasi AI'),
                     ('peluang', 'Peluang tertinggi'),
                     ('tenggat', 'Tenggat terdekat'),
-                    ('kecocokan', 'Kecocokan syarat'),
                   ]) ...[
                     ChipFilter(
                       label: label,

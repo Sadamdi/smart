@@ -14,7 +14,7 @@ from app.rekomendasi.embedding import PengemasHash, teks_profil
 from app.rekomendasi.kelayakan import ProfilKelayakan, dengan_jenjang_beasiswa
 from app.rekomendasi.konfigurasi import VERSI_MODEL
 from app.rekomendasi.mesin import HasilRekomendasi, MasukanBeasiswa, susun
-from app.rekomendasi.peringkat import muat, urut_ulang
+from app.rekomendasi.peringkat import muat, skor_tersimpan, urut_ulang
 from app.rekomendasi.wilayah import provinsi_kanonik
 from app.services.kartu import sesuai_wilayah
 
@@ -221,7 +221,18 @@ def daftar(
         stmt = stmt.where(Rekomendasi.kategori == kategori)
     urutan = {"memenuhi": 0, "hampir_memenuhi": 1, "belum_memenuhi": 2}
     baris = [(r, b) for r, b in sesi.execute(stmt).all() if sesuai_wilayah(b.negara, wilayah)]
-    baris.sort(key=lambda x: (urutan[x[0].kategori], -float(x[0].skor), x[1].tenggat or date.max))
+    # Di dalam kategori yang sama, urutan memakai skor model pemeringkat; tanpa model memakai skor gabungan.
+    model = muat(get_settings().model_peringkat_path)
+    nilai = (
+        skor_tersimpan(model, [(r, b.tenggat) for r, b in baris], hari_ini)
+        if model is not None
+        else [float(r.skor) for r, _ in baris]
+    )
+    pasangan = sorted(
+        zip(baris, nilai, strict=True),
+        key=lambda x: (urutan[x[0][0].kategori], -x[1], x[0][1].tenggat or date.max),
+    )
+    baris = [x for x, _ in pasangan]
     return baris[:batas] if batas else baris
 
 
