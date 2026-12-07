@@ -18,8 +18,7 @@ def test_urutan_tersimpan_sama_dengan_urutan_model():
     model = latih(x, y, [20] * 10, "uji")
     hari = date(2026, 12, 7)
     hasil = [
-        HasilRekomendasi(uuid.uuid4(), MEMENUHI, 0.9 - i / 100, 1.0, i / 20, ["Jenjang sesuai"], [], None)
-        for i in range(12)
+        HasilRekomendasi(uuid.uuid4(), MEMENUHI, 0.9 - i / 100, 1.0, i / 20, ["Jenjang sesuai"], [], None) for i in range(12)
     ]
     urut = urut_ulang(hasil, model, hari)  # menambahkan kalimat penjelasan ke alasan
     baris = [(SimpleNamespace(**vars(h)), h.tenggat) for h in hasil]
