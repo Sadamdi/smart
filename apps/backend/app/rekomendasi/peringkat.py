@@ -37,6 +37,7 @@ NAMA_FITUR = {
 }
 KODE_KATEGORI = {MEMENUHI: 0.0, HAMPIR: 1.0, BELUM: 2.0}
 HARI_MAKS = 365.0
+AWALAN_PENJELASAN = "Urutan dipengaruhi oleh "
 
 
 def fitur_dari(h: HasilRekomendasi, hari_ini: date) -> list[float]:
@@ -102,7 +103,7 @@ def kalimat_penjelasan(kontribusi: dict[str, float], fitur: list[float]) -> str 
     naik = sorted(((v, n) for n, v in kontribusi.items() if v > 0.05), reverse=True)[:2]
     if not naik:
         return None
-    return "Urutan dipengaruhi oleh " + " dan ".join(NAMA_FITUR[n] for _, n in naik)
+    return AWALAN_PENJELASAN + " dan ".join(NAMA_FITUR[n] for _, n in naik)
 
 
 def urut_ulang(hasil: list[HasilRekomendasi], model: ModelPeringkat, hari_ini: date) -> list[HasilRekomendasi]:
@@ -120,6 +121,30 @@ def urut_ulang(hasil: list[HasilRekomendasi], model: ModelPeringkat, hari_ini: d
             h.alasan = [*h.alasan, kalimat]
         keluar.append(h)
     return keluar
+
+
+def skor_tersimpan(model: ModelPeringkat, baris: list, hari_ini: date) -> list[float]:
+    """Skor model untuk hasil yang sudah disimpan, tanpa kolom tambahan di basis data. baris berisi pasangan
+    (rekomendasi, tenggat). Kalimat SHAP dibuang dari hitungan alasan karena ditambahkan sesudah model menilai."""
+    if not baris:
+        return []
+    x = [
+        fitur_dari(
+            HasilRekomendasi(
+                r.beasiswa_id,
+                r.kategori,
+                float(r.skor),
+                float(r.skor_kelayakan),
+                float(r.skor_kemiripan),
+                [a for a in (r.alasan or []) if not a.startswith(AWALAN_PENJELASAN)],
+                r.catatan_kekurangan or [],
+                tenggat,
+            ),
+            hari_ini,
+        )
+        for r, tenggat in baris
+    ]
+    return [float(v) for v in model.booster.predict(np.array(x))]
 
 
 def precision_at_k(urutan_id: list[str], relevan: set[str], k: int = 5) -> float:

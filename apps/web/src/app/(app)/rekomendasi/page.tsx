@@ -17,7 +17,7 @@ export default function Rekomendasi() {
   const [kategori, setKategori] = useState<string>("");
   const [wilayah, setWilayah] = useState<Wilayah>("dalam");
   const saya = useSaya().data;
-  const [urut, setUrut] = useState<string>("peluang");
+  const [urut, setUrut] = useState<string>("kecocokan");
   const [minPeluang, setMinPeluang] = useState(0);
   const kueri = useRekomendasi(kategori || undefined, wilayah, urut, minPeluang);
   const ringkasan = useRingkasan(wilayah);
@@ -63,7 +63,7 @@ export default function Rekomendasi() {
       <TabWilayah nilai={wilayah} onPilih={setWilayah} className="mb-4" />
       <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Urutan dan filter peluang">
         <span className="text-sm font-semibold text-muted">Urutkan</span>
-        {([["peluang", "Peluang tertinggi"], ["tenggat", "Tenggat terdekat"], ["kecocokan", "Kecocokan syarat"]] as const).map(([k, l]) => (
+        {([["kecocokan", "Rekomendasi AI"], ["peluang", "Peluang tertinggi"], ["tenggat", "Tenggat terdekat"]] as const).map(([k, l]) => (
           <ChipFilter key={k} aktif={urut === k} onClick={() => setUrut(k)}>
             {l}
           </ChipFilter>

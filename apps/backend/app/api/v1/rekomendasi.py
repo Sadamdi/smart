@@ -60,7 +60,7 @@ def daftar(
     kategori: Annotated[Kategori | None, Query()] = None,
     wilayah: Annotated[Wilayah | None, Query(description="dalam atau luar negeri")] = None,
     batas: Annotated[int | None, Query(ge=1, le=200, description="Ambil hanya sekian teratas (Beranda memakai 1)")] = None,
-    urut: Annotated[Urut, Query(description="peluang (bawaan), tenggat, atau kecocokan")] = "peluang",
+    urut: Annotated[Urut, Query(description="kecocokan (bawaan, urutan model), peluang, atau tenggat")] = "kecocokan",
     min_peluang: Annotated[int, Query(ge=0, le=90, description="Hanya yang estimasi peluangnya minimal sekian persen")] = 0,
 ) -> Amplop[list[RekomendasiOut]]:
     baris = layanan.daftar(sesi, p, date.today(), kategori, wilayah=wilayah)

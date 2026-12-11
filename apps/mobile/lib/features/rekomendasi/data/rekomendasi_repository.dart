@@ -10,7 +10,7 @@ class RekomendasiRepository {
     Kategori? kategori,
     String? wilayah,
     int? batas,
-    String urut = 'peluang',
+    String urut = 'kecocokan',
     int minPeluang = 0,
   }) async {
     final r = await _api.get(
