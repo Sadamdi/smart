@@ -6,7 +6,7 @@ from app.core.ratelimit import PembatasPercobaan
 from app.core.security import AKSES, PENYEGAR, baca_token, buat_token, cek_sandi, hash_sandi
 from app.models import Pengguna
 from app.repositories.pengguna import PenggunaRepo
-from app.schemas.pengguna import DaftarIn, GantiSandiIn, MasukIn, TokenOut
+from app.schemas.pengguna import DaftarIn, GantiEmailIn, GantiSandiIn, MasukIn, TokenOut
 
 
 def _token(pengguna: Pengguna, settings: Settings) -> TokenOut:
@@ -70,6 +70,18 @@ def ganti_kata_sandi(repo: PenggunaRepo, pengguna: Pengguna, data: GantiSandiIn,
     if not cek_sandi(pengguna.kata_sandi, data.kata_sandi_lama):
         raise Forbidden("Kata sandi lama salah")
     pengguna.kata_sandi = hash_sandi(data.kata_sandi_baru)
+    pengguna = repo.naikkan_versi(pengguna)
+    return _token(pengguna, settings)
+
+
+def ganti_email(repo: PenggunaRepo, pengguna: Pengguna, data: GantiEmailIn, settings: Settings) -> TokenOut:
+    if not cek_sandi(pengguna.kata_sandi, data.kata_sandi):
+        raise Forbidden("Kata sandi salah")
+    email = data.email_baru.lower()
+    pemilik = repo.by_email(email)
+    if pemilik is not None and pemilik.id != pengguna.id:
+        raise Conflict("Email sudah dipakai akun lain")
+    pengguna.email = email
     pengguna = repo.naikkan_versi(pengguna)
     return _token(pengguna, settings)
 
