@@ -113,6 +113,28 @@ def test_ganti_kata_sandi_mencabut_token_lama_dan_memberi_token_baru(klien):
     )
 
 
+def test_ganti_email(klien):
+    daftarkan(klien, email="lain@example.com", nama="Lain")
+    h = kepala(daftarkan(klien)["token_akses"])
+
+    def ganti(email, sandi="kata-sandi-panjang"):
+        return klien.post(f"{B}/auth/ganti-email", headers=h, json={"email_baru": email, "kata_sandi": sandi})
+
+    assert ganti("baru@example.com", "bukan-ini").status_code == 403
+    assert ganti("LAIN@example.com").status_code == 409
+    assert ganti("bukan-email").status_code == 422
+    ok = ganti("Baru@example.com")
+    assert ok.status_code == 200
+    assert klien.get(f"{B}/me", headers=h).status_code == 401
+    me = klien.get(f"{B}/me", headers=kepala(ok.json()["data"]["token_akses"]))
+    assert me.json()["data"]["email"] == "baru@example.com"
+
+    def login(e):
+        return klien.post(f"{B}/auth/login", json={"email": e, "kata_sandi": "kata-sandi-panjang"}).status_code
+
+    assert login("baru@example.com") == 200 and login("mahasiswa@example.com") == 401
+
+
 def test_token_pengguna_berbeda_memberi_data_berbeda(klien):
     a = daftarkan(klien, email="a@example.com", nama="A")
     b = daftarkan(klien, email="b@example.com", nama="B")
