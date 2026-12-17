@@ -443,6 +443,8 @@ def _pantau_sumber(sesi: Session, settings: Settings, sumber: Sumber, hari_ini: 
     ringkas = {"ditemukan": 0, "baru": 0}
     try:
         teks = laman.ambil_teks(sumber.url, maks=POTONGAN * POTONGAN_MAKS)
+        if len(teks.strip()) < 80:  # laman yang dirender JavaScript terbaca kosong; jangan dicatat berhasil
+            raise laman.LamanGagal("Isi laman kosong atau terlalu sedikit untuk dibaca")
         item_semua: list = []
         for bagian in bagi_teks(teks):
             data = _json_dari(
