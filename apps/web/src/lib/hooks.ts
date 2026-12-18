@@ -1,6 +1,7 @@
 "use client";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, kirim } from "./api";
+import type { MulaiDuaLangkah, StatusDuaLangkah } from "./duaLangkah";
 import type { SesiChat,
   ButirMemori,
   StatistikMemori,
@@ -23,6 +24,7 @@ import type { SesiChat,
   Ringkasan,
   Sumber,
   Tersimpan,
+  TokenOut,
   Tugas,
 } from "./types";
 
@@ -36,6 +38,7 @@ export const kunci = {
   dokumen: ["dokumen"] as const,
   notif: ["notifikasi"] as const,
   dosen: ["dosen", "profil"] as const,
+  duaLangkah: ["dua-langkah"] as const,
 };
 
 const ambil = async <T>(path: string) => (await api<T>(path)).data;
@@ -135,6 +138,14 @@ export const aksiTugas = {
 export const useProfilDosen = () => useQuery({ queryKey: kunci.dosen, queryFn: () => ambil<ProfilDosen | null>("/me/dosen") });
 export const aksiDosen = {
   simpan: (v: unknown) => kirim<ProfilDosen>("/me/dosen", "PUT", v),
+};
+
+export const useStatusDuaLangkah = (aktif = true) =>
+  useQuery({ queryKey: kunci.duaLangkah, queryFn: () => ambil<StatusDuaLangkah>("/auth/dua-langkah/status"), enabled: aktif, retry: false });
+export const aksiDuaLangkah = {
+  mulai: async () => (await kirim<MulaiDuaLangkah>("/auth/dua-langkah/mulai", "POST")).data,
+  aktifkan: async (kode: string) => (await kirim<TokenOut>("/auth/dua-langkah/aktifkan", "POST", { kode })).data,
+  verifikasi: async (kode: string) => (await kirim<TokenOut>("/auth/dua-langkah/verifikasi", "POST", { kode })).data,
 };
 
 export const useMemori = () => useQuery({ queryKey: ["memori", "daftar"], queryFn: () => ambil<ButirMemori[]>("/me/memori") });
