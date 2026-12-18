@@ -1,0 +1,46 @@
+{
+  "keterangan": "Sumber tunggal token warna SMART untuk web dan mobile. Ubah nilai di sini, lalu jalankan: node design/token/bangun-token.mjs. Berkas apps/web/src/app/token.css dan apps/mobile/lib/core/theme/token_warna.g.dart dibangkitkan dari berkas ini dan tidak disunting langsung.",
+  "warna": {
+    "primary": { "terang": "#225eaa", "gelap": "#7fb0f5", "catatan": "teks, tautan, ikon aksen" },
+    "primary-tunggal": { "terang": "#225eaa", "gelap": "#3f7fd4", "catatan": "warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile)" },
+    "fill": { "terang": "#225eaa", "gelap": "#2f6fc4", "catatan": "latar tombol dan penanda aktif, teks putih di atasnya" },
+    "fill-hover": { "terang": "#1b4d8f", "gelap": "#3a7ad1" },
+    "primary-soft": { "terang": "#6c9fef", "gelap": "#6c9fef" },
+    "navy": { "terang": "#051b38", "gelap": "#e8eefa", "catatan": "judul" },
+    "emas": { "terang": "#f5b73b", "gelap": "#f5b73b" },
+    "ink": { "terang": "#424751", "gelap": "#c6cedc", "catatan": "teks isi" },
+    "muted": { "terang": "#576676", "gelap": "#9aa7bc", "catatan": "teks sekunder" },
+    "surface": { "terang": "#f9f9ff", "gelap": "#0c1320", "catatan": "latar halaman" },
+    "card": { "terang": "#ffffff", "gelap": "#141e30", "catatan": "latar kartu" },
+    "c1": { "terang": "#f0f3ff", "gelap": "#182338" },
+    "c2": { "terang": "#e7eeff", "gelap": "#1d2b45" },
+    "c3": { "terang": "#dfe8ff", "gelap": "#243555" },
+    "c4": { "terang": "#d6e3ff", "gelap": "#2c406a" },
+    "outline": { "terang": "#c2c6d3", "gelap": "#34445f", "catatan": "garis pemisah" },
+    "line": { "terang": "#7c8596", "gelap": "#6b7a94", "catatan": "garis kontrol formulir, kontras bukan teks 3:1" },
+    "error": { "terang": "#ba1a1a", "gelap": "#ff8f86" },
+    "danger-fill": { "terang": "#ba1a1a", "gelap": "#c23b32" },
+    "danger-fill-hover": { "terang": "#93000a", "gelap": "#d24a40" },
+    "error-soft": { "terang": "#ffdad6", "gelap": "#3b1b1f" },
+    "danger-ink": { "terang": "#8c1212", "gelap": "#ffb4ab" },
+    "ok": { "terang": "#1b6b3a", "gelap": "#6fd39a" },
+    "ok-soft": { "terang": "#d9f2e0", "gelap": "#12301f" },
+    "warn": { "terang": "#8a5a00", "gelap": "#ffd27a" },
+    "warn-soft": { "terang": "#ffefd0", "gelap": "#33270f" },
+    "info-soft": { "terang": "#d6e3ff", "gelap": "#243c66" },
+    "info-ink": { "terang": "#12407a", "gelap": "#bcd4ff" },
+    "gold": { "terang": "#f5b73b", "gelap": "#f5b73b" },
+    "hero-a": { "terang": "#051b38", "gelap": "#10264a" },
+    "hero-b": { "terang": "#1c4f94", "gelap": "#1b4b8a" },
+    "hero-datar": { "terang": "#1e4f94", "gelap": "#143f7c", "catatan": "latar hero tanpa gradasi (mobile)" },
+    "on-hero": { "terang": "#ffffff", "gelap": "#ffffff" },
+    "on-hero-muted": { "terang": "#d6e3ff", "gelap": "#c6d6f2" }
+  },
+  "efek": {
+    "bayangan": {
+      "terang": "0 1px 2px rgba(5, 27, 56, 0.06), 0 4px 16px rgba(5, 27, 56, 0.04)",
+      "gelap": "0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.25)"
+    },
+    "scrim": { "terang": "rgba(5, 27, 56, 0.45)", "gelap": "rgba(0, 0, 0, 0.6)" }
+  }
+}
