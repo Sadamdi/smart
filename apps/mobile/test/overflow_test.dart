@@ -84,7 +84,7 @@ void main() {
         'Rekomendasi',
         'Jelajah',
         'Kalender',
-        'Asisten AI',
+        'Asisten',
       ]) {
         final f = find.descendant(
           of: find.byType(NavigationBar),

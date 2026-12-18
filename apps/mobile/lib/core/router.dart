@@ -177,7 +177,7 @@ const _menu = [
   (Icons.star_border_rounded, Icons.star_rounded, 'Rekomendasi'),
   (Icons.search_rounded, Icons.search_rounded, 'Jelajah'),
   (Icons.calendar_today_outlined, Icons.calendar_today, 'Kalender'),
-  (Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'Asisten AI'),
+  (Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'Asisten'),
 ];
 
 /// Memilih layar menurut peran akun yang sedang masuk.

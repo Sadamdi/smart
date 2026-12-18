@@ -623,7 +623,7 @@ class _ProfilPageState extends State<ProfilPage> {
                       '/tersimpan',
                     ),
                     (Icons.description_outlined, 'Dokumen Saya', '/dokumen'),
-                    (Icons.chat_bubble_outline, 'Chatbot AI', '/chat'),
+                    (Icons.chat_bubble_outline, 'Asisten', '/chat'),
                     (Icons.psychology_outlined, 'Memori Pintar', '/memori'),
                     (Icons.settings_outlined, 'Pengaturan', '/pengaturan'),
                   ]) ...[

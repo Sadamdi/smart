@@ -328,7 +328,7 @@ class _MemoriPageState extends State<MemoriPage> {
               const Center(child: CircularProgressIndicator())
             else if (d.isEmpty)
               Text(
-                'Belum ada memori. Lampirkan CV atau sertifikat di chatbot, atau unggah di Dokumen Saya.',
+                'Belum ada memori. Lampirkan CV atau sertifikat di Asisten, atau unggah di Dokumen Saya.',
                 style: t.bodyMedium,
               )
             else
