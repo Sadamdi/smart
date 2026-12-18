@@ -45,6 +45,11 @@ class GantiSandiIn(BaseModel):
     kata_sandi_baru: KataSandi
 
 
+class GantiEmailIn(BaseModel):
+    email_baru: EmailStr
+    kata_sandi: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+
+
 class TokenOut(BaseModel):
     token_akses: str
     token_penyegar: str
