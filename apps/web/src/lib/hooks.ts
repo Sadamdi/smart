@@ -17,6 +17,7 @@ import type { SesiChat,
   Notifikasi,
   PengaturanAdmin,
   Pengguna,
+  ProfilDosen,
   ReferensiWilayah,
   Rekomendasi,
   Ringkasan,
@@ -34,6 +35,7 @@ export const kunci = {
   kalender: ["kalender"] as const,
   dokumen: ["dokumen"] as const,
   notif: ["notifikasi"] as const,
+  dosen: ["dosen", "profil"] as const,
 };
 
 const ambil = async <T>(path: string) => (await api<T>(path)).data;
@@ -128,6 +130,11 @@ export const aksiTugas = {
     return kirim<Tugas>(`/me/tugas/${id}`, "PUT", isi);
   },
   hapus: (id: string) => kirim(`/me/tugas/${id}`, "DELETE"),
+};
+
+export const useProfilDosen = () => useQuery({ queryKey: kunci.dosen, queryFn: () => ambil<ProfilDosen | null>("/me/dosen") });
+export const aksiDosen = {
+  simpan: (v: unknown) => kirim<ProfilDosen>("/me/dosen", "PUT", v),
 };
 
 export const useMemori = () => useQuery({ queryKey: ["memori", "daftar"], queryFn: () => ambil<ButirMemori[]>("/me/memori") });

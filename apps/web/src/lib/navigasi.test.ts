@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aktifKah, GRUP_ADMIN, GRUP_MAHASISWA, judulHalaman } from "./navigasi";
+import { aktifKah, GRUP_ADMIN, GRUP_DOSEN, GRUP_MAHASISWA, judulHalaman, modeTampilan } from "./navigasi";
 
 describe("navigasi", () => {
   it("mengelompokkan menu mahasiswa tanpa tautan ganda", () => {
@@ -19,11 +19,32 @@ describe("navigasi", () => {
   });
 
   it("memberi judul halaman untuk jejak navigasi", () => {
-    expect(judulHalaman("/", false)).toBe("Beranda");
-    expect(judulHalaman("/rekomendasi", false)).toBe("Rekomendasi");
-    expect(judulHalaman("/admin/sumber", true)).toBe("Kelola Sumber");
-    expect(judulHalaman("/pengaturan", false)).toBe("Pengaturan");
-    expect(judulHalaman("/tidak-ada", false)).toBeNull();
+    expect(judulHalaman("/", "mahasiswa")).toBe("Beranda");
+    expect(judulHalaman("/rekomendasi", "mahasiswa")).toBe("Rekomendasi");
+    expect(judulHalaman("/admin/sumber", "admin")).toBe("Kelola Sumber");
+    expect(judulHalaman("/pengaturan", "mahasiswa")).toBe("Pengaturan");
+    expect(judulHalaman("/tidak-ada", "mahasiswa")).toBeNull();
     expect(GRUP_ADMIN[0].butir[0].href).toBe("/admin");
+  });
+
+  it("menyusun menu dosen tanpa menu khusus mahasiswa", () => {
+    const semua = GRUP_DOSEN.flatMap((g) => g.butir.map((m) => m.href));
+    expect(new Set(semua).size).toBe(semua.length);
+    expect(semua).toContain("/dosen/profil");
+    expect(semua).not.toContain("/profil");
+    expect(aktifKah("/dosen/profil", "/dosen")).toBe(false);
+    expect(judulHalaman("/dosen", "dosen")).toBe("Beranda Dosen");
+    expect(judulHalaman("/dosen/profil", "dosen")).toBe("Profil Akademik");
+  });
+
+  it("memilih tampilan dan menolak area yang bukan milik peran", () => {
+    expect(modeTampilan("/", "mahasiswa")).toEqual({ mode: "mahasiswa" });
+    expect(modeTampilan("/", "dosen")).toEqual({ mode: "dosen", alihkan: "/dosen" });
+    expect(modeTampilan("/profil", "dosen")).toEqual({ mode: "dosen", alihkan: "/dosen/profil" });
+    expect(modeTampilan("/jelajah", "dosen")).toEqual({ mode: "dosen" });
+    expect(modeTampilan("/dosen/profil", "mahasiswa")).toEqual({ mode: "mahasiswa", tolak: "dosen" });
+    expect(modeTampilan("/admin", "dosen")).toEqual({ mode: "dosen", tolak: "admin" });
+    expect(modeTampilan("/admin/sumber", "admin")).toEqual({ mode: "admin" });
+    expect(modeTampilan("/dosenku", "mahasiswa")).toEqual({ mode: "mahasiswa" });
   });
 });

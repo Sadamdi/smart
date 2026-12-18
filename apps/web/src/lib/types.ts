@@ -3,10 +3,13 @@ export type Jenjang = "D3" | "D4" | "S1" | "S2" | "S3";
 export type Kategori = "memenuhi" | "hampir_memenuhi" | "belum_memenuhi";
 
 export type TokenOut = { token_akses: string; token_penyegar: string; kedaluwarsa_detik: number };
+export type Peran = "mahasiswa" | "dosen" | "admin_instansi" | "admin";
+
 export type Pengguna = {
   id: string;
   email: string;
-  peran: "mahasiswa" | "admin" | string;
+  peran: Peran | string;
+  instansi_id?: string | null;
   nama: string;
   tanggal_lahir?: string | null;
   negara_domisili?: string | null;
@@ -187,4 +190,18 @@ export type StatistikChat = {
   per_hari?: { tanggal: string; jumlah: number }[];
   topik?: { kata: string; jumlah: number }[];
   per_sesi?: { judul: string; pertanyaan: number; token_masuk: number; token_keluar: number }[];
+};
+
+/** Profil akademik dosen dari GET /me/dosen. */
+export type ProfilDosen = {
+  id: string;
+  jenis_identitas: "nidn" | "nuptk" | string;
+  nomor_identitas: string;
+  jabatan_fungsional?: string | null;
+  pendidikan_terakhir?: string | null;
+  bidang_ilmu?: string | null;
+  minat_riset?: string[] | null;
+  jenjang_target?: string | null;
+  orcid?: string | null;
+  asal: string;
 };
