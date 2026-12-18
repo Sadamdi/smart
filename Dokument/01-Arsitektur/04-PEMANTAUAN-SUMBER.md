@@ -33,6 +33,20 @@ Butir 3 belum punya hasil riset teknis. Tugas pertama F3 adalah memeriksanya dan
 5. Setiap beasiswa menyimpan `tautan_resmi` dan `tanggal_diperiksa`.
 6. Data yang ambigu tidak ditebak. Beasiswa disimpan berstatus `menunggu_validasi` dengan `alasan_ditandai`.
 
+## Pemeriksaan sumber tambahan (18 Desember 2026)
+
+Sebanyak 46 usulan sumber dari lampiran rencana rework, ditambah 3 sumber resmi baru, diperiksa sebelum dimasukkan ke `scripts/seed_sumber.py`. Pemeriksaan mencakup `robots.txt` untuk agen pengguna umum dan, untuk agregator, ketentuan layanan situsnya.
+
+| Hasil | Jumlah | Sumber |
+| --- | --- | --- |
+| Dipantau otomatis, `robots.txt` mengizinkan | 30 | Scholarship Portal, Scholars4Dev, Opportunity Desk, Opportunities Corners, ScholarshipDb, FindAPhD, FindAMasters, EURAXESS, Erasmus Mundus Catalogue, Scholarships Ads, Beasiswa Kemdiktisaintek, Karya Salemba Empat, Dompet Dhuafa, Rumah Kepemimpinan, GREAT Scholarships, Rhodes, VLIR-UOS, OeAD, NAWA, SBFI, HEA, A*STAR, IsDB, ADB, World Bank, Knight-Hennessy, Schwarzman, MSCA, Fulbright Foreign Student Program, Malaysia International Scholarship |
+| Dipantau otomatis, `robots.txt` belum terbaca dari lingkungan pemeriksa | 11 | DAAD Scholarship Database, Kualifikasi Dikti, Kemdiktisaintek, BAZNAS, Van Deventer-Maas, JASSO, Global Korea Scholarship, Chinese Government Scholarship, Study in Italy, Study in Saudi, Yenching Academy |
+| Tautan keluar saja | 3 | Academic Positions dan Schoters (ketentuan layanan tidak dapat dibaca), EU Funding and Tenders Portal (laman dirender dengan JavaScript) |
+| Rujukan data penyandang dana, tidak dipantau | 3 | Crossref Funder Registry API, OpenAlex Funders API, Simpler Grants.gov |
+| Tidak dimasukkan | 2 | WeMakeScholars (ketentuan melarang penambangan dan ekstraksi data), ProFellow (ketentuan melarang penyalinan dan tampilan publik materi) |
+
+Untuk sumber yang `robots.txt`-nya belum terbaca, pemantau tetap memeriksa `robots.txt` setiap kali berjalan (aturan pengambilan butir 2) dan berhenti bila dilarang. Untuk agregator, data yang disarankan untuk diambil cukup judul, tautan, dan tenggat, lalu pengguna diarahkan ke situs penyelenggara. Konten situs Komisi Eropa berlisensi CC BY 4.0, sehingga sumber aslinya wajib disebut.
+
 ## Alur pemantau
 
 ```mermaid
