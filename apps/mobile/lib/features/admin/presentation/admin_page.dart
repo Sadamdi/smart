@@ -99,34 +99,16 @@ class _AdminPageState extends State<AdminPage>
   }
 
   Future<void> _tolak(AntreanAdmin a) async {
-    final alasan = TextEditingController();
-    final ya = await showDialog<bool>(
+    final teks = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Tolak beasiswa'),
-        content: TextField(
-          controller: alasan,
-          maxLength: 300,
-          decoration: const InputDecoration(
-            labelText: 'Alasan penolakan',
-            hintText: 'Contoh: laman menolak robot (403)',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Tolak'),
-          ),
-        ],
+      builder: (_) => const DialogAlasan(
+        judul: 'Tolak beasiswa',
+        tombol: 'Tolak',
+        panjangMaks: 300,
+        petunjuk: 'Contoh: laman menolak robot (403)',
       ),
     );
-    final teks = alasan.text.trim();
-    alasan.dispose();
-    if (ya != true || !mounted) return;
+    if (teks == null || !mounted) return;
     if (teks.length < 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Alasan penolakan wajib diisi.')),
@@ -139,35 +121,17 @@ class _AdminPageState extends State<AdminPage>
   Future<void> _putuskan(PengajuanPeran p, {required bool setujui}) async {
     String? catatan;
     if (!setujui) {
-      final isian = TextEditingController();
-      final ya = await showDialog<bool>(
+      catatan = await showDialog<String>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Tolak pengajuan'),
-          content: TextField(
-            key: const Key('catatan-tolak'),
-            controller: isian,
-            maxLength: 500,
-            decoration: const InputDecoration(
-              labelText: 'Alasan penolakan',
-              hintText: 'Agar pemohon tahu langkah berikutnya',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Kirim penolakan'),
-            ),
-          ],
+        builder: (_) => const DialogAlasan(
+          judul: 'Tolak pengajuan',
+          tombol: 'Kirim penolakan',
+          panjangMaks: 500,
+          petunjuk: 'Agar pemohon tahu langkah berikutnya',
+          kunci: Key('catatan-tolak'),
         ),
       );
-      catatan = isian.text.trim();
-      isian.dispose();
-      if (ya != true || !mounted) return;
+      if (catatan == null || !mounted) return;
       if (catatan.isEmpty) {
         // Pesan sebelumnya disingkirkan agar peringatan ini langsung terlihat.
         ScaffoldMessenger.of(context)
@@ -589,6 +553,65 @@ class _AdminPageState extends State<AdminPage>
               ),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Dialog isian alasan penolakan. Pengendali teks dimiliki dialog ini
+/// sehingga baru dibuang setelah animasi penutupan selesai. Mengembalikan
+/// teks yang sudah dipangkas, atau null bila dibatalkan.
+class DialogAlasan extends StatefulWidget {
+  const DialogAlasan({
+    super.key,
+    required this.judul,
+    required this.tombol,
+    required this.panjangMaks,
+    required this.petunjuk,
+    this.kunci,
+  });
+
+  final String judul;
+  final String tombol;
+  final int panjangMaks;
+  final String petunjuk;
+  final Key? kunci;
+
+  @override
+  State<DialogAlasan> createState() => _DialogAlasanState();
+}
+
+class _DialogAlasanState extends State<DialogAlasan> {
+  final _isian = TextEditingController();
+
+  @override
+  void dispose() {
+    _isian.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.judul),
+      content: TextField(
+        key: widget.kunci,
+        controller: _isian,
+        maxLength: widget.panjangMaks,
+        decoration: InputDecoration(
+          labelText: 'Alasan penolakan',
+          hintText: widget.petunjuk,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _isian.text.trim()),
+          child: Text(widget.tombol),
+        ),
       ],
     );
   }
