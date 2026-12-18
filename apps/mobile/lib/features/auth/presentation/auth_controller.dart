@@ -64,8 +64,12 @@ class AuthController extends GetxController {
   Future<void> masuk(String email, String sandi) =>
       _kirim(() => _repo.masuk(email, sandi));
 
-  Future<void> daftar(String nama, String email, String sandi) =>
-      _kirim(() => _repo.daftar(nama, email, sandi));
+  Future<void> daftar(
+    String nama,
+    String email,
+    String sandi, {
+    String peran = 'mahasiswa',
+  }) => _kirim(() => _repo.daftar(nama, email, sandi, peran: peran));
 
   /// Membersihkan pesan galat saat berpindah antara layar masuk dan daftar.
   void bersihkanForm() {
