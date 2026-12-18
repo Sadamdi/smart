@@ -99,7 +99,7 @@ class _DetailPageState extends State<DetailPage> {
                   child: Row(
                     children: [
                       Tooltip(
-                        message: 'Tanya chatbot AI',
+                        message: 'Tanya Asisten',
                         child: OutlinedButton(
                           onPressed: () => context.go('/chat'),
                           style: OutlinedButton.styleFrom(

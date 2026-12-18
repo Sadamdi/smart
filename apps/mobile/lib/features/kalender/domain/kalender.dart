@@ -92,3 +92,47 @@ class Tugas {
     selesai: (j['selesai'] ?? false) as bool,
   );
 }
+
+/// Ringkasan angka untuk bagian atas Kalender.
+class RingkasanKalender {
+  const RingkasanKalender({
+    required this.tenggatDekat,
+    required this.berkasSiap,
+    required this.berkasTotal,
+    required this.tugasAktif,
+  });
+
+  /// Tenggat beasiswa (tersimpan atau rekomendasi) dari hari ini sampai tujuh hari ke depan.
+  final int tenggatDekat;
+  final int berkasSiap;
+  final int berkasTotal;
+
+  /// Tugas pribadi yang belum dicentang selesai.
+  final int tugasAktif;
+
+  factory RingkasanKalender.hitung(
+    List<Acara> acara,
+    List<ChecklistBeasiswa> checklist, {
+    DateTime? sekarang,
+  }) {
+    final n = sekarang ?? DateTime.now();
+    final hariIni = DateTime(n.year, n.month, n.day);
+    final batas = hariIni.add(const Duration(days: 7));
+    var siap = 0;
+    var total = 0;
+    for (final c in checklist) {
+      siap += c.jumlahSelesai;
+      total += c.berkas.length;
+    }
+    return RingkasanKalender(
+      tenggatDekat: acara.where((a) {
+        if (!a.tenggat) return false;
+        final d = DateTime(a.tanggal.year, a.tanggal.month, a.tanggal.day);
+        return !d.isBefore(hariIni) && !d.isAfter(batas);
+      }).length,
+      berkasSiap: siap,
+      berkasTotal: total,
+      tugasAktif: acara.where((a) => !a.tenggat && !a.selesai).length,
+    );
+  }
+}

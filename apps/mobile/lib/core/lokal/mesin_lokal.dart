@@ -854,7 +854,7 @@ class MesinLokal {
           ? 'Belum ada rekomendasi di data lokal. Lengkapi profil lalu sinkronkan saat ada jaringan.'
           : 'Mode luring: saya menjawab dari data di perangkat, bukan dari layanan AI. Beasiswa yang paling mungkin cocok:\n${urut.take(3).map(baris).join('\n')}';
     }
-    jawab += '\nHasil ini bantuan memilih dan bukan jaminan diterima. Saat ada jaringan, chatbot AI dapat menjawab lebih lengkap.';
+    jawab += '\nHasil ini bantuan memilih dan bukan jaminan diterima. Saat ada jaringan, Asisten dapat menjawab lebih lengkap.';
     return {
       'id':
           '00000000-0000-4000-8000-${DateTime.now().millisecondsSinceEpoch.toRadixString(16).padLeft(12, '0')}',

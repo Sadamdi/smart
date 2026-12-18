@@ -30,6 +30,9 @@ class DokumenPage extends StatefulWidget {
 class _DokumenPageState extends State<DokumenPage> {
   final _c = Get.find<DokumenController>();
 
+  /// Saringan daftar berkas tersimpan; null berarti semua jenis.
+  String? _saring;
+
   @override
   void initState() {
     super.initState();
@@ -140,6 +143,27 @@ class _DokumenPageState extends State<DokumenPage> {
 
   Future<void> _hapus(Dokumen d) async {
     final pesan = ScaffoldMessenger.of(context);
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Hapus ${d.namaBerkas}?'),
+        content: const Text(
+          'Data profil yang sudah terisi dari berkas ini tidak ikut terhapus.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Warna.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (yakin != true || !mounted) return;
     try {
       await _c.hapus(d.id);
     } catch (e) {
@@ -210,23 +234,59 @@ class _DokumenPageState extends State<DokumenPage> {
           nilai.when(
             loading: () => const MemuatState(jam: true),
             error: (e, _) => Text(pesanGalat(e)),
-            data: (daftar) => daftar.isEmpty
-                ? const KosongState(
-                    judul: 'Belum ada dokumen',
-                    pesan: 'Dokumen yang diunggah tampil di sini.',
-                    ikon: Icons.description_outlined,
-                  )
-                : Column(
-                    children: [
-                      for (final d in daftar)
-                        _KartuDokumen(
-                          d: d,
-                          jenis: _jenis[d.jenis] ?? d.jenis,
-                          onHapus: () => _hapus(d),
-                          onLihat: () => _lihat(d),
+            data: (daftar) {
+              if (daftar.isEmpty) {
+                return const KosongState(
+                  judul: 'Belum ada dokumen',
+                  pesan:
+                      'Pilih jenis dokumen, lalu unggah CV atau sertifikat. Nilai pentingnya dibaca untuk mengisi profil lebih cepat.',
+                  ikon: Icons.description_outlined,
+                );
+              }
+              final jenisAda = [
+                for (final k in _jenis.keys)
+                  if (daftar.any((d) => d.jenis == k)) k,
+              ];
+              final saring = jenisAda.contains(_saring) ? _saring : null;
+              final tampil = saring == null
+                  ? daftar
+                  : daftar.where((d) => d.jenis == saring).toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Berkas tersimpan', style: t.titleMedium),
+                  const SizedBox(height: 8),
+                  if (jenisAda.length > 1) ...[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ChipFilter(
+                          label: 'Semua (${daftar.length})',
+                          terpilih: saring == null,
+                          onTap: () => setState(() => _saring = null),
                         ),
-                    ],
-                  ),
+                        for (final k in jenisAda)
+                          ChipFilter(
+                            label:
+                                '${_jenis[k]} (${daftar.where((d) => d.jenis == k).length})',
+                            terpilih: saring == k,
+                            onTap: () => setState(() => _saring = k),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  for (final d in tampil)
+                    _KartuDokumen(
+                      d: d,
+                      jenis: _jenis[d.jenis] ?? d.jenis,
+                      onHapus: () => _hapus(d),
+                      onLihat: () => _lihat(d),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),
