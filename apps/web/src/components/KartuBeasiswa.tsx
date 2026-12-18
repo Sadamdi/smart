@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { labelSisa, sisaHari, tanggalIndo } from "@/lib/format";
 import type { BeasiswaRingkas } from "@/lib/types";
-import { adaPenilaian, BarisSyarat, CincinSkor, type KelayakanKartu, warnaSkor } from "./Skor";
+import { adaPenilaian, adaSyarat, BarisSyarat, StatusKartu, type KelayakanKartu } from "./Skor";
 import { cx, KotakIkon, Lencana } from "./ui";
 
 export function KartuBeasiswa({
@@ -25,13 +25,9 @@ export function KartuBeasiswa({
     <article className="relative flex h-full flex-col rounded-kartu border border-c4/60 bg-card p-5 shadow-kartu transition-[border-color,box-shadow] duration-200 hover:border-primary-soft/70">
       {kepala && <div className="relative mb-3">{kepala}</div>}
       <div className="flex items-start gap-3">
-        {kel ? (
-          <CincinSkor skor={kel.estimasi_peluang ?? null} warna={warnaSkor(kel.kategori)} />
-        ) : (
-          <KotakIkon>
-            <GraduationCap className="h-5 w-5" aria-hidden />
-          </KotakIkon>
-        )}
+        <KotakIkon>
+          <GraduationCap className="h-5 w-5" aria-hidden />
+        </KotakIkon>
         <div className="min-w-0">
           <h3 className="text-base font-bold leading-snug text-navy">
             <Link href={`/beasiswa/${beasiswa.id}`} className="after:absolute after:inset-0 hover:text-primary hover:underline">
@@ -53,8 +49,9 @@ export function KartuBeasiswa({
         )}
       </div>
       {kel && (
-        <div className="mt-3">
-          <BarisSyarat k={kel} />
+        <div className="mt-3 flex flex-col items-start gap-2">
+          <StatusKartu k={kel} />
+          {adaSyarat(kel) && <BarisSyarat k={kel} />}
         </div>
       )}
       <div

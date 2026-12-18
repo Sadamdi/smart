@@ -100,24 +100,13 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
                   Text('Urutkan', style: t.labelLarge),
                   const SizedBox(width: 8),
                   for (final (kode, label) in const [
-                    ('kecocokan', 'Rekomendasi AI'),
-                    ('peluang', 'Peluang tertinggi'),
-                    ('tenggat', 'Tenggat terdekat'),
+                    ('kecocokan', 'Paling sesuai'),
+                    ('tenggat', 'Sesuai, tenggat terdekat'),
                   ]) ...[
                     ChipFilter(
                       label: label,
                       terpilih: _c.urut.value == kode,
                       onTap: () => _c.pilihUrut(kode),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Container(width: 1, height: 20, color: Warna.container4),
-                  const SizedBox(width: 8),
-                  for (final m in const [0, 10, 30]) ...[
-                    ChipFilter(
-                      label: m == 0 ? 'Semua peluang' : 'Peluang $m%+',
-                      terpilih: _c.minPeluang.value == m,
-                      onTap: () => _c.pilihMinPeluang(m),
                     ),
                     const SizedBox(width: 8),
                   ],

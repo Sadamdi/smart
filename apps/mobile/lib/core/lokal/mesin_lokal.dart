@@ -402,15 +402,22 @@ class MesinLokal {
         if (minP > 0) {
           daftar = daftar.where((x) => (x.estimasi ?? 0) >= minP).toList();
         }
-        final urut = (q['urut'] ?? 'peluang') as String;
+        // Bawaan kecocokan: urutan hitung() (kategori lalu skor), sama dengan server.
+        final urut = (q['urut'] ?? 'kecocokan') as String;
         if (urut == 'peluang') {
           daftar.sort((a, b) => (b.estimasi ?? -1).compareTo(a.estimasi ?? -1));
         } else if (urut == 'tenggat') {
-          daftar.sort(
-            (a, b) => (a.tenggat ?? DateTime(9999)).compareTo(
+          // Sesuai dulu (memenuhi, hampir, belum), lalu tenggat terdekat; tanpa tenggat di akhir kategorinya.
+          const urutan = {memenuhi: 0, hampir: 1, belum: 2};
+          daftar.sort((a, b) {
+            final k = urutan[a.h.kategori]!.compareTo(urutan[b.h.kategori]!);
+            if (k != 0) return k;
+            final d = (a.tenggat ?? DateTime(9999)).compareTo(
               b.tenggat ?? DateTime(9999),
-            ),
-          );
+            );
+            if (d != 0) return d;
+            return b.h.skor.compareTo(a.h.skor);
+          });
         }
         final batas = int.tryParse('${q['batas'] ?? 0}') ?? 0;
         if (batas > 0 && daftar.length > batas) {
@@ -800,8 +807,7 @@ class MesinLokal {
         .take(2)
         .toList();
     String baris(HasilLokal x) =>
-        '- ${x.b['nama']} (${x.b['penyelenggara'] ?? 'penyelenggara belum tercatat'}), tenggat ${_tgl(x.b['tenggat'] as String?)}'
-        '${x.estimasi == null ? '' : ', estimasi peluang sekitar ${x.estimasi} persen (perkiraan)'}';
+        '- ${x.b['nama']} (${x.b['penyelenggara'] ?? 'penyelenggara belum tercatat'}), tenggat ${_tgl(x.b['tenggat'] as String?)}';
     if (sebut.isNotEmpty &&
         (t.contains('syarat') ||
             t.contains('info') ||
@@ -848,7 +854,7 @@ class MesinLokal {
           ? 'Belum ada rekomendasi di data lokal. Lengkapi profil lalu sinkronkan saat ada jaringan.'
           : 'Mode luring: saya menjawab dari data di perangkat, bukan dari layanan AI. Beasiswa yang paling mungkin cocok:\n${urut.take(3).map(baris).join('\n')}';
     }
-    jawab += '\nEstimasi hanya perkiraan dan bukan jaminan diterima. Saat ada jaringan, chatbot AI dapat menjawab lebih lengkap.';
+    jawab += '\nHasil ini bantuan memilih dan bukan jaminan diterima. Saat ada jaringan, chatbot AI dapat menjawab lebih lengkap.';
     return {
       'id':
           '00000000-0000-4000-8000-${DateTime.now().millisecondsSinceEpoch.toRadixString(16).padLeft(12, '0')}',

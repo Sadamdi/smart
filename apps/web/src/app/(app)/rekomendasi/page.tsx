@@ -5,7 +5,7 @@ import { useState } from "react";
 import { KartuBeasiswa } from "@/components/KartuBeasiswa";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { KosongState, MemuatKisi, Tampil, pesanGalat } from "@/components/state";
-import { ChipFilter, ChipStatus, JudulHalaman, Kartu, Tombol, TautanTombol } from "@/components/ui";
+import { ChipFilter, JudulHalaman, Kartu, Tombol, TautanTombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { kelengkapanProfil } from "@/lib/profil";
 import { useAksi, useRekomendasi, useRingkasan, useSaya } from "@/lib/hooks";
@@ -18,8 +18,7 @@ export default function Rekomendasi() {
   const [wilayah, setWilayah] = useState<Wilayah>("dalam");
   const saya = useSaya().data;
   const [urut, setUrut] = useState<string>("kecocokan");
-  const [minPeluang, setMinPeluang] = useState(0);
-  const kueri = useRekomendasi(kategori || undefined, wilayah, urut, minPeluang);
+  const kueri = useRekomendasi(kategori || undefined, wilayah, urut);
   const ringkasan = useRingkasan(wilayah);
   const hitung = useAksi(() => kirim("/rekomendasi/hitung-ulang", "POST"), ["rekomendasi"]);
   const kel = saya ? kelengkapanProfil(saya) : null;
@@ -61,17 +60,11 @@ export default function Rekomendasi() {
         </Kartu>
       )}
       <TabWilayah nilai={wilayah} onPilih={setWilayah} className="mb-4" />
-      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Urutan dan filter peluang">
+      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Urutan rekomendasi">
         <span className="text-sm font-semibold text-muted">Urutkan</span>
-        {([["kecocokan", "Rekomendasi AI"], ["peluang", "Peluang tertinggi"], ["tenggat", "Tenggat terdekat"]] as const).map(([k, l]) => (
+        {([["kecocokan", "Paling sesuai"], ["tenggat", "Sesuai, tenggat terdekat"]] as const).map(([k, l]) => (
           <ChipFilter key={k} aktif={urut === k} onClick={() => setUrut(k)}>
             {l}
-          </ChipFilter>
-        ))}
-        <span aria-hidden className="mx-1 h-5 w-px bg-c4" />
-        {[0, 10, 30].map((m) => (
-          <ChipFilter key={m} aktif={minPeluang === m} onClick={() => setMinPeluang(m)}>
-            {m === 0 ? "Semua peluang" : `Peluang ${m}%+`}
           </ChipFilter>
         ))}
       </div>
@@ -99,7 +92,7 @@ export default function Rekomendasi() {
           <ul className="grid gap-4 lg:grid-cols-2">
             {daftar.map((r) => (
               <li key={r.beasiswa.id}>
-                <KartuBeasiswa beasiswa={r.beasiswa} kelayakan={r} kepala={<ChipStatus kategori={r.kategori} />}>
+                <KartuBeasiswa beasiswa={r.beasiswa} kelayakan={r}>
                   {r.alasan.length > 0 && (
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Alasan</p>
@@ -111,8 +104,8 @@ export default function Rekomendasi() {
                     </div>
                   )}
                   {r.catatan_kekurangan.length > 0 && (
-                    <div className="mt-3 rounded-[14px] bg-c1 p-3">
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Catatan kekurangan</p>
+                    <div className="mt-3 rounded-[14px] bg-warn-soft p-3">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Yang masih kurang</p>
                       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink">
                         {r.catatan_kekurangan.map((a) => (
                           <li key={a}>{a}</li>
