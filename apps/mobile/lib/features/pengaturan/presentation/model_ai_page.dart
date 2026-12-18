@@ -49,10 +49,10 @@ class _ModelAiPageState extends State<ModelAiPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             children: [
-              Text('Chatbot AI luring', style: t.headlineMedium),
+              Text('Asisten luring', style: t.headlineMedium),
               const SizedBox(height: 6),
               Text(
-                'Unduh model bahasa kecil agar chatbot bisa menjawab tanpa jaringan. Model berjalan di ponsel, datamu tidak dikirim ke server. Unduhan besar, sebaiknya lewat Wi-Fi.',
+                'Unduh model bahasa kecil agar Asisten bisa menjawab tanpa jaringan. Model berjalan di ponsel, datamu tidak dikirim ke server. Unduhan besar, sebaiknya lewat Wi-Fi.',
                 style: t.bodySmall,
               ),
               const SizedBox(height: 16),
@@ -68,7 +68,7 @@ class _ModelAiPageState extends State<ModelAiPage> {
               const SizedBox(height: 16),
               if (hp != null && !hp.didukung)
                 Text(
-                  'Ponsel ini belum didukung (butuh prosesor 64-bit dan Android 11 ke atas). Chatbot luring tetap menjawab dari data di ponsel tanpa model AI.',
+                  'Ponsel ini belum didukung (butuh prosesor 64-bit dan Android 11 ke atas). Asisten luring tetap menjawab dari data di ponsel tanpa model AI.',
                   style: t.bodyMedium,
                 ),
               if (hp != null && hp.didukung)

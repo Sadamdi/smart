@@ -101,59 +101,12 @@ class _KalenderPageState extends State<KalenderPage> {
       setState(() => _bulan = DateTime(_bulan.year, _bulan.month + n));
 
   Future<void> _tambahTugas() async {
-    final judul = TextEditingController();
-    var tanggal = DateTime.now();
-    final hasil = await showDialog<bool>(
+    final hasil = await showDialog<(String, DateTime)>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('Tugas pribadi'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: judul,
-                maxLength: 200,
-                decoration: const InputDecoration(
-                  labelText: 'Judul tugas',
-                  hintText: 'Contoh: minta surat rekomendasi dosen',
-                ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.event),
-                label: Text(formatTanggal(tanggal)),
-                onPressed: () async {
-                  final d = await showDatePicker(
-                    context: ctx,
-                    initialDate: tanggal,
-                    firstDate: DateTime.now().subtract(
-                      const Duration(days: 30),
-                    ),
-                    lastDate: DateTime.now().add(const Duration(days: 730)),
-                  );
-                  if (d != null) setD(() => tanggal = d);
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(90, 48)),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const _DialogTugas(),
     );
-    final teks = judul.text.trim();
-    judul.dispose();
-    if (hasil != true || !mounted) return;
+    if (hasil == null || !mounted) return;
+    final (teks, tanggal) = hasil;
     if (teks.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Judul tugas tidak boleh kosong.')),
@@ -189,6 +142,13 @@ class _KalenderPageState extends State<KalenderPage> {
           children: [
             Text('Kalender', style: t.headlineMedium),
             const SizedBox(height: 14),
+            _RingkasanKalender(
+              ringkasan: RingkasanKalender.hitung(
+                kalender.value ?? const [],
+                checklist.value ?? const [],
+              ),
+            ),
+            const SizedBox(height: 16),
             kalender.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
@@ -676,4 +636,111 @@ class _KartuChecklist extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Dialog tugas pribadi. Pengendali judul dimiliki dialog ini dan dilepas setelah
+/// dialog benar-benar ditutup, bukan saat animasi tutup masih berjalan.
+class _DialogTugas extends StatefulWidget {
+  const _DialogTugas();
+
+  @override
+  State<_DialogTugas> createState() => _DialogTugasState();
+}
+
+class _DialogTugasState extends State<_DialogTugas> {
+  final _judul = TextEditingController();
+  var _tanggal = DateTime.now();
+
+  @override
+  void dispose() {
+    _judul.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Tugas pribadi'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          key: const Key('judul-tugas'),
+          controller: _judul,
+          maxLength: 200,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'Judul tugas',
+            hintText: 'Contoh: minta surat rekomendasi dosen',
+          ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.event),
+          label: Text(formatTanggal(_tanggal)),
+          onPressed: () async {
+            final d = await showDatePicker(
+              context: context,
+              initialDate: _tanggal,
+              firstDate: DateTime.now().subtract(const Duration(days: 30)),
+              lastDate: DateTime.now().add(const Duration(days: 730)),
+            );
+            if (d != null && mounted) setState(() => _tanggal = d);
+          },
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Batal'),
+      ),
+      FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(90, 48)),
+        onPressed: () =>
+            Navigator.pop(context, (_judul.text.trim(), _tanggal)),
+        child: const Text('Simpan'),
+      ),
+    ],
+  );
+}
+
+/// Tiga angka ringkas di atas kalender: tenggat tujuh hari ke depan, berkas siap, dan
+/// tugas pribadi yang belum selesai.
+class _RingkasanKalender extends StatelessWidget {
+  const _RingkasanKalender({required this.ringkasan});
+
+  final RingkasanKalender ringkasan;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Metrik(
+          angka: '${ringkasan.tenggatDekat}',
+          label: 'Tenggat 7 hari',
+          ikon: Icons.alarm,
+          warna: ringkasan.tenggatDekat > 0 ? Warna.error : null,
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Metrik(
+          angka: ringkasan.berkasTotal == 0
+              ? '-'
+              : '${ringkasan.berkasSiap}/${ringkasan.berkasTotal}',
+          label: 'Berkas siap',
+          ikon: Icons.task_alt,
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Metrik(
+          angka: '${ringkasan.tugasAktif}',
+          label: 'Tugas aktif',
+          ikon: Icons.edit_calendar_outlined,
+        ),
+      ),
+    ],
+  );
 }

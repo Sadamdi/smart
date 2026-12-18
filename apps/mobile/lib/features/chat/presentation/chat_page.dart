@@ -371,7 +371,7 @@ class _ChatPageState extends State<ChatPage> {
               color: Warna.errorSoft,
               padding: const EdgeInsets.all(12),
               child: Text(
-                'Chatbot belum dapat menjawab saat ini. Anda tetap dapat menelusuri beasiswa dan melihat rekomendasi.',
+                'Asisten belum dapat menjawab saat ini. Anda tetap dapat menelusuri beasiswa dan melihat rekomendasi.',
                 style: TextStyle(color: Warna.error),
               ),
             ),
@@ -695,7 +695,7 @@ class _PilihanAi extends StatelessWidget {
                   'Di ponsel',
                   terpasang
                       ? 'Selalu memakai model AI di ponsel walau ada internet. Data tidak keluar dari ponsel.'
-                      : 'Butuh model AI terpasang. Unduh di Pengaturan, Chatbot AI luring.',
+                      : 'Butuh model AI terpasang. Unduh di Pengaturan, Asisten luring.',
                   aktifkan: terpasang,
                 ),
                 opsi(

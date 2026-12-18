@@ -102,7 +102,7 @@ class _KartuModeLuringState extends State<KartuModeLuring> {
                   style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  'Rekomendasi, peluang, simpan beasiswa, dan chatbot dasar dihitung di ponsel tanpa jaringan. Hasilnya perkiraan dan tidak memakai pemeringkat server.',
+                  'Rekomendasi, peluang, simpan beasiswa, dan Asisten dasar dihitung di ponsel tanpa jaringan. Hasilnya perkiraan dan tidak memakai pemeringkat server.',
                   style: t.bodySmall?.copyWith(fontSize: 11),
                 ),
                 value: _m.aktif.value,
@@ -111,11 +111,11 @@ class _KartuModeLuringState extends State<KartuModeLuring> {
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 title: Text(
-                  'Chatbot AI luring',
+                  'Asisten luring',
                   style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  'Unduh model AI kecil agar chatbot menjawab tanpa jaringan',
+                  'Unduh model AI kecil agar Asisten menjawab tanpa jaringan',
                   style: t.bodySmall?.copyWith(fontSize: 11),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),

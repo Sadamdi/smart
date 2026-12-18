@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 
-/// Lembar statistik chatbot: angka pemakaian, grafik 7 hari, asal jawaban, topik, dan beasiswa yang sering dirujuk.
+/// Lembar statistik asisten: angka pemakaian, grafik 7 hari, asal jawaban, topik, dan beasiswa yang sering dirujuk.
 /// Data sama untuk server dan ponsel (di ponsel dihitung dari riwayat lokal), jadi tampil juga saat luring.
 Future<void> tampilkanStatistikChat(
   BuildContext context, {
@@ -132,7 +132,7 @@ class _IsiStatistik extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
         Text(
-          'Statistik chatbot',
+          'Statistik asisten',
           style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 4),

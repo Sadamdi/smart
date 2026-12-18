@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/dialog_isian.dart';
 import '../../auth/domain/pengguna.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/profil_lanjutan.dart';
@@ -266,33 +267,14 @@ class _ProfilLanjutanPageState extends State<ProfilLanjutanPage> {
   }
 
   Future<void> _tambahKeahlian() async {
-    final ctl = TextEditingController();
     final nilai = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Tambah keahlian'),
-        content: TextField(
-          controller: ctl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            hintText: 'Contoh: Python, analisis data',
-          ),
-          onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctl.text),
-            child: const Text('Tambah'),
-          ),
-        ],
+      builder: (_) => const DialogIsian(
+        judul: 'Tambah keahlian',
+        tombol: 'Tambah',
+        petunjuk: 'Contoh: Python, analisis data',
       ),
     );
-    ctl.dispose();
     if (nilai == null || !mounted) return;
     final baru = uraiDaftarKoma(nilai)
         .where((x) => !_keahlian.contains(x))
