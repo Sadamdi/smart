@@ -11,6 +11,7 @@ from app.core.security import AKSES
 from app.db import get_session
 from app.models import Pengguna
 from app.repositories.beasiswa import BeasiswaRepo, BeasiswaRepoSql
+from app.repositories.dosen import ProfilDosenRepo, ProfilDosenRepoSql
 from app.repositories.pengguna import PenggunaRepo, PenggunaRepoSql
 from app.services.auth import pengguna_dari_token
 
@@ -23,6 +24,10 @@ def get_pengguna_repo(sesi: Annotated[Session, Depends(get_session)]) -> Penggun
 
 def get_beasiswa_repo(sesi: Annotated[Session, Depends(get_session)]) -> BeasiswaRepo:
     return BeasiswaRepoSql(sesi)
+
+
+def get_dosen_repo(sesi: Annotated[Session, Depends(get_session)]) -> ProfilDosenRepo:
+    return ProfilDosenRepoSql(sesi)
 
 
 def pengguna_saat_ini(
