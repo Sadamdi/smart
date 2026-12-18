@@ -1,7 +1,7 @@
 """Membangun desain UI SMART (web dan mobile) sebagai berkas FigCraft offline.
 
 Keluaran: smart-ui.figcraft, render/*.png. Jalankan: python build_figcraft.py
-Token warna sama dengan apps/web/src/app/globals.css dan apps/mobile/lib/core/theme/app_theme.dart.
+Token warna dibaca dari design/token/smart-token.json, sumber yang sama dengan web dan mobile.
 Data di layar adalah contoh. Tata letak mengikuti pola umum aplikasi seluler (app bar, pencarian,
 chip filter, kartu, navigasi bawah); tidak menyalin desain aplikasi mana pun.
 """
@@ -21,8 +21,25 @@ SURFACE, C1, C2, C3, C4 = "#F9F9FF", "#F0F3FF", "#E7EEFF", "#DFE8FF", "#D6E3FF"
 ERR, ERR_SOFT, OUTLINE, OK, OK_SOFT, WHITE, GOLD = "#BA1A1A", "#FFDAD6", "#C2C6D3", "#1B6B3A", "#D9F2E0", "#FFFFFF", "#F5B73B"
 KARTU = "#FFFFFF"
 DEEP = "#1E4F94"
-TERANG = dict(SURFACE="#F9F9FF", KARTU="#FFFFFF", NAVY="#051B38", INK="#424751", MUTED="#576676", C1="#F0F3FF", C2="#E7EEFF", C3="#DFE8FF", C4="#D6E3FF", PRIMARY="#225EAA", ERR="#BA1A1A", ERR_SOFT="#FFDAD6", OUTLINE="#C2C6D3", OK="#1B6B3A", OK_SOFT="#D9F2E0", DEEP="#1E4F94")
-GELAP = dict(SURFACE="#0C1320", KARTU="#141E30", NAVY="#E8EEFA", INK="#C6CEDC", MUTED="#93A1B5", C1="#111A2A", C2="#18243A", C3="#203050", C4="#2A3D60", PRIMARY="#3F7FD4", ERR="#FF8F86", ERR_SOFT="#4A2224", OUTLINE="#384662", OK="#6FD39A", OK_SOFT="#173A28", DEEP="#143F7C")
+# Warna mode terang dan gelap dibaca dari token tunggal yang juga dipakai web dan mobile.
+with open(os.path.join(AQUA, "token", "smart-token.json"), encoding="utf-8") as _berkas:
+    _WARNA = json.load(_berkas)["warna"]
+
+
+def _palet(mode):
+    def w(nama):
+        return _WARNA[nama][mode].upper()
+
+    return dict(
+        SURFACE=w("surface"), KARTU=w("card"), NAVY=w("navy"), INK=w("ink"), MUTED=w("muted"),
+        C1=w("c1"), C2=w("c2"), C3=w("c3"), C4=w("c4"), PRIMARY=w("primary-tunggal"),
+        ERR=w("error"), ERR_SOFT=w("error-soft"), OUTLINE=w("outline"), OK=w("ok"), OK_SOFT=w("ok-soft"),
+        DEEP=w("hero-datar"),
+    )
+
+
+TERANG = _palet("terang")
+GELAP = _palet("gelap")
 
 
 def tema(gelap):

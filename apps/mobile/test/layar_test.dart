@@ -103,7 +103,8 @@ void main() {
         expect(find.text('Hampir memenuhi'), findsOneWidget);
         expect(find.text('Jenjang S1 sesuai'), findsOneWidget);
         expect(find.text('IPK kurang 0,10 dari syarat 3,50'), findsOneWidget);
-        expect(find.text('Tenggat 6 hari lagi'), findsOneWidget);
+        expect(find.text('Tenggat 18 November 2026'), findsOneWidget);
+        expect(find.text('6 hari lagi'), findsOneWidget);
         for (final w in t.widgetList<Text>(find.byType(Text))) {
           expect(w.data ?? '', isNot(matches(_larangan)));
         }
@@ -480,23 +481,19 @@ void main() {
       },
     );
 
-    testWidgets('Rekomendasi: urut bawaan peluang dan dapat diganti', (
+    testWidgets('Rekomendasi: urut bawaan Paling sesuai dan dapat diganti', (
       t,
     ) async {
       final s = ServerPalsu(_rutePokok());
       await _pasang(t, s);
       await _tab(t, 'Rekomendasi');
-      expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'peluang');
-      await t.ensureVisible(find.text('Tenggat terdekat'));
+      expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'kecocokan');
+      await t.ensureVisible(find.text('Sesuai, tenggat terdekat'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Tenggat terdekat'));
+      await t.tap(find.text('Sesuai, tenggat terdekat'));
       await t.pumpAndSettle();
       expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'tenggat');
-      await t.ensureVisible(find.text('Peluang 30%+'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Peluang 30%+'));
-      await t.pumpAndSettle();
-      expect(s.terakhir('GET /rekomendasi').queryParameters['min_peluang'], 30);
+      expect(find.textContaining('Peluang'), findsNothing);
     });
 
     testWidgets('Jelajah memakai tab wilayah dan meneruskannya', (t) async {

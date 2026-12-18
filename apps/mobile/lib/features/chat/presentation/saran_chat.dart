@@ -34,7 +34,7 @@ List<String> saranBerikut(
     final pendek = nama.length > 32 ? '${nama.substring(0, 30)}…' : nama;
     calon.add('Syarat lengkap $pendek');
     calon.add('Kapan tenggat $pendek?');
-    calon.add('Peluang saya di $pendek');
+    calon.add('Apa yang masih kurang untuk $pendek?');
   }
   bool ada(List<String> kata) => kata.any(konteks.contains);
 
