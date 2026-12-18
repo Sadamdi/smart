@@ -14,6 +14,7 @@ from app.api.v1 import (
     dosen,
     dua_langkah,
     health,
+    instansi,
     me,
     memori,
     referensi,
@@ -100,6 +101,8 @@ def buat_app() -> FastAPI:
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(memori.router, prefix=API_PREFIX)
     app.include_router(admin.router, prefix=API_PREFIX)
+    app.include_router(instansi.router, prefix=API_PREFIX)
+    app.include_router(instansi.router_admin, prefix=API_PREFIX)
     return app
 
 

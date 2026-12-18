@@ -4,7 +4,7 @@ import uuid
 from datetime import date
 
 from app.core.errors import Conflict
-from app.models import Beasiswa, BerkasWajib, Pengguna, Persyaratan, ProfilDosen
+from app.models import Beasiswa, BerkasWajib, Instansi, LogAudit, PengajuanPeran, Pengguna, Persyaratan, ProfilDosen
 from app.repositories.beasiswa import (
     DetailBeasiswa,
     FilterBeasiswa,
@@ -58,6 +58,47 @@ class ProfilDosenRepoPalsu:
                 raise Conflict("Nomor identitas ini sudah terdaftar pada akun lain")
         self.data[profil.pengguna_id] = profil
         return profil
+
+
+class InstansiRepoPalsu:
+    """Berbagi data pengguna dengan PenggunaRepoPalsu agar perubahan peran terlihat oleh rute lain."""
+
+    def __init__(self, pengguna_repo: PenggunaRepoPalsu) -> None:
+        self.pengguna_repo = pengguna_repo
+        self.instansi_data: dict[uuid.UUID, Instansi] = {}
+        self.pengajuan_data: list[PengajuanPeran] = []
+        self.audit: list[LogAudit] = []
+
+    def instansi_bernama(self, nama: str):
+        return next((i for i in self.instansi_data.values() if i.nama.lower() == nama.lower()), None)
+
+    def instansi(self, instansi_id: uuid.UUID):
+        return self.instansi_data.get(instansi_id)
+
+    def pengguna(self, pengguna_id: uuid.UUID):
+        return self.pengguna_repo.by_id(pengguna_id)
+
+    def pengajuan(self, pengajuan_id: uuid.UUID):
+        return next((p for p in self.pengajuan_data if p.id == pengajuan_id), None)
+
+    def pengajuan_terakhir(self, pengguna_id: uuid.UUID):
+        milik = [p for p in self.pengajuan_data if p.pengguna_id == pengguna_id]
+        return milik[-1] if milik else None
+
+    def daftar_pengajuan(self, status: str | None):
+        return [p for p in self.pengajuan_data if status is None or p.status == status]
+
+    def tambah(self, *objek: object) -> None:
+        for o in objek:
+            if isinstance(o, Instansi):
+                self.instansi_data[o.id] = o
+            elif isinstance(o, PengajuanPeran):
+                self.pengajuan_data.append(o)
+            elif isinstance(o, LogAudit):
+                self.audit.append(o)
+
+    def simpan(self) -> None:
+        return None
 
 
 def buat_beasiswa(
