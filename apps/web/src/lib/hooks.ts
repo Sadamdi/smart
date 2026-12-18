@@ -2,6 +2,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, kirim } from "./api";
 import type { MulaiDuaLangkah, StatusDuaLangkah } from "./duaLangkah";
+import type { HalamanDosen, HasilUnggah, Pengajuan, RingkasanInstansi } from "./instansi";
 import type { SesiChat,
   ButirMemori,
   StatistikMemori,
@@ -39,6 +40,9 @@ export const kunci = {
   notif: ["notifikasi"] as const,
   dosen: ["dosen", "profil"] as const,
   duaLangkah: ["dua-langkah"] as const,
+  pengajuanSaya: ["instansi", "pengajuan", "saya"] as const,
+  pengajuanAdmin: (status: string) => ["admin", "pengajuan-peran", status] as const,
+  instansi: ["instansi", "data"] as const,
 };
 
 const ambil = async <T>(path: string) => (await api<T>(path)).data;
@@ -161,3 +165,31 @@ export const useSaranChat = (sesiId: string | null, aktif: boolean) =>
     staleTime: 60_000,
     retry: false,
   });
+
+export const usePengajuanSaya = () =>
+  useQuery({ queryKey: kunci.pengajuanSaya, queryFn: () => ambil<Pengajuan | null>("/instansi/pengajuan/saya") });
+export const usePengajuanAdmin = (status: string) =>
+  useQuery({ queryKey: kunci.pengajuanAdmin(status), queryFn: () => ambil<Pengajuan[]>(`/admin/pengajuan-peran?status=${status}`) });
+export const useRingkasanInstansi = () =>
+  useQuery({ queryKey: [...kunci.instansi, "ringkasan"], queryFn: () => ambil<RingkasanInstansi>("/instansi/ringkasan") });
+export const useDosenInstansi = (cari: string, halaman: number, perHalaman = 25) =>
+  useQuery({
+    queryKey: [...kunci.instansi, "dosen", cari, halaman, perHalaman],
+    queryFn: () => {
+      const q = new URLSearchParams({ halaman: String(halaman), per_halaman: String(perHalaman) });
+      if (cari.trim()) q.set("cari", cari.trim());
+      return ambil<HalamanDosen>(`/instansi/dosen?${q}`);
+    },
+    placeholderData: (lama) => lama,
+  });
+export const aksiInstansi = {
+  ajukan: async (v: unknown) => (await kirim<Pengajuan>("/instansi/pengajuan", "POST", v)).data,
+  putuskan: async (v: { id: string; setujui: boolean; catatan?: string }) =>
+    (await kirim<Pengajuan>(`/admin/pengajuan-peran/${v.id}/putuskan`, "POST", { setujui: v.setujui, catatan: v.catatan || null })).data,
+  unggah: async (v: { berkas: File; simpan: boolean }) => {
+    const fd = new FormData();
+    fd.set("berkas", v.berkas);
+    return (await api<HasilUnggah>(`/instansi/dosen/unggah?simpan=${v.simpan}`, { method: "POST", body: fd })).data;
+  },
+  hapus: (id: string) => kirim(`/instansi/dosen/${id}`, "DELETE"),
+};
