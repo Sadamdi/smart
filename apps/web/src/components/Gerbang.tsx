@@ -2,6 +2,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AppShell } from "./AppShell";
+import { GerbangDuaLangkah } from "./DuaLangkah";
 import { MemuatHalaman } from "./Ilustrasi";
 import { GalatState } from "./state";
 import { TautanTombol } from "./ui";
@@ -60,7 +61,7 @@ export function Gerbang({ children }: { children: React.ReactNode }) {
   }
   return (
     <AppShell pengguna={saya.data} mode={tampilan.mode}>
-      {children}
+      {tampilan.mode === "admin" ? <GerbangDuaLangkah>{children}</GerbangDuaLangkah> : children}
     </AppShell>
   );
 }
