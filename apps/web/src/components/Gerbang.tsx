@@ -7,17 +7,28 @@ import { GalatState } from "./state";
 import { TautanTombol } from "./ui";
 import { ApiError } from "@/lib/api";
 import { useSaya } from "@/lib/hooks";
+import { BERANDA, modeTampilan } from "@/lib/navigasi";
 import { tokenStore } from "@/lib/token";
+
+const PESAN_TOLAK = {
+  admin: { judul: "Halaman khusus admin", isi: "Akun ini tidak memiliki peran admin." },
+  dosen: { judul: "Halaman khusus dosen", isi: "Portal ini untuk akun yang mendaftar sebagai dosen." },
+} as const;
 
 export function Gerbang({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const saya = useSaya();
-  const admin = path.startsWith("/admin");
+  const tampilan = saya.data ? modeTampilan(path, saya.data.peran) : null;
+  const alihkan = tampilan?.alihkan;
 
   useEffect(() => {
     if (!tokenStore.ada()) router.replace("/masuk");
   }, [router]);
+
+  useEffect(() => {
+    if (alihkan) router.replace(alihkan);
+  }, [alihkan, router]);
 
   if (saya.isError && !(saya.error instanceof ApiError && saya.error.status === 401)) {
     return (
@@ -26,28 +37,29 @@ export function Gerbang({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  if (!saya.data) {
+  if (!saya.data || !tampilan || alihkan) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16">
         <MemuatHalaman />
       </div>
     );
   }
-  if (admin && saya.data.peran !== "admin") {
+  if (tampilan.tolak) {
+    const pesan = PESAN_TOLAK[tampilan.tolak];
     return (
-      <AppShell pengguna={saya.data} admin={false}>
+      <AppShell pengguna={saya.data} mode={tampilan.mode}>
         <div role="alert" className="rounded-kartu bg-card p-10 text-center shadow-kartu">
-          <p className="text-lg font-semibold text-navy">Halaman khusus admin</p>
-          <p className="mt-1 text-sm text-ink">Akun ini tidak memiliki peran admin.</p>
-          <TautanTombol href="/" className="mt-4">
-            Kembali ke dashboard
+          <p className="text-lg font-semibold text-navy">{pesan.judul}</p>
+          <p className="mt-1 text-sm text-ink">{pesan.isi}</p>
+          <TautanTombol href={BERANDA[tampilan.mode]} className="mt-4">
+            Kembali ke beranda
           </TautanTombol>
         </div>
       </AppShell>
     );
   }
   return (
-    <AppShell pengguna={saya.data} admin={admin}>
+    <AppShell pengguna={saya.data} mode={tampilan.mode}>
       {children}
     </AppShell>
   );

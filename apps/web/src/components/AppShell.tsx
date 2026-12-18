@@ -8,16 +8,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { keluar } from "@/lib/auth";
 import { inisial } from "@/lib/format";
 import { useNotifikasi } from "@/lib/hooks";
-import { aktifKah, GRUP_ADMIN, GRUP_MAHASISWA, judulHalaman } from "@/lib/navigasi";
+import { aktifKah, BERANDA, GRUP_PER_MODE, judulHalaman, NAMA_MODE, PROFIL, type Mode } from "@/lib/navigasi";
 import type { Pengguna } from "@/lib/types";
 import { cx } from "./ui";
 import { useTema } from "./Tema";
 
-function Sidebar({ pengguna, admin, tutup }: { pengguna: Pengguna; admin: boolean; tutup?: () => void }) {
+function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tutup?: () => void }) {
+  const admin = mode === "admin";
   const path = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
-  const grup = admin ? GRUP_ADMIN : GRUP_MAHASISWA;
+  const grup = GRUP_PER_MODE[mode];
 
   async function aksiKeluar() {
     await keluar();
@@ -28,12 +29,12 @@ function Sidebar({ pengguna, admin, tutup }: { pengguna: Pengguna; admin: boolea
   return (
     <nav aria-label="Menu utama" className="flex h-full w-[min(280px,86vw)] flex-col bg-card px-4 py-6 lg:w-[250px]">
       <div className="mb-8 flex items-center justify-between px-2">
-        <Link href={admin ? "/admin" : "/"} className="flex items-center gap-3" onClick={tutup}>
+        <Link href={BERANDA[mode]} className="flex items-center gap-3" onClick={tutup}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.svg" alt="" width={40} height={40} className="h-10 w-10" />
           <span>
             <span className="block text-lg font-extrabold leading-none text-navy">SMART</span>
-            <span className="text-xs text-muted">{admin ? "Panel Admin" : "Scholarship Assistant"}</span>
+            <span className="text-xs text-muted">{mode === "mahasiswa" ? "Scholarship Assistant" : NAMA_MODE[mode]}</span>
           </span>
         </Link>
         {tutup && (
@@ -92,7 +93,7 @@ function Sidebar({ pengguna, admin, tutup }: { pengguna: Pengguna; admin: boolea
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-navy">{pengguna.nama}</span>
-            <span className="block truncate text-xs text-muted">{pengguna.peran === "admin" ? "Admin" : (pengguna.kampus ?? "Mahasiswa")}</span>
+            <span className="block truncate text-xs text-muted">{pengguna.peran === "admin" ? "Admin" : mode === "dosen" ? (pengguna.kampus ?? "Dosen") : (pengguna.kampus ?? "Mahasiswa")}</span>
           </span>
         </div>
         {!admin && (
@@ -141,9 +142,10 @@ function TombolTema() {
   );
 }
 
-function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: boolean; bukaMenu: () => void }) {
+function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; bukaMenu: () => void }) {
+  const admin = mode === "admin";
   const router = useRouter();
-  const judul = judulHalaman(usePathname(), admin);
+  const judul = judulHalaman(usePathname(), mode);
   const kolom = useRef<HTMLInputElement>(null);
   const notif = useNotifikasi();
   const belumBaca = notif.data?.filter((n) => !n.dibaca).length ?? 0;
@@ -164,12 +166,12 @@ function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: bool
       <button type="button" aria-label="Buka menu" onClick={bukaMenu} className="flex h-11 w-11 items-center justify-center rounded-full text-navy hover:bg-c2 lg:hidden">
         <Menu className="h-5 w-5" aria-hidden />
       </button>
-      <Link href={admin ? "/admin" : "/"} aria-label="SMART, ke beranda" className="flex h-11 items-center lg:hidden">
+      <Link href={BERANDA[mode]} aria-label="SMART, ke beranda" className="flex h-11 items-center lg:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8" />
       </Link>
       <nav aria-label="Jejak navigasi" className="hidden text-sm text-muted md:block">
-        {admin ? "Panel Admin" : "SMART"}
+        {NAMA_MODE[mode]}
         {judul && (
           <>
             {" "}
@@ -178,7 +180,7 @@ function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: bool
         )}
       </nav>
       <div className="flex-1" />
-      {!admin && (pengguna.semester || pengguna.ipk) && (
+      {mode === "mahasiswa" && (pengguna.semester || pengguna.ipk) && (
         <div className="hidden items-center gap-2 xl:flex">
           {pengguna.semester ? <span className="rounded-full bg-c2 px-3 py-1 text-xs font-bold text-navy">Semester {pengguna.semester}</span> : null}
           {pengguna.ipk ? <span className="rounded-full bg-c2 px-3 py-1 text-xs font-bold text-navy">IPK {pengguna.ipk}</span> : null}
@@ -220,7 +222,7 @@ function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: bool
       )}
       <TombolTema />
       <Link
-        href={admin ? "/admin" : "/profil"}
+        href={PROFIL[mode]}
         aria-label="Profil"
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fill text-xs font-bold text-white ring-2 ring-gold/70"
       >
@@ -230,7 +232,7 @@ function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: bool
   );
 }
 
-export function AppShell({ pengguna, admin, children }: { pengguna: Pengguna; admin: boolean; children: ReactNode }) {
+export function AppShell({ pengguna, mode, children }: { pengguna: Pengguna; mode: Mode; children: ReactNode }) {
   const path = usePathname();
   // Laci terbuka hanya untuk rute tempat ia dibuka, jadi otomatis menutup saat pindah halaman.
   const [bukaDi, setBukaDi] = useState<string | null>(null);
@@ -253,17 +255,17 @@ export function AppShell({ pengguna, admin, children }: { pengguna: Pengguna; ad
         Lompat ke konten
       </a>
       <div className="fixed inset-y-0 left-0 z-30 hidden border-r border-c4/60 lg:block">
-        <Sidebar pengguna={pengguna} admin={admin} />
+        <Sidebar pengguna={pengguna} mode={mode} />
       </div>
       {buka && (
         <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-scrim" onClick={() => setBuka(false)} />
           <div className="relative h-full w-fit shadow-xl">
-            <Sidebar pengguna={pengguna} admin={admin} tutup={() => setBuka(false)} />
+            <Sidebar pengguna={pengguna} mode={mode} tutup={() => setBuka(false)} />
           </div>
         </div>
       )}
-      <Header pengguna={pengguna} admin={admin} bukaMenu={() => setBuka(true)} />
+      <Header pengguna={pengguna} mode={mode} bukaMenu={() => setBuka(true)} />
       <main id="konten" className="mx-auto w-full max-w-[1126px] px-4 py-6 sm:px-6 md:px-10 md:py-8">
         <BannerPerbarui />
         {children}
