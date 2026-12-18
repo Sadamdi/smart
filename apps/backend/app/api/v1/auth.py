@@ -8,7 +8,7 @@ from app.core.ratelimit import pembatas_login
 from app.models import Pengguna
 from app.repositories.pengguna import PenggunaRepo
 from app.schemas.common import Amplop, Kosong
-from app.schemas.pengguna import DaftarIn, GantiSandiIn, MasukIn, PenggunaOut, SegarkanIn, TokenOut
+from app.schemas.pengguna import DaftarIn, GantiEmailIn, GantiSandiIn, MasukIn, PenggunaOut, SegarkanIn, TokenOut
 from app.services import auth as layanan
 
 router = APIRouter(prefix="/auth", tags=["autentikasi"])
@@ -51,3 +51,12 @@ def keluar(pengguna: SaatIni, repo: RepoDep) -> Amplop[Kosong]:
 )
 def ganti_kata_sandi(data: GantiSandiIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep) -> Amplop[TokenOut]:
     return Amplop(data=layanan.ganti_kata_sandi(repo, pengguna, data, settings))
+
+
+@router.post(
+    "/ganti-email",
+    summary="Ganti email akun dengan konfirmasi kata sandi; token lama dicabut dan token baru dikembalikan",
+    response_model=Amplop[TokenOut],
+)
+def ganti_email(data: GantiEmailIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep) -> Amplop[TokenOut]:
+    return Amplop(data=layanan.ganti_email(repo, pengguna, data, settings))

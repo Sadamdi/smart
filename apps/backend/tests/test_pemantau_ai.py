@@ -254,3 +254,13 @@ def test_tautan_detail_dari_laman_daftar():
     )
     assert tautan_detail(teks, "Beasiswa Tidak Ada Sama Sekali", "https://kampus.ac.id/") is None
     assert tautan_detail(teks, "Beasiswa", "https://kampus.ac.id/") is None  # nama terlalu umum
+
+
+def test_pantau_laman_kosong_dicatat_gagal(monkeypatch):
+    from unittest.mock import MagicMock
+
+    monkeypatch.setattr(laman, "ambil_teks", lambda url, klien=None, maks=0: "")
+    s = Sumber(nama="Laman JS", url="https://uji.example/js", jenis="pantau_otomatis")
+    with pytest.raises(laman.LamanGagal, match="kosong"):
+        pemantau_ai.pantau_sumber(MagicMock(), S, s, HARI)
+    assert s.status_terakhir == "gagal"
