@@ -1,71 +1,23 @@
 "use client";
 import { BannerPerbarui } from "./BannerPerbarui";
-import {
-  Bell,
-  Bookmark,
-  CalendarCheck,
-  ChartNoAxesColumn,
-  ClipboardList,
-  FileText,
-  GraduationCap,
-  Home,
-  Inbox,
-  LogOut,
-  Menu,
-  MessageCircle,
-  Monitor,
-  Moon,
-  Search,
-  Settings,
-  Sparkles,
-  Sun,
-  User,
-  X,
-  Database,
-  Brain,
-} from "lucide-react";
+import { Bell, ChartNoAxesColumn, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { keluar } from "@/lib/auth";
 import { inisial } from "@/lib/format";
 import { useNotifikasi } from "@/lib/hooks";
+import { aktifKah, GRUP_ADMIN, GRUP_MAHASISWA, judulHalaman } from "@/lib/navigasi";
 import type { Pengguna } from "@/lib/types";
 import { cx } from "./ui";
 import { useTema } from "./Tema";
-
-type Menu = { href: string; label: string; ikon: ComponentType<{ className?: string }> };
-
-const MENU_MAHASISWA: Menu[] = [
-  { href: "/", label: "Dashboard", ikon: Home },
-  { href: "/rekomendasi", label: "Rekomendasi Beasiswa", ikon: Sparkles },
-  { href: "/jelajah", label: "Jelajah Beasiswa", ikon: GraduationCap },
-  { href: "/tersimpan", label: "Beasiswa Tersimpan", ikon: Bookmark },
-  { href: "/kalender", label: "Kalender dan Checklist", ikon: CalendarCheck },
-  { href: "/dokumen", label: "Dokumen Saya", ikon: FileText },
-  { href: "/chat", label: "Chatbot AI", ikon: MessageCircle },
-  { href: "/memori", label: "Memori Pintar", ikon: Brain },
-  { href: "/profil", label: "Profil Saya", ikon: User },
-];
-
-const MENU_ADMIN: Menu[] = [
-  { href: "/admin", label: "Dashboard Admin", ikon: ChartNoAxesColumn },
-  { href: "/admin/antrean", label: "Antrean Validasi", ikon: ClipboardList },
-  { href: "/admin/sumber", label: "Kelola Sumber", ikon: Database },
-  { href: "/admin/laporan", label: "Laporan Sistem", ikon: Inbox },
-];
-
-function aktifKah(path: string, href: string) {
-  if (href === "/" || href === "/admin") return path === href;
-  return path === href || path.startsWith(href + "/");
-}
 
 function Sidebar({ pengguna, admin, tutup }: { pengguna: Pengguna; admin: boolean; tutup?: () => void }) {
   const path = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
-  const menu = admin ? MENU_ADMIN : MENU_MAHASISWA;
+  const grup = admin ? GRUP_ADMIN : GRUP_MAHASISWA;
 
   async function aksiKeluar() {
     await keluar();
@@ -91,28 +43,37 @@ function Sidebar({ pengguna, admin, tutup }: { pengguna: Pengguna; admin: boolea
         )}
       </div>
 
-      <ul className="flex-1 space-y-1 overflow-y-auto">
-        {menu.map((m) => {
-          const aktif = aktifKah(path, m.href);
-          return (
-            <li key={m.href}>
-              <Link
-                href={m.href}
-                onClick={tutup}
-                aria-current={aktif ? "page" : undefined}
-                className={cx(
-                  "relative flex min-h-11 items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm transition-colors duration-150",
-                  aktif ? "bg-c3 font-bold text-primary" : "font-medium text-ink hover:bg-c1",
-                )}
-              >
-                {aktif && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-gold" />}
-                <m.ikon className="h-5 w-5 shrink-0" />
-                {m.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex-1 space-y-5 overflow-y-auto">
+        {grup.map((g) => (
+          <div key={g.judul} role="group" aria-label={g.judul}>
+            <p aria-hidden className="mb-1 px-3 text-[11px] font-bold uppercase tracking-wide text-muted">
+              {g.judul}
+            </p>
+            <ul className="space-y-1">
+              {g.butir.map((m) => {
+                const aktif = aktifKah(path, m.href);
+                return (
+                  <li key={m.href}>
+                    <Link
+                      href={m.href}
+                      onClick={tutup}
+                      aria-current={aktif ? "page" : undefined}
+                      className={cx(
+                        "relative flex min-h-11 items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm transition-colors duration-150",
+                        aktif ? "bg-c3 font-bold text-primary" : "font-medium text-ink hover:bg-c1",
+                      )}
+                    >
+                      {aktif && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-gold" />}
+                      <m.ikon className="h-5 w-5 shrink-0" />
+                      {m.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
 
       <div className="mt-4 space-y-1 border-t border-c4/60 pt-4">
         {pengguna.peran === "admin" && (
@@ -182,6 +143,7 @@ function TombolTema() {
 
 function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: boolean; bukaMenu: () => void }) {
   const router = useRouter();
+  const judul = judulHalaman(usePathname(), admin);
   const kolom = useRef<HTMLInputElement>(null);
   const notif = useNotifikasi();
   const belumBaca = notif.data?.filter((n) => !n.dibaca).length ?? 0;
@@ -206,9 +168,15 @@ function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: bool
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8" />
       </Link>
-      <p className="hidden text-sm text-muted md:block">
-        Portal Akademik <span aria-hidden>/</span> <span className="font-bold text-navy">{admin ? "Admin" : "Mahasiswa"}</span>
-      </p>
+      <nav aria-label="Jejak navigasi" className="hidden text-sm text-muted md:block">
+        {admin ? "Panel Admin" : "SMART"}
+        {judul && (
+          <>
+            {" "}
+            <span aria-hidden>/</span> <span aria-current="page" className="font-bold text-navy">{judul}</span>
+          </>
+        )}
+      </nav>
       <div className="flex-1" />
       {!admin && (pengguna.semester || pengguna.ipk) && (
         <div className="hidden items-center gap-2 xl:flex">
