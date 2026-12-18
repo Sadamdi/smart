@@ -1,0 +1,49 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api";
+import { FormProfilDosen } from "./FormProfilDosen";
+
+function isi(label: RegExp, nilai: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value: nilai } });
+}
+
+describe("FormProfilDosen", () => {
+  it("menolak NIDN yang bukan 10 digit tanpa memanggil API", async () => {
+    const simpan = vi.fn();
+    render(<FormProfilDosen profil={null} simpan={simpan} />);
+    isi(/^nidn/i, "12345");
+    fireEvent.click(screen.getByRole("button", { name: "Simpan profil akademik" }));
+    expect(await screen.findByText("NIDN harus terdiri dari 10 digit angka")).toBeInTheDocument();
+    expect(simpan).not.toHaveBeenCalled();
+  });
+
+  it("beralih ke NUPTK lalu menyimpan muatan yang rapi", async () => {
+    const simpan = vi.fn().mockResolvedValue(undefined);
+    render(<FormProfilDosen profil={null} simpan={simpan} />);
+    fireEvent.click(screen.getByRole("button", { name: "NUPTK" }));
+    isi(/^nuptk/i, "1234567890123456");
+    isi(/^bidang ilmu/i, "Informatika");
+    isi(/^minat riset/i, "sistem rekomendasi, NLP, nlp");
+    expect(screen.getByRole("list", { name: "Minat riset terbaca" }).children).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Simpan profil akademik" }));
+    await waitFor(() =>
+      expect(simpan).toHaveBeenCalledWith(
+        expect.objectContaining({ jenis_identitas: "nuptk", nomor_identitas: "1234567890123456", minat_riset: ["sistem rekomendasi", "NLP"], orcid: null }),
+      ),
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent("Tersimpan pukul");
+  });
+
+  it("menampilkan pesan dari server bila nomor sudah dipakai", async () => {
+    const simpan = vi.fn().mockRejectedValue(new ApiError("CONFLICT", "Nomor identitas ini sudah terdaftar pada akun lain", 409));
+    render(
+      <FormProfilDosen
+        profil={{ id: "p", jenis_identitas: "nidn", nomor_identitas: "0012345678", asal: "mandiri" }}
+        simpan={simpan}
+      />,
+    );
+    expect(screen.getByLabelText(/^nidn/i)).toHaveValue("0012345678");
+    fireEvent.click(screen.getByRole("button", { name: "Simpan profil akademik" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nomor identitas ini sudah terdaftar pada akun lain");
+  });
+});

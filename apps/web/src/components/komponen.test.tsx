@@ -73,8 +73,22 @@ describe("FormDaftar", () => {
     isi(/^kata sandi/i, "kata-sandi-uji");
     isi(/ulangi/i, "kata-sandi-uji");
     fireEvent.click(screen.getByRole("button", { name: "Buat akun" }));
-    await waitFor(() => expect(daftar).toHaveBeenCalledWith("Uji Coba", "uji@kampus.ac.id", "kata-sandi-uji"));
+    await waitFor(() => expect(daftar).toHaveBeenCalledWith("Uji Coba", "uji@kampus.ac.id", "kata-sandi-uji", "mahasiswa"));
     expect(dorong).toHaveBeenCalledWith("/profil");
+  });
+
+  it("mendaftar sebagai dosen lalu ke profil akademik", async () => {
+    daftar.mockResolvedValue(undefined);
+    render(<FormDaftar />);
+    expect(screen.getByRole("radio", { name: /mahasiswa atau umum/i })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: /^dosen/i }));
+    isi(/nama lengkap/i, "Dosen Uji");
+    isi(/^email/i, "dosen@kampus.ac.id");
+    isi(/^kata sandi/i, "kata-sandi-uji");
+    isi(/ulangi/i, "kata-sandi-uji");
+    fireEvent.click(screen.getByRole("button", { name: "Buat akun" }));
+    await waitFor(() => expect(daftar).toHaveBeenCalledWith("Dosen Uji", "dosen@kampus.ac.id", "kata-sandi-uji", "dosen"));
+    expect(dorong).toHaveBeenCalledWith("/dosen/profil");
   });
 });
 

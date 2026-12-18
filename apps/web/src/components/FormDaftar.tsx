@@ -6,8 +6,13 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ApiError } from "@/lib/api";
-import { daftar } from "@/lib/auth";
-import { Medan, Masukan, MasukanSandi, Tombol } from "./ui";
+import { daftar, type PeranDaftar } from "@/lib/auth";
+import { cx, Medan, Masukan, MasukanSandi, Tombol } from "./ui";
+
+const PILIHAN_PERAN: { nilai: PeranDaftar; label: string; keterangan: string }[] = [
+  { nilai: "mahasiswa", label: "Mahasiswa atau umum", keterangan: "Cari beasiswa S1 sampai S3 sesuai profil Anda." },
+  { nilai: "dosen", label: "Dosen", keterangan: "Cari beasiswa studi lanjut dan riset dengan NIDN atau NUPTK." },
+];
 
 export const skemaDaftar = z
   .object({
@@ -15,6 +20,7 @@ export const skemaDaftar = z
     email: z.string().min(1, "Email wajib diisi").email("Format email tidak valid"),
     kata_sandi: z.string().min(8, "Kata sandi minimal 8 karakter").max(128),
     ulang: z.string(),
+    peran: z.enum(["mahasiswa", "dosen"]),
   })
   .refine((v) => v.kata_sandi === v.ulang, { path: ["ulang"], message: "Kata sandi tidak sama" });
 type Nilai = z.infer<typeof skemaDaftar>;
@@ -22,14 +28,15 @@ type Nilai = z.infer<typeof skemaDaftar>;
 export function FormDaftar() {
   const router = useRouter();
   const [galat, setGalat] = useState<string | null>(null);
-  const f = useForm<Nilai>({ resolver: zodResolver(skemaDaftar) });
+  const f = useForm<Nilai>({ resolver: zodResolver(skemaDaftar), defaultValues: { peran: "mahasiswa" } });
+  const peran = f.watch("peran");
   const e = f.formState.errors;
 
   async function kirimForm(v: Nilai) {
     setGalat(null);
     try {
-      await daftar(v.nama, v.email, v.kata_sandi);
-      router.replace("/profil");
+      await daftar(v.nama, v.email, v.kata_sandi, v.peran);
+      router.replace(v.peran === "dosen" ? "/dosen/profil" : "/profil");
     } catch (x) {
       setGalat(x instanceof ApiError ? x.message : "Pendaftaran gagal. Coba lagi.");
     }
@@ -37,6 +44,26 @@ export function FormDaftar() {
 
   return (
     <form onSubmit={f.handleSubmit(kirimForm)} className="space-y-5" noValidate>
+      <fieldset>
+        <legend className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">Daftar sebagai</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {PILIHAN_PERAN.map((p) => (
+            <label
+              key={p.nilai}
+              className={cx(
+                "flex min-h-11 cursor-pointer gap-3 rounded-kontrol border px-3.5 py-3 transition-colors duration-150",
+                peran === p.nilai ? "border-primary bg-c3" : "border-line bg-card hover:bg-c1",
+              )}
+            >
+              <input type="radio" value={p.nilai} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" {...f.register("peran")} />
+              <span>
+                <span className="block text-sm font-bold text-navy">{p.label}</span>
+                <span className="block text-xs text-ink">{p.keterangan}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Medan label="Nama lengkap" galat={e.nama?.message}>
         <Masukan autoComplete="name" {...f.register("nama")} />
       </Medan>
