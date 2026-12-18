@@ -20,6 +20,24 @@ const _labelKondisi = {
   'anak_tenaga_kesehatan': 'Anak tenaga kesehatan',
 };
 
+/// Bagian profil, sama urutan dan judulnya dengan web; `butir` adalah data utama di bagian itu.
+const _bagianProfil = [
+  (
+    id: 'identitas',
+    judul: 'Identitas',
+    butir: ['Tanggal lahir', 'Kewarganegaraan'],
+  ),
+  (
+    id: 'akademik',
+    judul: 'Akademik',
+    butir: ['Jenjang', 'Semester', 'IPK', 'Jenis kampus'],
+  ),
+  (id: 'bahasa', judul: 'Bahasa', butir: <String>[]),
+  (id: 'domisili', judul: 'Domisili', butir: ['Kota domisili']),
+  (id: 'ekonomi', judul: 'Ekonomi', butir: <String>[]),
+  (id: 'minat', judul: 'Minat', butir: <String>[]),
+];
+
 /// Menulis rupiah dengan pemisah ribuan, misalnya 3500000 menjadi Rp3.500.000.
 String formatRupiah(int nilai) {
   final angka = nilai.abs().toString();
@@ -64,6 +82,14 @@ class _ProfilPageState extends State<ProfilPage> {
   String? _provinsi;
 
   String _awal = '';
+  final _jangkar = {for (final b in _bagianProfil) b.id: GlobalKey()};
+
+  void _lompat(String id) {
+    final c = _jangkar[id]?.currentContext;
+    if (c != null) {
+      Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 300));
+    }
+  }
 
   String _potret() => [
     for (final c in [
@@ -324,6 +350,8 @@ class _ProfilPageState extends State<ProfilPage> {
           ),
           _Bagian(
             'Identitas',
+            key: _jangkar['identitas'],
+            keterangan: 'Nama dan tanggal lahir tidak dikirim ke layanan AI.',
             children: [
               _Kolom(
                 _nama,
@@ -349,6 +377,7 @@ class _ProfilPageState extends State<ProfilPage> {
           ),
           _Bagian(
             'Akademik',
+            key: _jangkar['akademik'],
             children: [
               _Kolom(_kampus, 'Kampus (opsional)'),
               _dropdown(
@@ -386,6 +415,8 @@ class _ProfilPageState extends State<ProfilPage> {
           ),
           _Bagian(
             'Bahasa',
+            key: _jangkar['bahasa'],
+            keterangan: 'Opsional. Dipakai untuk beasiswa yang mensyaratkan sertifikat bahasa.',
             children: [
               _Kolom(
                 _toefl,
@@ -401,10 +432,16 @@ class _ProfilPageState extends State<ProfilPage> {
               ),
             ],
           ),
-          _Bagian('Domisili', children: [_blokDomisili()]),
+          _Bagian(
+            'Domisili',
+            key: _jangkar['domisili'],
+            keterangan: 'Dipakai memeriksa syarat domisili beasiswa pada tingkat negara, provinsi, atau kota.',
+            children: [_blokDomisili()],
+          ),
           _Bagian(
             'Ekonomi dan kondisi khusus',
-            keterangan: 'Opsional, tidak dikirim ke layanan AI.',
+            key: _jangkar['ekonomi'],
+            keterangan: 'Opsional. Tidak dikirim ke layanan AI dan tidak dipakai untuk menolak beasiswa.',
             children: [
               _Kolom(
                 _penghasilan,
@@ -423,20 +460,22 @@ class _ProfilPageState extends State<ProfilPage> {
                         : _kondisi.remove(e.key),
                   ),
                 ),
-              _Kolom(
-                _catatan,
-                'Catatan khusus (opsional)',
-                hint: 'Contoh: penerima KIP',
-              ),
             ],
           ),
           _Bagian(
-            'Minat',
+            'Minat dan catatan',
+            key: _jangkar['minat'],
+            keterangan: 'Opsional. Membantu mengurutkan beasiswa yang sesuai bidang Anda.',
             children: [
               _Kolom(
                 _minat,
                 'Minat, pisahkan dengan koma (opsional)',
                 hint: 'teknologi, riset, kepemimpinan',
+              ),
+              _Kolom(
+                _catatan,
+                'Catatan khusus (opsional)',
+                hint: 'Contoh: penerima KIP',
               ),
             ],
           ),
@@ -525,17 +564,33 @@ class _ProfilPageState extends State<ProfilPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             Text('Profil Saya', style: t.headlineMedium),
+            Text(
+              'Data ini dipakai Mesin Rekomendasi untuk menilai syarat beasiswa.',
+              style: t.bodySmall,
+            ),
             const SizedBox(height: 14),
             _HeaderProfil(
               nama: p.nama,
               email: p.email,
               terisi: kel.terisi,
               total: kel.total,
+              kosong: p.dataKosong,
+              onBagian: _lompat,
             ),
             const SizedBox(height: 16),
             if (!_ubah) ...[
               _KartuData(
-                judul: 'Data utama',
+                key: _jangkar['identitas'],
+                judul: 'Identitas',
+                baris: [
+                  ('Tanggal lahir', p.tanggalLahir),
+                  ('Kewarganegaraan', p.kewarganegaraan),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _KartuData(
+                key: _jangkar['akademik'],
+                judul: 'Akademik',
                 baris: [
                   ('Kampus', p.kampus),
                   ('Jenis kampus', p.jenisKampus),
@@ -544,12 +599,20 @@ class _ProfilPageState extends State<ProfilPage> {
                   ('Semester', p.semester?.toString()),
                   ('IPK', p.ipk),
                   ('IPS terakhir (opsional)', p.ipsTerakhir),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _KartuData(
+                key: _jangkar['bahasa'],
+                judul: 'Bahasa',
+                baris: [
                   ('TOEFL', p.skorBahasa['toefl']?.toString()),
                   ('IELTS', p.skorBahasa['ielts']?.toString()),
                 ],
               ),
               const SizedBox(height: 12),
               _KartuData(
+                key: _jangkar['domisili'],
                 judul: 'Domisili',
                 baris: [
                   (
@@ -566,17 +629,15 @@ class _ProfilPageState extends State<ProfilPage> {
               ),
               const SizedBox(height: 12),
               _KartuData(
-                judul: 'Lainnya',
+                key: _jangkar['ekonomi'],
+                judul: 'Ekonomi dan kondisi khusus',
                 baris: [
-                  ('Tanggal lahir', p.tanggalLahir),
-                  ('Kewarganegaraan', p.kewarganegaraan),
                   (
                     'Penghasilan orang tua',
                     p.penghasilanOrangTua == null
                         ? null
                         : formatRupiah(p.penghasilanOrangTua!),
                   ),
-                  ('Minat', p.minat.isEmpty ? null : p.minat.join(', ')),
                   (
                     'Kondisi khusus',
                     p.kondisiKhusus.isEmpty
@@ -585,6 +646,14 @@ class _ProfilPageState extends State<ProfilPage> {
                               .map((k) => _labelKondisi[k] ?? k)
                               .join(', '),
                   ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _KartuData(
+                key: _jangkar['minat'],
+                judul: 'Minat dan catatan',
+                baris: [
+                  ('Minat', p.minat.isEmpty ? null : p.minat.join(', ')),
                   ('Catatan khusus', p.catatanTambahan),
                 ],
               ),
@@ -668,9 +737,52 @@ class _ProfilPageState extends State<ProfilPage> {
   }
 }
 
-/// Satu bagian formulir dengan judul yang jelas.
+/// Judul kartu dengan garis emas di kiri, seperti di web.
+class _JudulBagian extends StatelessWidget {
+  const _JudulBagian(this.judul);
+
+  final String judul;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 20,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF5B73B),
+            borderRadius: BorderRadius.circular(Jari.bulat),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(judul, style: t.titleMedium),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+BoxDecoration _hiasanKartu() => BoxDecoration(
+  color: Warna.kartu,
+  borderRadius: BorderRadius.circular(20),
+  border: Border.all(color: Warna.container4),
+  boxShadow: bayanganKartu,
+);
+
+/// Satu bagian formulir dalam kartu.
 class _Bagian extends StatelessWidget {
-  const _Bagian(this.judul, {required this.children, this.keterangan});
+  const _Bagian(
+    this.judul, {
+    super.key,
+    required this.children,
+    this.keterangan,
+  });
 
   final String judul;
   final String? keterangan;
@@ -679,15 +791,28 @@ class _Bagian extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 16),
-        Semantics(header: true, child: Text(judul, style: t.titleMedium)),
-        if (keterangan != null) Text(keterangan!, style: t.bodySmall),
-        const SizedBox(height: 10),
-        ...children,
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+          decoration: _hiasanKartu(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _JudulBagian(judul),
+              if (keterangan != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(keterangan!, style: t.bodySmall),
+                ),
+              const SizedBox(height: 12),
+              ...children,
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -723,73 +848,49 @@ class _Kolom extends StatelessWidget {
   }
 }
 
+/// Kartu atas seperti web: identitas akun, kelengkapan, dan pintasan ke tiap bagian.
 class _HeaderProfil extends StatelessWidget {
   const _HeaderProfil({
     required this.nama,
     required this.email,
     required this.terisi,
     required this.total,
+    required this.kosong,
+    required this.onBagian,
   });
 
   final String nama;
   final String email;
   final int terisi;
   final int total;
+  final List<String> kosong;
+  final ValueChanged<String> onBagian;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final huruf = nama.trim().isEmpty ? '?' : nama.trim()[0].toUpperCase();
+    final persen = total == 0 ? 0 : (terisi * 100 / total).round();
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Warna.hero,
-        borderRadius: BorderRadius.circular(24),
-      ),
+      decoration: _hiasanKartu(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text('PROFIL', style: t.labelSmall),
+          const SizedBox(height: 4),
+          Text(nama, style: t.titleMedium),
+          Text(email, style: t.bodySmall?.copyWith(fontSize: 13)),
+          const SizedBox(height: 14),
           Row(
             children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                child: Text(
-                  huruf,
-                  style: t.titleLarge?.copyWith(color: Warna.putih),
-                ),
-              ),
-              const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      nama,
-                      style: t.titleLarge?.copyWith(
-                        color: Warna.putih,
-                        fontSize: 18,
-                      ),
-                    ),
-                    Text(
-                      email,
-                      style: t.bodyMedium?.copyWith(
-                        color: Warna.heroTeks,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  'Kelengkapan untuk rekomendasi',
+                  style: t.titleSmall,
                 ),
               ),
+              Text('$persen%', style: t.titleSmall),
             ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Kelengkapan data utama: $terisi dari $total',
-            style: t.bodySmall?.copyWith(
-              color: Warna.putih,
-              fontWeight: FontWeight.w500,
-            ),
           ),
           const SizedBox(height: 6),
           ClipRRect(
@@ -797,9 +898,37 @@ class _HeaderProfil extends StatelessWidget {
             child: LinearProgressIndicator(
               value: total == 0 ? 0 : terisi / total,
               minHeight: 8,
-              backgroundColor: Colors.white.withValues(alpha: 0.25),
-              valueColor: const AlwaysStoppedAnimation(Color(0xFFF5B73B)),
+              backgroundColor: Warna.container4,
+              color: Warna.primary,
+              semanticsLabel: 'Kelengkapan profil',
             ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            kosong.isEmpty
+                ? 'Semua data utama sudah terisi.'
+                : 'Belum diisi: ${kosong.join(', ')}.',
+            style: t.bodySmall,
+          ),
+          TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => context.push('/dokumen'),
+            child: const Text('Isi dari dokumen'),
+          ),
+          const Divider(),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final b in _bagianProfil)
+                ActionChip(
+                  label: Text(() {
+                    final n = b.butir.where(kosong.contains).length;
+                    return n > 0 ? '${b.judul} · $n kosong' : b.judul;
+                  }()),
+                  onPressed: () => onBagian(b.id),
+                ),
+            ],
           ),
         ],
       ),
@@ -809,7 +938,7 @@ class _HeaderProfil extends StatelessWidget {
 
 /// Satu kartu berisi beberapa pasang label dan nilai, dipisah garis tipis.
 class _KartuData extends StatelessWidget {
-  const _KartuData({required this.judul, required this.baris});
+  const _KartuData({super.key, required this.judul, required this.baris});
 
   final String judul;
   final List<(String, String?)> baris;
@@ -819,16 +948,11 @@ class _KartuData extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-      decoration: BoxDecoration(
-        color: Warna.kartu,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Warna.container4),
-        boxShadow: bayanganKartu,
-      ),
+      decoration: _hiasanKartu(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(judul.toUpperCase(), style: t.labelSmall),
+          _JudulBagian(judul),
           const SizedBox(height: 4),
           for (final (i, b) in baris.indexed) ...[
             if (i > 0) const Divider(),
