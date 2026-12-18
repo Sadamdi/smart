@@ -189,8 +189,11 @@ def test_rekomendasi_per_kategori_dengan_alasan_dan_catatan(klien_db, sesi):
     assert str(belum.id) not in kal
     urutan = [x["kategori"] for x in data]
     assert urutan == sorted(urutan, key=["memenuhi", "hampir_memenuhi", "belum_memenuhi"].index)
-    # Urutan bawaan: estimasi peluang tertinggi dulu, yang belum punya estimasi di akhir.
-    bawaan = klien_db.get(f"{B}/rekomendasi", headers=h).json()["data"]
+    # Urutan bawaan: urutan model di dalam kategori; kategori memenuhi tetap paling atas.
+    awal = [x["kategori"] for x in klien_db.get(f"{B}/rekomendasi", headers=h).json()["data"]]
+    assert awal == sorted(awal, key=["memenuhi", "hampir_memenuhi", "belum_memenuhi"].index)
+    # urut=peluang: estimasi tertinggi dulu, yang belum punya estimasi di akhir.
+    bawaan = klien_db.get(f"{B}/rekomendasi?urut=peluang", headers=h).json()["data"]
     pel = [x["estimasi_peluang"] if x["estimasi_peluang"] is not None else -1 for x in bawaan]
     assert pel == sorted(pel, reverse=True)
     # Filter peluang minimal
