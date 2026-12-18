@@ -6,7 +6,7 @@ import { DaftarChecklist } from "@/components/DaftarChecklist";
 import { KartuBeasiswa } from "@/components/KartuBeasiswa";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { KosongState, Tampil } from "@/components/state";
-import { BarProgres, ChipStatus, Donat, JudulBagian, Kartu, Metrik, TautanTombol } from "@/components/ui";
+import { BarProgres, Donat, JudulBagian, Kartu, Metrik, TautanTombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { kunci, useAksi, useChecklist, useKalender, useRekomendasi, useRingkasan, useSaya } from "@/lib/hooks";
 import { labelSisa, sisaHari, tanggalIndo } from "@/lib/format";
@@ -116,13 +116,13 @@ export default function Dashboard() {
             >
               {() =>
                 utama ? (
-                  <KartuBeasiswa beasiswa={utama.beasiswa} kelayakan={utama} kepala={<ChipStatus kategori={utama.kategori} />}>
-                    <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
-                      {utama.alasan.slice(0, 3).map((a) => (
-                        <li key={a}>{a}</li>
-                      ))}
-                    </ul>
-                  </KartuBeasiswa>
+                  <KartuBeasiswa
+                    beasiswa={utama.beasiswa}
+                    kelayakan={utama}
+                    varian="lengkap"
+                    alasan={utama.alasan.slice(0, 3)}
+                    kurang={utama.catatan_kekurangan}
+                  />
                 ) : null
               }
             </Tampil>
