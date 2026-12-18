@@ -9,6 +9,7 @@ import '../../../core/widgets/cincin_skor.dart';
 import '../../../core/widgets/kartu_beasiswa.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
+import '../../../core/widgets/tab_segmen.dart';
 import '../../beasiswa/presentation/tersimpan_controller.dart';
 import '../../beasiswa/presentation/simpan_aksi.dart';
 import '../domain/rekomendasi.dart';
@@ -93,25 +94,14 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
             const SizedBox(height: 14),
             TabWilayah(nilai: _c.wilayah.value, onPilih: _c.pilihWilayah),
             const SizedBox(height: 12),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  Text('Urutkan', style: t.labelLarge),
-                  const SizedBox(width: 8),
-                  for (final (kode, label) in const [
-                    ('kecocokan', 'Paling sesuai'),
-                    ('tenggat', 'Sesuai, tenggat terdekat'),
-                  ]) ...[
-                    ChipFilter(
-                      label: label,
-                      terpilih: _c.urut.value == kode,
-                      onTap: () => _c.pilihUrut(kode),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
+            TabSegmen<String>(
+              label: 'Urutkan rekomendasi',
+              nilai: _c.urut.value,
+              pilihan: const [
+                PilihanSegmen('kecocokan', 'Paling sesuai'),
+                PilihanSegmen('tenggat', 'Sesuai, tenggat terdekat'),
+              ],
+              onPilih: _c.pilihUrut,
             ),
             const SizedBox(height: 12),
             SingleChildScrollView(
