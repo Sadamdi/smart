@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aktifKah, GRUP_ADMIN, GRUP_DOSEN, GRUP_MAHASISWA, judulHalaman, modeTampilan } from "./navigasi";
+import { aktifKah, GRUP_ADMIN, GRUP_DOSEN, GRUP_INSTANSI, GRUP_MAHASISWA, judulHalaman, modeTampilan } from "./navigasi";
 
 describe("navigasi", () => {
   it("mengelompokkan menu mahasiswa tanpa tautan ganda", () => {
@@ -46,5 +46,20 @@ describe("navigasi", () => {
     expect(modeTampilan("/admin", "dosen")).toEqual({ mode: "dosen", tolak: "admin" });
     expect(modeTampilan("/admin/sumber", "admin")).toEqual({ mode: "admin" });
     expect(modeTampilan("/dosenku", "mahasiswa")).toEqual({ mode: "mahasiswa" });
+  });
+
+  it("membuka panel instansi hanya untuk admin instansi", () => {
+    const semua = GRUP_INSTANSI.flatMap((g) => g.butir.map((m) => m.href));
+    expect(semua).toEqual(expect.arrayContaining(["/instansi", "/instansi/dosen", "/instansi/unggah"]));
+    expect(GRUP_ADMIN.flatMap((g) => g.butir.map((m) => m.href))).toContain("/admin/pengajuan");
+    expect(modeTampilan("/", "admin_instansi")).toEqual({ mode: "instansi", alihkan: "/instansi" });
+    expect(modeTampilan("/instansi/dosen", "admin_instansi")).toEqual({ mode: "instansi" });
+    expect(modeTampilan("/instansi/ajukan", "admin_instansi")).toEqual({ mode: "instansi", alihkan: "/instansi" });
+    expect(modeTampilan("/instansi/ajukan", "mahasiswa")).toEqual({ mode: "mahasiswa" });
+    expect(modeTampilan("/instansi/ajukan", "dosen")).toEqual({ mode: "dosen" });
+    expect(modeTampilan("/instansi", "dosen")).toEqual({ mode: "dosen", tolak: "instansi" });
+    expect(modeTampilan("/admin", "admin_instansi")).toEqual({ mode: "instansi", tolak: "admin" });
+    expect(judulHalaman("/instansi/ajukan", "mahasiswa")).toBe("Ajukan Admin Instansi");
+    expect(judulHalaman("/instansi/unggah", "instansi")).toBe("Unggah Massal");
   });
 });
