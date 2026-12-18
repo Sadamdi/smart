@@ -8,10 +8,11 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { pesanGalat } from "@/components/state";
 import { useTema } from "@/components/Tema";
-import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, Tombol, cx } from "@/components/ui";
+import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, TautanTombol, Tombol, cx } from "@/components/ui";
 import type { PilihanTema } from "@/lib/tema";
 import { kirim } from "@/lib/api";
 import { kunci, useAksi, useSaya } from "@/lib/hooks";
+import { JALUR_AJUKAN } from "@/lib/navigasi";
 import { tokenStore } from "@/lib/token";
 import type { TokenOut } from "@/lib/types";
 
@@ -236,6 +237,16 @@ export default function Pengaturan() {
       <GantiEmail />
 
       <GantiSandi />
+
+      {(saya?.peran === "mahasiswa" || saya?.peran === "dosen") && (
+        <Kartu>
+          <h2 className="mb-1 text-lg font-bold text-navy">Kelola data dosen instansi</h2>
+          <p className="mb-4 text-sm text-ink">Bertugas mengelola data dosen di kampus atau lembaga? Ajukan diri sebagai admin instansi. Admin sistem SMART memeriksa setiap pengajuan.</p>
+          <TautanTombol varian="sekunder" href={JALUR_AJUKAN}>
+            Ajukan admin instansi
+          </TautanTombol>
+        </Kartu>
+      )}
 
       <Kartu>
         <h2 className="mb-1 text-lg font-bold text-navy">Ekspor data</h2>

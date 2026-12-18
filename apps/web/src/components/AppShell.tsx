@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { keluar } from "@/lib/auth";
 import { inisial } from "@/lib/format";
 import { useNotifikasi } from "@/lib/hooks";
-import { aktifKah, BERANDA, GRUP_PER_MODE, judulHalaman, NAMA_MODE, PROFIL, type Mode } from "@/lib/navigasi";
+import { aktifKah, BERANDA, GRUP_PER_MODE, judulHalaman, MODE_PANEL, NAMA_MODE, PROFIL, type Mode } from "@/lib/navigasi";
 import type { Pengguna } from "@/lib/types";
 import { cx } from "./ui";
 import { useTema } from "./Tema";
@@ -93,7 +93,7 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-navy">{pengguna.nama}</span>
-            <span className="block truncate text-xs text-muted">{pengguna.peran === "admin" ? "Admin" : mode === "dosen" ? (pengguna.kampus ?? "Dosen") : (pengguna.kampus ?? "Mahasiswa")}</span>
+            <span className="block truncate text-xs text-muted">{pengguna.peran === "admin" ? "Admin" : mode === "instansi" ? "Admin instansi" : mode === "dosen" ? (pengguna.kampus ?? "Dosen") : (pengguna.kampus ?? "Mahasiswa")}</span>
           </span>
         </div>
         {!admin && (
@@ -143,7 +143,7 @@ function TombolTema() {
 }
 
 function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; bukaMenu: () => void }) {
-  const admin = mode === "admin";
+  const panel = MODE_PANEL.has(mode);
   const router = useRouter();
   const judul = judulHalaman(usePathname(), mode);
   const kolom = useRef<HTMLInputElement>(null);
@@ -186,7 +186,7 @@ function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; 
           {pengguna.ipk ? <span className="rounded-full bg-c2 px-3 py-1 text-xs font-bold text-navy">IPK {pengguna.ipk}</span> : null}
         </div>
       )}
-      {!admin && (
+      {!panel && (
         <form
           role="search"
           className="relative hidden w-64 sm:block"
@@ -206,7 +206,7 @@ function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; 
           <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded bg-c3 px-1.5 text-[11px] text-muted md:block">Ctrl K</kbd>
         </form>
       )}
-      {!admin && (
+      {!panel && (
         <Link
           href="/notifikasi"
           aria-label={belumBaca ? `Notifikasi, ${belumBaca} belum dibaca` : "Notifikasi"}
