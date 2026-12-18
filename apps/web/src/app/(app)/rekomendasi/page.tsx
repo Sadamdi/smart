@@ -101,8 +101,8 @@ export default function Rekomendasi() {
         )}
       </Tampil>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-kartu border border-c4/60 bg-c2 p-5 sm:p-6">
-        <p className="max-w-md text-sm font-medium text-navy">Ingin penjelasan lebih rinci tentang syarat sebuah beasiswa? Tanyakan ke Chatbot AI.</p>
-        <TautanTombol href="/chat">Buka Chatbot AI</TautanTombol>
+        <p className="max-w-md text-sm font-medium text-navy">Ingin penjelasan lebih rinci tentang syarat sebuah beasiswa? Tanyakan ke Asisten.</p>
+        <TautanTombol href="/chat">Buka Asisten</TautanTombol>
       </div>
     </div>
   );
