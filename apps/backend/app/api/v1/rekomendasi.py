@@ -33,6 +33,25 @@ class RekomendasiOut(KelayakanKartu):
     tenggat: date | None
 
 
+URUTAN_KATEGORI = {"memenuhi": 0, "hampir_memenuhi": 1, "belum_memenuhi": 2}
+
+
+def urutkan(item: list, urut: str) -> list:
+    """Mengurutkan daftar rekomendasi menurut pilihan pengguna.
+
+    kecocokan: urutan bawaan dari layanan (kategori lalu skor model), tidak diubah.
+    tenggat: kategori tetap didahulukan (memenuhi, hampir, belum), lalu tenggat terdekat;
+    beasiswa tanpa tenggat di akhir kategorinya. Pengurutan stabil, jadi urutan model
+    dipertahankan bila tenggatnya sama.
+    peluang: estimasi tertinggi dulu (tidak dipakai antarmuka, disimpan untuk keperluan lanjutan).
+    """
+    if urut == "peluang":
+        item.sort(key=lambda x: -(x.estimasi_peluang if x.estimasi_peluang is not None else -1))
+    elif urut == "tenggat":
+        item.sort(key=lambda x: (URUTAN_KATEGORI.get(x.kategori, 3), x.tenggat is None, x.tenggat or date.max))
+    return item
+
+
 class RingkasanOut(BaseModel):
     memenuhi: int
     hampir_memenuhi: int
@@ -60,7 +79,7 @@ def daftar(
     kategori: Annotated[Kategori | None, Query()] = None,
     wilayah: Annotated[Wilayah | None, Query(description="dalam atau luar negeri")] = None,
     batas: Annotated[int | None, Query(ge=1, le=200, description="Ambil hanya sekian teratas (Beranda memakai 1)")] = None,
-    urut: Annotated[Urut, Query(description="kecocokan (bawaan, urutan model), peluang, atau tenggat")] = "kecocokan",
+    urut: Annotated[Urut, Query(description="kecocokan, tenggat (sesuai lalu terdekat), peluang")] = "kecocokan",
     min_peluang: Annotated[int, Query(ge=0, le=90, description="Hanya yang estimasi peluangnya minimal sekian persen")] = 0,
 ) -> Amplop[list[RekomendasiOut]]:
     baris = layanan.daftar(sesi, p, date.today(), kategori, wilayah=wilayah)
@@ -68,11 +87,7 @@ def daftar(
     item = [_item(r, b, p) for r, b in baris]
     if min_peluang:
         item = [x for x in item if (x.estimasi_peluang or 0) >= min_peluang]
-    if urut == "peluang":
-        # Peluang tertinggi dulu; yang belum punya estimasi (syarat belum tercatat) di akhir.
-        item.sort(key=lambda x: -(x.estimasi_peluang if x.estimasi_peluang is not None else -1))
-    elif urut == "tenggat":
-        item.sort(key=lambda x: (x.tenggat is None, x.tenggat))
+    item = urutkan(item, urut)
     return Amplop(data=item[:batas] if batas else item)
 
 
