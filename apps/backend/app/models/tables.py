@@ -1,4 +1,4 @@
-"""Model 14 tabel SMART (13 tabel rancangan ditambah pengaturan sistem). Sumber: Dokument/01-Arsitektur/02-SKEMA-DATABASE.md dan Dokumen Perancangan DP-SM-001.
+"""Model 20 tabel SMART (13 tabel rancangan, pengaturan sistem, sesi chat, memori, tugas, perangkat, dan empat tabel peran). Sumber: Dokument/01-Arsitektur/02-SKEMA-DATABASE.md dan Dokumen Perancangan DP-SM-001.
 
 Enumerasi disimpan sebagai text dengan CheckConstraint (bukan tipe enum) agar nilai baru mudah ditambahkan lewat migrasi.
 """
@@ -36,7 +36,7 @@ def _fk(tabel: str, **kw):
 class Pengguna(IdMixin, WaktuMixin, Base):
     __tablename__ = "pengguna"
     __table_args__ = (
-        CheckConstraint("peran in ('mahasiswa','admin')", name="peran"),
+        CheckConstraint("peran in ('mahasiswa','dosen','admin_instansi','admin')", name="peran"),
         CheckConstraint("jenis_kampus is null or jenis_kampus in ('negeri','swasta')", name="jenis_kampus"),
         CheckConstraint("jenjang is null or jenjang in ('D3','D4','S1','S2','S3')", name="jenjang"),
         CheckConstraint("semester is null or semester between 1 and 14", name="semester"),
@@ -46,7 +46,10 @@ class Pengguna(IdMixin, WaktuMixin, Base):
 
     email: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     kata_sandi: Mapped[str] = mapped_column(Text, nullable=False)
+    # mahasiswa (termasuk umum), dosen, admin_instansi (perlu persetujuan admin sistem), admin (admin sistem)
     peran: Mapped[str] = mapped_column(Text, nullable=False, server_default="mahasiswa")
+    # instansi tempat pengguna bernaung; wajib untuk admin_instansi, opsional untuk dosen dan mahasiswa
+    instansi_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("instansi.id", ondelete="SET NULL"))
     nama: Mapped[str] = mapped_column(Text, nullable=False)
     tanggal_lahir: Mapped[date | None] = mapped_column(Date)
     kota_domisili: Mapped[str | None] = mapped_column(Text)
@@ -334,6 +337,96 @@ class Pengaturan(Base):
     )
 
 
+class Instansi(IdMixin, WaktuMixin, Base):
+    """Perguruan tinggi atau lembaga. Data dosen yang diunggah admin instansi hanya terlihat untuk instansinya sendiri."""
+
+    __tablename__ = "instansi"
+    __table_args__ = (
+        CheckConstraint("jenis in ('perguruan_tinggi','lembaga','asosiasi')", name="jenis"),
+        CheckConstraint("status in ('menunggu','terverifikasi','ditolak')", name="status"),
+        UniqueConstraint("nama", name="uq_instansi_nama"),
+    )
+
+    nama: Mapped[str] = mapped_column(Text, nullable=False)
+    jenis: Mapped[str] = mapped_column(Text, nullable=False, server_default="perguruan_tinggi")
+    # domain surel resmi, dipakai admin sistem saat memeriksa pengajuan admin instansi
+    domain_surel: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default="menunggu")
+
+
+class ProfilDosen(IdMixin, WaktuMixin, Base):
+    """Profil akademik dosen. Nomor identitas boleh NIDN atau NUPTK; diisi dosen sendiri atau oleh admin instansinya."""
+
+    __tablename__ = "profil_dosen"
+    __table_args__ = (
+        CheckConstraint("jenis_identitas in ('nidn','nuptk')", name="jenis_identitas"),
+        CheckConstraint("nomor_identitas ~ '^[0-9]{10,16}$'", name="nomor_identitas"),
+        CheckConstraint("jenjang_target is null or jenjang_target in ('S2','S3','pascadoktoral')", name="jenjang_target"),
+        CheckConstraint("asal in ('mandiri','unggahan_instansi')", name="asal"),
+        UniqueConstraint("pengguna_id", name="uq_profil_dosen_pengguna_id"),
+        UniqueConstraint("jenis_identitas", "nomor_identitas", name="uq_profil_dosen_identitas"),
+    )
+
+    pengguna_id: Mapped[uuid.UUID] = _fk("pengguna")
+    jenis_identitas: Mapped[str] = mapped_column(Text, nullable=False)
+    nomor_identitas: Mapped[str] = mapped_column(Text, nullable=False)
+    jabatan_fungsional: Mapped[str | None] = mapped_column(Text)
+    pendidikan_terakhir: Mapped[str | None] = mapped_column(Text)
+    bidang_ilmu: Mapped[str | None] = mapped_column(Text)
+    minat_riset: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    jenjang_target: Mapped[str | None] = mapped_column(Text)
+    # ORCID diisi dosen sendiri dengan persetujuannya; tidak diambil otomatis dari PDDikti atau SINTA
+    orcid: Mapped[str | None] = mapped_column(Text)
+    asal: Mapped[str] = mapped_column(Text, nullable=False, server_default="mandiri")
+
+
+class PengajuanPeran(IdMixin, WaktuMixin, Base):
+    """Pengajuan peran yang perlu diputuskan admin sistem, misalnya admin instansi."""
+
+    __tablename__ = "pengajuan_peran"
+    __table_args__ = (
+        CheckConstraint("peran_diminta in ('admin_instansi')", name="peran_diminta"),
+        CheckConstraint("status in ('menunggu','disetujui','ditolak')", name="status"),
+        Index("ix_pengajuan_peran_status", "status"),
+        Index(
+            "uq_pengajuan_peran_menunggu",
+            "pengguna_id",
+            "peran_diminta",
+            unique=True,
+            postgresql_where=text("status = 'menunggu'"),
+        ),
+    )
+
+    pengguna_id: Mapped[uuid.UUID] = _fk("pengguna")
+    instansi_id: Mapped[uuid.UUID] = _fk("instansi")
+    peran_diminta: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default="menunggu")
+    alasan: Mapped[str | None] = mapped_column(Text)
+    diputuskan_oleh: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("pengguna.id", ondelete="SET NULL")
+    )
+    diputuskan_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    catatan_keputusan: Mapped[str | None] = mapped_column(Text)
+
+
+class LogAudit(IdMixin, Base):
+    """Jejak tindakan berhak tinggi (persetujuan peran, unggah massal, perubahan sumber). Hanya ditambah, tidak diubah."""
+
+    __tablename__ = "log_audit"
+    __table_args__ = (
+        Index("ix_log_audit_dibuat_pada", "dibuat_pada"),
+        Index("ix_log_audit_pelaku_id", "pelaku_id"),
+    )
+
+    pelaku_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("pengguna.id", ondelete="SET NULL"))
+    aksi: Mapped[str] = mapped_column(Text, nullable=False)
+    sasaran: Mapped[str | None] = mapped_column(Text)
+    sasaran_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    instansi_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("instansi.id", ondelete="SET NULL"))
+    rincian: Mapped[dict | None] = mapped_column(JSONB)
+    dibuat_pada: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 TABEL_SMART = [
     "pengguna",
     "dokumen_pengguna",
@@ -351,4 +444,8 @@ TABEL_SMART = [
     "tugas_pribadi",
     "perangkat_push",
     "pengaturan",
+    "instansi",
+    "profil_dosen",
+    "pengajuan_peran",
+    "log_audit",
 ]
