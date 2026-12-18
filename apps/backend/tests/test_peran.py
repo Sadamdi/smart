@@ -91,4 +91,4 @@ def test_migrasi_peran_hanya_menambah():
     assert "ck_pengguna_ck_" not in sql and "ck_instansi_ck_" not in sql
     # Tidak ada baris yang diubah atau dihapus saat naik versi.
     assert "UPDATE " not in sql.upper().replace("UPDATE ALEMBIC_VERSION", "")
-    assert "DELETE " not in sql.upper()
+    assert "DELETE FROM" not in sql.upper()  # ON DELETE pada kunci asing tetap boleh
