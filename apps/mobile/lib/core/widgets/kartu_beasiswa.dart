@@ -9,7 +9,8 @@ import 'cincin_skor.dart';
 
 /// Kartu beasiswa untuk Jelajah, Rekomendasi, dan Beranda.
 /// Memuat nama, penyelenggara, tenggat, dan bila dari mesin rekomendasi:
-/// skor kelayakan (cincin), kategori, dan jumlah syarat terpenuhi. Skor kelayakan bukan peluang diterima.
+/// kategori, jumlah syarat terpenuhi, dan syarat yang masih kurang.
+/// Estimasi peluang sengaja tidak ditampilkan (keputusan 18 Desember 2026).
 class KartuBeasiswa extends StatelessWidget {
   const KartuBeasiswa({
     super.key,
@@ -78,27 +79,21 @@ class KartuBeasiswa extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (kel != null)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: CincinSkor(skor: kel.peluang, warna: warnaSkor),
-                      )
-                    else
-                      Container(
-                        width: 44,
-                        height: 44,
-                        margin: const EdgeInsets.only(right: 12),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Warna.container2,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.star_border_rounded,
-                          size: 26,
-                          color: Warna.primary,
-                        ),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      margin: const EdgeInsets.only(right: 12),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Warna.container2,
+                        borderRadius: BorderRadius.circular(12),
                       ),
+                      child: Icon(
+                        Icons.school_outlined,
+                        size: 24,
+                        color: Warna.primary,
+                      ),
+                    ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -212,6 +207,33 @@ class KartuBeasiswa extends StatelessWidget {
                       'Syarat belum tercatat, cek laman resmi',
                       style: t.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                     ),
+                  if (catatan.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Warna.container1,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Yang masih kurang',
+                            style: t.labelSmall?.copyWith(
+                              color: Warna.muted,
+                              letterSpacing: 0,
+                            ),
+                          ),
+                          for (final c in catatan.take(3)) ...[
+                            const SizedBox(height: 4),
+                            Text(c, style: t.bodySmall, maxLines: 3),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                 ] else
                   for (final s in [...alasan, ...catatan]) ...[
                     const SizedBox(height: 8),

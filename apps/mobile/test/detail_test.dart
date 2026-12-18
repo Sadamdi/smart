@@ -68,7 +68,7 @@ void main() {
   );
 
   testWidgets(
-    'detail menampilkan estimasi peluang dan data seleksi dengan sumber',
+    'detail menampilkan status kelayakan dan data seleksi tanpa angka peluang',
     (t) async {
       t.view.physicalSize = const Size(390 * 2, 2000 * 2);
       t.view.devicePixelRatio = 2;
@@ -117,8 +117,11 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(find.text('Estimasi peluang'), findsOneWidget);
-      expect(find.text('22%'), findsWidgets);
+      expect(find.text('Kesesuaian dengan profil Anda'), findsOneWidget);
+      expect(find.text('Syarat terpenuhi 3 dari 3'), findsOneWidget);
+      expect(find.text('Estimasi peluang'), findsNothing);
+      expect(find.textContaining('22%'), findsNothing);
+      expect(find.textContaining('rasio'), findsNothing);
       expect(find.text('Data seleksi sebelumnya'), findsOneWidget);
       expect(find.textContaining('51.027 pendaftar'), findsOneWidget);
       expect(find.textContaining('Sumber: GoodStats'), findsOneWidget);

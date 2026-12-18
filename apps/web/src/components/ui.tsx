@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, Eye, EyeOff } from "lucide-react";
 import { useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
 import { LABEL_KATEGORI } from "@/lib/format";
 
@@ -155,9 +155,18 @@ const WARNA_KATEGORI: Record<string, string> = {
   belum_memenuhi: "bg-danger-soft text-danger-ink",
 };
 
+const IKON_KATEGORI: Record<string, typeof CircleCheck> = {
+  memenuhi: CircleCheck,
+  hampir_memenuhi: CircleAlert,
+  belum_memenuhi: CircleX,
+};
+
+/** Status kelayakan sebagai kata dan ikon, sehingga tidak bergantung pada warna saja. */
 export function ChipStatus({ kategori, teks }: { kategori: string; teks?: string }) {
+  const Ikon = IKON_KATEGORI[kategori];
   return (
-    <span className={cx("inline-block rounded-full px-3 py-1 text-xs font-bold", WARNA_KATEGORI[kategori] ?? "bg-c2 text-navy")}>
+    <span className={cx("inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold", WARNA_KATEGORI[kategori] ?? "bg-c2 text-navy")}>
+      {Ikon && <Ikon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
       {teks ?? LABEL_KATEGORI[kategori] ?? kategori}
     </span>
   );
