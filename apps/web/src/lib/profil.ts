@@ -133,3 +133,18 @@ export function galatProfil(i: IsianProfil): Partial<Record<keyof IsianProfil, s
   if (i.tanggal_lahir && new Date(i.tanggal_lahir) > new Date()) g.tanggal_lahir = "Tanggal lahir tidak boleh di masa depan.";
   return g;
 }
+
+/** Urutan bagian formulir profil beserta data utama yang menjadi tanggungannya. */
+export const BAGIAN_PROFIL: { id: string; judul: string; butir: string[] }[] = [
+  { id: "identitas", judul: "Identitas", butir: ["Tanggal lahir", "Kewarganegaraan"] },
+  { id: "akademik", judul: "Akademik", butir: ["Jenjang", "Semester", "IPK", "Jenis kampus"] },
+  { id: "bahasa", judul: "Bahasa", butir: [] },
+  { id: "domisili", judul: "Domisili", butir: ["Kota domisili"] },
+  { id: "ekonomi", judul: "Ekonomi", butir: [] },
+  { id: "minat", judul: "Minat", butir: [] },
+];
+
+/** Jumlah data utama yang masih kosong pada setiap bagian, dari daftar `kosong` milik kelengkapanProfil. */
+export function kosongPerBagian(kosong: string[]): Record<string, number> {
+  return Object.fromEntries(BAGIAN_PROFIL.map((b) => [b.id, b.butir.filter((x) => kosong.includes(x)).length]));
+}

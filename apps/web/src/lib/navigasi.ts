@@ -44,7 +44,7 @@ export const GRUP_MAHASISWA: GrupMenu[] = [
   {
     judul: "Bantuan",
     butir: [
-      { href: "/chat", label: "Chatbot AI", ikon: MessageCircle },
+      { href: "/chat", label: "Asisten", ikon: MessageCircle },
       { href: "/memori", label: "Memori Pintar", ikon: Brain },
     ],
   },
@@ -68,7 +68,7 @@ export const GRUP_DOSEN: GrupMenu[] = [
       { href: "/dokumen", label: "Dokumen Saya", ikon: FileText },
     ],
   },
-  { judul: "Bantuan", butir: [{ href: "/chat", label: "Chatbot AI", ikon: MessageCircle }] },
+  { judul: "Bantuan", butir: [{ href: "/chat", label: "Asisten", ikon: MessageCircle }] },
   { judul: "Akun", butir: [{ href: "/dosen/profil", label: "Profil Akademik", ikon: IdCard }] },
 ];
 

@@ -104,8 +104,8 @@ function Isi({ awal }: { awal: string }) {
         </>
       )}
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-kartu border border-c4/60 bg-c2 p-5 sm:p-6">
-        <p className="max-w-md text-sm font-medium text-navy">Bingung memilih? Tanyakan Chatbot AI tentang syarat dan tenggat beasiswa yang tercatat.</p>
-        <TautanTombol href="/chat">Buka Chatbot AI</TautanTombol>
+        <p className="max-w-md text-sm font-medium text-navy">Bingung memilih? Tanyakan ke Asisten tentang syarat dan tenggat beasiswa yang tercatat.</p>
+        <TautanTombol href="/chat">Buka Asisten</TautanTombol>
       </div>
     </div>
   );

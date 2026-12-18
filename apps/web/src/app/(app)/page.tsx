@@ -206,7 +206,7 @@ export default function Beranda() {
           </Kartu>
 
           <TautanTombol href="/chat" varian="sekunder" className="w-full">
-            <MessageCircle className="h-4 w-4" aria-hidden /> Tanya Chatbot AI
+            <MessageCircle className="h-4 w-4" aria-hidden /> Tanya Asisten
           </TautanTombol>
         </div>
       </div>
