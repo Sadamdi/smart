@@ -9,6 +9,7 @@ from datetime import date, timedelta
 import pytest
 from sqlalchemy import update
 
+from app.core import totp
 from app.core.config import Settings, get_settings
 from app.core.errors import UpstreamUnavailable
 from app.models import Beasiswa, BerkasWajib, Pengguna, Persyaratan, Sumber
@@ -34,6 +35,11 @@ def _admin(klien, sesi):
     sesi.execute(update(Pengguna).where(Pengguna.email == email).values(peran="admin"))
     sesi.flush()
     token = klien.post(f"{B}/auth/login", json={"email": email, "kata_sandi": "kata-sandi-panjang"}).json()["data"]
+    # Endpoint admin mewajibkan verifikasi dua langkah: aktifkan dengan kode dari rahasia yang baru dibuat.
+    h = kepala(token["token_akses"])
+    rahasia = klien.post(f"{B}/auth/dua-langkah/mulai", headers=h).json()["data"]["rahasia"]
+    kode = totp.kode_pada(rahasia, totp.langkah_kini())
+    token = klien.post(f"{B}/auth/dua-langkah/aktifkan", headers=h, json={"kode": kode}).json()["data"]
     return kepala(token["token_akses"])
 
 

@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -16,6 +17,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     SmallInteger,
     Text,
@@ -76,6 +78,10 @@ class Pengguna(IdMixin, WaktuMixin, Base):
     vektor_profil = mapped_column(Vector(DIMENSI_VEKTOR))
     # dinaikkan saat logout atau ganti kata sandi sehingga semua token lama tidak berlaku lagi
     versi_token: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    # verifikasi dua langkah (TOTP): rahasia terenkripsi AES-GCM, langkah waktu terakhir dipakai agar kode tidak bisa diulang
+    totp_rahasia: Mapped[bytes | None] = mapped_column(LargeBinary)
+    totp_aktif: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    totp_langkah_terakhir: Mapped[int | None] = mapped_column(BigInteger)
     # saklar utama memori: bila mati, chatbot tidak memakai memori sama sekali
     memori_aktif: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     preferensi_notifikasi: Mapped[dict] = mapped_column(
