@@ -25,6 +25,14 @@ class Forbidden(DomainError):
     code = "FORBIDDEN"
 
 
+class DuaLangkahBelumAktif(Forbidden):
+    code = "DUA_LANGKAH_BELUM_AKTIF"
+
+
+class DuaLangkahDiperlukan(Forbidden):
+    code = "DUA_LANGKAH_DIPERLUKAN"
+
+
 class NotFound(DomainError):
     status_code = 404
     code = "NOT_FOUND"

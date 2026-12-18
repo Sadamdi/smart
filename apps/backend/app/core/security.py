@@ -39,7 +39,15 @@ def _wajib_rahasia(settings: Settings) -> str:
     return settings.jwt_secret
 
 
-def buat_token(pengguna_id: uuid.UUID, versi: int, jenis: str, settings: Settings, sekarang: datetime | None = None) -> str:
+def buat_token(
+    pengguna_id: uuid.UUID,
+    versi: int,
+    jenis: str,
+    settings: Settings,
+    sekarang: datetime | None = None,
+    mfa_sampai: int | None = None,
+) -> str:
+    """`mfa_sampai` (detik epoch) menandai sesi yang sudah lolos verifikasi dua langkah sampai waktu itu."""
     sekarang = sekarang or datetime.now(UTC)
     umur = timedelta(minutes=settings.jwt_access_menit) if jenis == AKSES else timedelta(days=settings.jwt_refresh_hari)
     isi = {
@@ -50,17 +58,26 @@ def buat_token(pengguna_id: uuid.UUID, versi: int, jenis: str, settings: Setting
         "exp": sekarang + umur,
         "jti": uuid.uuid4().hex,
     }
+    if mfa_sampai:
+        isi["mfa"] = int(mfa_sampai)
     return jwt.encode(isi, _wajib_rahasia(settings), algorithm="HS256")
 
 
-def baca_token(token: str, jenis: str, settings: Settings) -> tuple[uuid.UUID, int]:
-    """Mengembalikan (pengguna_id, versi) atau melempar Unauthorized."""
+def baca_klaim(token: str, jenis: str, settings: Settings) -> tuple[uuid.UUID, int, int | None]:
+    """Mengembalikan (pengguna_id, versi, mfa_sampai) atau melempar Unauthorized."""
     try:
         isi = jwt.decode(token, _wajib_rahasia(settings), algorithms=["HS256"], options={"require": ["exp", "sub", "typ"]})
         if isi.get("typ") != jenis:
             raise Unauthorized("Jenis token tidak sesuai")
-        return uuid.UUID(isi["sub"]), int(isi.get("ver", 0))
+        mfa = isi.get("mfa")
+        return uuid.UUID(isi["sub"]), int(isi.get("ver", 0)), int(mfa) if isinstance(mfa, int) else None
     except jwt.ExpiredSignatureError as exc:
         raise Unauthorized("Token kedaluwarsa") from exc
     except (jwt.InvalidTokenError, ValueError) as exc:
         raise Unauthorized("Token tidak valid") from exc
+
+
+def baca_token(token: str, jenis: str, settings: Settings) -> tuple[uuid.UUID, int]:
+    """Mengembalikan (pengguna_id, versi) atau melempar Unauthorized."""
+    pengguna_id, versi, _ = baca_klaim(token, jenis, settings)
+    return pengguna_id, versi

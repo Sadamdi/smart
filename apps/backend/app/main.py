@@ -4,7 +4,21 @@ from datetime import date
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import admin, aktivitas, auth, beasiswa, chat, dokumen, dosen, health, me, memori, referensi, rekomendasi
+from app.api.v1 import (
+    admin,
+    aktivitas,
+    auth,
+    beasiswa,
+    chat,
+    dokumen,
+    dosen,
+    dua_langkah,
+    health,
+    me,
+    memori,
+    referensi,
+    rekomendasi,
+)
 from app.core.config import get_settings
 from app.core.errors import pasang_penangan_galat
 from app.core.terowongan import TerowonganMiddleware
@@ -75,6 +89,7 @@ def buat_app() -> FastAPI:
     app.add_middleware(TerowonganMiddleware)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(dua_langkah.router, prefix=API_PREFIX)
     app.include_router(me.router, prefix=API_PREFIX)
     app.include_router(dosen.router, prefix=API_PREFIX)
     app.include_router(referensi.router, prefix=API_PREFIX)
