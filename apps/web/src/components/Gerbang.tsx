@@ -14,6 +14,10 @@ import { tokenStore } from "@/lib/token";
 const PESAN_TOLAK = {
   admin: { judul: "Halaman khusus admin", isi: "Akun ini tidak memiliki peran admin." },
   dosen: { judul: "Halaman khusus dosen", isi: "Portal ini untuk akun yang mendaftar sebagai dosen." },
+  instansi: {
+    judul: "Halaman khusus admin instansi",
+    isi: "Halaman ini untuk admin instansi yang sudah disetujui. Anda dapat mengajukan diri dari halaman Pengaturan.",
+  },
 } as const;
 
 export function Gerbang({ children }: { children: React.ReactNode }) {
