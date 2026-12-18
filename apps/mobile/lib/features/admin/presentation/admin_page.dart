@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -19,12 +21,14 @@ class AdminPage extends StatefulWidget {
 
 class _AdminPageState extends State<AdminPage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tab = TabController(length: 3, vsync: this);
+  late final TabController _tab = TabController(length: 4, vsync: this);
   AdminRepository get _repo => Get.find<AdminRepository>();
 
   LaporanAdmin? _laporan;
   List<AntreanAdmin>? _antrean;
   List<SumberAdmin>? _sumber;
+  List<PengajuanPeran>? _pengajuan;
+  Object? _galatPengajuan;
   Object? _galat;
   bool _memuat = true;
 
@@ -40,11 +44,27 @@ class _AdminPageState extends State<AdminPage>
     super.dispose();
   }
 
+  /// Pengajuan peran dimuat terpisah agar galatnya tidak menutup tab lain.
+  Future<void> _muatPengajuan() async {
+    try {
+      final p = await _repo.pengajuan();
+      if (mounted) {
+        setState(() {
+          _pengajuan = p;
+          _galatPengajuan = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _galatPengajuan = e);
+    }
+  }
+
   Future<void> _muat() async {
     setState(() {
       _memuat = true;
       _galat = null;
     });
+    unawaited(_muatPengajuan());
     try {
       final hasil = await Future.wait([
         _repo.laporan(),
@@ -116,6 +136,126 @@ class _AdminPageState extends State<AdminPage>
     await _jalankan(() => _repo.tolak(a.id, teks), 'Beasiswa ditolak.');
   }
 
+  Future<void> _putuskan(PengajuanPeran p, {required bool setujui}) async {
+    String? catatan;
+    if (!setujui) {
+      final isian = TextEditingController();
+      final ya = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Tolak pengajuan'),
+          content: TextField(
+            key: const Key('catatan-tolak'),
+            controller: isian,
+            maxLength: 500,
+            decoration: const InputDecoration(
+              labelText: 'Alasan penolakan',
+              hintText: 'Agar pemohon tahu langkah berikutnya',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Kirim penolakan'),
+            ),
+          ],
+        ),
+      );
+      catatan = isian.text.trim();
+      isian.dispose();
+      if (ya != true || !mounted) return;
+      if (catatan.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Alasan penolakan wajib diisi.')),
+        );
+        return;
+      }
+    }
+    await _jalankan(
+      () => _repo.putuskan(p.id, setujui: setujui, catatan: catatan),
+      setujui ? 'Pengajuan disetujui.' : 'Pengajuan ditolak.',
+    );
+  }
+
+  Widget _daftarPengajuan(TextTheme t) {
+    final daftar = _pengajuan;
+    if (daftar == null) {
+      return _galatPengajuan == null
+          ? const MemuatState(baris: 2)
+          : GalatState(
+              pesan: pesanGalat(_galatPengajuan!),
+              cobaLagi: _muatPengajuan,
+            );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _bantuan('Pengajuan admin instansi', const [
+          'Periksa nama instansi dan surel pemohon sebelum menyetujui.',
+          'Bila ragu, hubungi kontak resmi instansi terlebih dahulu.',
+        ]),
+        if (daftar.isEmpty)
+          const KosongState(
+            judul: 'Tidak ada pengajuan',
+            pesan: 'Pengajuan admin instansi yang menunggu akan tampil di sini.',
+            ikon: Icons.verified_user_outlined,
+          ),
+        for (final p in daftar)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Warna.kartu,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Warna.container4),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p.namaInstansi, style: t.titleSmall),
+                const SizedBox(height: 2),
+                Text('${p.namaPemohon}, ${p.emailPemohon}', style: t.bodySmall),
+                const SizedBox(height: 6),
+                Text(
+                  p.domainSurel == null
+                      ? 'Domain surel resmi tidak diisi'
+                      : p.domainCocok
+                      ? 'Surel pemohon memakai domain ${p.domainSurel}'
+                      : 'Surel pemohon tidak memakai domain ${p.domainSurel}',
+                  style: t.bodySmall?.copyWith(
+                    color: p.domainCocok ? Warna.sukses : Warna.navy,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if ((p.alasan ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(p.alasan!, style: t.bodyMedium),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    FilledButton(
+                      onPressed: () => _putuskan(p, setujui: true),
+                      child: const Text('Setujui'),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () => _putuskan(p, setujui: false),
+                      child: const Text('Tolak'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -129,10 +269,13 @@ class _AdminPageState extends State<AdminPage>
         title: Text('Panel admin', style: t.titleMedium),
         bottom: TabBar(
           controller: _tab,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           tabs: [
             const Tab(text: 'Ringkasan'),
             Tab(text: 'Antrean (${_antrean?.length ?? 0})'),
             Tab(text: 'Sumber (${_sumber?.length ?? 0})'),
+            Tab(text: 'Pengajuan (${_pengajuan?.length ?? 0})'),
           ],
         ),
       ),
@@ -144,7 +287,12 @@ class _AdminPageState extends State<AdminPage>
               onRefresh: _muat,
               child: TabBarView(
                 controller: _tab,
-                children: [_ringkasan(t), _daftarAntrean(t), _daftarSumber(t)],
+                children: [
+                  _ringkasan(t),
+                  _daftarAntrean(t),
+                  _daftarSumber(t),
+                  _daftarPengajuan(t),
+                ],
               ),
             ),
     );
