@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../features/beasiswa/domain/beasiswa.dart';
 import '../../features/rekomendasi/domain/rekomendasi.dart';
-import '../format.dart';
 import '../theme/app_theme.dart';
 import 'chips.dart';
 import 'cincin_skor.dart';
+import 'pita_tenggat.dart';
+
+/// Varian kartu: ringkas untuk daftar, lengkap untuk pilihan utama di Beranda.
+enum VarianKartu { ringkas, lengkap }
+
+/// Batas butir alasan dan kekurangan pada varian ringkas.
+const maksRingkas = 2;
 
 /// Kartu beasiswa untuk Jelajah, Rekomendasi, dan Beranda.
 /// Memuat nama, penyelenggara, tenggat, dan bila dari mesin rekomendasi:
@@ -23,6 +29,7 @@ class KartuBeasiswa extends StatelessWidget {
     this.onSimpan,
     required this.onBuka,
     this.sekarang,
+    this.varian = VarianKartu.ringkas,
   });
 
   final BeasiswaRingkas beasiswa;
@@ -36,6 +43,7 @@ class KartuBeasiswa extends StatelessWidget {
   final VoidCallback? onSimpan;
   final VoidCallback onBuka;
   final DateTime? sekarang;
+  final VarianKartu varian;
 
   @override
   Widget build(BuildContext context) {
@@ -45,16 +53,15 @@ class KartuBeasiswa extends StatelessWidget {
         kategori ??
         (kel?.kategori == null ? null : Kategori.dari(kel!.kategori!));
     final warnaSkor = warnaKategoriSkor(kat?.kode);
-    final tenggat = beasiswa.tenggat;
-    final sisa = tenggat == null ? null : sisaHari(tenggat, sekarang: sekarang);
-    final dekat = sisa != null && sisa >= 0 && sisa <= 7;
-    final teksTenggat = tenggat == null
-        ? 'Tenggat belum diumumkan'
-        : sisa! < 0
-        ? 'Tenggat sudah lewat'
-        : sisa == 0
-        ? 'Tenggat hari ini'
-        : 'Tenggat $sisa hari lagi';
+    final lengkap = varian == VarianKartu.lengkap;
+    final batas = lengkap ? null : maksRingkas;
+    final alasanTampil = batas == null ? alasan : alasan.take(batas).toList();
+    final kurangTampil = batas == null ? catatan : catatan.take(batas).toList();
+    final sisaButir =
+        alasan.length -
+        alasanTampil.length +
+        catatan.length -
+        kurangTampil.length;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -67,7 +74,7 @@ class KartuBeasiswa extends StatelessWidget {
           borderRadius: BorderRadius.circular(Jari.kartu),
           onTap: onBuka,
           child: Ink(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(lengkap ? 20 : 16),
             decoration: BoxDecoration(
               color: Warna.kartu,
               borderRadius: BorderRadius.circular(Jari.kartu),
@@ -101,7 +108,7 @@ class KartuBeasiswa extends StatelessWidget {
                           Text(
                             beasiswa.nama,
                             style: t.titleMedium?.copyWith(
-                              fontSize: 15,
+                              fontSize: lengkap ? 17 : 15,
                               height: 1.25,
                             ),
                             maxLines: 3,
@@ -160,28 +167,7 @@ class KartuBeasiswa extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: dekat ? Warna.error : Warna.primarySoft,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        teksTenggat,
-                        style: t.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: dekat ? Warna.error : Warna.ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                PitaTenggat(tenggat: beasiswa.tenggat, sekarang: sekarang),
                 if (kel != null) ...[
                   const SizedBox(height: 10),
                   if (kel.adaSyarat)
@@ -207,42 +193,91 @@ class KartuBeasiswa extends StatelessWidget {
                       'Syarat belum tercatat, cek laman resmi',
                       style: t.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                     ),
-                  if (catatan.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Warna.container1,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Yang masih kurang',
-                            style: t.labelSmall?.copyWith(
-                              color: Warna.muted,
-                              letterSpacing: 0,
-                            ),
-                          ),
-                          for (final c in catatan.take(3)) ...[
-                            const SizedBox(height: 4),
-                            Text(c, style: t.bodySmall, maxLines: 3),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ] else
-                  for (final s in [...alasan, ...catatan]) ...[
-                    const SizedBox(height: 8),
-                    Text(s, style: t.bodySmall, maxLines: 3),
-                  ],
+                ],
+                if (alasanTampil.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _Bagian(
+                    judul: 'Kenapa sesuai',
+                    ikon: Icons.check_circle_outline,
+                    warna: Warna.sukses,
+                    butir: alasanTampil,
+                  ),
+                ],
+                if (kurangTampil.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  _Bagian(
+                    judul: 'Yang masih kurang',
+                    ikon: Icons.error_outline,
+                    warna: Warna.error,
+                    butir: kurangTampil,
+                    latar: Warna.container1,
+                  ),
+                ],
+                if (sisaButir > 0) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'dan $sisaButir lainnya di halaman detail',
+                    style: t.bodySmall?.copyWith(color: Warna.muted),
+                  ),
+                ],
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Bagian extends StatelessWidget {
+  const _Bagian({
+    required this.judul,
+    required this.ikon,
+    required this.warna,
+    required this.butir,
+    this.latar,
+  });
+
+  final String judul;
+  final IconData ikon;
+  final Color warna;
+  final List<String> butir;
+  final Color? latar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: latar == null ? EdgeInsets.zero : const EdgeInsets.all(10),
+      decoration: latar == null
+          ? null
+          : BoxDecoration(
+              color: latar,
+              borderRadius: BorderRadius.circular(Jari.kartuDalam),
+            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            judul,
+            style: t.labelSmall?.copyWith(color: Warna.muted, letterSpacing: 0),
+          ),
+          for (final b in butir) ...[
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(ikon, size: 14, color: warna),
+                ),
+                const SizedBox(width: 6),
+                Expanded(child: Text(b, style: t.bodySmall, maxLines: 3)),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -164,6 +164,7 @@ class _BerandaPageState extends State<BerandaPage> {
                   kelayakan: r.kelayakan,
                   alasan: r.alasan,
                   catatan: r.catatanKekurangan,
+                  varian: VarianKartu.lengkap,
                   tersimpan: _simpan.ids.contains(r.beasiswa.id),
                   onSimpan: () => ubahSimpan(
                     context,
