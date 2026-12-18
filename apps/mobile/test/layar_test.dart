@@ -103,7 +103,8 @@ void main() {
         expect(find.text('Hampir memenuhi'), findsOneWidget);
         expect(find.text('Jenjang S1 sesuai'), findsOneWidget);
         expect(find.text('IPK kurang 0,10 dari syarat 3,50'), findsOneWidget);
-        expect(find.text('Tenggat 6 hari lagi'), findsOneWidget);
+        expect(find.text('Tenggat 18 November 2026'), findsOneWidget);
+        expect(find.text('6 hari lagi'), findsOneWidget);
         for (final w in t.widgetList<Text>(find.byType(Text))) {
           expect(w.data ?? '', isNot(matches(_larangan)));
         }
