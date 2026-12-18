@@ -1,4 +1,4 @@
-"""Pemeriksaan skema tanpa basis data: model, migrasi, dan dokumen harus sama (20 tabel)."""
+"""Pemeriksaan skema tanpa basis data: model, migrasi, dan dokumen harus sama (21 tabel)."""
 
 import os
 import re
@@ -10,9 +10,9 @@ from app.models import TABEL_SMART, Base
 BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def test_model_memuat_20_tabel():
+def test_model_memuat_21_tabel():
     assert set(Base.metadata.tables) == set(TABEL_SMART)
-    assert len(TABEL_SMART) == 20
+    assert len(TABEL_SMART) == 21
 
 
 def test_kolom_inti_ada():

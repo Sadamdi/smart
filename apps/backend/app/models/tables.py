@@ -386,6 +386,38 @@ class ProfilDosen(IdMixin, WaktuMixin, Base):
     asal: Mapped[str] = mapped_column(Text, nullable=False, server_default="mandiri")
 
 
+class DosenInstansi(IdMixin, WaktuMixin, Base):
+    """Data dosen yang diunggah admin instansi. Hanya terlihat oleh admin instansi yang sama.
+
+    Baris ini bukan akun. Dosen tetap mendaftar sendiri dan mengisi profilnya; data unggahan dipakai untuk ringkasan
+    instansi dan kelak untuk menawarkan isian awal kepada dosen yang bersangkutan.
+    """
+
+    __tablename__ = "dosen_instansi"
+    __table_args__ = (
+        CheckConstraint("jenis_identitas in ('nidn','nuptk')", name="jenis_identitas"),
+        CheckConstraint("nomor_identitas ~ '^[0-9]{10,16}$'", name="nomor_identitas"),
+        CheckConstraint("jenjang_target is null or jenjang_target in ('S2','S3','pascadoktoral')", name="jenjang_target"),
+        UniqueConstraint("instansi_id", "jenis_identitas", "nomor_identitas", name="uq_dosen_instansi_identitas"),
+        Index("ix_dosen_instansi_instansi_id", "instansi_id"),
+    )
+
+    instansi_id: Mapped[uuid.UUID] = _fk("instansi")
+    nama: Mapped[str] = mapped_column(Text, nullable=False)
+    email: Mapped[str | None] = mapped_column(Text)
+    jenis_identitas: Mapped[str] = mapped_column(Text, nullable=False)
+    nomor_identitas: Mapped[str] = mapped_column(Text, nullable=False)
+    program_studi: Mapped[str | None] = mapped_column(Text)
+    jabatan_fungsional: Mapped[str | None] = mapped_column(Text)
+    pendidikan_terakhir: Mapped[str | None] = mapped_column(Text)
+    bidang_ilmu: Mapped[str | None] = mapped_column(Text)
+    minat_riset: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    jenjang_target: Mapped[str | None] = mapped_column(Text)
+    diunggah_oleh: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("pengguna.id", ondelete="SET NULL")
+    )
+
+
 class PengajuanPeran(IdMixin, WaktuMixin, Base):
     """Pengajuan peran yang perlu diputuskan admin sistem, misalnya admin instansi."""
 
@@ -454,4 +486,5 @@ TABEL_SMART = [
     "profil_dosen",
     "pengajuan_peran",
     "log_audit",
+    "dosen_instansi",
 ]
