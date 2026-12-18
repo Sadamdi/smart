@@ -6,7 +6,7 @@ from app.core.ratelimit import PembatasPercobaan
 from app.core.security import AKSES, PENYEGAR, baca_token, buat_token, cek_sandi, hash_sandi
 from app.models import Pengguna
 from app.repositories.pengguna import PenggunaRepo
-from app.schemas.pengguna import DaftarIn, GantiSandiIn, MasukIn, TokenOut
+from app.schemas.pengguna import PERAN_DAFTAR, DaftarIn, GantiSandiIn, MasukIn, TokenOut
 
 
 def _token(pengguna: Pengguna, settings: Settings) -> TokenOut:
@@ -22,13 +22,15 @@ def daftar(repo: PenggunaRepo, data: DaftarIn, settings: Settings) -> tuple[Peng
     email = data.email.lower()
     if repo.by_email(email) is not None:
         raise Conflict("Email sudah terdaftar")
-    # Peran selalu mahasiswa. Akun admin dibuat lewat prosedur terpisah, bukan dari masukan pengguna.
+    # Hanya mahasiswa atau dosen yang dapat dipilih. Admin sistem dibuat lewat prosedur terpisah dan admin instansi
+    # lewat pengajuan yang disetujui admin sistem, jadi keduanya tidak pernah berasal dari formulir pendaftaran.
+    peran = data.peran if data.peran in PERAN_DAFTAR else "mahasiswa"
     pengguna = Pengguna(
         id=uuid.uuid4(),
         email=email,
         kata_sandi=hash_sandi(data.kata_sandi),
         nama=data.nama,
-        peran="mahasiswa",
+        peran=peran,
         versi_token=0,
         preferensi_notifikasi={"email": True, "push": True},
     )
