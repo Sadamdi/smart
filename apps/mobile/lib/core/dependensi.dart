@@ -14,6 +14,8 @@ import '../features/beasiswa/presentation/tersimpan_controller.dart';
 import '../features/chat/data/chat_repository.dart';
 import '../features/chat/presentation/chat_controller.dart';
 import '../features/dokumen/data/dokumen_repository.dart';
+import '../features/dosen/data/dosen_repository.dart';
+import '../features/dosen/presentation/dosen_controller.dart';
 import '../features/beranda/presentation/beranda_controller.dart';
 import '../features/dokumen/presentation/dokumen_controller.dart';
 import '../features/kalender/data/kalender_repository.dart';
@@ -89,6 +91,7 @@ void pasangDependensi({
   Get.put(NotifikasiRepository(Get.find()), permanent: true);
   Get.put(ChatRepository(Get.find()), permanent: true);
   Get.put(DokumenRepository(Get.find()), permanent: true);
+  Get.put(DosenRepository(Get.find()), permanent: true);
 
   Get.put(TemaController(), permanent: true);
   Get.put(AuthController(), permanent: true);
@@ -98,6 +101,7 @@ void pasangDependensi({
   Get.put(NotifikasiController(), permanent: true);
   Get.put(BerandaController(), permanent: true);
   Get.put(ProfilController(), permanent: true);
+  Get.put(DosenController(), permanent: true);
   Get.lazyPut(() => JelajahController(), fenix: true);
   Get.lazyPut(() => DokumenController(), fenix: true);
   Get.lazyPut(() => ChatController(), fenix: true);
@@ -135,6 +139,9 @@ void segarkanTampilan() {
   }
   if (Get.isRegistered<DokumenController>()) {
     Get.find<DokumenController>().bersihkan();
+  }
+  if (Get.isRegistered<DosenController>()) {
+    Get.find<DosenController>().bersihkan();
   }
   if (Get.isRegistered<ProfilController>()) {
     Get.find<ProfilController>().bersihkan();

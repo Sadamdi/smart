@@ -192,6 +192,7 @@ class _DaftarPageState extends State<DaftarPage> {
   final _sandi = TextEditingController();
   final _c = Get.find<AuthController>();
   bool _lihat = false;
+  String _peran = 'mahasiswa';
 
   @override
   void initState() {
@@ -209,7 +210,12 @@ class _DaftarPageState extends State<DaftarPage> {
 
   Future<void> _daftar() async {
     if (!_kunci.currentState!.validate()) return;
-    await _c.daftar(_nama.text.trim(), _email.text.trim(), _sandi.text);
+    await _c.daftar(
+      _nama.text.trim(),
+      _email.text.trim(),
+      _sandi.text,
+      peran: _peran,
+    );
   }
 
   @override
@@ -232,6 +238,15 @@ class _DaftarPageState extends State<DaftarPage> {
         key: _kunci,
         child: Column(
           children: [
+            for (final p in _pilihanPeran) ...[
+              _KartuPeran(
+                pilihan: p,
+                terpilih: _peran == p.nilai,
+                onTap: () => setState(() => _peran = p.nilai),
+              ),
+              const SizedBox(height: 10),
+            ],
+            const SizedBox(height: 4),
             TextFormField(
               controller: _nama,
               textCapitalization: TextCapitalization.words,
@@ -295,6 +310,82 @@ class _DaftarPageState extends State<DaftarPage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+const _pilihanPeran = [
+  (
+    nilai: 'mahasiswa',
+    label: 'Mahasiswa atau umum',
+    keterangan: 'Cari beasiswa S1 sampai S3 sesuai profil Anda.',
+    ikon: Icons.school_outlined,
+  ),
+  (
+    nilai: 'dosen',
+    label: 'Dosen',
+    keterangan: 'Cari beasiswa studi lanjut dan riset dengan NIDN atau NUPTK.',
+    ikon: Icons.badge_outlined,
+  ),
+];
+
+class _KartuPeran extends StatelessWidget {
+  const _KartuPeran({
+    required this.pilihan,
+    required this.terpilih,
+    required this.onTap,
+  });
+
+  final ({String nilai, String label, String keterangan, IconData ikon})
+  pilihan;
+  final bool terpilih;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      selected: terpilih,
+      button: true,
+      child: Material(
+        color: terpilih ? Warna.container3 : Warna.kartu,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Jari.kartuDalam),
+          side: BorderSide(
+            color: terpilih ? Warna.primary : Warna.outline,
+            width: terpilih ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          key: Key('peran-${pilihan.nilai}'),
+          borderRadius: BorderRadius.circular(Jari.kartuDalam),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Icon(pilihan.ikon, color: Warna.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(pilihan.label, style: t.titleSmall),
+                      Text(pilihan.keterangan, style: t.bodySmall),
+                    ],
+                  ),
+                ),
+                Icon(
+                  terpilih
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: terpilih ? Warna.primary : Warna.muted,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

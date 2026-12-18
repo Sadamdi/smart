@@ -67,6 +67,10 @@ class Pengguna {
 
   bool get admin => peran == 'admin';
 
+  bool get dosen => peran == 'dosen';
+
+  bool get adminInstansi => peran == 'admin_instansi';
+
   bool get profilLengkap => kelengkapan.terisi == kelengkapan.total;
 
   String get namaDepan => nama.trim().split(RegExp(r'\s+')).first;

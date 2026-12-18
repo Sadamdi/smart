@@ -18,10 +18,20 @@ class AuthRepository {
     return _simpanSesi(r.data as Map<String, dynamic>);
   }
 
-  Future<Pengguna> daftar(String nama, String email, String kataSandi) async {
+  Future<Pengguna> daftar(
+    String nama,
+    String email,
+    String kataSandi, {
+    String peran = 'mahasiswa',
+  }) async {
     final r = await _api.post(
       '/auth/register',
-      body: {'nama': nama, 'email': email, 'kata_sandi': kataSandi},
+      body: {
+        'nama': nama,
+        'email': email,
+        'kata_sandi': kataSandi,
+        'peran': peran,
+      },
     );
     return _simpanSesi(r.data as Map<String, dynamic>);
   }
