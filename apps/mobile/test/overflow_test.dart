@@ -166,9 +166,14 @@ void main() {
         await t.tap(find.text('Ubah profil'));
         await t.pumpAndSettle();
         // Gulir seluruh formulir agar semua bagian (termasuk Domisili) ikut diukur.
-        for (final judul in ['Domisili', 'Minat', 'Simpan perubahan']) {
+        for (final judul in [
+          'Domisili',
+          'Minat dan catatan',
+          'Simpan perubahan',
+        ]) {
+          // .last: judul bagian, bukan tombol pintas bernama sama di kartu atas.
           await t.scrollUntilVisible(
-            find.text(judul),
+            find.text(judul, skipOffstage: false).last,
             300,
             scrollable: find.byType(Scrollable).first,
           );
