@@ -4,7 +4,7 @@ import uuid
 from datetime import date
 
 from app.core.errors import Conflict
-from app.models import Beasiswa, BerkasWajib, Pengguna, Persyaratan
+from app.models import Beasiswa, BerkasWajib, Pengguna, Persyaratan, ProfilDosen
 from app.repositories.beasiswa import (
     DetailBeasiswa,
     FilterBeasiswa,
@@ -40,6 +40,24 @@ class PenggunaRepoPalsu:
 
     def hapus(self, pengguna: Pengguna) -> None:
         self.data.pop(pengguna.id, None)
+
+
+class ProfilDosenRepoPalsu:
+    def __init__(self) -> None:
+        self.data: dict[uuid.UUID, ProfilDosen] = {}
+
+    def milik(self, pengguna_id: uuid.UUID):
+        return self.data.get(pengguna_id)
+
+    def simpan(self, profil: ProfilDosen):
+        for lain in self.data.values():
+            if lain.pengguna_id != profil.pengguna_id and (lain.jenis_identitas, lain.nomor_identitas) == (
+                profil.jenis_identitas,
+                profil.nomor_identitas,
+            ):
+                raise Conflict("Nomor identitas ini sudah terdaftar pada akun lain")
+        self.data[profil.pengguna_id] = profil
+        return profil
 
 
 def buat_beasiswa(
