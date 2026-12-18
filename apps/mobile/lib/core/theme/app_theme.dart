@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'token_warna.g.dart';
+
 /// Satu set warna lengkap untuk satu mode tampilan.
 class Palet {
   const Palet({
@@ -41,45 +43,45 @@ class Palet {
       suksesSoft;
   final Brightness brightness;
 
-  /// Token desain dari Figma (Dokument/03-Frontend/03-RENCANA-UIUX-DARI-FIGMA.md).
+  /// Nilai diambil dari token tunggal (design/token/smart-token.json), sama dengan web.
   static const terang = Palet(
-    primary: Color(0xFF225EAA),
-    primarySoft: Color(0xFF6C9FEF),
-    navy: Color(0xFF051B38),
-    ink: Color(0xFF424751),
-    muted: Color(0xFF576676),
-    surface: Color(0xFFF9F9FF),
-    kartu: Color(0xFFFFFFFF),
-    container1: Color(0xFFF0F3FF),
-    container2: Color(0xFFE7EEFF),
-    container3: Color(0xFFDFE8FF),
-    container4: Color(0xFFD6E3FF),
-    error: Color(0xFFBA1A1A),
-    errorSoft: Color(0xFFFFDAD6),
-    outline: Color(0xFFC2C6D3),
-    sukses: Color(0xFF1B6B3A),
-    suksesSoft: Color(0xFFDDF3E4),
+    primary: TokenTerang.primaryTunggal,
+    primarySoft: TokenTerang.primarySoft,
+    navy: TokenTerang.navy,
+    ink: TokenTerang.ink,
+    muted: TokenTerang.muted,
+    surface: TokenTerang.surface,
+    kartu: TokenTerang.card,
+    container1: TokenTerang.c1,
+    container2: TokenTerang.c2,
+    container3: TokenTerang.c3,
+    container4: TokenTerang.c4,
+    error: TokenTerang.error,
+    errorSoft: TokenTerang.errorSoft,
+    outline: TokenTerang.outline,
+    sukses: TokenTerang.ok,
+    suksesSoft: TokenTerang.okSoft,
     brightness: Brightness.light,
   );
 
   /// Biru malam: latar hampir hitam kebiruan, kartu sedikit lebih terang, teks putih kebiruan.
   static const gelap = Palet(
-    primary: Color(0xFF3F7FD4),
-    primarySoft: Color(0xFF9CC0F5),
-    navy: Color(0xFFE8EEFA),
-    ink: Color(0xFFC6CEDC),
-    muted: Color(0xFF93A1B5),
-    surface: Color(0xFF0C1320),
-    kartu: Color(0xFF141E30),
-    container1: Color(0xFF111A2A),
-    container2: Color(0xFF18243A),
-    container3: Color(0xFF203050),
-    container4: Color(0xFF2A3D60),
-    error: Color(0xFFFF8F86),
-    errorSoft: Color(0xFF4A2224),
-    outline: Color(0xFF384662),
-    sukses: Color(0xFF6FD39A),
-    suksesSoft: Color(0xFF173A28),
+    primary: TokenGelap.primaryTunggal,
+    primarySoft: TokenGelap.primarySoft,
+    navy: TokenGelap.navy,
+    ink: TokenGelap.ink,
+    muted: TokenGelap.muted,
+    surface: TokenGelap.surface,
+    kartu: TokenGelap.card,
+    container1: TokenGelap.c1,
+    container2: TokenGelap.c2,
+    container3: TokenGelap.c3,
+    container4: TokenGelap.c4,
+    error: TokenGelap.error,
+    errorSoft: TokenGelap.errorSoft,
+    outline: TokenGelap.outline,
+    sukses: TokenGelap.ok,
+    suksesSoft: TokenGelap.okSoft,
     brightness: Brightness.dark,
   );
 }
@@ -94,9 +96,8 @@ class Warna {
   static bool get gelap => _p.brightness == Brightness.dark;
 
   /// Biru tua datar untuk kartu hero (Beranda, kepala Profil) dan teks lembut di atasnya.
-  static Color get hero =>
-      gelap ? const Color(0xFF143F7C) : const Color(0xFF1E4F94);
-  static const heroTeks = Color(0xFFD5E2F6);
+  static Color get hero => gelap ? TokenGelap.heroDatar : TokenTerang.heroDatar;
+  static const heroTeks = TokenTerang.onHeroMuted;
 
   static Color get primary => _p.primary;
   static Color get primarySoft => _p.primarySoft;
