@@ -480,23 +480,19 @@ void main() {
       },
     );
 
-    testWidgets('Rekomendasi: urut bawaan Rekomendasi AI dan dapat diganti', (
+    testWidgets('Rekomendasi: urut bawaan Paling sesuai dan dapat diganti', (
       t,
     ) async {
       final s = ServerPalsu(_rutePokok());
       await _pasang(t, s);
       await _tab(t, 'Rekomendasi');
       expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'kecocokan');
-      await t.ensureVisible(find.text('Tenggat terdekat'));
+      await t.ensureVisible(find.text('Sesuai, tenggat terdekat'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Tenggat terdekat'));
+      await t.tap(find.text('Sesuai, tenggat terdekat'));
       await t.pumpAndSettle();
       expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'tenggat');
-      await t.ensureVisible(find.text('Peluang 30%+'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Peluang 30%+'));
-      await t.pumpAndSettle();
-      expect(s.terakhir('GET /rekomendasi').queryParameters['min_peluang'], 30);
+      expect(find.textContaining('Peluang'), findsNothing);
     });
 
     testWidgets('Jelajah memakai tab wilayah dan meneruskannya', (t) async {

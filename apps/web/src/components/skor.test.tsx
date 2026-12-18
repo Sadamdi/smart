@@ -10,16 +10,17 @@ import { TabWilayah } from "./Skor";
 const dasar = { id: "1", nama: "Beasiswa Uji", tautan_resmi: "https://contoh.id", tenggat: null };
 
 describe("KartuBeasiswa dengan skor kelayakan", () => {
-  it("menampilkan cincin skor dan syarat terpenuhi X dari Y", () => {
+  it("menampilkan status kelayakan dan syarat terpenuhi X dari Y tanpa angka peluang", () => {
     render(<KartuBeasiswa beasiswa={dasar} kelayakan={{ kategori: "memenuhi", skor_kelayakan: 82, estimasi_peluang: 34, syarat_terpenuhi: 5, syarat_total: 6 }} />);
-    expect(screen.getByRole("img", { name: "Estimasi peluang 34 persen" })).toBeTruthy();
+    expect(screen.getByText("Memenuhi")).toBeTruthy();
     expect(screen.getByText("Syarat terpenuhi 5 dari 6")).toBeTruthy();
+    expect(screen.queryByText(/34/)).toBeNull();
+    expect(screen.queryByText(/peluang/i)).toBeNull();
   });
 
-  it("tanpa syarat terukur tidak menampilkan angka", () => {
+  it("tanpa syarat terukur menampilkan keterangan, bukan angka", () => {
     render(<KartuBeasiswa beasiswa={dasar} kelayakan={{ kategori: "hampir_memenuhi", skor_kelayakan: null, syarat_terpenuhi: 0, syarat_total: 0 }} />);
-    expect(screen.getByRole("img", { name: "Estimasi peluang belum tersedia" })).toBeTruthy();
-    expect(screen.getByText("Syarat belum tercatat, cek laman resmi")).toBeTruthy();
+    expect(screen.getByText("Syarat belum tercatat")).toBeTruthy();
     expect(screen.queryByText(/Syarat terpenuhi/)).toBeNull();
   });
 

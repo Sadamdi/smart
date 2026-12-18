@@ -104,6 +104,14 @@ void main() {
       final r = m.layaniGet('/rekomendasi', {'urut': 'peluang'})!.data as List;
       expect(r, hasLength(3));
       expect((r.first as Map)['kategori'], 'memenuhi');
+      const urutan = ['memenuhi', 'hampir_memenuhi', 'belum_memenuhi'];
+      for (final u in ['kecocokan', 'tenggat']) {
+        final kat = [
+          for (final x in m.layaniGet('/rekomendasi', {'urut': u})!.data as List)
+            urutan.indexOf((x as Map)['kategori'] as String),
+        ];
+        expect(kat, [...kat]..sort(), reason: 'urut=$u harus mendahulukan kategori');
+      }
       final ring =
           m.layaniGet('/rekomendasi/ringkasan', {'wilayah': 'luar'})!.data
               as Map;

@@ -1,4 +1,5 @@
-import { cx } from "./ui";
+import { CircleHelp } from "lucide-react";
+import { ChipStatus, cx, Lencana } from "./ui";
 
 /** Penilaian beasiswa terhadap profil untuk kartu. Skor kelayakan = seberapa banyak syarat terukur terpenuhi, bukan peluang diterima. */
 export type KelayakanKartu = {
@@ -14,7 +15,6 @@ export type KelayakanKartu = {
 /** Ada penilaian bila server mengirim kolom skor (server lama tidak mengirimnya, kartu memakai tampilan lama). */
 export const adaPenilaian = (k?: KelayakanKartu | null): k is KelayakanKartu =>
   !!k && ("skor_kelayakan" in k || "syarat_total" in k || "luar_negeri" in k || "estimasi_peluang" in k);
-export const adaAngka = (k: KelayakanKartu) => k.estimasi_peluang != null;
 export const adaSyarat = (k: KelayakanKartu) => (k.syarat_total ?? 0) > 0;
 
 export const WARNA_SKOR: Record<string, string> = {
@@ -24,34 +24,17 @@ export const WARNA_SKOR: Record<string, string> = {
 };
 export const warnaSkor = (kategori?: string | null) => (kategori ? WARNA_SKOR[kategori] : undefined) ?? "var(--primary-soft)";
 
-/** Cincin skor: busur terisi sebesar skor dari atas searah jarum jam. Skor kosong menampilkan tanda hubung, bukan angka. */
-export function CincinSkor({ skor, warna, ukuran = 56, tebal = 6 }: { skor: number | null | undefined; warna: string; ukuran?: number; tebal?: number }) {
-  const r = (ukuran - tebal) / 2;
-  const keliling = 2 * Math.PI * r;
-  const isi = skor == null ? 0 : Math.max(0, Math.min(100, skor)) / 100;
+/**
+ * Status kelayakan untuk kartu, sebagai kata dan ikon. Estimasi peluang sengaja tidak ditampilkan
+ * (keputusan 18 Desember 2026); kolomnya tetap dikirim server untuk dipakai lagi nanti.
+ */
+export function StatusKartu({ k }: { k: KelayakanKartu }) {
+  if (k.kategori && adaSyarat(k)) return <ChipStatus kategori={k.kategori} />;
   return (
-    <span className="relative inline-flex shrink-0" style={{ width: ukuran, height: ukuran }} role="img" aria-label={skor == null ? "Estimasi peluang belum tersedia" : `Estimasi peluang ${skor} persen`}>
-      <svg width={ukuran} height={ukuran} viewBox={`0 0 ${ukuran} ${ukuran}`} aria-hidden>
-        <circle cx={ukuran / 2} cy={ukuran / 2} r={r} fill="none" stroke="var(--c4)" strokeWidth={tebal} />
-        {skor != null && skor > 0 && (
-          <circle
-            cx={ukuran / 2}
-            cy={ukuran / 2}
-            r={r}
-            fill="none"
-            stroke={warna}
-            strokeWidth={tebal}
-            strokeLinecap="round"
-            strokeDasharray={`${keliling * Math.min(isi, 0.999)} ${keliling}`}
-            transform={`rotate(-90 ${ukuran / 2} ${ukuran / 2})`}
-            className="[transition:stroke-dasharray_700ms_cubic-bezier(.2,.7,.2,1)]"
-          />
-        )}
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-extrabold leading-none text-navy" style={{ fontSize: ukuran * ((skor ?? 0) >= 100 ? 0.2 : 0.26) }}>
-        {skor == null ? <span className="text-muted">-</span> : <>{skor}<span className="font-bold text-muted" style={{ fontSize: ukuran * ((skor ?? 0) >= 100 ? 0.1 : 0.12) }}>%</span></>}
-      </span>
-    </span>
+    <Lencana>
+      <CircleHelp className="h-3.5 w-3.5" aria-hidden />
+      Syarat belum tercatat
+    </Lencana>
   );
 }
 
