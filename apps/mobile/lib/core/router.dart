@@ -19,6 +19,10 @@ import '../features/chat/presentation/chat_page.dart';
 import '../features/chat/presentation/sesi_page.dart';
 import '../features/dosen/presentation/beranda_dosen_page.dart';
 import '../features/dosen/presentation/profil_dosen_page.dart';
+import '../features/instansi/presentation/ajukan_instansi_page.dart';
+import '../features/instansi/presentation/beranda_instansi_page.dart';
+import '../features/instansi/presentation/dosen_instansi_page.dart';
+import '../features/instansi/presentation/unggah_dosen_page.dart';
 import '../features/pengaturan/presentation/model_ai_page.dart';
 import '../features/memori/memori_page.dart';
 import 'cache_lokal.dart';
@@ -57,6 +61,16 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
       if (halamanAuth || lokasi == '/memuat') return '/';
       // Dosen belum memakai rekomendasi mahasiswa; berandanya menuntun ke profil akademik dan jelajah.
       if (auth.pengguna?.dosen == true && lokasi == '/rekomendasi') return '/';
+      // Admin instansi mengelola data dosen; layar mahasiswa tidak dipakai, dan layar instansi hanya untuknya.
+      final adminInstansi = auth.pengguna?.adminInstansi == true;
+      if (adminInstansi &&
+          (lokasi == '/rekomendasi' || lokasi == '/kalender')) {
+        return '/';
+      }
+      if (!adminInstansi &&
+          (lokasi == '/instansi/dosen' || lokasi == '/instansi/unggah')) {
+        return '/';
+      }
       return null;
     },
     routes: [
@@ -81,6 +95,18 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
         builder: (_, _) => const ModelAiPage(),
       ),
       GoRoute(
+        path: '/instansi/dosen',
+        builder: (_, _) => const DosenInstansiPage(),
+      ),
+      GoRoute(
+        path: '/instansi/unggah',
+        builder: (_, _) => const UnggahDosenPage(),
+      ),
+      GoRoute(
+        path: '/instansi/ajukan',
+        builder: (_, _) => const AjukanInstansiPage(),
+      ),
+      GoRoute(
         path: '/admin',
         builder: (_, _) => const GerbangDuaLangkah(anak: AdminPage()),
       ),
@@ -97,6 +123,7 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
                 path: '/',
                 builder: (_, _) => const _MenurutPeran(
                   dosen: BerandaDosenPage(),
+                  instansi: BerandaInstansiPage(),
                   lainnya: BerandaPage(),
                 ),
               ),
@@ -155,21 +182,30 @@ const _menu = [
 
 /// Memilih layar menurut peran akun yang sedang masuk.
 class _MenurutPeran extends StatelessWidget {
-  const _MenurutPeran({required this.dosen, required this.lainnya});
+  const _MenurutPeran({
+    required this.dosen,
+    required this.lainnya,
+    this.instansi,
+  });
 
   final Widget dosen;
+  final Widget? instansi;
   final Widget lainnya;
 
   @override
-  Widget build(BuildContext context) => Obx(
-    () => Get.find<AuthController>().pengguna?.dosen == true ? dosen : lainnya,
-  );
+  Widget build(BuildContext context) => Obx(() {
+    final p = Get.find<AuthController>().pengguna;
+    if (p?.dosen == true) return dosen;
+    if (p?.adminInstansi == true) return instansi ?? lainnya;
+    return lainnya;
+  });
 }
 
-/// Indeks cabang yang tampil di menu bawah. Dosen tidak memakai tab Rekomendasi.
-List<int> menuUntuk({required bool dosen}) => [
+/// Indeks cabang yang tampil di menu bawah. Dosen tidak memakai tab Rekomendasi;
+/// admin instansi hanya memakai Beranda (panel instansi), Jelajah, dan Asisten.
+List<int> menuUntuk({bool dosen = false, bool instansi = false}) => [
   for (var i = 0; i < _menu.length; i++)
-    if (!(dosen && i == 1)) i,
+    if (!(dosen && i == 1) && !(instansi && (i == 1 || i == 3))) i,
 ];
 
 class _Cangkang extends StatelessWidget {
@@ -225,8 +261,10 @@ class _Cangkang extends StatelessWidget {
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.0,
               child: Obx(() {
+                final p = Get.find<AuthController>().pengguna;
                 final tampil = menuUntuk(
-                  dosen: Get.find<AuthController>().pengguna?.dosen == true,
+                  dosen: p?.dosen == true,
+                  instansi: p?.adminInstansi == true,
                 );
                 final posisi = tampil.indexOf(shell.currentIndex);
                 return NavigationBar(

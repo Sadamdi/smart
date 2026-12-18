@@ -155,8 +155,11 @@ class ApiClient {
     }
   }
 
-  Future<Respons> post(String jalur, {Object? body}) =>
-      _tulis('POST', jalur, body);
+  Future<Respons> post(
+    String jalur, {
+    Object? body,
+    Map<String, dynamic>? query,
+  }) => _tulis('POST', jalur, body, query);
 
   Future<Respons> put(String jalur, {Object? body}) =>
       _tulis('PUT', jalur, body);
@@ -167,7 +170,12 @@ class ApiClient {
   Future<Respons> delete(String jalur) => _tulis('DELETE', jalur, null);
 
   /// Penulisan: dilayani lokal saat mode luring (dan masuk antrean), atau saat jaringan putus bila datanya sudah ada.
-  Future<Respons> _tulis(String metode, String jalur, Object? body) async {
+  Future<Respons> _tulis(
+    String metode,
+    String jalur,
+    Object? body, [
+    Map<String, dynamic>? query,
+  ]) async {
     final l = lokal;
     if (l != null && l.aktif.value && body is! FormData) {
       final r = l.layaniTulis(metode, jalur, body);
@@ -184,7 +192,7 @@ class ApiClient {
       );
     }
     try {
-      final r = await _kirim(metode, jalur, body: body);
+      final r = await _kirim(metode, jalur, body: body, query: query);
       if (metode == 'DELETE' && jalur == '/chat/riwayat') {
         l?.chat.hapusSemua(); // salinan di ponsel ikut hilang, bukan muncul lagi saat luring
       }
