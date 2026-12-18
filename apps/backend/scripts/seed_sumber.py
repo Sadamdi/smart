@@ -1,8 +1,13 @@
-"""Mengisi tabel sumber dengan sembilan laman awal. Aman diulang (upsert berdasarkan url, tidak menghapus apa pun).
+"""Mengisi tabel sumber dengan laman awal beasiswa. Aman diulang (upsert berdasarkan url, tidak menghapus apa pun).
 
 Pemakaian (dari apps/backend, dengan DATABASE_URL di .env):
-    uv run python -m scripts.seed_sumber
+    uv run python -m scripts.seed_sumber              # tambah yang baru dan samakan yang sudah ada
+    uv run python -m scripts.seed_sumber --tambah-saja  # hanya tambah yang baru, baris lama tidak disentuh
+
+Pakai --tambah-saja di produksi agar perubahan admin (misalnya sumber yang dinonaktifkan) tidak tertimpa.
 """
+
+import sys
 
 from sqlalchemy import create_engine
 from sqlalchemy.dialects.postgresql import insert
@@ -255,30 +260,226 @@ SUMBER_AWAL = [
         "30 5 * * *",
         True,
     ),
+    # Tambahan 2026-12-18: robots.txt dan ketentuan layanan diperiksa lebih dulu. WeMakeScholars (ketentuan
+    # melarang penambangan data) dan ProFellow (ketentuan melarang penyalinan dan tampilan publik) tidak dimasukkan.
+    (
+        "Scholarship Portal (Studyportals)",
+        "https://www.mastersportal.com/scholarships/",
+        "pantau_otomatis",
+        "Internasional",
+        "0 5 * * *",
+        True,
+    ),
+    ("Scholars4Dev", "https://www.scholars4dev.com/", "pantau_otomatis", "Internasional", "0 5 * * *", True),
+    ("Opportunity Desk", "https://opportunitydesk.org/", "pantau_otomatis", "Internasional", "0 5 * * *", True),
+    (
+        "Opportunities Corners",
+        "https://opportunitiescorners.com/",
+        "pantau_otomatis",
+        "Internasional",
+        "0 5 * * *",
+        True,
+    ),
+    ("ScholarshipDb", "https://scholarshipdb.net/", "pantau_otomatis", "Internasional", "0 5 * * *", True),
+    ("FindAPhD", "https://www.findaphd.com/", "pantau_otomatis", "Internasional", "0 5 * * *", True),
+    ("FindAMasters", "https://www.findamasters.com/", "pantau_otomatis", "Internasional", "0 5 * * *", True),
+    ("EURAXESS", "https://euraxess.ec.europa.eu/", "pantau_otomatis", "Uni Eropa", "0 5 * * *", True),
+    (
+        "DAAD Scholarship Database",
+        "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/",
+        "pantau_otomatis",
+        "Jerman",
+        "0 5 * * *",
+        True,
+    ),
+    (
+        "Erasmus Mundus Catalogue",
+        "https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en",
+        "pantau_otomatis",
+        "Uni Eropa",
+        "0 5 * * *",
+        True,
+    ),
+    ("Scholarships Ads", "https://www.scholarshipsads.com/", "pantau_otomatis", "Internasional", "0 5 * * *", True),
+    ("Academic Positions", "https://academicpositions.com/", "tautan_keluar", "Internasional", None, True),
+    (
+        "EU Funding and Tenders Portal",
+        "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/home",
+        "tautan_keluar",
+        "Uni Eropa",
+        None,
+        True,
+    ),
+    ("Schoters Beasiswa", "https://www.schoters.com/id/beasiswa", "tautan_keluar", "Indonesia", None, True),
+    (
+        "Beasiswa Kemdiktisaintek (BPDDI, penyelesaian studi)",
+        "https://beasiswa.kemdiktisaintek.go.id/",
+        "pantau_otomatis",
+        "Indonesia",
+        "30 5 * * *",
+        True,
+    ),
+    (
+        "Kualifikasi Dikti (pra-doktoral)",
+        "https://kualifikasidikti.kemdiktisaintek.go.id/",
+        "pantau_otomatis",
+        "Indonesia",
+        "30 5 * * *",
+        True,
+    ),
+    (
+        "Kemdiktisaintek (PMDSU, vokasi)",
+        "https://kemdiktisaintek.go.id/",
+        "pantau_otomatis",
+        "Indonesia",
+        "30 5 * * *",
+        True,
+    ),
+    ("Karya Salemba Empat", "https://kse.or.id/", "pantau_otomatis", "Indonesia", "30 5 * * *", True),
+    ("BAZNAS", "https://baznas.go.id/", "pantau_otomatis", "Indonesia", "30 5 * * *", True),
+    ("Dompet Dhuafa", "https://www.dompetdhuafa.org/", "pantau_otomatis", "Indonesia", "30 5 * * *", True),
+    ("Rumah Kepemimpinan", "https://rumahkepemimpinan.org/", "pantau_otomatis", "Indonesia", "30 5 * * *", True),
+    ("Van Deventer-Maas", "https://vandeventer-maas.or.id/", "pantau_otomatis", "Indonesia", "30 5 * * *", True),
+    (
+        "GREAT Scholarships",
+        "https://study-uk.britishcouncil.org/scholarships-funding/great-scholarships",
+        "pantau_otomatis",
+        "Inggris",
+        "30 5 * * *",
+        True,
+    ),
+    ("Rhodes Scholarship", "https://www.rhodeshouse.ox.ac.uk/", "pantau_otomatis", "Inggris", "30 5 * * *", True),
+    ("JASSO", "https://www.jasso.go.jp/en/", "pantau_otomatis", "Jepang", "30 5 * * *", True),
+    (
+        "Global Korea Scholarship",
+        "https://www.studyinkorea.go.kr/",
+        "pantau_otomatis",
+        "Korea Selatan",
+        "30 5 * * *",
+        True,
+    ),
+    (
+        "Chinese Government Scholarship",
+        "https://www.campuschina.org/",
+        "pantau_otomatis",
+        "Tiongkok",
+        "30 5 * * *",
+        True,
+    ),
+    ("VLIR-UOS", "https://www.vliruos.be/", "pantau_otomatis", "Belgia", "30 5 * * *", True),
+    ("OeAD", "https://oead.at/en/", "pantau_otomatis", "Austria", "30 5 * * *", True),
+    ("NAWA Poland", "https://nawa.gov.pl/en/", "pantau_otomatis", "Polandia", "30 5 * * *", True),
+    (
+        "Swiss Government Excellence Scholarships",
+        "https://www.sbfi.admin.ch/sbfi/en/home/education/scholarships-and-grants/swiss-government-excellence-scholarships.html",
+        "pantau_otomatis",
+        "Swiss",
+        "30 5 * * *",
+        True,
+    ),
+    (
+        "Study in Italy (beasiswa pemerintah Italia)",
+        "https://studyinitaly.esteri.it/",
+        "pantau_otomatis",
+        "Italia",
+        "30 5 * * *",
+        True,
+    ),
+    ("Government of Ireland Scholarship", "https://hea.ie/", "pantau_otomatis", "Irlandia", "30 5 * * *", True),
+    ("Study in Saudi", "https://studyinsaudi.moe.gov.sa/", "pantau_otomatis", "Arab Saudi", "30 5 * * *", True),
+    (
+        "A*STAR SINGA",
+        "https://www.a-star.edu.sg/Scholarships/for-graduate-studies/singapore-international-graduate-award-singa",
+        "pantau_otomatis",
+        "Singapura",
+        "30 5 * * *",
+        True,
+    ),
+    ("IsDB Scholarship", "https://www.isdb.org/scholarships", "pantau_otomatis", "Internasional", "30 5 * * *", True),
+    (
+        "ADB-Japan Scholarship",
+        "https://www.adb.org/work-with-us/careers/japan-scholarship-program",
+        "pantau_otomatis",
+        "Internasional",
+        "30 5 * * *",
+        True,
+    ),
+    (
+        "World Bank JJ/WBGSP",
+        "https://www.worldbank.org/en/programs/scholarships",
+        "pantau_otomatis",
+        "Internasional",
+        "30 5 * * *",
+        True,
+    ),
+    (
+        "Knight-Hennessy Scholars",
+        "https://knight-hennessy.stanford.edu/",
+        "pantau_otomatis",
+        "Amerika Serikat",
+        "30 5 * * *",
+        True,
+    ),
+    ("Yenching Academy", "https://yenching.pku.edu.cn/", "pantau_otomatis", "Tiongkok", "30 5 * * *", True),
+    ("Schwarzman Scholars", "https://www.schwarzmanscholars.org/", "pantau_otomatis", "Tiongkok", "30 5 * * *", True),
+    (
+        "MSCA Doctoral Networks",
+        "https://marie-sklodowska-curie-actions.ec.europa.eu/actions/doctoral-networks",
+        "pantau_otomatis",
+        "Uni Eropa",
+        "30 5 * * *",
+        True,
+    ),
+    (
+        "Fulbright Foreign Student Program",
+        "https://foreign.fulbrightonline.org/",
+        "pantau_otomatis",
+        "Amerika Serikat",
+        "30 5 * * *",
+        True,
+    ),
+    (
+        "Malaysia International Scholarship",
+        "https://mohe.gov.my/en/services/international-scholarship",
+        "pantau_otomatis",
+        "Malaysia",
+        "30 5 * * *",
+        True,
+    ),
+    ("Crossref Funder Registry API", "https://api.crossref.org/funders", "rujukan", "Internasional", None, True),
+    ("OpenAlex Funders API", "https://api.openalex.org/funders", "rujukan", "Internasional", None, True),
+    ("Simpler Grants.gov", "https://simpler.grants.gov/", "rujukan", "Amerika Serikat", None, True),
 ]
 
 
-def main() -> None:
+def main(tambah_saja: bool = False) -> None:
     url = get_settings().database_url
     if not url:
         raise SystemExit("DATABASE_URL belum diisi.")
     engine = create_engine(url)
     nilai = [{"nama": n, "url": u, "jenis": j, "negara": ng, "jadwal": jd, "aktif": a} for n, u, j, ng, jd, a in SUMBER_AWAL]
     stmt = insert(Sumber).values(nilai)
-    stmt = stmt.on_conflict_do_update(
-        index_elements=[Sumber.url],
-        set_={
-            "nama": stmt.excluded.nama,
-            "jenis": stmt.excluded.jenis,
-            "negara": stmt.excluded.negara,
-            "jadwal": stmt.excluded.jadwal,
-            "aktif": stmt.excluded.aktif,
-        },
-    )
+    if tambah_saja:
+        stmt = stmt.on_conflict_do_nothing(index_elements=[Sumber.url]).returning(Sumber.url)
+    else:
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[Sumber.url],
+            set_={
+                "nama": stmt.excluded.nama,
+                "jenis": stmt.excluded.jenis,
+                "negara": stmt.excluded.negara,
+                "jadwal": stmt.excluded.jadwal,
+                "aktif": stmt.excluded.aktif,
+            },
+        )
     with engine.begin() as koneksi:
-        koneksi.execute(stmt)
+        hasil = koneksi.execute(stmt)
+        if tambah_saja:
+            baru = len(hasil.fetchall())
+            print(f"{baru} sumber baru ditambahkan, {len(nilai) - baru} sudah ada dan tidak diubah.")
+            return
     print(f"{len(nilai)} sumber diperiksa atau diisi.")
 
 
 if __name__ == "__main__":
-    main()
+    main(tambah_saja="--tambah-saja" in sys.argv[1:])
