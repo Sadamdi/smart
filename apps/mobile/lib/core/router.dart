@@ -16,6 +16,8 @@ import '../features/beasiswa/presentation/tersimpan_page.dart';
 import '../features/beranda/presentation/beranda_page.dart';
 import '../features/chat/presentation/chat_page.dart';
 import '../features/chat/presentation/sesi_page.dart';
+import '../features/dosen/presentation/beranda_dosen_page.dart';
+import '../features/dosen/presentation/profil_dosen_page.dart';
 import '../features/pengaturan/presentation/model_ai_page.dart';
 import '../features/memori/memori_page.dart';
 import 'cache_lokal.dart';
@@ -52,6 +54,8 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
       }
       if (status == StatusAuth.keluar) return halamanAuth ? null : '/masuk';
       if (halamanAuth || lokasi == '/memuat') return '/';
+      // Dosen belum memakai rekomendasi mahasiswa; berandanya menuntun ke profil akademik dan jelajah.
+      if (auth.pengguna?.dosen == true && lokasi == '/rekomendasi') return '/';
       return null;
     },
     routes: [
@@ -85,7 +89,13 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/', builder: (_, _) => const BerandaPage()),
+              GoRoute(
+                path: '/',
+                builder: (_, _) => const _MenurutPeran(
+                  dosen: BerandaDosenPage(),
+                  lainnya: BerandaPage(),
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -116,7 +126,13 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/profil', builder: (_, _) => const ProfilPage()),
+              GoRoute(
+                path: '/profil',
+                builder: (_, _) => const _MenurutPeran(
+                  dosen: ProfilDosenPage(),
+                  lainnya: ProfilPage(),
+                ),
+              ),
             ],
           ),
         ],
@@ -131,6 +147,25 @@ const _menu = [
   (Icons.search_rounded, Icons.search_rounded, 'Jelajah'),
   (Icons.calendar_today_outlined, Icons.calendar_today, 'Kalender'),
   (Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'Asisten AI'),
+];
+
+/// Memilih layar menurut peran akun yang sedang masuk.
+class _MenurutPeran extends StatelessWidget {
+  const _MenurutPeran({required this.dosen, required this.lainnya});
+
+  final Widget dosen;
+  final Widget lainnya;
+
+  @override
+  Widget build(BuildContext context) => Obx(
+    () => Get.find<AuthController>().pengguna?.dosen == true ? dosen : lainnya,
+  );
+}
+
+/// Indeks cabang yang tampil di menu bawah. Dosen tidak memakai tab Rekomendasi.
+List<int> menuUntuk({required bool dosen}) => [
+  for (var i = 0; i < _menu.length; i++)
+    if (!(dosen && i == 1)) i,
 ];
 
 class _Cangkang extends StatelessWidget {
@@ -185,23 +220,32 @@ class _Cangkang extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.0,
-              child: NavigationBar(
-                selectedIndex: shell.currentIndex.clamp(0, _menu.length - 1),
-                onDestinationSelected: (_) {},
-                destinations: [
-                  for (final (i, m) in _menu.indexed)
-                    ItemMenuBawah(
-                      ikon: m.$1,
-                      ikonAktif: m.$2,
-                      label: m.$3,
-                      aktif: shell.currentIndex == i,
-                      onTap: () => shell.goBranch(
-                        i,
-                        initialLocation: i == shell.currentIndex,
+              child: Obx(() {
+                final tampil = menuUntuk(
+                  dosen: Get.find<AuthController>().pengguna?.dosen == true,
+                );
+                final posisi = tampil.indexOf(shell.currentIndex);
+                return NavigationBar(
+                  // Cabang di luar menu (Profil) menandai butir terakhir, seperti sebelumnya.
+                  selectedIndex: posisi < 0
+                      ? shell.currentIndex.clamp(0, tampil.length - 1)
+                      : posisi,
+                  onDestinationSelected: (_) {},
+                  destinations: [
+                    for (final i in tampil)
+                      ItemMenuBawah(
+                        ikon: _menu[i].$1,
+                        ikonAktif: _menu[i].$2,
+                        label: _menu[i].$3,
+                        aktif: shell.currentIndex == i,
+                        onTap: () => shell.goBranch(
+                          i,
+                          initialLocation: i == shell.currentIndex,
+                        ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                );
+              }),
             ),
           ),
         ),
