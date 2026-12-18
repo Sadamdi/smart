@@ -99,7 +99,7 @@ class _DetailPageState extends State<DetailPage> {
                   child: Row(
                     children: [
                       Tooltip(
-                        message: 'Tanya chatbot AI',
+                        message: 'Tanya Asisten',
                         child: OutlinedButton(
                           onPressed: () => context.go('/chat'),
                           style: OutlinedButton.styleFrom(
@@ -190,18 +190,12 @@ class _Isi extends StatelessWidget {
         ),
         if (detail.ringkas.kelayakan != null) ...[
           const SizedBox(height: 16),
-          _KartuSkor(
-            kelayakan: detail.ringkas.kelayakan!,
-            alasan: detail.alasanPeluang,
-          ),
+          _KartuStatus(kelayakan: detail.ringkas.kelayakan!),
           TombolJelaskanAi(nama: detail.ringkas.nama),
         ],
         if (detail.ringkas.kelayakan != null) ...[
           const SizedBox(height: 12),
-          _DataSeleksi(
-            statistik: detail.statistik,
-            tingkat: detail.tingkatPersaingan,
-          ),
+          _DataSeleksi(statistik: detail.statistik),
         ],
         const SizedBox(height: 16),
         _KotakInfo(
@@ -502,18 +496,22 @@ class _RencanaDaftar extends StatelessWidget {
   }
 }
 
-/// Skor kelayakan besar di atas Detail: cincin, angka, dan jumlah syarat terpenuhi.
-class _KartuSkor extends StatelessWidget {
-  const _KartuSkor({required this.kelayakan, this.alasan = const []});
+/// Status kelayakan di atas Detail: kategori, jumlah syarat terpenuhi, dan titik syarat.
+/// Estimasi peluang sengaja tidak ditampilkan (keputusan 18 Desember 2026); kolomnya tetap dikirim server.
+class _KartuStatus extends StatelessWidget {
+  const _KartuStatus({required this.kelayakan});
 
   final Kelayakan kelayakan;
-  final List<String> alasan;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final warna = warnaKategoriSkor(kelayakan.kategori);
+    final kat = kelayakan.kategori == null
+        ? null
+        : Kategori.dari(kelayakan.kategori!);
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Warna.kartu,
@@ -521,60 +519,33 @@ class _KartuSkor extends StatelessWidget {
         border: Border.all(color: Warna.container4),
         boxShadow: bayanganKartu,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CincinSkor(
-            skor: kelayakan.peluang,
-            warna: warna,
-            ukuran: 92,
-            tebal: 11,
-          ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Estimasi peluang', style: t.bodySmall),
-                const SizedBox(height: 2),
-                if (kelayakan.adaAngka) ...[
-                  Text(
-                    '${kelayakan.peluang}%',
-                    style: t.headlineMedium?.copyWith(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  if (kelayakan.adaSyarat)
-                    Text(
-                      'Syarat terpenuhi ${kelayakan.terpenuhi} dari ${kelayakan.total}',
-                      style: t.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  const SizedBox(height: 6),
-                  if (kelayakan.adaSyarat)
-                    TitikSyarat(
-                      terpenuhi: kelayakan.terpenuhi,
-                      total: kelayakan.total,
-                      warna: warna,
-                    ),
-                  for (final a in alasan) ...[
-                    const SizedBox(height: 4),
-                    Text('- $a', style: t.bodySmall),
-                  ],
-                ] else
-                  Text(
-                    'Belum tersedia. Syarat beasiswa ini belum tercatat, cek laman resmi.',
-                    style: t.bodyMedium,
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  'Perkiraan dari kecocokan syarat, kekuatan profil, dan persaingan umum. Bukan jaminan diterima.',
-                  style: t.bodySmall?.copyWith(fontSize: 11.5),
-                ),
-              ],
+          Text('Kesesuaian dengan profil Anda', style: t.bodySmall),
+          const SizedBox(height: 8),
+          if (kat != null && kelayakan.adaSyarat) ...[
+            ChipStatus.kategori(kat),
+            const SizedBox(height: 10),
+            Text(
+              'Syarat terpenuhi ${kelayakan.terpenuhi} dari ${kelayakan.total}',
+              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
+            const SizedBox(height: 6),
+            TitikSyarat(
+              terpenuhi: kelayakan.terpenuhi,
+              total: kelayakan.total,
+              warna: warna,
+            ),
+          ] else
+            Text(
+              'Syarat beasiswa ini belum tercatat, cek laman resmi.',
+              style: t.bodyMedium,
+            ),
+          const SizedBox(height: 8),
+          Text(
+            'Dinilai dari syarat yang tercatat terhadap profil Anda. Bukan jaminan diterima.',
+            style: t.bodySmall?.copyWith(fontSize: 11.5),
           ),
         ],
       ),
@@ -585,19 +556,11 @@ class _KartuSkor extends StatelessWidget {
 String _ribuan(int n) =>
     n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 
-/// Data seleksi sebelumnya sebagai dasar estimasi peluang, lengkap dengan sumbernya. Tanpa data, dinyatakan terus terang.
-const _labelTingkat = {
-  'sangat_ketat': 'sangat ketat (program sejenis menerima sekitar 2% pelamar)',
-  'ketat': 'ketat (program sejenis menerima sekitar 15% pelamar)',
-  'sedang': 'sedang (perkiraan)',
-  'longgar': 'longgar (perkiraan)',
-};
-
+/// Data seleksi sebelumnya dari sumber resmi. Tanpa data, dinyatakan terus terang.
 class _DataSeleksi extends StatelessWidget {
-  const _DataSeleksi({required this.statistik, this.tingkat});
+  const _DataSeleksi({required this.statistik});
 
   final List<StatistikSeleksi> statistik;
-  final String? tingkat;
 
   @override
   Widget build(BuildContext context) {
@@ -617,7 +580,7 @@ class _DataSeleksi extends StatelessWidget {
           const SizedBox(height: 6),
           if (statistik.isEmpty)
             Text(
-              'Belum ada data resmi jumlah pendaftar dan penerima untuk program ini. Estimasi memakai tingkat persaingan program sejenis: ${_labelTingkat[tingkat] ?? 'perkiraan'}. Ini bukan data seleksi program ini.',
+              'Belum ada data resmi jumlah pendaftar dan penerima untuk program ini.',
               style: t.bodySmall,
             )
           else
@@ -631,8 +594,6 @@ class _DataSeleksi extends StatelessWidget {
                   if (s.kuota != null) 'kuota ${_ribuan(s.kuota!)}',
                   if (s.pendaftar != null) '${_ribuan(s.pendaftar!)} pendaftar',
                   if (s.diterima != null) '${_ribuan(s.diterima!)} diterima',
-                  if (s.rasio != null)
-                    'rasio sekitar ${(s.rasio! * 100).round()}%',
                 ].join(', '),
                 style: t.bodySmall,
               ),

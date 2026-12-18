@@ -1,71 +1,24 @@
 "use client";
 import { BannerPerbarui } from "./BannerPerbarui";
-import {
-  Bell,
-  Bookmark,
-  CalendarCheck,
-  ChartNoAxesColumn,
-  ClipboardList,
-  FileText,
-  GraduationCap,
-  Home,
-  Inbox,
-  LogOut,
-  Menu,
-  MessageCircle,
-  Monitor,
-  Moon,
-  Search,
-  Settings,
-  Sparkles,
-  Sun,
-  User,
-  X,
-  Database,
-  Brain,
-} from "lucide-react";
+import { Bell, ChartNoAxesColumn, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { keluar } from "@/lib/auth";
 import { inisial } from "@/lib/format";
 import { useNotifikasi } from "@/lib/hooks";
+import { aktifKah, BERANDA, GRUP_PER_MODE, judulHalaman, MODE_PANEL, NAMA_MODE, PROFIL, type Mode } from "@/lib/navigasi";
 import type { Pengguna } from "@/lib/types";
 import { cx } from "./ui";
 import { useTema } from "./Tema";
 
-type Menu = { href: string; label: string; ikon: ComponentType<{ className?: string }> };
-
-const MENU_MAHASISWA: Menu[] = [
-  { href: "/", label: "Dashboard", ikon: Home },
-  { href: "/rekomendasi", label: "Rekomendasi Beasiswa", ikon: Sparkles },
-  { href: "/jelajah", label: "Jelajah Beasiswa", ikon: GraduationCap },
-  { href: "/tersimpan", label: "Beasiswa Tersimpan", ikon: Bookmark },
-  { href: "/kalender", label: "Kalender dan Checklist", ikon: CalendarCheck },
-  { href: "/dokumen", label: "Dokumen Saya", ikon: FileText },
-  { href: "/chat", label: "Chatbot AI", ikon: MessageCircle },
-  { href: "/memori", label: "Memori Pintar", ikon: Brain },
-  { href: "/profil", label: "Profil Saya", ikon: User },
-];
-
-const MENU_ADMIN: Menu[] = [
-  { href: "/admin", label: "Dashboard Admin", ikon: ChartNoAxesColumn },
-  { href: "/admin/antrean", label: "Antrean Validasi", ikon: ClipboardList },
-  { href: "/admin/sumber", label: "Kelola Sumber", ikon: Database },
-  { href: "/admin/laporan", label: "Laporan Sistem", ikon: Inbox },
-];
-
-function aktifKah(path: string, href: string) {
-  if (href === "/" || href === "/admin") return path === href;
-  return path === href || path.startsWith(href + "/");
-}
-
-function Sidebar({ pengguna, admin, tutup }: { pengguna: Pengguna; admin: boolean; tutup?: () => void }) {
+function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tutup?: () => void }) {
+  const admin = mode === "admin";
   const path = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
-  const menu = admin ? MENU_ADMIN : MENU_MAHASISWA;
+  const grup = GRUP_PER_MODE[mode];
 
   async function aksiKeluar() {
     await keluar();
@@ -76,12 +29,12 @@ function Sidebar({ pengguna, admin, tutup }: { pengguna: Pengguna; admin: boolea
   return (
     <nav aria-label="Menu utama" className="flex h-full w-[min(280px,86vw)] flex-col bg-card px-4 py-6 lg:w-[250px]">
       <div className="mb-8 flex items-center justify-between px-2">
-        <Link href={admin ? "/admin" : "/"} className="flex items-center gap-3" onClick={tutup}>
+        <Link href={BERANDA[mode]} className="flex items-center gap-3" onClick={tutup}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.svg" alt="" width={40} height={40} className="h-10 w-10" />
           <span>
             <span className="block text-lg font-extrabold leading-none text-navy">SMART</span>
-            <span className="text-xs text-muted">{admin ? "Panel Admin" : "Scholarship Assistant"}</span>
+            <span className="text-xs text-muted">{mode === "mahasiswa" ? "Scholarship Assistant" : NAMA_MODE[mode]}</span>
           </span>
         </Link>
         {tutup && (
@@ -91,28 +44,37 @@ function Sidebar({ pengguna, admin, tutup }: { pengguna: Pengguna; admin: boolea
         )}
       </div>
 
-      <ul className="flex-1 space-y-1 overflow-y-auto">
-        {menu.map((m) => {
-          const aktif = aktifKah(path, m.href);
-          return (
-            <li key={m.href}>
-              <Link
-                href={m.href}
-                onClick={tutup}
-                aria-current={aktif ? "page" : undefined}
-                className={cx(
-                  "relative flex min-h-11 items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm transition-colors duration-150",
-                  aktif ? "bg-c3 font-bold text-primary" : "font-medium text-ink hover:bg-c1",
-                )}
-              >
-                {aktif && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-gold" />}
-                <m.ikon className="h-5 w-5 shrink-0" />
-                {m.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex-1 space-y-5 overflow-y-auto">
+        {grup.map((g) => (
+          <div key={g.judul} role="group" aria-label={g.judul}>
+            <p aria-hidden className="mb-1 px-3 text-[11px] font-bold uppercase tracking-wide text-muted">
+              {g.judul}
+            </p>
+            <ul className="space-y-1">
+              {g.butir.map((m) => {
+                const aktif = aktifKah(path, m.href);
+                return (
+                  <li key={m.href}>
+                    <Link
+                      href={m.href}
+                      onClick={tutup}
+                      aria-current={aktif ? "page" : undefined}
+                      className={cx(
+                        "relative flex min-h-11 items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm transition-colors duration-150",
+                        aktif ? "bg-c3 font-bold text-primary" : "font-medium text-ink hover:bg-c1",
+                      )}
+                    >
+                      {aktif && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-gold" />}
+                      <m.ikon className="h-5 w-5 shrink-0" />
+                      {m.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
 
       <div className="mt-4 space-y-1 border-t border-c4/60 pt-4">
         {pengguna.peran === "admin" && (
@@ -131,7 +93,7 @@ function Sidebar({ pengguna, admin, tutup }: { pengguna: Pengguna; admin: boolea
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-navy">{pengguna.nama}</span>
-            <span className="block truncate text-xs text-muted">{pengguna.peran === "admin" ? "Admin" : (pengguna.kampus ?? "Mahasiswa")}</span>
+            <span className="block truncate text-xs text-muted">{pengguna.peran === "admin" ? "Admin" : mode === "instansi" ? "Admin instansi" : mode === "dosen" ? (pengguna.kampus ?? "Dosen") : (pengguna.kampus ?? "Mahasiswa")}</span>
           </span>
         </div>
         {!admin && (
@@ -180,8 +142,10 @@ function TombolTema() {
   );
 }
 
-function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: boolean; bukaMenu: () => void }) {
+function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; bukaMenu: () => void }) {
+  const panel = MODE_PANEL.has(mode);
   const router = useRouter();
+  const judul = judulHalaman(usePathname(), mode);
   const kolom = useRef<HTMLInputElement>(null);
   const notif = useNotifikasi();
   const belumBaca = notif.data?.filter((n) => !n.dibaca).length ?? 0;
@@ -202,21 +166,27 @@ function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: bool
       <button type="button" aria-label="Buka menu" onClick={bukaMenu} className="flex h-11 w-11 items-center justify-center rounded-full text-navy hover:bg-c2 lg:hidden">
         <Menu className="h-5 w-5" aria-hidden />
       </button>
-      <Link href={admin ? "/admin" : "/"} aria-label="SMART, ke beranda" className="flex h-11 items-center lg:hidden">
+      <Link href={BERANDA[mode]} aria-label="SMART, ke beranda" className="flex h-11 items-center lg:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8" />
       </Link>
-      <p className="hidden text-sm text-muted md:block">
-        Portal Akademik <span aria-hidden>/</span> <span className="font-bold text-navy">{admin ? "Admin" : "Mahasiswa"}</span>
-      </p>
+      <nav aria-label="Jejak navigasi" className="hidden text-sm text-muted md:block">
+        {NAMA_MODE[mode]}
+        {judul && (
+          <>
+            {" "}
+            <span aria-hidden>/</span> <span aria-current="page" className="font-bold text-navy">{judul}</span>
+          </>
+        )}
+      </nav>
       <div className="flex-1" />
-      {!admin && (pengguna.semester || pengguna.ipk) && (
+      {mode === "mahasiswa" && (pengguna.semester || pengguna.ipk) && (
         <div className="hidden items-center gap-2 xl:flex">
           {pengguna.semester ? <span className="rounded-full bg-c2 px-3 py-1 text-xs font-bold text-navy">Semester {pengguna.semester}</span> : null}
           {pengguna.ipk ? <span className="rounded-full bg-c2 px-3 py-1 text-xs font-bold text-navy">IPK {pengguna.ipk}</span> : null}
         </div>
       )}
-      {!admin && (
+      {!panel && (
         <form
           role="search"
           className="relative hidden w-64 sm:block"
@@ -236,7 +206,7 @@ function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: bool
           <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded bg-c3 px-1.5 text-[11px] text-muted md:block">Ctrl K</kbd>
         </form>
       )}
-      {!admin && (
+      {!panel && (
         <Link
           href="/notifikasi"
           aria-label={belumBaca ? `Notifikasi, ${belumBaca} belum dibaca` : "Notifikasi"}
@@ -252,7 +222,7 @@ function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: bool
       )}
       <TombolTema />
       <Link
-        href={admin ? "/admin" : "/profil"}
+        href={PROFIL[mode]}
         aria-label="Profil"
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fill text-xs font-bold text-white ring-2 ring-gold/70"
       >
@@ -262,7 +232,7 @@ function Header({ pengguna, admin, bukaMenu }: { pengguna: Pengguna; admin: bool
   );
 }
 
-export function AppShell({ pengguna, admin, children }: { pengguna: Pengguna; admin: boolean; children: ReactNode }) {
+export function AppShell({ pengguna, mode, children }: { pengguna: Pengguna; mode: Mode; children: ReactNode }) {
   const path = usePathname();
   // Laci terbuka hanya untuk rute tempat ia dibuka, jadi otomatis menutup saat pindah halaman.
   const [bukaDi, setBukaDi] = useState<string | null>(null);
@@ -285,17 +255,17 @@ export function AppShell({ pengguna, admin, children }: { pengguna: Pengguna; ad
         Lompat ke konten
       </a>
       <div className="fixed inset-y-0 left-0 z-30 hidden border-r border-c4/60 lg:block">
-        <Sidebar pengguna={pengguna} admin={admin} />
+        <Sidebar pengguna={pengguna} mode={mode} />
       </div>
       {buka && (
         <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-scrim" onClick={() => setBuka(false)} />
           <div className="relative h-full w-fit shadow-xl">
-            <Sidebar pengguna={pengguna} admin={admin} tutup={() => setBuka(false)} />
+            <Sidebar pengguna={pengguna} mode={mode} tutup={() => setBuka(false)} />
           </div>
         </div>
       )}
-      <Header pengguna={pengguna} admin={admin} bukaMenu={() => setBuka(true)} />
+      <Header pengguna={pengguna} mode={mode} bukaMenu={() => setBuka(true)} />
       <main id="konten" className="mx-auto w-full max-w-[1126px] px-4 py-6 sm:px-6 md:px-10 md:py-8">
         <BannerPerbarui />
         {children}

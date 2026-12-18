@@ -1,6 +1,8 @@
 "use client";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, kirim } from "./api";
+import type { MulaiDuaLangkah, StatusDuaLangkah } from "./duaLangkah";
+import type { HalamanDosen, HasilUnggah, Pengajuan, RingkasanInstansi } from "./instansi";
 import type { SesiChat,
   ButirMemori,
   StatistikMemori,
@@ -17,23 +19,30 @@ import type { SesiChat,
   Notifikasi,
   PengaturanAdmin,
   Pengguna,
+  ProfilDosen,
   ReferensiWilayah,
   Rekomendasi,
   Ringkasan,
   Sumber,
   Tersimpan,
+  TokenOut,
   Tugas,
 } from "./types";
 
 export const kunci = {
   saya: ["saya"] as const,
-  rekom: (k?: string, w?: string, u?: string, m?: number) => ["rekomendasi", k ?? "semua", w ?? "semua", u ?? "peluang", m ?? 0] as const,
+  rekom: (k?: string, w?: string, u?: string, m?: number) => ["rekomendasi", k ?? "semua", w ?? "semua", u ?? "kecocokan", m ?? 0] as const,
   ringkasan: (w?: string) => ["rekomendasi", "ringkasan", w ?? "semua"] as const,
   tersimpan: ["tersimpan"] as const,
   checklist: ["checklist"] as const,
   kalender: ["kalender"] as const,
   dokumen: ["dokumen"] as const,
   notif: ["notifikasi"] as const,
+  dosen: ["dosen", "profil"] as const,
+  duaLangkah: ["dua-langkah"] as const,
+  pengajuanSaya: ["instansi", "pengajuan", "saya"] as const,
+  pengajuanAdmin: (status: string) => ["admin", "pengajuan-peran", status] as const,
+  instansi: ["instansi", "data"] as const,
 };
 
 const ambil = async <T>(path: string) => (await api<T>(path)).data;
@@ -41,7 +50,7 @@ const ambil = async <T>(path: string) => (await api<T>(path)).data;
 export const useSaya = (aktif = true) => useQuery({ queryKey: kunci.saya, queryFn: () => ambil<Pengguna>("/me"), enabled: aktif, retry: false });
 export const useWilayah = () =>
   useQuery({ queryKey: ["referensi", "wilayah"], queryFn: () => ambil<ReferensiWilayah>("/referensi/wilayah"), staleTime: Infinity });
-export const useRekomendasi = (kategori?: string, wilayah?: string, urut: string = "peluang", minPeluang = 0) =>
+export const useRekomendasi = (kategori?: string, wilayah?: string, urut: string = "kecocokan", minPeluang = 0) =>
   useQuery({
     queryKey: kunci.rekom(kategori, wilayah, urut, minPeluang),
     queryFn: () => {
@@ -130,6 +139,19 @@ export const aksiTugas = {
   hapus: (id: string) => kirim(`/me/tugas/${id}`, "DELETE"),
 };
 
+export const useProfilDosen = () => useQuery({ queryKey: kunci.dosen, queryFn: () => ambil<ProfilDosen | null>("/me/dosen") });
+export const aksiDosen = {
+  simpan: (v: unknown) => kirim<ProfilDosen>("/me/dosen", "PUT", v),
+};
+
+export const useStatusDuaLangkah = (aktif = true) =>
+  useQuery({ queryKey: kunci.duaLangkah, queryFn: () => ambil<StatusDuaLangkah>("/auth/dua-langkah/status"), enabled: aktif, retry: false });
+export const aksiDuaLangkah = {
+  mulai: async () => (await kirim<MulaiDuaLangkah>("/auth/dua-langkah/mulai", "POST")).data,
+  aktifkan: async (kode: string) => (await kirim<TokenOut>("/auth/dua-langkah/aktifkan", "POST", { kode })).data,
+  verifikasi: async (kode: string) => (await kirim<TokenOut>("/auth/dua-langkah/verifikasi", "POST", { kode })).data,
+};
+
 export const useMemori = () => useQuery({ queryKey: ["memori", "daftar"], queryFn: () => ambil<ButirMemori[]>("/me/memori") });
 export const useStatistikMemori = () => useQuery({ queryKey: ["memori", "statistik"], queryFn: () => ambil<StatistikMemori>("/me/memori/statistik") });
 export const useStatistikChat = () => useQuery({ queryKey: ["chat", "statistik"], queryFn: () => ambil<StatistikChat>("/chat/statistik") });
@@ -143,3 +165,31 @@ export const useSaranChat = (sesiId: string | null, aktif: boolean) =>
     staleTime: 60_000,
     retry: false,
   });
+
+export const usePengajuanSaya = () =>
+  useQuery({ queryKey: kunci.pengajuanSaya, queryFn: () => ambil<Pengajuan | null>("/instansi/pengajuan/saya") });
+export const usePengajuanAdmin = (status: string) =>
+  useQuery({ queryKey: kunci.pengajuanAdmin(status), queryFn: () => ambil<Pengajuan[]>(`/admin/pengajuan-peran?status=${status}`) });
+export const useRingkasanInstansi = () =>
+  useQuery({ queryKey: [...kunci.instansi, "ringkasan"], queryFn: () => ambil<RingkasanInstansi>("/instansi/ringkasan") });
+export const useDosenInstansi = (cari: string, halaman: number, perHalaman = 25) =>
+  useQuery({
+    queryKey: [...kunci.instansi, "dosen", cari, halaman, perHalaman],
+    queryFn: () => {
+      const q = new URLSearchParams({ halaman: String(halaman), per_halaman: String(perHalaman) });
+      if (cari.trim()) q.set("cari", cari.trim());
+      return ambil<HalamanDosen>(`/instansi/dosen?${q}`);
+    },
+    placeholderData: (lama) => lama,
+  });
+export const aksiInstansi = {
+  ajukan: async (v: unknown) => (await kirim<Pengajuan>("/instansi/pengajuan", "POST", v)).data,
+  putuskan: async (v: { id: string; setujui: boolean; catatan?: string }) =>
+    (await kirim<Pengajuan>(`/admin/pengajuan-peran/${v.id}/putuskan`, "POST", { setujui: v.setujui, catatan: v.catatan || null })).data,
+  unggah: async (v: { berkas: File; simpan: boolean }) => {
+    const fd = new FormData();
+    fd.set("berkas", v.berkas);
+    return (await api<HasilUnggah>(`/instansi/dosen/unggah?simpan=${v.simpan}`, { method: "POST", body: fd })).data;
+  },
+  hapus: (id: string) => kirim(`/instansi/dosen/${id}`, "DELETE"),
+};

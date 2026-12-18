@@ -22,7 +22,7 @@ function pisahLampiran(pesan: string): { teks: string; nama: string[] } {
 
 const SARAN = ["Beasiswa apa yang tenggatnya paling dekat?", "Berkas apa yang harus saya siapkan?", "Beasiswa S2 apa yang sesuai dengan IPK saya?"];
 
-export default function ChatbotAI() {
+export default function Asisten() {
   const qc = useQueryClient();
   const status = useStatusChat();
   const sesi = useSesiChat();
@@ -195,7 +195,7 @@ export default function ChatbotAI() {
   return (
     <div className="halaman-masuk">
       <JudulHalaman
-        judul="Chatbot AI"
+        judul="Asisten"
         deskripsi="Tanyakan syarat, tenggat, atau berkas beasiswa. Jawaban memakai data beasiswa yang tercatat di SMART."
         aksi={
           <div className="flex flex-wrap gap-2">
@@ -238,7 +238,7 @@ export default function ChatbotAI() {
       )}
       {lihatStat && statistik.data && (
         <Kartu className="mb-4 text-sm">
-          <p className="font-bold text-navy">Statistik chatbot</p>
+          <p className="font-bold text-navy">Statistik asisten</p>
           <p className="mt-1 text-xs text-muted">Token adalah perkiraan (karakter dibagi 4), bukan tagihan.</p>
           <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
@@ -312,7 +312,7 @@ export default function ChatbotAI() {
       </div>
       {tersedia === false && (
         <p className="mb-4 rounded-[14px] bg-danger-soft px-4 py-3 text-sm text-danger-ink">
-          Chatbot belum dapat menjawab saat ini. Anda tetap dapat menelusuri beasiswa, melihat rekomendasi, dan mengisi profil secara manual.
+          Asisten belum dapat menjawab saat ini. Anda tetap dapat menelusuri beasiswa, melihat rekomendasi, dan mengisi profil secara manual.
         </p>
       )}
       <div className="grid gap-4 md:grid-cols-[15rem_minmax(0,1fr)]">
@@ -470,7 +470,7 @@ export default function ChatbotAI() {
         </form>
       </Kartu>
       </div>
-      <p className="mt-3 text-xs text-muted">Nama, surel, telepon, dan nomor identitas disamarkan sebelum dikirim ke layanan AI. Berkas yang bisa dilampirkan: PDF, Word (.docx), teks, dan gambar PNG atau JPG; audio dan video belum didukung. Asisten mencatat sendiri hal penting dari percakapan ke Memori Pintar (atur di menu Memori Pintar). Jawaban chatbot bukan jaminan diterima pada beasiswa mana pun.</p>
+      <p className="mt-3 text-xs text-muted">Nama, surel, telepon, dan nomor identitas disamarkan sebelum dikirim ke layanan AI. Berkas yang bisa dilampirkan: PDF, Word (.docx), teks, dan gambar PNG atau JPG; audio dan video belum didukung. Asisten mencatat sendiri hal penting dari percakapan ke Memori Pintar (atur di menu Memori Pintar). Jawaban asisten bukan jaminan diterima pada beasiswa mana pun.</p>
     </div>
   );
 }

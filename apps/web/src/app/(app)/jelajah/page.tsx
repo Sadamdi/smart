@@ -1,11 +1,11 @@
 "use client";
-import { Globe, Search, SearchX } from "lucide-react";
+import { Globe, Search, SearchX, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { KartuBeasiswa } from "@/components/KartuBeasiswa";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { GalatState, KosongState, MemuatKisi } from "@/components/state";
-import { ChipFilter, JudulHalaman, Masukan, Tombol, TautanTombol } from "@/components/ui";
+import { JudulHalaman, Masukan, TabSegmen, Tombol, TautanTombol } from "@/components/ui";
 import { useJelajah } from "@/lib/hooks";
 
 const JENJANG = ["D3", "D4", "S1", "S2", "S3"];
@@ -27,6 +27,13 @@ function Isi({ awal }: { awal: string }) {
     return () => clearTimeout(t);
   }, [negara]);
 
+  const adaFilter = teks.trim() !== "" || negara.trim() !== "" || jenjang !== "";
+  const hapusFilter = () => {
+    setTeks("");
+    setNegara("");
+    setJenjang("");
+  };
+
   const kueri = useJelajah({ q, jenjang, negara: negaraTerapan, wilayah });
   const item = kueri.data?.pages.flatMap((p) => p.item) ?? [];
 
@@ -45,15 +52,18 @@ function Isi({ awal }: { awal: string }) {
             <Masukan aria-label="Negara tujuan" placeholder="Negara" className="pl-10" value={negara} onChange={(e) => setNegara(e.target.value)} />
           </div>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter jenjang">
-          <ChipFilter aktif={jenjang === ""} onClick={() => setJenjang("")}>
-            Semua jenjang
-          </ChipFilter>
-          {JENJANG.map((j) => (
-            <ChipFilter key={j} aktif={jenjang === j} onClick={() => setJenjang(j)}>
-              {j}
-            </ChipFilter>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabSegmen
+            label="Filter jenjang"
+            nilai={jenjang}
+            onPilih={setJenjang}
+            pilihan={[{ nilai: "", label: "Semua jenjang" }, ...JENJANG.map((j) => ({ nilai: j, label: j }))]}
+          />
+          {adaFilter && (
+            <Tombol varian="hantu" onClick={hapusFilter}>
+              <X className="h-4 w-4" aria-hidden /> Hapus filter
+            </Tombol>
+          )}
         </div>
       </div>
 
@@ -67,14 +77,7 @@ function Isi({ awal }: { awal: string }) {
           judul="Tidak ada beasiswa untuk pencarian ini"
           pesan="Ubah kata kunci atau hapus filter untuk melihat lebih banyak."
           aksi={
-            <Tombol
-              varian="sekunder"
-              onClick={() => {
-                setTeks("");
-                setNegara("");
-                setJenjang("");
-              }}
-            >
+            <Tombol varian="sekunder" onClick={hapusFilter}>
               Hapus filter
             </Tombol>
           }
@@ -101,8 +104,8 @@ function Isi({ awal }: { awal: string }) {
         </>
       )}
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-kartu border border-c4/60 bg-c2 p-5 sm:p-6">
-        <p className="max-w-md text-sm font-medium text-navy">Bingung memilih? Tanyakan Chatbot AI tentang syarat dan tenggat beasiswa yang tercatat.</p>
-        <TautanTombol href="/chat">Buka Chatbot AI</TautanTombol>
+        <p className="max-w-md text-sm font-medium text-navy">Bingung memilih? Tanyakan ke Asisten tentang syarat dan tenggat beasiswa yang tercatat.</p>
+        <TautanTombol href="/chat">Buka Asisten</TautanTombol>
       </div>
     </div>
   );

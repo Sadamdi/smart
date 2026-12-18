@@ -4,7 +4,17 @@ import uuid
 from datetime import date
 
 from app.core.errors import Conflict
-from app.models import Beasiswa, BerkasWajib, Pengguna, Persyaratan
+from app.models import (
+    Beasiswa,
+    BerkasWajib,
+    DosenInstansi,
+    Instansi,
+    LogAudit,
+    PengajuanPeran,
+    Pengguna,
+    Persyaratan,
+    ProfilDosen,
+)
 from app.repositories.beasiswa import (
     DetailBeasiswa,
     FilterBeasiswa,
@@ -40,6 +50,106 @@ class PenggunaRepoPalsu:
 
     def hapus(self, pengguna: Pengguna) -> None:
         self.data.pop(pengguna.id, None)
+
+
+class ProfilDosenRepoPalsu:
+    def __init__(self) -> None:
+        self.data: dict[uuid.UUID, ProfilDosen] = {}
+
+    def milik(self, pengguna_id: uuid.UUID):
+        return self.data.get(pengguna_id)
+
+    def simpan(self, profil: ProfilDosen):
+        for lain in self.data.values():
+            if lain.pengguna_id != profil.pengguna_id and (lain.jenis_identitas, lain.nomor_identitas) == (
+                profil.jenis_identitas,
+                profil.nomor_identitas,
+            ):
+                raise Conflict("Nomor identitas ini sudah terdaftar pada akun lain")
+        self.data[profil.pengguna_id] = profil
+        return profil
+
+
+class InstansiRepoPalsu:
+    """Berbagi data pengguna dengan PenggunaRepoPalsu agar perubahan peran terlihat oleh rute lain."""
+
+    def __init__(self, pengguna_repo: PenggunaRepoPalsu) -> None:
+        self.pengguna_repo = pengguna_repo
+        self.instansi_data: dict[uuid.UUID, Instansi] = {}
+        self.pengajuan_data: list[PengajuanPeran] = []
+        self.audit: list[LogAudit] = []
+
+    def instansi_bernama(self, nama: str):
+        return next((i for i in self.instansi_data.values() if i.nama.lower() == nama.lower()), None)
+
+    def instansi(self, instansi_id: uuid.UUID):
+        return self.instansi_data.get(instansi_id)
+
+    def pengguna(self, pengguna_id: uuid.UUID):
+        return self.pengguna_repo.by_id(pengguna_id)
+
+    def pengajuan(self, pengajuan_id: uuid.UUID):
+        return next((p for p in self.pengajuan_data if p.id == pengajuan_id), None)
+
+    def pengajuan_terakhir(self, pengguna_id: uuid.UUID):
+        milik = [p for p in self.pengajuan_data if p.pengguna_id == pengguna_id]
+        return milik[-1] if milik else None
+
+    def daftar_pengajuan(self, status: str | None):
+        return [p for p in self.pengajuan_data if status is None or p.status == status]
+
+    def tambah(self, *objek: object) -> None:
+        for o in objek:
+            if isinstance(o, Instansi):
+                self.instansi_data[o.id] = o
+            elif isinstance(o, PengajuanPeran):
+                self.pengajuan_data.append(o)
+            elif isinstance(o, LogAudit):
+                self.audit.append(o)
+
+    def simpan(self) -> None:
+        return None
+
+
+class DosenInstansiRepoPalsu:
+    def __init__(self, instansi_repo: InstansiRepoPalsu) -> None:
+        self.instansi_repo = instansi_repo
+        self.data: dict[uuid.UUID, DosenInstansi] = {}
+        self.audit: list[LogAudit] = []
+        self.jumlah_simpan = 0
+
+    def instansi(self, instansi_id: uuid.UUID):
+        return self.instansi_repo.instansi(instansi_id)
+
+    def per_identitas(self, instansi_id: uuid.UUID):
+        return {(d.jenis_identitas, d.nomor_identitas): d for d in self.semua(instansi_id)}
+
+    def semua(self, instansi_id: uuid.UUID):
+        return [d for d in self.data.values() if d.instansi_id == instansi_id]
+
+    def halaman(self, instansi_id: uuid.UUID, cari: str | None, offset: int, batas: int):
+        butir = sorted(self.semua(instansi_id), key=lambda d: d.nama)
+        if cari:
+            c = cari.lower()
+            butir = [d for d in butir if c in d.nama.lower() or c in d.nomor_identitas or c in (d.email or "")]
+        return butir[offset : offset + batas], len(butir)
+
+    def satu(self, instansi_id: uuid.UUID, dosen_id: uuid.UUID):
+        d = self.data.get(dosen_id)
+        return d if d is not None and d.instansi_id == instansi_id else None
+
+    def hapus(self, dosen: DosenInstansi) -> None:
+        self.data.pop(dosen.id, None)
+
+    def tambah(self, *objek: object) -> None:
+        for o in objek:
+            if isinstance(o, DosenInstansi):
+                self.data[o.id] = o
+            elif isinstance(o, LogAudit):
+                self.audit.append(o)
+
+    def simpan(self) -> None:
+        self.jumlah_simpan += 1
 
 
 def buat_beasiswa(

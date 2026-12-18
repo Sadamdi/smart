@@ -9,6 +9,7 @@ from datetime import date, timedelta
 import pytest
 from sqlalchemy import update
 
+from app.core import totp
 from app.core.config import Settings, get_settings
 from app.core.errors import UpstreamUnavailable
 from app.models import Beasiswa, BerkasWajib, Pengguna, Persyaratan, Sumber
@@ -34,6 +35,11 @@ def _admin(klien, sesi):
     sesi.execute(update(Pengguna).where(Pengguna.email == email).values(peran="admin"))
     sesi.flush()
     token = klien.post(f"{B}/auth/login", json={"email": email, "kata_sandi": "kata-sandi-panjang"}).json()["data"]
+    # Endpoint admin mewajibkan verifikasi dua langkah: aktifkan dengan kode dari rahasia yang baru dibuat.
+    h = kepala(token["token_akses"])
+    rahasia = klien.post(f"{B}/auth/dua-langkah/mulai", headers=h).json()["data"]["rahasia"]
+    kode = totp.kode_pada(rahasia, totp.langkah_kini())
+    token = klien.post(f"{B}/auth/dua-langkah/aktifkan", headers=h, json={"kode": kode}).json()["data"]
     return kepala(token["token_akses"])
 
 
@@ -189,8 +195,11 @@ def test_rekomendasi_per_kategori_dengan_alasan_dan_catatan(klien_db, sesi):
     assert str(belum.id) not in kal
     urutan = [x["kategori"] for x in data]
     assert urutan == sorted(urutan, key=["memenuhi", "hampir_memenuhi", "belum_memenuhi"].index)
-    # Urutan bawaan: estimasi peluang tertinggi dulu, yang belum punya estimasi di akhir.
-    bawaan = klien_db.get(f"{B}/rekomendasi", headers=h).json()["data"]
+    # Urutan bawaan: urutan model di dalam kategori; kategori memenuhi tetap paling atas.
+    awal = [x["kategori"] for x in klien_db.get(f"{B}/rekomendasi", headers=h).json()["data"]]
+    assert awal == sorted(awal, key=["memenuhi", "hampir_memenuhi", "belum_memenuhi"].index)
+    # urut=peluang: estimasi tertinggi dulu, yang belum punya estimasi di akhir.
+    bawaan = klien_db.get(f"{B}/rekomendasi?urut=peluang", headers=h).json()["data"]
     pel = [x["estimasi_peluang"] if x["estimasi_peluang"] is not None else -1 for x in bawaan]
     assert pel == sorted(pel, reverse=True)
     # Filter peluang minimal

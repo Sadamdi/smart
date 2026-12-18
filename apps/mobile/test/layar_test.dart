@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:smart_mobile/core/format.dart';
 import 'package:smart_mobile/core/theme/app_theme.dart';
 import 'package:smart_mobile/core/widgets/kartu_beasiswa.dart';
@@ -103,7 +104,8 @@ void main() {
         expect(find.text('Hampir memenuhi'), findsOneWidget);
         expect(find.text('Jenjang S1 sesuai'), findsOneWidget);
         expect(find.text('IPK kurang 0,10 dari syarat 3,50'), findsOneWidget);
-        expect(find.text('Tenggat 6 hari lagi'), findsOneWidget);
+        expect(find.text('Tenggat 18 November 2026'), findsOneWidget);
+        expect(find.text('6 hari lagi'), findsOneWidget);
         for (final w in t.widgetList<Text>(find.byType(Text))) {
           expect(w.data ?? '', isNot(matches(_larangan)));
         }
@@ -480,23 +482,22 @@ void main() {
       },
     );
 
-    testWidgets('Rekomendasi: urut bawaan peluang dan dapat diganti', (
+    testWidgets('Rekomendasi: urut bawaan Paling sesuai dan dapat diganti', (
       t,
     ) async {
       final s = ServerPalsu(_rutePokok());
       await _pasang(t, s);
       await _tab(t, 'Rekomendasi');
-      expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'peluang');
-      await t.ensureVisible(find.text('Tenggat terdekat'));
+      expect(
+        s.terakhir('GET /rekomendasi').queryParameters['urut'],
+        'kecocokan',
+      );
+      await t.ensureVisible(find.text('Sesuai, tenggat terdekat'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Tenggat terdekat'));
+      await t.tap(find.text('Sesuai, tenggat terdekat'));
       await t.pumpAndSettle();
       expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'tenggat');
-      await t.ensureVisible(find.text('Peluang 30%+'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Peluang 30%+'));
-      await t.pumpAndSettle();
-      expect(s.terakhir('GET /rekomendasi').queryParameters['min_peluang'], 30);
+      expect(find.textContaining('Peluang'), findsNothing);
     });
 
     testWidgets('Jelajah memakai tab wilayah dan meneruskannya', (t) async {
@@ -551,6 +552,118 @@ void main() {
       expect(s.hitung('PUT /me/checklist/b1'), 1);
       expect(selesai, isTrue);
       expect(find.text('1/1 siap'), findsOneWidget);
+    });
+
+    testWidgets('ringkasan tampil dan tugas pribadi tersimpan lewat dialog', (
+      t,
+    ) async {
+      final s = ServerPalsu(
+        _rutePokok(
+          tambahan: {
+            'GET /me/kalender': (o) => Balasan.ok([
+              {
+                'jenis': 'tenggat',
+                'tanggal': _hariKe(3),
+                'judul': 'Beasiswa Unggulan',
+                'ref_id': '1',
+                'selesai': false,
+              },
+              {
+                'jenis': 'tugas',
+                'tanggal': _hariKe(1),
+                'judul': 'Minta surat rekomendasi',
+                'ref_id': 't1',
+                'selesai': false,
+              },
+            ]),
+            'POST /me/tugas': (o) => Balasan.ok({
+              'id': 't2',
+              'judul': 'Kirim esai',
+              'tanggal': _hariKe(0),
+              'selesai': false,
+            }),
+          },
+        ),
+      );
+      await _pasang(t, s);
+      await _tab(t, 'Kalender');
+      expect(find.text('Tenggat 7 hari'), findsOneWidget);
+      expect(find.text('Tugas aktif'), findsOneWidget);
+
+      // Batal lalu buka lagi: dialog harus menutup tanpa galat pengendali teks.
+      await t.tap(find.text('+ Tugas'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Batal'));
+      await t.pumpAndSettle();
+      expect(s.hitung('POST /me/tugas'), 0);
+
+      await t.tap(find.text('+ Tugas'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('judul-tugas')), '  Kirim esai ');
+      await t.tap(find.text('Simpan'));
+      await t.pumpAndSettle();
+      expect(s.hitung('POST /me/tugas'), 1);
+      expect(s.terakhir('POST /me/tugas').data['judul'], 'Kirim esai');
+    });
+  });
+
+  group('Dokumen', () {
+    Map<String, Penangan> ruteDokumen() => _rutePokok(
+      tambahan: {
+        'GET /me/dokumen': (o) => Balasan.ok([
+          {
+            'id': 'd1',
+            'jenis': 'cv',
+            'nama_berkas': 'CV Nabila.pdf',
+            'status_baca': 'selesai',
+            'hasil_baca': {'ipk': '3.80'},
+          },
+          {
+            'id': 'd2',
+            'jenis': 'sertifikat',
+            'nama_berkas': 'Sertifikat TOEFL.pdf',
+            'status_baca': 'selesai',
+            'hasil_baca': null,
+          },
+        ]),
+        'DELETE /me/dokumen/d1': (o) => Balasan.ok(null),
+      },
+    );
+
+    Future<void> buka(WidgetTester t, ServerPalsu s) async {
+      await _pasang(t, s);
+      GoRouter.of(t.element(find.byType(Scaffold).first)).go('/dokumen');
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('saringan jenis menampilkan berkas yang sesuai', (t) async {
+      await buka(t, ServerPalsu(ruteDokumen()));
+      expect(find.text('Berkas tersimpan'), findsOneWidget);
+      await t.tap(find.text('Sertifikat (1)'));
+      await t.pumpAndSettle();
+      expect(find.text('CV Nabila.pdf'), findsNothing);
+      expect(find.text('Sertifikat TOEFL.pdf'), findsOneWidget);
+      await t.tap(find.text('Semua (2)'));
+      await t.pumpAndSettle();
+      expect(find.text('CV Nabila.pdf'), findsOneWidget);
+    });
+
+    testWidgets('hapus berkas meminta konfirmasi lebih dulu', (t) async {
+      final s = ServerPalsu(ruteDokumen());
+      await buka(t, s);
+      await t.ensureVisible(find.byTooltip('Hapus').first);
+      await t.tap(find.byTooltip('Hapus').first);
+      await t.pumpAndSettle();
+      expect(find.text('Hapus CV Nabila.pdf?'), findsOneWidget);
+      await t.tap(find.text('Batal'));
+      await t.pumpAndSettle();
+      expect(s.hitung('DELETE /me/dokumen/d1'), 0);
+
+      await t.tap(find.byTooltip('Hapus').first);
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await t.pumpAndSettle();
+      expect(s.hitung('DELETE /me/dokumen/d1'), 1);
     });
   });
 
@@ -613,8 +726,8 @@ void main() {
         );
         await _pasang(t, s);
         await _tab(t, 'Profil');
-        expect(find.text('Provinsi'), findsOneWidget);
-        expect(find.text('Jawa Timur'), findsOneWidget);
+        expect(find.text('Provinsi', skipOffstage: false), findsOneWidget);
+        expect(find.text('Jawa Timur', skipOffstage: false), findsOneWidget);
         expect(s.hitung('GET /referensi/wilayah'), 0);
         await _bukaUbahProfil(t);
         expect(s.hitung('GET /referensi/wilayah'), 1);
@@ -637,8 +750,8 @@ void main() {
         final body = s.terakhir('PUT /me/profil').data as Map;
         expect(body['negara_domisili'], 'Malaysia');
         expect(body.containsKey('provinsi_domisili'), isFalse);
-        expect(find.text('Malaysia'), findsOneWidget);
-        expect(find.text('Provinsi'), findsNothing);
+        expect(find.text('Malaysia', skipOffstage: false), findsOneWidget);
+        expect(find.text('Provinsi', skipOffstage: false), findsNothing);
       },
     );
 

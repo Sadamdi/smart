@@ -64,8 +64,12 @@ class AuthController extends GetxController {
   Future<void> masuk(String email, String sandi) =>
       _kirim(() => _repo.masuk(email, sandi));
 
-  Future<void> daftar(String nama, String email, String sandi) =>
-      _kirim(() => _repo.daftar(nama, email, sandi));
+  Future<void> daftar(
+    String nama,
+    String email,
+    String sandi, {
+    String peran = 'mahasiswa',
+  }) => _kirim(() => _repo.daftar(nama, email, sandi, peran: peran));
 
   /// Membersihkan pesan galat saat berpindah antara layar masuk dan daftar.
   void bersihkanForm() {
@@ -81,6 +85,11 @@ class AuthController extends GetxController {
   Future<void> ubahPreferensi({required bool email, required bool push}) async {
     final p = await _repo.ubahPreferensi(email: email, push: push);
     state.value = AuthState(StatusAuth.masuk, p);
+  }
+
+  /// Membaca ulang akun dari server, misalnya setelah peran berubah karena pengajuan disetujui.
+  Future<void> muatUlangPengguna() async {
+    state.value = AuthState(StatusAuth.masuk, await _repo.saya());
   }
 
   /// Menyalin perubahan yang masih tertunda (profil, chat buatan ponsel) ke server sebelum data lokal dihapus.

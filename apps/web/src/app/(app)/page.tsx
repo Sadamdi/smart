@@ -5,14 +5,15 @@ import { useState } from "react";
 import { DaftarChecklist } from "@/components/DaftarChecklist";
 import { KartuBeasiswa } from "@/components/KartuBeasiswa";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
+import { PitaTenggat } from "@/components/PitaTenggat";
 import { KosongState, Tampil } from "@/components/state";
-import { BarProgres, ChipStatus, Donat, JudulBagian, Kartu, Metrik, TautanTombol } from "@/components/ui";
+import { Donat, JudulBagian, Kartu, Metrik, TautanTombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { kunci, useAksi, useChecklist, useKalender, useRekomendasi, useRingkasan, useSaya } from "@/lib/hooks";
-import { labelSisa, sisaHari, tanggalIndo } from "@/lib/format";
+import { sisaHari } from "@/lib/format";
 import { kelengkapanProfil } from "@/lib/profil";
 
-export default function Dashboard() {
+export default function Beranda() {
   const saya = useSaya().data;
   const [wilayah, setWilayah] = useState<Wilayah>("dalam");
   const ringkasan = useRingkasan(wilayah);
@@ -39,7 +40,7 @@ export default function Dashboard() {
         <span aria-hidden className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/5" />
         <div className="relative grid gap-6 md:grid-cols-[1fr_280px] md:items-end">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-gold">Dashboard</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-gold">Beranda</p>
             <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-[28px]">Halo, {saya.nama.split(" ")[0]}</h1>
             <p className="mt-1 max-w-xl text-sm text-[var(--on-hero-muted)]">Berikut ringkasan beasiswa dan tenggat terdekat untukmu.</p>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -85,7 +86,7 @@ export default function Dashboard() {
 
       <TabWilayah nilai={wilayah} onPilih={setWilayah} />
 
-      <div className="grid gap-4 grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Metrik label="Memenuhi syarat" nilai={ringkasan.data?.memenuhi ?? "-"} catatan="Rekomendasi utama" nada="utama" memuat={ringkasan.isPending} />
         <Metrik label="Hampir memenuhi" nilai={ringkasan.data?.hampir_memenuhi ?? "-"} catatan="Ada syarat yang dapat dikejar" memuat={ringkasan.isPending} />
         <Metrik
@@ -95,7 +96,6 @@ export default function Dashboard() {
           nada={dalam7 > 0 ? "bahaya" : undefined}
           memuat={kalender.isPending}
         />
-        <Metrik label="IPK" nilai={saya.ipk ?? "-"} catatan={saya.ipk ? undefined : "Belum diisi di profil"} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -116,13 +116,13 @@ export default function Dashboard() {
             >
               {() =>
                 utama ? (
-                  <KartuBeasiswa beasiswa={utama.beasiswa} kelayakan={utama} kepala={<ChipStatus kategori={utama.kategori} />}>
-                    <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
-                      {utama.alasan.slice(0, 3).map((a) => (
-                        <li key={a}>{a}</li>
-                      ))}
-                    </ul>
-                  </KartuBeasiswa>
+                  <KartuBeasiswa
+                    beasiswa={utama.beasiswa}
+                    kelayakan={utama}
+                    varian="lengkap"
+                    alasan={utama.alasan.slice(0, 3)}
+                    kurang={utama.catatan_kekurangan}
+                  />
                 ) : null
               }
             </Tampil>
@@ -179,17 +179,12 @@ export default function Dashboard() {
             >
               {() => (
                 <ul className="space-y-2">
-                  {terdekat?.slice(0, 3).map((a) => {
-                    const sisa = sisaHari(a.tanggal) ?? 99;
-                    return (
-                      <li key={a.ref_id + a.tanggal} className="rounded-[14px] bg-c1 px-3.5 py-2.5">
-                        <p className="text-sm font-bold text-navy">{a.judul}</p>
-                        <p className={sisa <= 7 ? "text-xs font-semibold text-danger" : "text-xs text-muted"}>
-                          {labelSisa(a.tanggal)} <span aria-hidden>·</span> {tanggalIndo(a.tanggal)}
-                        </p>
-                      </li>
-                    );
-                  })}
+                  {terdekat?.slice(0, 3).map((a) => (
+                    <li key={a.ref_id + a.tanggal} className="space-y-1.5 rounded-[14px] bg-c1 px-3.5 py-2.5">
+                      <p className="text-sm font-bold text-navy">{a.judul}</p>
+                      <PitaTenggat tenggat={a.tanggal} />
+                    </li>
+                  ))}
                 </ul>
               )}
             </Tampil>
@@ -210,16 +205,8 @@ export default function Dashboard() {
             </Tampil>
           </Kartu>
 
-          <Kartu>
-            <JudulBagian>Kelengkapan profil</JudulBagian>
-            <BarProgres nilai={kel.nilai} label="Kelengkapan profil" />
-            <p className="mt-2 text-sm text-ink">{kel.nilai}% terisi</p>
-            <Link href="/profil" className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-primary">
-              Perbarui profil
-            </Link>
-          </Kartu>
           <TautanTombol href="/chat" varian="sekunder" className="w-full">
-            <MessageCircle className="h-4 w-4" aria-hidden /> Tanya Chatbot AI
+            <MessageCircle className="h-4 w-4" aria-hidden /> Tanya Asisten
           </TautanTombol>
         </div>
       </div>

@@ -8,10 +8,11 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { pesanGalat } from "@/components/state";
 import { useTema } from "@/components/Tema";
-import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, Tombol, cx } from "@/components/ui";
+import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, TautanTombol, Tombol, cx } from "@/components/ui";
 import type { PilihanTema } from "@/lib/tema";
 import { kirim } from "@/lib/api";
 import { kunci, useAksi, useSaya } from "@/lib/hooks";
+import { JALUR_AJUKAN } from "@/lib/navigasi";
 import { tokenStore } from "@/lib/token";
 import type { TokenOut } from "@/lib/types";
 
@@ -114,6 +115,65 @@ function GantiSandi() {
   );
 }
 
+const skemaEmail = z.object({
+  email: z.string().email("Format email tidak valid"),
+  sandi: z.string().min(1, "Kata sandi wajib diisi"),
+});
+
+function GantiEmail() {
+  const qc = useQueryClient();
+  const saya = useSaya().data;
+  const f = useForm<z.infer<typeof skemaEmail>>({ resolver: zodResolver(skemaEmail) });
+  const [info, setInfo] = useState<string | null>(null);
+  const [galat, setGalat] = useState<unknown>(null);
+  const e = f.formState.errors;
+  return (
+    <Kartu>
+      <h2 className="mb-1 text-lg font-bold text-navy">Ganti email</h2>
+      <p className="mb-4 text-sm text-ink">
+        Email saat ini: <strong className="text-navy">{saya?.email ?? "-"}</strong>
+      </p>
+      <form
+        className="max-w-md space-y-4"
+        noValidate
+        onSubmit={f.handleSubmit(async (v) => {
+          setInfo(null);
+          setGalat(null);
+          try {
+            const r = await kirim<TokenOut>("/auth/ganti-email", "POST", { email_baru: v.email, kata_sandi: v.sandi });
+            tokenStore.simpan(r.data);
+            f.reset();
+            await qc.invalidateQueries();
+            setInfo("Email diganti. Sesi di perangkat lain berakhir.");
+          } catch (x) {
+            setGalat(x);
+          }
+        })}
+      >
+        <Medan label="Email baru" galat={e.email?.message}>
+          <Masukan type="email" autoComplete="email" {...f.register("email")} />
+        </Medan>
+        <Medan label="Kata sandi saat ini" galat={e.sandi?.message}>
+          <MasukanSandi autoComplete="current-password" {...f.register("sandi")} />
+        </Medan>
+        <Tombol type="submit" disabled={f.formState.isSubmitting}>
+          Ganti email
+        </Tombol>
+        {info && (
+          <p role="status" className="text-sm text-ok">
+            {info}
+          </p>
+        )}
+        {galat != null && (
+          <p role="alert" className="text-sm text-danger">
+            {pesanGalat(galat).pesan}
+          </p>
+        )}
+      </form>
+    </Kartu>
+  );
+}
+
 export default function Pengaturan() {
   const router = useRouter();
   const qc = useQueryClient();
@@ -174,7 +234,19 @@ export default function Pengaturan() {
         )}
       </Kartu>
 
+      <GantiEmail />
+
       <GantiSandi />
+
+      {(saya?.peran === "mahasiswa" || saya?.peran === "dosen") && (
+        <Kartu>
+          <h2 className="mb-1 text-lg font-bold text-navy">Kelola data dosen instansi</h2>
+          <p className="mb-4 text-sm text-ink">Bertugas mengelola data dosen di kampus atau lembaga? Ajukan diri sebagai admin instansi. Admin sistem SMART memeriksa setiap pengajuan.</p>
+          <TautanTombol varian="sekunder" href={JALUR_AJUKAN}>
+            Ajukan admin instansi
+          </TautanTombol>
+        </Kartu>
+      )}
 
       <Kartu>
         <h2 className="mb-1 text-lg font-bold text-navy">Ekspor data</h2>

@@ -11,10 +11,16 @@ Teks = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 KataSandi = Annotated[str, StringConstraints(min_length=8, max_length=128)]
 
 
+PERAN_DAFTAR = ("mahasiswa", "dosen")
+
+
 class DaftarIn(BaseModel):
     nama: Teks
     email: EmailStr
     kata_sandi: KataSandi
+    # Hanya mahasiswa atau dosen yang dapat dipilih saat mendaftar. Nilai lain (termasuk admin) dianggap mahasiswa;
+    # admin instansi diajukan terpisah dan disetujui admin sistem.
+    peran: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=40)] | None = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -43,6 +49,11 @@ class SegarkanIn(BaseModel):
 class GantiSandiIn(BaseModel):
     kata_sandi_lama: Annotated[str, StringConstraints(min_length=1, max_length=128)]
     kata_sandi_baru: KataSandi
+
+
+class GantiEmailIn(BaseModel):
+    email_baru: EmailStr
+    kata_sandi: Annotated[str, StringConstraints(min_length=1, max_length=128)]
 
 
 class TokenOut(BaseModel):
@@ -209,6 +220,7 @@ class PenggunaOut(BaseModel):
     id: uuid.UUID
     email: str
     peran: str
+    instansi_id: uuid.UUID | None = None
     nama: str
     tanggal_lahir: date | None = None
     kota_domisili: str | None = None
