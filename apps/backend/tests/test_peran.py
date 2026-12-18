@@ -7,7 +7,7 @@ import uuid
 
 import pytest
 
-from app.api.deps import wajib_peran
+from app.api.deps import SesiPengguna, wajib_peran
 from app.core.errors import Forbidden
 from app.models import Base, Pengguna
 from tests.conftest import daftarkan
@@ -47,11 +47,11 @@ def _pengguna(peran: str) -> Pengguna:
 
 def test_wajib_peran_meloloskan_peran_yang_disebut_saja():
     periksa = wajib_peran("dosen", "admin_instansi")
-    assert periksa(_pengguna("dosen")).peran == "dosen"
-    assert periksa(_pengguna("admin_instansi")).peran == "admin_instansi"
+    assert periksa(SesiPengguna(_pengguna("dosen"))).peran == "dosen"
+    assert periksa(SesiPengguna(_pengguna("admin_instansi"))).peran == "admin_instansi"
     for peran in ("mahasiswa", "admin"):
         with pytest.raises(Forbidden):
-            periksa(_pengguna(peran))
+            periksa(SesiPengguna(_pengguna(peran)))
 
 
 def test_wajib_peran_menolak_nama_peran_yang_salah_ketik():

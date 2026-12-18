@@ -1,19 +1,27 @@
+import time
 import uuid
 
 from app.core.config import Settings
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.ratelimit import PembatasPercobaan
-from app.core.security import AKSES, PENYEGAR, baca_token, buat_token, cek_sandi, hash_sandi
+from app.core.security import AKSES, PENYEGAR, baca_klaim, buat_token, cek_sandi, hash_sandi
 from app.models import Pengguna
 from app.repositories.pengguna import PenggunaRepo
 from app.schemas.pengguna import PERAN_DAFTAR, DaftarIn, GantiEmailIn, GantiSandiIn, MasukIn, TokenOut
 
+# Lama sesi admin tetap dianggap lolos verifikasi dua langkah, termasuk lewat token penyegar.
+MFA_JAM = 12
 
-def _token(pengguna: Pengguna, settings: Settings) -> TokenOut:
+
+def mfa_sampai_baru() -> int:
+    return int(time.time()) + MFA_JAM * 3600
+
+
+def _token(pengguna: Pengguna, settings: Settings, mfa_sampai: int | None = None) -> TokenOut:
     versi = pengguna.versi_token or 0
     return TokenOut(
-        token_akses=buat_token(pengguna.id, versi, AKSES, settings),
-        token_penyegar=buat_token(pengguna.id, versi, PENYEGAR, settings),
+        token_akses=buat_token(pengguna.id, versi, AKSES, settings, mfa_sampai=mfa_sampai),
+        token_penyegar=buat_token(pengguna.id, versi, PENYEGAR, settings, mfa_sampai=mfa_sampai),
         kedaluwarsa_detik=settings.jwt_access_menit * 60,
     )
 
@@ -51,16 +59,26 @@ def masuk(repo: PenggunaRepo, data: MasukIn, settings: Settings, pembatas: Pemba
     return _token(pengguna, settings)
 
 
-def pengguna_dari_token(repo: PenggunaRepo, token: str, jenis: str, settings: Settings) -> Pengguna:
-    pengguna_id, versi = baca_token(token, jenis, settings)
+def sesi_dari_token(repo: PenggunaRepo, token: str, jenis: str, settings: Settings) -> tuple[Pengguna, int | None]:
+    """Pengguna pemilik token dan batas waktu verifikasi dua langkahnya (None bila belum atau sudah lewat)."""
+    pengguna_id, versi, mfa_sampai = baca_klaim(token, jenis, settings)
     pengguna = repo.by_id(pengguna_id)
     if pengguna is None or (pengguna.versi_token or 0) != versi:
         raise Unauthorized("Token tidak berlaku lagi")
-    return pengguna
+    if mfa_sampai is None or mfa_sampai <= time.time() or not pengguna.totp_aktif:
+        mfa_sampai = None
+    return pengguna, mfa_sampai
+
+
+def pengguna_dari_token(repo: PenggunaRepo, token: str, jenis: str, settings: Settings) -> Pengguna:
+    return sesi_dari_token(repo, token, jenis, settings)[0]
 
 
 def segarkan(repo: PenggunaRepo, token_penyegar: str, settings: Settings) -> TokenOut:
-    return _token(pengguna_dari_token(repo, token_penyegar, PENYEGAR, settings), settings)
+    # Status verifikasi dua langkah ikut dibawa sampai batas waktunya, agar admin tidak memasukkan kode setiap token
+    # akses diperbarui.
+    pengguna, mfa_sampai = sesi_dari_token(repo, token_penyegar, PENYEGAR, settings)
+    return _token(pengguna, settings, mfa_sampai)
 
 
 def keluar(repo: PenggunaRepo, pengguna: Pengguna) -> None:
