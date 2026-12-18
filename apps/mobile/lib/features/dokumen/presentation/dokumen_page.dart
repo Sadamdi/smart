@@ -257,26 +257,23 @@ class _DokumenPageState extends State<DokumenPage> {
                   Text('Berkas tersimpan', style: t.titleMedium),
                   const SizedBox(height: 8),
                   if (jenisAda.length > 1) ...[
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ChipFilter(
+                          label: 'Semua (${daftar.length})',
+                          terpilih: saring == null,
+                          onTap: () => setState(() => _saring = null),
+                        ),
+                        for (final k in jenisAda)
                           ChipFilter(
-                            label: 'Semua (${daftar.length})',
-                            terpilih: saring == null,
-                            onTap: () => setState(() => _saring = null),
+                            label:
+                                '${_jenis[k]} (${daftar.where((d) => d.jenis == k).length})',
+                            terpilih: saring == k,
+                            onTap: () => setState(() => _saring = k),
                           ),
-                          for (final k in jenisAda) ...[
-                            const SizedBox(width: 8),
-                            ChipFilter(
-                              label:
-                                  '${_jenis[k]} (${daftar.where((d) => d.jenis == k).length})',
-                              terpilih: saring == k,
-                              onTap: () => setState(() => _saring = k),
-                            ),
-                          ],
-                        ],
-                      ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                   ],
