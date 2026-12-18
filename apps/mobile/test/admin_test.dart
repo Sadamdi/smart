@@ -91,6 +91,9 @@ void main() {
 
   testWidgets('sumber: saklar dan Pantau sekarang memanggil server', (t) async {
     final s = await _buka(t);
+    // Tab dapat digulir; di layar sempit tab Sumber berada di luar layar.
+    await t.ensureVisible(find.textContaining('Sumber ('));
+    await t.pumpAndSettle();
     await t.tap(find.textContaining('Sumber ('));
     await t.pumpAndSettle();
     await t.tap(find.byType(Switch));

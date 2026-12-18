@@ -169,9 +169,12 @@ class _AdminPageState extends State<AdminPage>
       isian.dispose();
       if (ya != true || !mounted) return;
       if (catatan.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Alasan penolakan wajib diisi.')),
-        );
+        // Pesan sebelumnya disingkirkan agar peringatan ini langsung terlihat.
+        ScaffoldMessenger.of(context)
+          ..removeCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Alasan penolakan wajib diisi.')),
+          );
         return;
       }
     }
