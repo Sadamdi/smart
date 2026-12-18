@@ -18,7 +18,7 @@ python build_figcraft.py
 & "C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe" export smart-ui.figcraft --out render --format png
 ```
 
-Token warna dan jari-jari sama dengan `apps/web/src/app/globals.css` dan `apps/mobile/lib/core/theme/app_theme.dart`. Huruf aplikasi Plus Jakarta Sans; berkas desain memakai Inter bawaan FigCraft karena Plus Jakarta Sans tidak terpasang di PC. Data di layar adalah contoh dengan nama beasiswa nyata dan tanggal rekaan. Web dan mobile memakai token, ikon, istilah, dan urutan menu yang sama dengan aplikasi (`AppShell.tsx`).
+Token warna berasal dari satu sumber, `token/smart-token.json`, yang dipakai web, mobile, dan `build_figcraft.py`. Lihat `token/README.md`. Huruf aplikasi Plus Jakarta Sans; berkas desain memakai Inter bawaan FigCraft karena Plus Jakarta Sans tidak terpasang di PC. Data di layar adalah contoh dengan nama beasiswa nyata dan tanggal rekaan. Web dan mobile memakai token, ikon, istilah, dan urutan menu yang sama dengan aplikasi (`AppShell.tsx`).
 
 Server MCP FigCraft (lingkup lokal, tidak masuk repo): `claude mcp add --scope local figcraft -- "C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe" mcp --automation-read-root <design> --automation-write-root <design>`. Aktif di sesi Claude Code berikutnya.
 
