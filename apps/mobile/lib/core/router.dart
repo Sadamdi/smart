@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import 'dependensi.dart';
 import '../features/admin/presentation/admin_page.dart';
+import '../features/admin/presentation/gerbang_dua_langkah.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/auth_pages.dart';
 import '../features/beasiswa/presentation/detail_page.dart';
@@ -79,7 +80,10 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
         path: '/pengaturan/model-ai',
         builder: (_, _) => const ModelAiPage(),
       ),
-      GoRoute(path: '/admin', builder: (_, _) => const AdminPage()),
+      GoRoute(
+        path: '/admin',
+        builder: (_, _) => const GerbangDuaLangkah(anak: AdminPage()),
+      ),
       GoRoute(
         path: '/beasiswa/:id',
         builder: (_, s) => DetailPage(id: s.pathParameters['id']!),

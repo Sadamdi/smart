@@ -94,6 +94,49 @@ class LaporanAdmin {
   );
 }
 
+/// Pengajuan menjadi admin instansi yang ditinjau admin sistem.
+class PengajuanPeran {
+  const PengajuanPeran({
+    required this.id,
+    required this.status,
+    required this.namaInstansi,
+    required this.namaPemohon,
+    required this.emailPemohon,
+    this.domainSurel,
+    this.alasan,
+    this.catatan,
+    this.domainCocok = false,
+  });
+
+  final String id;
+  final String status;
+  final String namaInstansi;
+  final String namaPemohon;
+  final String emailPemohon;
+  final String? domainSurel;
+  final String? alasan;
+  final String? catatan;
+  final bool domainCocok;
+
+  bool get menunggu => status == 'menunggu';
+
+  factory PengajuanPeran.fromJson(Map<String, dynamic> j) {
+    final instansi = (j['instansi'] as Map?) ?? const {};
+    final pemohon = (j['pemohon'] as Map?) ?? const {};
+    return PengajuanPeran(
+      id: j['id'] as String,
+      status: (j['status'] ?? 'menunggu') as String,
+      namaInstansi: (instansi['nama'] ?? '') as String,
+      domainSurel: instansi['domain_surel'] as String?,
+      namaPemohon: (pemohon['nama'] ?? '') as String,
+      emailPemohon: (pemohon['email'] ?? '') as String,
+      alasan: j['alasan'] as String?,
+      catatan: j['catatan_keputusan'] as String?,
+      domainCocok: (j['domain_surel_cocok'] ?? false) as bool,
+    );
+  }
+}
+
 class AdminRepository {
   AdminRepository(this._api);
 
@@ -135,4 +178,21 @@ class AdminRepository {
     final d = (r.data as Map?) ?? {};
     return '${d['ditemukan'] ?? 0} ditemukan, ${d['baru'] ?? 0} baru';
   }
+
+  Future<List<PengajuanPeran>> pengajuan({String status = 'menunggu'}) async {
+    final r = await _api.get(
+      '/admin/pengajuan-peran',
+      query: {'status': status},
+    );
+    return [
+      for (final x in r.data as List)
+        PengajuanPeran.fromJson(x as Map<String, dynamic>),
+    ];
+  }
+
+  Future<void> putuskan(String id, {required bool setujui, String? catatan}) =>
+      _api.post(
+        '/admin/pengajuan-peran/$id/putuskan',
+        body: {'setujui': setujui, 'catatan': ?catatan},
+      );
 }
