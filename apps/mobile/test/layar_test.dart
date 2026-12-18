@@ -488,7 +488,10 @@ void main() {
       final s = ServerPalsu(_rutePokok());
       await _pasang(t, s);
       await _tab(t, 'Rekomendasi');
-      expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'kecocokan');
+      expect(
+        s.terakhir('GET /rekomendasi').queryParameters['urut'],
+        'kecocokan',
+      );
       await t.ensureVisible(find.text('Sesuai, tenggat terdekat'));
       await t.pumpAndSettle();
       await t.tap(find.text('Sesuai, tenggat terdekat'));
@@ -723,8 +726,8 @@ void main() {
         );
         await _pasang(t, s);
         await _tab(t, 'Profil');
-        expect(find.text('Provinsi'), findsOneWidget);
-        expect(find.text('Jawa Timur'), findsOneWidget);
+        expect(find.text('Provinsi', skipOffstage: false), findsOneWidget);
+        expect(find.text('Jawa Timur', skipOffstage: false), findsOneWidget);
         expect(s.hitung('GET /referensi/wilayah'), 0);
         await _bukaUbahProfil(t);
         expect(s.hitung('GET /referensi/wilayah'), 1);
@@ -747,8 +750,8 @@ void main() {
         final body = s.terakhir('PUT /me/profil').data as Map;
         expect(body['negara_domisili'], 'Malaysia');
         expect(body.containsKey('provinsi_domisili'), isFalse);
-        expect(find.text('Malaysia'), findsOneWidget);
-        expect(find.text('Provinsi'), findsNothing);
+        expect(find.text('Malaysia', skipOffstage: false), findsOneWidget);
+        expect(find.text('Provinsi', skipOffstage: false), findsNothing);
       },
     );
 

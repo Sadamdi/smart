@@ -52,17 +52,25 @@ class Pengguna {
   final Map<String, dynamic> skorBahasa;
 
   /// Kelengkapan profil dari tujuh syarat yang paling sering diminta beasiswa (sama dengan web). Kolom lain opsional.
+  /// Data utama rekomendasi yang belum diisi, dengan label dan urutan yang sama dengan web.
+  List<String> get dataKosong => [
+    for (final (label, terisi) in _dataUtama)
+      if (!terisi) label,
+  ];
+
+  List<(String, bool)> get _dataUtama => [
+    ('Jenjang', (jenjang ?? '').isNotEmpty),
+    ('Semester', semester != null),
+    ('IPK', (ipk ?? '').isNotEmpty),
+    ('Jenis kampus', (jenisKampus ?? '').isNotEmpty),
+    ('Kota domisili', (kotaDomisili ?? '').isNotEmpty),
+    ('Kewarganegaraan', (kewarganegaraan ?? '').isNotEmpty),
+    ('Tanggal lahir', (tanggalLahir ?? '').isNotEmpty),
+  ];
+
   ({int terisi, int total}) get kelengkapan {
-    final nilai = <bool>[
-      (jenjang ?? '').isNotEmpty,
-      semester != null,
-      (ipk ?? '').isNotEmpty,
-      (jenisKampus ?? '').isNotEmpty,
-      (kotaDomisili ?? '').isNotEmpty,
-      (kewarganegaraan ?? '').isNotEmpty,
-      (tanggalLahir ?? '').isNotEmpty,
-    ];
-    return (terisi: nilai.where((x) => x).length, total: nilai.length);
+    final total = _dataUtama.length;
+    return (terisi: total - dataKosong.length, total: total);
   }
 
   bool get admin => peran == 'admin';
