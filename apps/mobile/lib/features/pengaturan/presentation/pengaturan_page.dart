@@ -114,6 +114,27 @@ class _PengaturanPageState extends State<PengaturanPage> {
                       ),
                     ),
                   ),
+                if (!p.admin && !p.adminInstansi)
+                  _Grup(
+                    judul: 'Instansi',
+                    anak: _Kartu(
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                        ),
+                        title: Text(
+                          'Ajukan admin instansi',
+                          style: _judulBaris(t),
+                        ),
+                        subtitle: Text(
+                          'Untuk staf yang mengelola data dosen di kampus atau lembaga',
+                          style: t.bodySmall?.copyWith(fontSize: 11),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => context.push('/instansi/ajukan'),
+                      ),
+                    ),
+                  ),
                 const _Grup(judul: 'Mode luring', anak: KartuModeLuring()),
                 _Grup(
                   judul: 'Aplikasi',

@@ -87,6 +87,11 @@ class AuthController extends GetxController {
     state.value = AuthState(StatusAuth.masuk, p);
   }
 
+  /// Membaca ulang akun dari server, misalnya setelah peran berubah karena pengajuan disetujui.
+  Future<void> muatUlangPengguna() async {
+    state.value = AuthState(StatusAuth.masuk, await _repo.saya());
+  }
+
   /// Menyalin perubahan yang masih tertunda (profil, chat buatan ponsel) ke server sebelum data lokal dihapus.
   /// Gagal atau lewat 10 detik (tanpa jaringan): keluar tetap berjalan.
   Future<void> _sinkronSebelumKeluar() async {
