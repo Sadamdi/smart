@@ -22,7 +22,7 @@ Fase menunjukkan urutan pembangunan irisan vertikal. Layar bertanda (baru) belum
 | Dashboard atau Beranda | Ya | Ya | GET /rekomendasi, GET /me/kalender, GET /me/checklist | rekomendasi, beasiswa, checklist_pengguna | F6 |
 | Beasiswa Tersimpan (baru) | Ya | Tahap lanjut | GET /me/tersimpan | interaksi | F8 |
 | Kalender dan Checklist | Ya | Ya | GET /me/kalender, GET /me/checklist, PUT /me/checklist/{id}, /me/tugas | beasiswa, berkas_wajib, checklist_pengguna, tugas_pribadi | F8 |
-| Chatbot AI | Ya | Tahap lanjut | POST /chat, GET /chat/riwayat | percakapan, beasiswa | F7 |
+| Asisten (sebelumnya Chatbot AI) | Ya | Tahap lanjut | POST /chat, GET /chat/riwayat | percakapan, beasiswa | F7 |
 | Notifikasi | Ya | Ya | GET /notifikasi, PUT /notifikasi/{id}/baca | notifikasi | F8 |
 | Pengaturan dan Akun | Ya | Tahap lanjut | PUT /me/preferensi-notifikasi, POST /auth/ganti-kata-sandi, GET /me/ekspor, DELETE /me | pengguna, notifikasi | F8 |
 | Admin: antrean validasi (baru) | Ya | Tidak | GET /admin/antrean-validasi, PUT /admin/beasiswa/{id}, terbitkan, tolak | beasiswa | F9 |

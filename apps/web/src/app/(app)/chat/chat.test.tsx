@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tokenStore } from "@/lib/token";
-import ChatbotAI from "./page";
+import Asisten from "./page";
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 
@@ -44,7 +44,7 @@ function tampil() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <ChatbotAI />
+      <Asisten />
     </QueryClientProvider>,
   );
 }
@@ -58,7 +58,7 @@ afterEach(() => {
   tokenStore.hapus();
 });
 
-describe("Chatbot AI", () => {
+describe("Asisten", () => {
   it("menampilkan jawaban dan rujukan", async () => {
     pasang({
       tersedia: true,

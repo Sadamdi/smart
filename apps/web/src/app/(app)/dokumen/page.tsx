@@ -4,7 +4,7 @@ import { useState } from "react";
 import { KoreksiHasilBaca } from "@/components/KoreksiHasilBaca";
 import { KolomUnggah } from "@/components/KolomUnggah";
 import { KosongState, Tampil, pesanGalat } from "@/components/state";
-import { JudulHalaman, Kartu, Lencana, Medan, Metrik, Pilihan, Tombol } from "@/components/ui";
+import { ChipFilter, JudulBagian, JudulHalaman, Kartu, Lencana, Metrik, Tombol } from "@/components/ui";
 import { api, kirim, unduhBerkas } from "@/lib/api";
 import { kunci, useAksi, useDokumen } from "@/lib/hooks";
 import { tanggalIndo } from "@/lib/format";
@@ -38,6 +38,7 @@ function BarisDokumen({ d }: { d: Dokumen }) {
   const [info, setInfo] = useState<string | null>(null);
   const [membuka, setMembuka] = useState(false);
   const [galatBuka, setGalatBuka] = useState<string | null>(null);
+  const [yakinHapus, setYakinHapus] = useState(false);
   const lihatAsli = async () => {
     setMembuka(true);
     setGalatBuka(null);
@@ -70,10 +71,21 @@ function BarisDokumen({ d }: { d: Dokumen }) {
             <Lencana nada={d.status_baca === "selesai" ? "ok" : d.status_baca === "gagal" ? "bahaya" : "waspada"}>{STATUS[d.status_baca] ?? d.status_baca}</Lencana>
           </p>
         </div>
-        <button type="button" aria-label={`Hapus ${d.nama_berkas}`} onClick={() => hapus.mutate()} disabled={hapus.isPending} className="flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">
+        <button type="button" aria-label={`Hapus ${d.nama_berkas}`} onClick={() => setYakinHapus(true)} disabled={hapus.isPending} className="flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
+      {yakinHapus && (
+        <div role="alertdialog" aria-label={`Hapus ${d.nama_berkas}?`} className="mt-3 flex flex-wrap items-center gap-2 rounded-[14px] bg-danger-soft px-4 py-3 text-sm text-danger-ink">
+          <span className="min-w-0 flex-1">Hapus berkas ini? Data profil yang sudah terisi dari berkas ini tidak ikut terhapus.</span>
+          <Tombol varian="hantu" onClick={() => setYakinHapus(false)}>
+            Batal
+          </Tombol>
+          <Tombol onClick={() => hapus.mutate(undefined, { onSettled: () => setYakinHapus(false) })} disabled={hapus.isPending}>
+            Hapus
+          </Tombol>
+        </div>
+      )}
       {ringkas.length > 0 && (
         <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           {ringkas.map(([k, v]) => (
@@ -129,6 +141,7 @@ function BarisDokumen({ d }: { d: Dokumen }) {
 export default function DokumenSaya() {
   const kueri = useDokumen();
   const [jenis, setJenis] = useState("cv");
+  const [saring, setSaring] = useState<string | null>(null);
   const unggah = useAksi(
     async (f: File) => {
       const fd = new FormData();
@@ -141,24 +154,24 @@ export default function DokumenSaya() {
   const d = kueri.data ?? [];
 
   return (
-    <div className="halaman-masuk">
+    <div className="halaman-masuk space-y-6">
       <JudulHalaman judul="Dokumen Saya" deskripsi="Unggah CV atau sertifikat. Sistem membaca nilai penting, lalu Anda dapat memeriksa dan menerapkannya ke profil." />
-      <div className="mb-6 grid grid-cols-3 gap-3 sm:gap-4">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
         <Metrik label="Total" nilai={kueri.data ? d.length : "-"} memuat={kueri.isPending} />
         <Metrik label="Terbaca" nilai={kueri.data ? d.filter((x) => x.status_baca === "selesai").length : "-"} nada="utama" memuat={kueri.isPending} />
         <Metrik label="Isi manual" nilai={kueri.data ? d.filter((x) => x.status_baca === "gagal").length : "-"} memuat={kueri.isPending} />
       </div>
-      <Kartu className="mb-6">
-        <div className="mb-4 max-w-xs">
-          <Medan label="Jenis dokumen">
-            <Pilihan value={jenis} onChange={(e) => setJenis(e.target.value)}>
-              {Object.entries(JENIS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </Pilihan>
-          </Medan>
+      <Kartu>
+        <JudulBagian>Unggah dokumen</JudulBagian>
+        <p id="label-jenis" className="mb-2 text-sm font-semibold text-navy">
+          Jenis dokumen
+        </p>
+        <div role="group" aria-labelledby="label-jenis" className="mb-4 flex flex-wrap gap-2">
+          {Object.entries(JENIS).map(([k, v]) => (
+            <ChipFilter key={k} aktif={jenis === k} onClick={() => setJenis(k)}>
+              {v}
+            </ChipFilter>
+          ))}
         </div>
         <KolomUnggah onPilih={(f) => unggah.mutate(f)} sibuk={unggah.isPending} />
         {unggah.isError && (
@@ -167,15 +180,43 @@ export default function DokumenSaya() {
           </p>
         )}
       </Kartu>
-      <Tampil kueri={kueri} kosong={<KosongState judul="Belum ada dokumen" pesan="Pilih jenis dokumen, lalu unggah CV atau sertifikat di kotak atas. Sistem akan membaca nilai pentingnya untuk mengisi profil lebih cepat." />}>
-        {(daftar) => (
-          <ul className="space-y-4">
-            {daftar.map((x) => (
-              <BarisDokumen key={x.id} d={x} />
-            ))}
-          </ul>
+      <section>
+        <JudulBagian>Berkas tersimpan</JudulBagian>
+        {d.length > 0 && (
+          <div role="group" aria-label="Saring jenis" className="mb-4 flex flex-wrap gap-2">
+            <ChipFilter aktif={saring === null} onClick={() => setSaring(null)}>
+              Semua ({d.length})
+            </ChipFilter>
+            {Object.entries(JENIS)
+              .filter(([k]) => d.some((x) => x.jenis === k))
+              .map(([k, v]) => (
+                <ChipFilter key={k} aktif={saring === k} onClick={() => setSaring(k)}>
+                  {v} ({d.filter((x) => x.jenis === k).length})
+                </ChipFilter>
+              ))}
+          </div>
         )}
-      </Tampil>
+        <Tampil
+          kueri={kueri}
+          kosong={
+            <KosongState
+              ikon={FileText}
+              judul="Belum ada dokumen"
+              pesan="Pilih jenis dokumen, lalu unggah CV atau sertifikat di kotak atas. Sistem akan membaca nilai pentingnya untuk mengisi profil lebih cepat."
+            />
+          }
+        >
+          {(daftar) => (
+            <ul className="space-y-4">
+              {daftar
+                .filter((x) => saring === null || x.jenis === saring)
+                .map((x) => (
+                  <BarisDokumen key={x.id} d={x} />
+                ))}
+            </ul>
+          )}
+        </Tampil>
+      </section>
     </div>
   );
 }
