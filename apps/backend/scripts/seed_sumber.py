@@ -1,8 +1,13 @@
 """Mengisi tabel sumber dengan laman awal beasiswa. Aman diulang (upsert berdasarkan url, tidak menghapus apa pun).
 
 Pemakaian (dari apps/backend, dengan DATABASE_URL di .env):
-    uv run python -m scripts.seed_sumber
+    uv run python -m scripts.seed_sumber              # tambah yang baru dan samakan yang sudah ada
+    uv run python -m scripts.seed_sumber --tambah-saja  # hanya tambah yang baru, baris lama tidak disentuh
+
+Pakai --tambah-saja di produksi agar perubahan admin (misalnya sumber yang dinonaktifkan) tidak tertimpa.
 """
+
+import sys
 
 from sqlalchemy import create_engine
 from sqlalchemy.dialects.postgresql import insert
@@ -447,27 +452,34 @@ SUMBER_AWAL = [
 ]
 
 
-def main() -> None:
+def main(tambah_saja: bool = False) -> None:
     url = get_settings().database_url
     if not url:
         raise SystemExit("DATABASE_URL belum diisi.")
     engine = create_engine(url)
     nilai = [{"nama": n, "url": u, "jenis": j, "negara": ng, "jadwal": jd, "aktif": a} for n, u, j, ng, jd, a in SUMBER_AWAL]
     stmt = insert(Sumber).values(nilai)
-    stmt = stmt.on_conflict_do_update(
-        index_elements=[Sumber.url],
-        set_={
-            "nama": stmt.excluded.nama,
-            "jenis": stmt.excluded.jenis,
-            "negara": stmt.excluded.negara,
-            "jadwal": stmt.excluded.jadwal,
-            "aktif": stmt.excluded.aktif,
-        },
-    )
+    if tambah_saja:
+        stmt = stmt.on_conflict_do_nothing(index_elements=[Sumber.url]).returning(Sumber.url)
+    else:
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[Sumber.url],
+            set_={
+                "nama": stmt.excluded.nama,
+                "jenis": stmt.excluded.jenis,
+                "negara": stmt.excluded.negara,
+                "jadwal": stmt.excluded.jadwal,
+                "aktif": stmt.excluded.aktif,
+            },
+        )
     with engine.begin() as koneksi:
-        koneksi.execute(stmt)
+        hasil = koneksi.execute(stmt)
+        if tambah_saja:
+            baru = len(hasil.fetchall())
+            print(f"{baru} sumber baru ditambahkan, {len(nilai) - baru} sudah ada dan tidak diubah.")
+            return
     print(f"{len(nilai)} sumber diperiksa atau diisi.")
 
 
 if __name__ == "__main__":
-    main()
+    main(tambah_saja="--tambah-saja" in sys.argv[1:])
