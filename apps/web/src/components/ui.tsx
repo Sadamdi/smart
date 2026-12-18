@@ -149,6 +149,49 @@ export function ChipFilter({ aktif, onClick, children }: { aktif?: boolean; onCl
   );
 }
 
+/**
+ * Pilihan tunggal berbentuk segmen (urutan, kategori). Tiap segmen tombol dengan aria-pressed,
+ * cukup besar untuk jari (tinggi 44px), dan bisa memuat angka hitungan di sampingnya.
+ */
+export function TabSegmen<T extends string>({
+  label,
+  nilai,
+  pilihan,
+  onPilih,
+  className,
+}: {
+  label: string;
+  nilai: T;
+  pilihan: readonly { nilai: T; label: string; jumlah?: number }[];
+  onPilih: (v: T) => void;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className={cx("flex max-w-full gap-1 overflow-x-auto rounded-full bg-c2 p-1", className)}>
+      {pilihan.map((p) => {
+        const aktif = p.nilai === nilai;
+        return (
+          <button
+            key={p.nilai}
+            type="button"
+            aria-pressed={aktif}
+            onClick={() => onPilih(p.nilai)}
+            className={cx(
+              "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors duration-150",
+              aktif ? "bg-card text-navy shadow-kartu" : "text-muted hover:text-navy",
+            )}
+          >
+            {p.label}
+            {p.jumlah !== undefined && (
+              <span className={cx("rounded-full px-1.5 text-xs tabular-nums", aktif ? "bg-c2 text-navy" : "bg-card/70")}>{p.jumlah}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 const WARNA_KATEGORI: Record<string, string> = {
   memenuhi: "bg-ok-soft text-ok",
   hampir_memenuhi: "bg-info-soft text-info-ink",
