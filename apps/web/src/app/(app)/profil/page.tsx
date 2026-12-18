@@ -5,16 +5,18 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { ProfilLanjutanKartu } from "@/components/ProfilLanjutan";
 import { pesanGalat } from "@/components/state";
-import { BarProgres, JudulHalaman, Kartu, Masukan, Medan, Pilihan, Tombol } from "@/components/ui";
+import { BarProgres, JudulHalaman, Kartu, Lencana, Masukan, Medan, Pilihan, Tombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { usePerbaruiRekomendasi } from "@/lib/perbarui";
 import { kunci, useSaya, useWilayah } from "@/lib/hooks";
 import {
+  BAGIAN_PROFIL,
   NEGARA_ASAL,
   PILIHAN_KONDISI,
   galatProfil,
   isianDariPengguna,
   kelengkapanProfil,
+  kosongPerBagian,
   muatanProfil,
   type IsianProfil,
 } from "@/lib/profil";
@@ -29,7 +31,7 @@ const resolver: Resolver<IsianProfil> = async (values) => {
 function Bagian({ id, judul, deskripsi, children }: { id: string; judul: string; deskripsi?: string; children: ReactNode }) {
   return (
     <Kartu>
-      <h2 id={id} className="flex items-center gap-2.5 text-lg font-bold text-navy">
+      <h2 id={id} className="flex scroll-mt-24 items-center gap-2.5 text-lg font-bold text-navy">
         <span aria-hidden className="h-5 w-1 rounded-full bg-gold" />
         {judul}
       </h2>
@@ -67,6 +69,7 @@ function Formulir({ saya }: { saya: Pengguna }) {
   const e = f.formState.errors;
   const pesan = (k: keyof IsianProfil) => e[k]?.message as string | undefined;
   const kel = kelengkapanProfil(saya);
+  const kosongBagian = kosongPerBagian(kel.kosong);
   const negara = f.watch("negara_domisili");
   const diIndonesia = negara === NEGARA_ASAL;
   const daftarNegara = wilayah?.negara ?? [NEGARA_ASAL];
@@ -102,6 +105,18 @@ function Formulir({ saya }: { saya: Pengguna }) {
             </p>
           </div>
         </div>
+        <nav aria-label="Bagian profil" className="mt-5 flex flex-wrap gap-2 border-t border-line/40 pt-4">
+          {BAGIAN_PROFIL.map((b) => (
+            <a
+              key={b.id}
+              href={`#${b.id}`}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line/60 px-3 text-sm font-semibold text-navy hover:border-primary hover:text-primary"
+            >
+              {b.judul}
+              {kosongBagian[b.id] > 0 && <Lencana nada="waspada">{kosongBagian[b.id]} kosong</Lencana>}
+            </a>
+          ))}
+        </nav>
       </Kartu>
 
       <Bagian id="identitas" judul="Identitas" deskripsi="Nama dan tanggal lahir tidak dikirim ke layanan AI.">

@@ -113,7 +113,7 @@ export default function MemoriAI() {
       ) : daftar.isError ? (
         <GalatState galat={daftar.error} onCoba={() => daftar.refetch()} />
       ) : daftar.data.length === 0 ? (
-        <p className="text-sm text-ink">Belum ada memori. Lampirkan CV atau sertifikat di chatbot, atau unggah di Dokumen Saya.</p>
+        <p className="text-sm text-ink">Belum ada memori. Lampirkan CV atau sertifikat di Asisten, atau unggah di Dokumen Saya.</p>
       ) : (
         <ul className="space-y-2">
           {daftar.data.map((b) => (
