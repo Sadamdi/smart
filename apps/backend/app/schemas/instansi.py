@@ -67,3 +67,66 @@ class PengajuanOut(BaseModel):
     pemohon: PemohonRingkas
     # surel pemohon memakai domain resmi instansi; hanya petunjuk bagi admin sistem, bukan bukti
     domain_surel_cocok: bool
+
+
+class InstansiSayaOut(InstansiRingkas):
+    pass
+
+
+class GalatBaris(BaseModel):
+    baris: int
+    kolom: str | None = None
+    pesan: str
+
+
+class DosenInstansiOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: uuid.UUID | None = None
+    nama: str
+    email: str | None = None
+    jenis_identitas: str
+    nomor_identitas: str
+    program_studi: str | None = None
+    jabatan_fungsional: str | None = None
+    pendidikan_terakhir: str | None = None
+    bidang_ilmu: str | None = None
+    minat_riset: list[str] | None = None
+    jenjang_target: str | None = None
+    diubah_pada: datetime | None = None
+
+
+class HasilUnggahOut(BaseModel):
+    nama_berkas: str
+    total_baris: int
+    baris_sah: int
+    baru: int
+    diperbarui: int
+    disimpan: bool
+    galat: list[GalatBaris]
+    peringatan: list[str]
+    pratinjau: list[DosenInstansiOut]
+
+
+class HalamanDosenOut(BaseModel):
+    butir: list[DosenInstansiOut]
+    total: int
+    halaman: int
+    per_halaman: int
+
+
+class JumlahPerNilai(BaseModel):
+    nilai: str
+    jumlah: int
+
+
+class RingkasanInstansiOut(BaseModel):
+    instansi: InstansiRingkas
+    total_dosen: int
+    profil_lengkap: int
+    per_jenjang_target: list[JumlahPerNilai]
+    per_jabatan_fungsional: list[JumlahPerNilai]
+    per_pendidikan_terakhir: list[JumlahPerNilai]
+    per_program_studi: list[JumlahPerNilai]
+    minat_teratas: list[JumlahPerNilai]
+    diperbarui_terakhir: datetime | None = None

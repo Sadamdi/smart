@@ -4,7 +4,17 @@ import uuid
 from datetime import date
 
 from app.core.errors import Conflict
-from app.models import Beasiswa, BerkasWajib, Instansi, LogAudit, PengajuanPeran, Pengguna, Persyaratan, ProfilDosen
+from app.models import (
+    Beasiswa,
+    BerkasWajib,
+    DosenInstansi,
+    Instansi,
+    LogAudit,
+    PengajuanPeran,
+    Pengguna,
+    Persyaratan,
+    ProfilDosen,
+)
 from app.repositories.beasiswa import (
     DetailBeasiswa,
     FilterBeasiswa,
@@ -99,6 +109,47 @@ class InstansiRepoPalsu:
 
     def simpan(self) -> None:
         return None
+
+
+class DosenInstansiRepoPalsu:
+    def __init__(self, instansi_repo: InstansiRepoPalsu) -> None:
+        self.instansi_repo = instansi_repo
+        self.data: dict[uuid.UUID, DosenInstansi] = {}
+        self.audit: list[LogAudit] = []
+        self.jumlah_simpan = 0
+
+    def instansi(self, instansi_id: uuid.UUID):
+        return self.instansi_repo.instansi(instansi_id)
+
+    def per_identitas(self, instansi_id: uuid.UUID):
+        return {(d.jenis_identitas, d.nomor_identitas): d for d in self.semua(instansi_id)}
+
+    def semua(self, instansi_id: uuid.UUID):
+        return [d for d in self.data.values() if d.instansi_id == instansi_id]
+
+    def halaman(self, instansi_id: uuid.UUID, cari: str | None, offset: int, batas: int):
+        butir = sorted(self.semua(instansi_id), key=lambda d: d.nama)
+        if cari:
+            c = cari.lower()
+            butir = [d for d in butir if c in d.nama.lower() or c in d.nomor_identitas or c in (d.email or "")]
+        return butir[offset : offset + batas], len(butir)
+
+    def satu(self, instansi_id: uuid.UUID, dosen_id: uuid.UUID):
+        d = self.data.get(dosen_id)
+        return d if d is not None and d.instansi_id == instansi_id else None
+
+    def hapus(self, dosen: DosenInstansi) -> None:
+        self.data.pop(dosen.id, None)
+
+    def tambah(self, *objek: object) -> None:
+        for o in objek:
+            if isinstance(o, DosenInstansi):
+                self.data[o.id] = o
+            elif isinstance(o, LogAudit):
+                self.audit.append(o)
+
+    def simpan(self) -> None:
+        self.jumlah_simpan += 1
 
 
 def buat_beasiswa(

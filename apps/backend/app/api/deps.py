@@ -13,6 +13,7 @@ from app.db import get_session
 from app.models import Pengguna
 from app.repositories.beasiswa import BeasiswaRepo, BeasiswaRepoSql
 from app.repositories.dosen import ProfilDosenRepo, ProfilDosenRepoSql
+from app.repositories.dosen_instansi import DosenInstansiRepo, DosenInstansiRepoSql
 from app.repositories.instansi import InstansiRepo, InstansiRepoSql
 from app.repositories.pengguna import PenggunaRepo, PenggunaRepoSql
 from app.services.auth import sesi_dari_token
@@ -34,6 +35,10 @@ def get_dosen_repo(sesi: Annotated[Session, Depends(get_session)]) -> ProfilDose
 
 def get_instansi_repo(sesi: Annotated[Session, Depends(get_session)]) -> InstansiRepo:
     return InstansiRepoSql(sesi)
+
+
+def get_dosen_instansi_repo(sesi: Annotated[Session, Depends(get_session)]) -> DosenInstansiRepo:
+    return DosenInstansiRepoSql(sesi)
 
 
 @dataclass(frozen=True)
