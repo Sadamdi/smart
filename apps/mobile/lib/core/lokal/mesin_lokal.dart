@@ -198,6 +198,15 @@ class MesinLokal {
     await _simpanStatus();
   }
 
+  /// Menyimpan profil akademik dosen terbaru setelah tersimpan di server.
+  void perbaruiProfilDosen(Object? data) {
+    final p = _profil;
+    if (p == null || data is! Map) return;
+    _profil = {...p, 'profil_dosen': Map<String, dynamic>.from(data)};
+    _hasil = null;
+    _tulis('profil.json', _profil);
+  }
+
   Future<void> bersihkan() async {
     aktif.value = false;
     menunggu.value = 0;
@@ -271,7 +280,46 @@ class MesinLokal {
 
   // ---------- profil ----------
 
+  /// Profil dosen ikut disinkronkan di bawah kunci profil_dosen; dosen memakai profil akademiknya, seperti di server.
+  ProfilKelayakan? _profilDosen() {
+    final p = _profil ?? const {};
+    final d = (p['profil_dosen'] as Map?)?.cast<String, dynamic>();
+    if (p['peran'] != 'dosen' || d == null) return null;
+    final pl = (p['profil_lanjutan'] as Map?)?.cast<String, dynamic>() ?? {};
+    String? s(String k) => d[k] as String?;
+    final target = s('jenjang_target');
+    return ProfilKelayakan(
+      jenjang: s('pendidikan_terakhir'),
+      ipk: d['ipk_terakhir'] == null
+          ? null
+          : double.tryParse('${d['ipk_terakhir']}'),
+      jenisKampus: s('jenis_kampus'),
+      kotaDomisili: p['kota_domisili'] as String?,
+      negaraDomisili: p['negara_domisili'] as String?,
+      provinsiDomisili: p['provinsi_domisili'] as String?,
+      daerahAsal: [
+        for (final x in [pl['kota_asal'], pl['provinsi_asal']])
+          if (x is String && x.isNotEmpty) x,
+      ],
+      tanggalLahir: s('tanggal_lahir') == null
+          ? null
+          : DateTime.tryParse(s('tanggal_lahir')!),
+      skorBahasa: (d['skor_bahasa'] as Map?)?.cast<String, dynamic>(),
+      kewarganegaraan: p['kewarganegaraan'] as String?,
+      berkasDiunggah: _berkas,
+      // pascadoktoral tidak tercatat sebagai jenjang beasiswa; dibaca sebagai program bagi pemegang S3
+      jenjangTuju: [
+        if (target == 'pascadoktoral') 'S3' else if (target != null) target,
+      ],
+      peran: 'dosen',
+      statusKepegawaian: s('status_kepegawaian'),
+      tahunMulaiMengabdi: (d['tahun_mulai_mengabdi'] as num?)?.toInt(),
+    );
+  }
+
   ProfilKelayakan _profilKelayakan() {
+    final dosen = _profilDosen();
+    if (dosen != null) return dosen;
     final p = _profil ?? const {};
     final pl = (p['profil_lanjutan'] as Map?)?.cast<String, dynamic>() ?? {};
     final tuju =

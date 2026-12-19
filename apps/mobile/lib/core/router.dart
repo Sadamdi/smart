@@ -59,8 +59,6 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
       }
       if (status == StatusAuth.keluar) return halamanAuth ? null : '/masuk';
       if (halamanAuth || lokasi == '/memuat') return '/';
-      // Dosen belum memakai rekomendasi mahasiswa; berandanya menuntun ke profil akademik dan jelajah.
-      if (auth.pengguna?.dosen == true && lokasi == '/rekomendasi') return '/';
       // Admin instansi mengelola data dosen; layar mahasiswa tidak dipakai, dan layar instansi hanya untuknya.
       final adminInstansi = auth.pengguna?.adminInstansi == true;
       if (adminInstansi &&
@@ -201,11 +199,11 @@ class _MenurutPeran extends StatelessWidget {
   });
 }
 
-/// Indeks cabang yang tampil di menu bawah. Dosen tidak memakai tab Rekomendasi;
-/// admin instansi hanya memakai Beranda (panel instansi), Jelajah, dan Asisten.
+/// Indeks cabang yang tampil di menu bawah. Dosen memakai semua tab; rekomendasinya disusun dari profil akademik.
+/// Admin instansi hanya memakai Beranda (panel instansi), Jelajah, dan Asisten.
 List<int> menuUntuk({bool dosen = false, bool instansi = false}) => [
   for (var i = 0; i < _menu.length; i++)
-    if (!(dosen && i == 1) && !(instansi && (i == 1 || i == 3))) i,
+    if (!(instansi && (i == 1 || i == 3))) i,
 ];
 
 class _Cangkang extends StatelessWidget {

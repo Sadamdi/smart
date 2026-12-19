@@ -10,6 +10,7 @@ import '../../../core/widgets/kartu_beasiswa.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../../core/widgets/tab_segmen.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../beasiswa/presentation/tersimpan_controller.dart';
 import '../../beasiswa/presentation/simpan_aksi.dart';
 import '../domain/rekomendasi.dart';
@@ -184,7 +185,9 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
                     child: KosongState(
                       ikon: Icons.person_search_outlined,
                       judul: 'Belum ada rekomendasi',
-                      pesan: 'Lengkapi profil akademik (kampus, jenjang, semester, IPK) agar Mesin Rekomendasi dapat bekerja, lalu hitung ulang.',
+                      pesan: Get.find<AuthController>().pengguna?.dosen == true
+                          ? 'Lengkapi profil akademik (pendidikan terakhir, jenjang target, bidang ilmu) agar Mesin Rekomendasi dapat bekerja, lalu hitung ulang.'
+                          : 'Lengkapi profil akademik (kampus, jenjang, semester, IPK) agar Mesin Rekomendasi dapat bekerja, lalu hitung ulang.',
                       aksi: () => context.go('/profil'),
                       labelAksi: 'Lengkapi profil',
                     ),

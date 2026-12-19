@@ -8,7 +8,7 @@ import '../../../core/widgets/state_widgets.dart';
 import '../domain/profil_dosen.dart';
 import 'dosen_controller.dart';
 
-/// Profil akademik dosen: NIDN atau NUPTK, jabatan, pendidikan, bidang ilmu, minat riset, jenjang target, ORCID.
+/// Profil akademik dosen: identitas, rencana studi dan riset, serta syarat beasiswa yang dipakai mesin rekomendasi.
 class ProfilDosenPage extends StatefulWidget {
   const ProfilDosenPage({super.key});
 
@@ -63,6 +63,25 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
   late String? _jabatan = widget.awal?.jabatanFungsional;
   late String? _pendidikan = widget.awal?.pendidikanTerakhir;
   late String? _target = widget.awal?.jenjangTarget;
+  late DateTime? _lahir = widget.awal?.tanggalLahir;
+  late String? _status = widget.awal?.statusKepegawaian;
+  late String? _kampus = widget.awal?.jenisKampus;
+  late String? _tujuan = widget.awal?.tujuanStudi;
+  late final _tahun = TextEditingController(
+    text: widget.awal?.tahunMulaiMengabdi?.toString(),
+  );
+  late final _ipk = TextEditingController(
+    text: widget.awal?.ipkTerakhir?.toString(),
+  );
+  late final _toefl = TextEditingController(
+    text: widget.awal?.skorBahasa['toefl']?.toString(),
+  );
+  late final _ielts = TextEditingController(
+    text: widget.awal?.skorBahasa['ielts']?.toString(),
+  );
+  late final _negara = TextEditingController(
+    text: (widget.awal?.negaraTujuan ?? const []).join(', '),
+  );
   bool _sibuk = false;
   String? _galat;
   String? _berhasil;
@@ -73,7 +92,32 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
     _bidang.dispose();
     _minat.dispose();
     _orcid.dispose();
+    _tahun.dispose();
+    _ipk.dispose();
+    _toefl.dispose();
+    _ielts.dispose();
+    _negara.dispose();
     super.dispose();
+  }
+
+  Future<void> _pilihTanggalLahir() async {
+    final sekarang = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _lahir ?? DateTime(sekarang.year - 35),
+      firstDate: DateTime(1930),
+      lastDate: sekarang,
+      helpText: 'Tanggal lahir',
+    );
+    if (d != null) setState(() => _lahir = d);
+  }
+
+  String _labelTanggal(DateTime d) {
+    const bulan = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+      'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+    return '${d.day} ${bulan[d.month - 1]} ${d.year}';
   }
 
   Future<void> _kirim() async {
@@ -94,6 +138,19 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
           minatRiset: pecahMinat(_minat.text),
           jenjangTarget: _target,
           orcid: _orcid.text,
+          tanggalLahir: _lahir,
+          statusKepegawaian: _status,
+          jenisKampus: _kampus,
+          ipkTerakhir: angkaIsian(_ipk.text)?.toDouble(),
+          skorBahasa: {
+            if (angkaIsian(_toefl.text) != null)
+              'toefl': angkaIsian(_toefl.text)!,
+            if (angkaIsian(_ielts.text) != null)
+              'ielts': angkaIsian(_ielts.text)!,
+          },
+          tujuanStudi: _tujuan,
+          negaraTujuan: pecahMinat(_negara.text),
+          tahunMulaiMengabdi: int.tryParse(_tahun.text.trim()),
         ),
       );
       if (mounted) setState(() => _berhasil = 'Profil akademik tersimpan.');
@@ -218,6 +275,124 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
                 ? null
                 : 'ORCID tidak sah. Gunakan format 0000-0000-0000-000X.',
           ),
+          const SizedBox(height: 24),
+          Text('Syarat beasiswa', style: t.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Banyak beasiswa dosen membatasi usia, status kepegawaian, masa kerja, IPK, dan skor bahasa. Kolom yang kosong ditandai belum dapat dipastikan.',
+            style: t.bodySmall,
+          ),
+          const SizedBox(height: 14),
+          InkWell(
+            key: const Key('tanggal-lahir'),
+            onTap: _pilihTanggalLahir,
+            child: InputDecorator(
+              decoration: const InputDecoration(labelText: 'Tanggal lahir'),
+              child: Text(
+                _lahir == null ? 'Belum dipilih' : _labelTanggal(_lahir!),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            key: const Key('status-kepegawaian'),
+            initialValue: _status,
+            decoration: const InputDecoration(labelText: 'Status kepegawaian'),
+            items: [
+              for (final j in statusKepegawaian)
+                DropdownMenuItem(value: j.nilai, child: Text(j.label)),
+            ],
+            onChanged: (v) => setState(() => _status = v),
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('tahun-mengabdi'),
+            controller: _tahun,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Tahun mulai mengabdi',
+              hintText: 'Contoh: 2018',
+              helperText: 'Dipakai untuk syarat masa kerja minimum.',
+            ),
+            validator: periksaTahunMengabdi,
+          ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            initialValue: _kampus,
+            decoration: const InputDecoration(labelText: 'Jenis kampus asal'),
+            items: [
+              for (final j in jenisKampus)
+                DropdownMenuItem(value: j.nilai, child: Text(j.label)),
+            ],
+            onChanged: (v) => setState(() => _kampus = v),
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('ipk-terakhir'),
+            controller: _ipk,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'IPK terakhir',
+              hintText: 'Contoh: 3,70',
+            ),
+            validator: (v) => periksaRentang(v, 0, 4, 'IPK'),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextFormField(
+                  key: const Key('toefl'),
+                  controller: _toefl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Skor TOEFL'),
+                  validator: (v) => periksaRentang(v, 0, 677, 'TOEFL'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  key: const Key('ielts'),
+                  controller: _ielts,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(labelText: 'Skor IELTS'),
+                  validator: (v) => periksaRentang(v, 0, 9, 'IELTS'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            key: const Key('tujuan-studi'),
+            initialValue: _tujuan,
+            decoration: const InputDecoration(
+              labelText: 'Tujuan studi',
+              helperText: 'Beasiswa di luar tujuan tetap tampil, di urutan bawah.',
+            ),
+            items: [
+              for (final j in tujuanStudi)
+                DropdownMenuItem(value: j.nilai, child: Text(j.label)),
+            ],
+            onChanged: (v) => setState(() => _tujuan = v),
+          ),
+          if (_tujuan != 'dalam_negeri') ...[
+            const SizedBox(height: 14),
+            TextFormField(
+              key: const Key('negara-tujuan'),
+              controller: _negara,
+              decoration: const InputDecoration(
+                labelText: 'Negara tujuan',
+                hintText: 'Contoh: Jepang, Belanda',
+                helperText: 'Pisahkan dengan koma, paling banyak 5 negara.',
+              ),
+              validator: (v) => pecahMinat(v ?? '').length > maksNegara
+                  ? 'Negara tujuan paling banyak $maksNegara.'
+                  : null,
+            ),
+          ],
           if (_galat != null) ...[
             const SizedBox(height: 14),
             Text(_galat!, style: TextStyle(color: Warna.error)),
