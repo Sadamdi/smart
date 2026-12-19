@@ -43,7 +43,7 @@ Map<String, dynamic> _badan(ServerPalsu s, String kunci) {
 }
 
 void _layarTinggi(WidgetTester t) {
-  t.view.physicalSize = const Size(800, 3200);
+  t.view.physicalSize = const Size(800, 4400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
 }
@@ -71,7 +71,7 @@ void main() {
 
     test('kelengkapan dan muatan simpan', () {
       expect(kelengkapanDosen(null).nilai, 0);
-      expect(kelengkapanDosen(null).kurang, hasLength(5));
+      expect(kelengkapanDosen(null).kurang, hasLength(8));
       const p = ProfilDosen(
         jenisIdentitas: 'nidn',
         nomorIdentitas: '0012 345 678',
@@ -80,7 +80,7 @@ void main() {
         jenjangTarget: 'S3',
         orcid: '0000-0002-1694-233x',
       );
-      expect(kelengkapanDosen(p).nilai, 60);
+      expect(kelengkapanDosen(p).nilai, 38);
       expect(p.toJson(), {
         'jenis_identitas': 'nidn',
         'nomor_identitas': '0012345678',
@@ -90,12 +90,53 @@ void main() {
         'minat_riset': ['NLP'],
         'jenjang_target': 'S3',
         'orcid': '0000-0002-1694-233X',
+        'tanggal_lahir': null,
+        'status_kepegawaian': null,
+        'jenis_kampus': null,
+        'ipk_terakhir': null,
+        'skor_bahasa': null,
+        'tujuan_studi': null,
+        'negara_tujuan': null,
+        'tahun_mulai_mengabdi': null,
       });
     });
 
-    test('menu bawah dosen tanpa tab Rekomendasi', () {
+    test('syarat beasiswa dosen masuk muatan simpan', () {
+      final p = ProfilDosen(
+        jenisIdentitas: 'nidn',
+        nomorIdentitas: '0012345678',
+        tanggalLahir: DateTime(1990, 5, 7),
+        statusKepegawaian: 'tetap_pns',
+        ipkTerakhir: 3.7,
+        skorBahasa: const {'toefl': 550},
+        tujuanStudi: 'dalam_negeri',
+        negaraTujuan: const ['Jepang'],
+        tahunMulaiMengabdi: 2016,
+      );
+      final j = p.toJson();
+      expect(j['tanggal_lahir'], '1990-05-07');
+      expect(j['skor_bahasa'], {'toefl': 550});
+      expect(j['negara_tujuan'], isNull);
+      expect(j['tahun_mulai_mengabdi'], 2016);
+      final balik = ProfilDosen.fromJson({...j, 'ipk_terakhir': '3.70'});
+      expect(balik.ipkTerakhir, 3.7);
+      expect(balik.tanggalLahir, DateTime(1990, 5, 7));
+      expect(kelengkapanDosen(p).kurang, isNot(contains('Status kepegawaian')));
+    });
+
+    test('periksa tahun mengabdi dan rentang angka', () {
+      final kini = DateTime(2026, 12, 19);
+      expect(periksaTahunMengabdi('', sekarang: kini), isNull);
+      expect(periksaTahunMengabdi('2018', sekarang: kini), isNull);
+      expect(periksaTahunMengabdi('2030', sekarang: kini), isNotNull);
+      expect(periksaRentang('3,5', 0, 4, 'IPK'), isNull);
+      expect(periksaRentang('4,5', 0, 4, 'IPK'), 'IPK antara 0 dan 4.');
+      expect(angkaIsian('6,5'), 6.5);
+    });
+
+    test('menu bawah dosen memuat tab Rekomendasi', () {
       expect(menuUntuk(dosen: false), [0, 1, 2, 3, 4]);
-      expect(menuUntuk(dosen: true), [0, 2, 3, 4]);
+      expect(menuUntuk(dosen: true), [0, 1, 2, 3, 4]);
     });
   });
 
@@ -131,7 +172,7 @@ void main() {
         of: find.byType(NavigationBar),
         matching: find.text('Rekomendasi'),
       ),
-      findsNothing,
+      findsOneWidget,
     );
   });
 
@@ -156,12 +197,18 @@ void main() {
       find.byKey(const Key('minat-riset')),
       'sistem rekomendasi, NLP',
     );
+    await t.enterText(find.byKey(const Key('tahun-mengabdi')), '2016');
+    await t.enterText(find.byKey(const Key('ipk-terakhir')), '3,6');
+    await t.enterText(find.byKey(const Key('toefl')), '560');
     await t.tap(find.text('Simpan profil'));
     await t.pumpAndSettle();
 
     final badan = _badan(s, 'PUT /me/dosen');
     expect(badan['nomor_identitas'], '0012345678');
     expect(badan['minat_riset'], ['sistem rekomendasi', 'NLP']);
+    expect(badan['tahun_mulai_mengabdi'], 2016);
+    expect(badan['ipk_terakhir'], 3.6);
+    expect(badan['skor_bahasa'], {'toefl': 560});
     expect(find.text('Profil akademik tersimpan.'), findsOneWidget);
   });
 
@@ -185,6 +232,8 @@ void main() {
     expect(find.text('Halo, Rina'), findsOneWidget);
     expect(find.text('NUPTK'), findsOneWidget);
     expect(find.text('Pascadoktoral'), findsOneWidget);
-    expect(find.text('80 dari 100'), findsOneWidget);
+    expect(find.text('50 dari 100'), findsOneWidget);
+    expect(find.text('Rekomendasi beasiswa'), findsOneWidget);
+    expect(find.text('0 memenuhi syarat, 0 hampir memenuhi.'), findsOneWidget);
   });
 }
