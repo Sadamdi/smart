@@ -57,6 +57,7 @@ export const GRUP_DOSEN: GrupMenu[] = [
   {
     judul: "Beasiswa",
     butir: [
+      { href: "/rekomendasi", label: "Rekomendasi", ikon: Sparkles },
       { href: "/jelajah", label: "Jelajah", ikon: GraduationCap },
       { href: "/tersimpan", label: "Tersimpan", ikon: Bookmark },
     ],

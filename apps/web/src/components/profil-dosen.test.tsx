@@ -34,6 +34,32 @@ describe("FormProfilDosen", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Tersimpan pukul");
   });
 
+  it("mengirim syarat beasiswa dan menyembunyikan negara tujuan untuk studi dalam negeri", async () => {
+    const simpan = vi.fn().mockResolvedValue(undefined);
+    render(<FormProfilDosen profil={null} simpan={simpan} />);
+    isi(/^nidn/i, "0012345678");
+    isi(/^status kepegawaian/i, "tetap_pns");
+    isi(/^tahun mulai mengabdi/i, "2015");
+    isi(/^ipk terakhir/i, "3,65");
+    isi(/^skor toefl/i, "560");
+    expect(screen.getByLabelText(/^negara tujuan/i)).toBeInTheDocument();
+    isi(/^tujuan studi/i, "dalam_negeri");
+    expect(screen.queryByLabelText(/^negara tujuan/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan profil akademik" }));
+    await waitFor(() =>
+      expect(simpan).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status_kepegawaian: "tetap_pns",
+          tahun_mulai_mengabdi: 2015,
+          ipk_terakhir: 3.65,
+          skor_bahasa: { toefl: 560 },
+          tujuan_studi: "dalam_negeri",
+          negara_tujuan: null,
+        }),
+      ),
+    );
+  });
+
   it("menampilkan pesan dari server bila nomor sudah dipakai", async () => {
     const simpan = vi.fn().mockRejectedValue(new ApiError("CONFLICT", "Nomor identitas ini sudah terdaftar pada akun lain", 409));
     render(
