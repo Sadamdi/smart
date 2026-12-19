@@ -313,6 +313,8 @@ class MesinLokal {
       peran: 'dosen',
       statusKepegawaian: s('status_kepegawaian'),
       tahunMulaiMengabdi: (d['tahun_mulai_mengabdi'] as num?)?.toInt(),
+      jumlahPublikasi:
+          ((d['publikasi'] as Map?)?['jumlah_karya'] as num?)?.toInt(),
     );
   }
 

@@ -1,11 +1,32 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_mobile/core/lokal/kelayakan.dart';
+import 'package:smart_mobile/core/lokal/wilayah.dart';
 import 'package:smart_mobile/core/router.dart';
 import 'package:smart_mobile/features/dosen/domain/profil_dosen.dart';
 
 import 'helpers.dart';
+
+const _publikasiJson = {
+  'sumber': 'OpenAlex',
+  'jumlah_karya': 12,
+  'jumlah_sitasi': 85,
+  'h_index': 5,
+  'topik': [
+    {'nama': 'Recommender Systems', 'bidang': 'Computer Science'},
+  ],
+  'kata_kunci': <String>[],
+  'afiliasi_terakhir': <Map<String, dynamic>>[],
+  'negara_mitra': ['Malaysia'],
+  'karya_kolaborasi_internasional': 2,
+  'karya_dibaca': 12,
+  'karya_terbaru': [
+    {'judul': 'Sistem rekomendasi beasiswa', 'tahun': 2025, 'sitasi': 3},
+  ],
+};
 
 Map<String, dynamic> _dosenJson() => {
   ...penggunaJson(nama: 'Rina Lestari', lengkap: false),
@@ -15,6 +36,11 @@ Map<String, dynamic> _dosenJson() => {
 Map<String, Penangan> _rute({Map<String, dynamic>? profil}) => {
   'GET /me': (o) => Balasan.ok(_dosenJson()),
   'GET /me/dosen': (o) => Balasan.ok(profil),
+  'POST /me/dosen/publikasi': (o) => Balasan.ok({
+    ...?profil,
+    'publikasi': _publikasiJson,
+    'publikasi_diperbarui': '2026-12-19T10:00:00Z',
+  }),
   'PUT /me/dosen': (o) => Balasan.ok({
     'id': 'd1',
     'asal': 'manual',
@@ -98,7 +124,78 @@ void main() {
         'tujuan_studi': null,
         'negara_tujuan': null,
         'tahun_mulai_mengabdi': null,
+        'openalex_id': null,
+        'tautan_scopus': null,
+        'tautan_scholar': null,
+        'tautan_sinta': null,
       });
+    });
+
+    test('ID OpenAlex dan tautan profil riset diperiksa seperti backend', () {
+      expect(openalexBaku('A5023888391'), 'A5023888391');
+      expect(
+        openalexBaku('https://openalex.org/authors/a5023888391'),
+        'A5023888391',
+      );
+      expect(openalexBaku('bukan id'), isNull);
+      expect(
+        periksaTautan('scopus', 'https://www.scopus.com/authid/detail.uri'),
+        isNull,
+      );
+      expect(periksaTautan('scholar', ''), isNull);
+      expect(
+        periksaTautan('scholar', 'https://scholar.google.com.evil.example/x'),
+        isNotNull,
+      );
+      expect(periksaTautan('sinta', 'http://sinta.kemdiktisaintek.go.id/x'),
+          isNotNull);
+      const p = ProfilDosen(
+        jenisIdentitas: 'nidn',
+        nomorIdentitas: '0012345678',
+        openalexId: 'https://openalex.org/A5023888391',
+        tautanSinta: 'https://sinta.kemdiktisaintek.go.id/authors/profile/1',
+      );
+      expect(p.toJson()['openalex_id'], 'A5023888391');
+      expect(p.tautanRisetTerisi.single.label, 'SINTA');
+      expect(p.terhubungPublikasi, isTrue);
+    });
+
+    test('ringkasan publikasi terbaca dari JSON', () {
+      final p = ProfilDosen.fromJson({
+        'jenis_identitas': 'nidn',
+        'nomor_identitas': '0012345678',
+        'orcid': '0000-0002-1825-0097',
+        'publikasi': _publikasiJson,
+        'publikasi_diperbarui': '2026-12-19T10:00:00Z',
+      });
+      expect(p.publikasi!.jumlahKarya, 12);
+      expect(p.publikasi!.topik, ['Recommender Systems']);
+      expect(p.publikasi!.karyaTerbaru.first.tahun, 2025);
+      expect(p.publikasiDiperbarui, isNotNull);
+    });
+
+    test('syarat publikasi pada mesin luring sama dengan backend', () {
+      final tabel = TabelWilayah.dariJson(
+        jsonDecode(File('assets/data/wilayah.json').readAsStringSync())
+            as Map<String, dynamic>,
+      );
+      final hari = DateTime(2026, 12, 19);
+      HasilSyarat? cek(int? n) => periksaSyarat(
+        tabel,
+        'lainnya',
+        {'teks': 'Dosen tetap dengan publikasi di jurnal internasional'},
+        ProfilKelayakan(
+          peran: 'dosen',
+          statusKepegawaian: 'tetap_pns',
+          jumlahPublikasi: n,
+        ),
+        hari,
+      );
+      expect(cek(12)!.status, 'terpenuhi');
+      expect(cek(0)!.status, 'dalam_toleransi');
+      expect(cek(0)!.nilai, 0.4);
+      expect(cek(null)!.status, 'tidak_diketahui');
+      expect(cek(null)!.kekurangan, contains('ORCID'));
     });
 
     test('syarat beasiswa dosen masuk muatan simpan', () {
@@ -235,5 +332,31 @@ void main() {
     expect(find.text('50 dari 100'), findsOneWidget);
     expect(find.text('Rekomendasi beasiswa'), findsOneWidget);
     expect(find.text('0 memenuhi syarat, 0 hampir memenuhi.'), findsOneWidget);
+  });
+
+  testWidgets('beranda dosen mengambil dan menampilkan publikasi', (t) async {
+    _layarTinggi(t);
+    final s = ServerPalsu(
+      _rute(
+        profil: {
+          'id': 'd1',
+          'asal': 'manual',
+          'jenis_identitas': 'nidn',
+          'nomor_identitas': '0012345678',
+          'orcid': '0000-0002-1825-0097',
+          'tautan_scholar': 'https://scholar.google.com/citations?user=abc',
+        },
+      ),
+    );
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    expect(find.text('Publikasi'), findsOneWidget);
+    expect(find.text('Google Scholar'), findsOneWidget);
+    await t.tap(find.byKey(const Key('ambil-publikasi')));
+    await t.pumpAndSettle();
+    expect(s.hitung('POST /me/dosen/publikasi'), 1);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('Recommender Systems'), findsOneWidget);
+    expect(find.text('Perbarui data'), findsOneWidget);
   });
 }
