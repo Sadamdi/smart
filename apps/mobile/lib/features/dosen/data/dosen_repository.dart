@@ -17,4 +17,10 @@ class DosenRepository {
     final r = await _api.put('/me/dosen', body: p.toJson());
     return ProfilDosen.fromJson(r.data as Map<String, dynamic>);
   }
+
+  /// Mengambil ringkasan publikasi dari OpenAlex lewat ORCID atau ID OpenAlex.
+  Future<ProfilDosen> ambilPublikasi() async {
+    final r = await _api.post('/me/dosen/publikasi');
+    return ProfilDosen.fromJson(r.data as Map<String, dynamic>);
+  }
 }

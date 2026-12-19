@@ -33,6 +33,10 @@ class ProfilKelayakan {
     this.kewarganegaraan,
     this.berkasDiunggah = const {},
     this.jenjangTuju = const [],
+    this.peran,
+    this.statusKepegawaian,
+    this.tahunMulaiMengabdi,
+    this.jumlahPublikasi,
   });
 
   /// Salinan dengan sebagian nilai diganti (dipakai simulasi "bagaimana jika").
@@ -52,6 +56,10 @@ class ProfilKelayakan {
         kewarganegaraan: kewarganegaraan,
         berkasDiunggah: berkasDiunggah,
         jenjangTuju: jenjangTuju,
+        peran: peran,
+        statusKepegawaian: statusKepegawaian,
+        tahunMulaiMengabdi: tahunMulaiMengabdi,
+        jumlahPublikasi: jumlahPublikasi,
       );
 
   final String? jenjang;
@@ -68,6 +76,20 @@ class ProfilKelayakan {
   final String? kewarganegaraan;
   final Set<String> berkasDiunggah;
   final List<String> jenjangTuju;
+
+  /// 'dosen' untuk profil dari portal dosen; selain itu profil mahasiswa atau umum.
+  final String? peran;
+
+  /// Dosen: tetap_pns, tetap_non_pns, pppk, atau tidak_tetap.
+  final String? statusKepegawaian;
+
+  /// Dosen: tahun mulai mengabdi, untuk syarat masa kerja minimum.
+  final int? tahunMulaiMengabdi;
+
+  /// Dosen: jumlah karya dari ringkasan OpenAlex; null bila belum dihubungkan.
+  final int? jumlahPublikasi;
+
+  bool get dosen => peran == 'dosen';
 }
 
 class HasilSyarat {
@@ -526,9 +548,142 @@ final _profesi = RegExp(
   r'dosen|pegawai|karyawan|atlet|penyandang)\b',
 );
 
-HasilSyarat? _kelompokSasaran(Map<String, dynamic>? batas, ProfilKelayakan p) {
+final _kataDosen = RegExp(r'\bdosen\b');
+final _dosenTetap = RegExp(r'\bdosen tetap\b');
+final _masaKerja = RegExp(
+  r'(?:masa kerja|mengabdi|pengalaman (?:kerja|mengajar)|bekerja)[^.;]{0,40}?'
+  r'(?:minimal|minimum|paling sedikit|sekurang-kurangnya|min\.?)\s*(\d{1,2})\s*tahun'
+  r'|(?:minimal|minimum|paling sedikit|sekurang-kurangnya)\s*(\d{1,2})\s*tahun[^.;]{0,40}?(?:masa kerja|mengabdi|bekerja)',
+);
+const _statusTetap = {'tetap_pns', 'tetap_non_pns', 'pppk'};
+
+/// Syarat masa kerja minimum dari teks syarat (sama dengan backend).
+HasilSyarat? _cekMasaKerja(String teks, ProfilKelayakan p, DateTime hari) {
+  final m = _masaKerja.firstMatch(teks);
+  if (m == null) return null;
+  final minimum = int.parse(m.group(1) ?? m.group(2)!);
+  if (p.tahunMulaiMengabdi == null) {
+    return HasilSyarat(
+      'lainnya',
+      _tidakTahu,
+      0.5,
+      kekurangan: 'Perlu masa kerja minimal $minimum tahun, isi tahun mulai mengabdi',
+    );
+  }
+  final lama = hari.year - p.tahunMulaiMengabdi!;
+  if (lama >= minimum) {
+    return HasilSyarat(
+      'lainnya',
+      _ok,
+      1.0,
+      alasan: 'Masa kerja $lama tahun memenuhi syarat $minimum tahun',
+    );
+  }
+  return HasilSyarat(
+    'lainnya',
+    _gagal,
+    0.0,
+    kekurangan: 'Perlu masa kerja minimal $minimum tahun, saat ini $lama tahun',
+  );
+}
+
+final _publikasi = RegExp(
+  r'\b(publikasi|jurnal internasional|jurnal bereputasi|artikel ilmiah|scopus|terindeks)\b',
+);
+
+/// Syarat yang menyebut publikasi, dinilai dari jumlah karya di OpenAlex (sama dengan backend).
+HasilSyarat? _cekPublikasi(String teks, ProfilKelayakan p) {
+  if (!_publikasi.hasMatch(teks)) return null;
+  final n = p.jumlahPublikasi;
+  if (n == null) {
+    return HasilSyarat(
+      'lainnya',
+      _tidakTahu,
+      0.6,
+      kekurangan:
+          'Meminta rekam jejak publikasi, hubungkan ORCID atau OpenAlex di profil akademik',
+    );
+  }
+  if (n > 0) {
+    return HasilSyarat(
+      'lainnya',
+      _ok,
+      1.0,
+      alasan: 'Memiliki $n karya tercatat di OpenAlex',
+    );
+  }
+  return HasilSyarat(
+    'lainnya',
+    _toleran,
+    0.4,
+    kekurangan: 'Meminta rekam jejak publikasi, belum ada karya tercatat',
+  );
+}
+
+/// Kelompok sasaran bagi profil dosen: status kepegawaian, masa kerja, lalu publikasi. Bila syarat publikasi lebih
+/// lemah daripada hasil lainnya, syarat publikasi yang dipakai (sama dengan backend).
+HasilSyarat? _sasaranDosen(String teks, ProfilKelayakan p, DateTime hari) {
+  final hasil = _kepegawaianDosen(teks, p, hari);
+  final terbit = _cekPublikasi(teks, p);
+  if (terbit == null) return hasil;
+  if (hasil == null) return terbit;
+  if (terbit.status != _ok && terbit.nilai < hasil.nilai) return terbit;
+  return hasil;
+}
+
+HasilSyarat? _kepegawaianDosen(String teks, ProfilKelayakan p, DateTime hari) {
+  final kerja = _cekMasaKerja(teks, p, hari);
+  if (_kataDosen.hasMatch(teks)) {
+    if (kerja != null && kerja.status == _gagal) return kerja;
+    if (_dosenTetap.hasMatch(teks)) {
+      if (p.statusKepegawaian == null) {
+        return HasilSyarat(
+          'lainnya',
+          _tidakTahu,
+          0.7,
+          kekurangan: 'Ditujukan bagi dosen tetap, isi status kepegawaian',
+        );
+      }
+      if (!_statusTetap.contains(p.statusKepegawaian)) {
+        return HasilSyarat(
+          'lainnya',
+          _gagal,
+          0.0,
+          kekurangan: 'Ditujukan bagi dosen tetap',
+        );
+      }
+    }
+    if (kerja != null && kerja.status != _ok) return kerja;
+    return HasilSyarat(
+      'lainnya',
+      _ok,
+      1.0,
+      alasan: 'Program ditujukan bagi dosen',
+    );
+  }
+  if (kerja != null) return kerja;
+  if (_calonBaru.hasMatch(teks)) {
+    return HasilSyarat(
+      'lainnya',
+      _toleran,
+      0.2,
+      kekurangan: 'Ditujukan bagi calon mahasiswa baru atau pelajar',
+    );
+  }
+  return null;
+}
+
+HasilSyarat? _kelompokSasaran(
+  Map<String, dynamic>? batas,
+  ProfilKelayakan p,
+  DateTime hari,
+) {
   final teks = '${batas?['teks'] ?? ''}'.toLowerCase();
   if (teks.isEmpty) return null;
+  if (p.dosen) {
+    final h = _sasaranDosen(teks, p, hari);
+    if (h != null) return h;
+  }
   if (_calonBaru.hasMatch(teks) && (p.semester ?? 0) >= 1) {
     return HasilSyarat(
       'lainnya',
@@ -615,7 +770,8 @@ HasilSyarat? periksaSyarat(
       return _ipk(jenis, batas, p);
     case 'semester_minimum':
     case 'semester_maksimum':
-      return _semester(jenis, batas, p);
+      // semester hanya berlaku bagi mahasiswa yang sedang kuliah
+      return p.dosen ? null : _semester(jenis, batas, p);
     case 'jenjang':
       return _jenjang(jenis, batas, p);
     case 'jenis_kampus':
@@ -652,6 +808,7 @@ HasilSyarat? periksaSyarat(
         kekurangan: 'Batas usia ${maks.truncate()} tahun',
       );
     case 'penghasilan_maksimum':
+      if (p.dosen) return null;
       final maks = _angka(batas);
       if (maks == null) return null;
       if (p.penghasilanOrangTua == null) {
@@ -674,7 +831,7 @@ HasilSyarat? periksaSyarat(
     case 'sertifikat_bahasa':
       return _bahasa(jenis, batas, p);
     case 'lainnya':
-      return _kelompokSasaran(batas, p);
+      return _kelompokSasaran(batas, p, hariIni);
     case 'berkas_pendukung':
       final nama = '${batas?['nama'] ?? ''}'.trim();
       if (nama.isEmpty) return null;

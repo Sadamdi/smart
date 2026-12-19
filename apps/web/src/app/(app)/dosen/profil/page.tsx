@@ -1,5 +1,6 @@
 "use client";
 import { FormProfilDosen } from "@/components/FormProfilDosen";
+import { KartuPublikasi } from "@/components/KartuPublikasi";
 import { GalatState } from "@/components/state";
 import { MemuatHalaman } from "@/components/Ilustrasi";
 import { JudulHalaman } from "@/components/ui";
@@ -7,7 +8,9 @@ import { aksiDosen, kunci, useAksi, useProfilDosen } from "@/lib/hooks";
 
 export default function ProfilAkademik() {
   const profil = useProfilDosen();
-  const simpan = useAksi(aksiDosen.simpan, kunci.dosen);
+  // rekomendasi dihitung ulang dari profil akademik, jadi daftar dan ringkasannya dimuat ulang setelah menyimpan
+  const simpan = useAksi(aksiDosen.simpan, kunci.dosen, ["rekomendasi"]);
+  const ambilPublikasi = useAksi(aksiDosen.ambilPublikasi, kunci.dosen, ["rekomendasi"]);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -20,7 +23,10 @@ export default function ProfilAkademik() {
       ) : profil.isPending ? (
         <MemuatHalaman />
       ) : (
-        <FormProfilDosen profil={profil.data} simpan={(m) => simpan.mutateAsync(m)} />
+        <div className="space-y-5">
+          {profil.data && <KartuPublikasi profil={profil.data} ambil={() => ambilPublikasi.mutateAsync(undefined)} />}
+          <FormProfilDosen profil={profil.data} simpan={(m) => simpan.mutateAsync(m)} />
+        </div>
       )}
     </div>
   );

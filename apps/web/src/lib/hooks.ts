@@ -139,9 +139,11 @@ export const aksiTugas = {
   hapus: (id: string) => kirim(`/me/tugas/${id}`, "DELETE"),
 };
 
-export const useProfilDosen = () => useQuery({ queryKey: kunci.dosen, queryFn: () => ambil<ProfilDosen | null>("/me/dosen") });
+export const useProfilDosen = (aktif = true) =>
+  useQuery({ queryKey: kunci.dosen, queryFn: () => ambil<ProfilDosen | null>("/me/dosen"), enabled: aktif });
 export const aksiDosen = {
   simpan: (v: unknown) => kirim<ProfilDosen>("/me/dosen", "PUT", v),
+  ambilPublikasi: () => kirim<ProfilDosen>("/me/dosen/publikasi", "POST"),
 };
 
 export const useStatusDuaLangkah = (aktif = true) =>

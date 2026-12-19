@@ -6,14 +6,20 @@ import { ApiError } from "@/lib/api";
 import {
   isianDariProfil,
   JABATAN_FUNGSIONAL,
+  JENIS_KAMPUS,
   JENJANG_TARGET,
   MAKS_MINAT,
+  MAKS_NEGARA,
   muatanProfilDosen,
   PANJANG_IDENTITAS,
   PENDIDIKAN_TERAKHIR,
   pecahMinat,
   skemaProfilDosen,
+  STATUS_KEPEGAWAIAN,
+  TAUTAN_RISET,
+  TUJUAN_STUDI,
   type IsianProfilDosen,
+  type KolomTautan,
 } from "@/lib/dosen";
 import type { ProfilDosen } from "@/lib/types";
 import { Kartu, Lencana, Masukan, Medan, Pilihan, TabSegmen, Tombol } from "./ui";
@@ -33,6 +39,7 @@ export function FormProfilDosen({
   const e = f.formState.errors;
   const jenis = f.watch("jenis_identitas");
   const minat = pecahMinat(f.watch("minat_riset") ?? "");
+  const tujuan = f.watch("tujuan_studi");
 
   async function kirimForm(v: IsianProfilDosen) {
     setGalat(null);
@@ -130,9 +137,103 @@ export function FormProfilDosen({
             ))}
           </ul>
         )}
-        <Medan label="ORCID" wajib={false} galat={e.orcid?.message} bantuan="Format 0000-0000-0000-000X. Dapat dilihat di laman orcid.org milik Anda.">
-          <Masukan autoComplete="off" placeholder="0000-0000-0000-0000" {...f.register("orcid")} />
-        </Medan>
+      </Kartu>
+
+      <Kartu className="space-y-5">
+        <div>
+          <h2 className="text-lg font-bold text-navy">Publikasi dan profil riset</h2>
+          <p className="mt-1 text-sm text-ink">
+            Data publikasi diambil dari OpenAlex, katalog karya ilmiah terbuka, memakai ORCID atau ID OpenAlex Anda. Topik dan jumlah karya dipakai untuk
+            mencari beasiswa riset yang sesuai. Tautan Scopus, Google Scholar, dan SINTA hanya disimpan dan ditampilkan, isinya tidak diambil.
+          </p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Medan label="ORCID" wajib={false} galat={e.orcid?.message} bantuan="Format 0000-0000-0000-000X. Dapat dilihat di laman orcid.org milik Anda.">
+            <Masukan autoComplete="off" placeholder="0000-0000-0000-0000" {...f.register("orcid")} />
+          </Medan>
+          <Medan
+            label="ID OpenAlex"
+            wajib={false}
+            galat={e.openalex_id?.message}
+            bantuan="Opsional. Cari nama Anda di openalex.org lalu salin ID penulis yang diawali huruf A atau tautannya."
+          >
+            <Masukan autoComplete="off" placeholder="Contoh: A5023888391" {...f.register("openalex_id")} />
+          </Medan>
+        </div>
+        {(Object.keys(TAUTAN_RISET) as KolomTautan[]).map((kolom) => (
+          <Medan key={kolom} label={`Tautan ${TAUTAN_RISET[kolom].label}`} wajib={false} galat={e[kolom]?.message}>
+            <Masukan type="url" inputMode="url" autoComplete="off" placeholder={TAUTAN_RISET[kolom].contoh} {...f.register(kolom)} />
+          </Medan>
+        ))}
+      </Kartu>
+
+      <Kartu className="space-y-5">
+        <div>
+          <h2 className="text-lg font-bold text-navy">Syarat beasiswa</h2>
+          <p className="mt-1 text-sm text-ink">
+            Banyak beasiswa dosen membatasi usia, status kepegawaian, masa kerja, IPK, dan skor bahasa. Isian ini dipakai untuk memeriksa syarat
+            tersebut. Kolom yang kosong ditandai sebagai belum dapat dipastikan.
+          </p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Medan label="Tanggal lahir" wajib={false} galat={e.tanggal_lahir?.message}>
+            <Masukan type="date" {...f.register("tanggal_lahir")} />
+          </Medan>
+          <Medan label="Status kepegawaian" wajib={false}>
+            <Pilihan {...f.register("status_kepegawaian")}>
+              <option value="">Belum dipilih</option>
+              {STATUS_KEPEGAWAIAN.map((j) => (
+                <option key={j.nilai} value={j.nilai}>
+                  {j.label}
+                </option>
+              ))}
+            </Pilihan>
+          </Medan>
+          <Medan label="Tahun mulai mengabdi" wajib={false} galat={e.tahun_mulai_mengabdi?.message} bantuan="Dipakai untuk syarat masa kerja minimum.">
+            <Masukan inputMode="numeric" placeholder="Contoh: 2018" maxLength={4} {...f.register("tahun_mulai_mengabdi")} />
+          </Medan>
+          <Medan label="Jenis kampus asal" wajib={false}>
+            <Pilihan {...f.register("jenis_kampus")}>
+              <option value="">Belum dipilih</option>
+              {JENIS_KAMPUS.map((j) => (
+                <option key={j.nilai} value={j.nilai}>
+                  {j.label}
+                </option>
+              ))}
+            </Pilihan>
+          </Medan>
+          <Medan label="IPK terakhir" wajib={false} galat={e.ipk_terakhir?.message} bantuan="IPK pada jenjang pendidikan terakhir.">
+            <Masukan inputMode="decimal" placeholder="Contoh: 3,70" {...f.register("ipk_terakhir")} />
+          </Medan>
+          <div className="grid grid-cols-2 gap-3">
+            <Medan label="Skor TOEFL" wajib={false} galat={e.toefl?.message}>
+              <Masukan inputMode="numeric" placeholder="Contoh: 550" {...f.register("toefl")} />
+            </Medan>
+            <Medan label="Skor IELTS" wajib={false} galat={e.ielts?.message}>
+              <Masukan inputMode="decimal" placeholder="Contoh: 6,5" {...f.register("ielts")} />
+            </Medan>
+          </div>
+          <Medan label="Tujuan studi" wajib={false} bantuan="Beasiswa di luar tujuan tetap tampil, tetapi diletakkan lebih bawah.">
+            <Pilihan {...f.register("tujuan_studi")}>
+              <option value="">Belum dipilih</option>
+              {TUJUAN_STUDI.map((j) => (
+                <option key={j.nilai} value={j.nilai}>
+                  {j.label}
+                </option>
+              ))}
+            </Pilihan>
+          </Medan>
+          {tujuan !== "dalam_negeri" && (
+            <Medan
+              label="Negara tujuan"
+              wajib={false}
+              galat={e.negara_tujuan?.message}
+              bantuan={`Pisahkan dengan koma, paling banyak ${MAKS_NEGARA} negara.`}
+            >
+              <Masukan placeholder="Contoh: Jepang, Belanda" {...f.register("negara_tujuan")} />
+            </Medan>
+          )}
+        </div>
       </Kartu>
 
       {galat && (

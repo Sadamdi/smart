@@ -83,6 +83,46 @@ Setiap hasil menyimpan:
 
 Teks tidak boleh menyatakan pasti diterima atau ditolak.
 
+## Profil dosen
+
+Pengguna berperan dosen tidak memakai profil mahasiswa. Mesin membaca profil akademik dosen (tabel `profil_dosen`) dengan pemetaan berikut.
+
+| Kolom profil dosen | Dipakai untuk |
+| --- | --- |
+| `pendidikan_terakhir` | Jenjang saat ini |
+| `jenjang_target` | Jenjang tujuan. Pascadoktoral dibaca sebagai program bagi pemegang S3 |
+| `tanggal_lahir` | Syarat usia maksimum |
+| `ipk_terakhir` | Syarat IPK minimum |
+| `jenis_kampus` | Syarat jenis kampus asal |
+| `skor_bahasa` | Syarat sertifikat bahasa, dengan format sama seperti profil mahasiswa |
+| `status_kepegawaian` | Syarat deskriptif yang menyebut dosen tetap. Status `tetap_pns`, `tetap_non_pns`, dan `pppk` dihitung sebagai dosen tetap |
+| `tahun_mulai_mengabdi` | Syarat deskriptif masa kerja minimum, dihitung dari selisih tahun berjalan |
+| `tujuan_studi` | Beasiswa di luar wilayah tujuan (dalam atau luar negeri) tetap tampil dengan catatan, dan skornya dikalikan 0,85 sehingga turun dalam urutan tanpa berubah kategori |
+| `bidang_ilmu`, `minat_riset`, `jabatan_fungsional`, `negara_tujuan` | Teks profil untuk lapis kemiripan |
+| `publikasi` | Ringkasan dari OpenAlex. Topik, kata kunci, judul karya terbaru, dan negara mitra ditambahkan ke teks profil untuk lapis kemiripan. Jumlah karya dipakai untuk syarat deskriptif yang menyebut publikasi |
+
+Syarat semester dan penghasilan orang tua tidak dinilai bagi dosen karena hanya berlaku bagi mahasiswa yang sedang kuliah atau masih ditanggung orang tua. Program yang ditujukan bagi calon mahasiswa baru diberi nilai toleransi rendah. Menyimpan profil dosen memperbarui waktu ubah akun sehingga rekomendasi dihitung ulang saat dibuka berikutnya.
+
+## Publikasi dosen
+
+Data publikasi diambil dari OpenAlex, katalog karya ilmiah terbuka yang datanya boleh dipakai ulang. Dosen mengisi ORCID atau ID penulis OpenAlex di profil akademik, lalu menekan tombol ambil data publikasi. Sistem mencari penulis dengan ID OpenAlex lebih dulu, lalu ORCID, kemudian membaca paling banyak 50 karya terbaru. Pengambilan ulang dibatasi sekali per 10 menit per dosen. Mengganti ORCID atau ID OpenAlex menghapus ringkasan lama.
+
+Ringkasan yang disimpan di kolom `publikasi` memuat jumlah karya, jumlah sitasi, indeks h, indeks i10, topik riset beserta bidangnya, kata kunci, afiliasi terakhir, negara mitra kolaborasi, jumlah karya kolaborasi internasional, dan lima karya terbaru.
+
+Syarat deskriptif yang menyebut publikasi, jurnal internasional, jurnal bereputasi, artikel ilmiah, Scopus, atau terindeks dinilai sebagai berikut.
+
+| Keadaan | Status | Nilai |
+| --- | --- | --- |
+| Memiliki satu karya atau lebih di OpenAlex | Terpenuhi | 1,0 |
+| Sudah terhubung tetapi belum ada karya tercatat | Dalam toleransi | 0,4 |
+| Belum menghubungkan ORCID atau OpenAlex | Tidak diketahui | 0,6 |
+
+Bila teks yang sama juga memuat syarat dosen tetap atau masa kerja, hasil yang paling lemah yang dipakai.
+
+Tautan Scopus, Google Scholar, dan SINTA hanya disimpan sebagai tautan dan ditampilkan di profil. Isinya tidak diambil karena Scopus API mensyaratkan kunci API dan langganan institusi, sedangkan Google Scholar dan SINTA tidak menyediakan API publik. Bila kampus kelak memberikan kunci Scopus institusi, jalur tersebut dapat ditambahkan sebagai sumber kedua.
+
+Kunci OpenAlex bersifat opsional dan gratis. Tanpa kunci, kuota harian cukup untuk penggunaan uji. Kunci disimpan di variabel lingkungan `OPENALEX_API_KEY` pada server, tidak pernah di repositori.
+
 ## Evaluasi
 
 | Ukuran | Target | Cara |

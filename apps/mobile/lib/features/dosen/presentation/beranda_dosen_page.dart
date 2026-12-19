@@ -9,10 +9,12 @@ import '../../../core/widgets/metrik_dan_progres.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../rekomendasi/presentation/rekomendasi_controller.dart';
 import '../domain/profil_dosen.dart';
 import 'dosen_controller.dart';
+import 'kartu_publikasi.dart';
 
-/// Beranda untuk akun dosen: ringkasan profil akademik, kelengkapan, dan pintasan ke jelajah beasiswa.
+/// Beranda untuk akun dosen: ringkasan profil akademik, kelengkapan, dan pintasan ke rekomendasi dan jelajah beasiswa.
 class BerandaDosenPage extends StatefulWidget {
   const BerandaDosenPage({super.key});
 
@@ -22,11 +24,19 @@ class BerandaDosenPage extends StatefulWidget {
 
 class _BerandaDosenPageState extends State<BerandaDosenPage> {
   final _c = Get.find<DosenController>();
+  final _rek = Get.find<RekomendasiController>();
 
   @override
   void initState() {
     super.initState();
     _c.profil.pastikan();
+    _rek.ringkasan.pastikan();
+  }
+
+  String _ketRekomendasi() {
+    final r = _rek.ringkasan.state.value.value;
+    if (r == null) return 'Disusun dari profil akademik dan syarat beasiswa Anda.';
+    return '${r.memenuhi} memenuhi syarat, ${r.hampirMemenuhi} hampir memenuhi.';
   }
 
   @override
@@ -61,7 +71,21 @@ class _BerandaDosenPageState extends State<BerandaDosenPage> {
                     ? const _AjakanIsiProfil()
                     : _RingkasanProfil(profil: p),
               ),
+              if (_c.profil.value != null) ...[
+                const SizedBox(height: 12),
+                KartuPublikasi(
+                  profil: _c.profil.value!,
+                  ambil: _c.ambilPublikasi,
+                ),
+              ],
               const SizedBox(height: 16),
+              _Pintasan(
+                ikon: Icons.star_rounded,
+                judul: 'Rekomendasi beasiswa',
+                keterangan: _ketRekomendasi(),
+                onTap: () => context.go('/rekomendasi'),
+              ),
+              const SizedBox(height: 12),
               _Pintasan(
                 ikon: Icons.search_rounded,
                 judul: 'Jelajah beasiswa',

@@ -217,6 +217,61 @@ def test_rekomendasi_per_kategori_dengan_alasan_dan_catatan(klien_db, sesi):
     assert {x["beasiswa"]["id"]: x["kategori"] for x in r}[str(hampir.id)] == "memenuhi"
 
 
+def test_rekomendasi_dosen_memakai_profil_akademik(klien_db, sesi):
+    r = klien_db.post(
+        f"{B}/auth/register",
+        json={
+            "nama": "Dosen Uji",
+            "email": f"dosen-{uuid.uuid4().hex[:8]}@example.ac.id",
+            "kata_sandi": "kata-sandi-panjang",
+            "peran": "dosen",
+        },
+    )
+    assert r.status_code == 201, r.text
+    h = kepala(r.json()["data"]["token_akses"])
+    s = _sumber(sesi)
+    doktor = _beasiswa(
+        sesi,
+        s,
+        "Beasiswa Studi Doktor Dosen Uji",
+        HARI + timedelta(days=45),
+        syarat=[
+            ("jenjang", {"nilai": ["S3"]}),
+            ("usia_maksimum", {"nilai": 45}),
+            ("lainnya", {"teks": "Dosen tetap dengan masa kerja minimal 2 tahun"}),
+        ],
+        jenjang=["S3"],
+        manfaat="riset sistem rekomendasi dan kecerdasan buatan",
+    )
+    sarjana = _beasiswa(sesi, s, "Beasiswa Sarjana Uji", HARI + timedelta(days=45), syarat=[("jenjang", {"nilai": ["S1"]})])
+    nomor = str(uuid.uuid4().int)[:10]
+    profil = {
+        "jenis_identitas": "nidn",
+        "nomor_identitas": nomor,
+        "pendidikan_terakhir": "S2",
+        "bidang_ilmu": "Informatika",
+        "minat_riset": ["sistem rekomendasi", "kecerdasan buatan"],
+        "jenjang_target": "S3",
+        "tanggal_lahir": "1990-05-17",
+        "status_kepegawaian": "tetap_non_pns",
+        "tahun_mulai_mengabdi": HARI.year - 6,
+        "tujuan_studi": "keduanya",
+    }
+    r = klien_db.put(f"{B}/me/dosen", headers=h, json=profil)
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["status_kepegawaian"] == "tetap_non_pns"
+    data = {x["beasiswa"]["id"]: x for x in klien_db.get(f"{B}/rekomendasi", headers=h).json()["data"]}
+    assert data[str(doktor.id)]["kategori"] == "memenuhi"
+    assert any("dosen" in a.lower() for a in data[str(doktor.id)]["alasan"])
+    assert data[str(sarjana.id)]["kategori"] == "belum_memenuhi"
+    # Status kepegawaian berubah: hasil dihitung ulang tanpa menekan tombol hitung ulang.
+    r = klien_db.put(f"{B}/me/dosen", headers=h, json={**profil, "status_kepegawaian": "tidak_tetap"})
+    assert r.status_code == 200, r.text
+    data = {x["beasiswa"]["id"]: x for x in klien_db.get(f"{B}/rekomendasi", headers=h).json()["data"]}
+    assert data[str(doktor.id)]["kategori"] == "belum_memenuhi"
+    assert any("dosen tetap" in c.lower() for c in data[str(doktor.id)]["catatan_kekurangan"])
+
+
 def test_rekomendasi_tidak_memuat_beasiswa_tertunda_atau_lewat(klien_db, sesi):
     h = _akun(klien_db)
     s = _sumber(sesi)

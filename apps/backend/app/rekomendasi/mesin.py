@@ -26,6 +26,25 @@ class MasukanBeasiswa:
     manfaat: str | None
     tenggat: date | None
     syarat: list[tuple[str, dict | None]]
+    negara: str | None = None
+
+
+# Pengurang skor bila wilayah beasiswa berbeda dari tujuan studi yang dipilih dosen. Tidak mengubah kategori kelayakan,
+# hanya urutan, karena dosen tetap boleh mendaftar beasiswa di luar tujuan awalnya.
+PENGALI_BEDA_TUJUAN = 0.85
+
+
+def _luar_negeri(negara: str | None) -> bool:
+    n = (negara or "").strip().lower()
+    return bool(n) and "indonesia" not in n
+
+
+def _catatan_tujuan(profil: ProfilKelayakan, negara: str | None) -> str | None:
+    if profil.tujuan_studi == "dalam_negeri" and _luar_negeri(negara):
+        return "Beasiswa luar negeri, sedangkan tujuan studi Anda di dalam negeri"
+    if profil.tujuan_studi == "luar_negeri" and not _luar_negeri(negara):
+        return "Beasiswa dalam negeri, sedangkan tujuan studi Anda di luar negeri"
+    return None
 
 
 @dataclass
@@ -62,6 +81,11 @@ def susun(
         if mirip >= 0.15:
             alasan.append("Minat dan program studi mirip dengan fokus beasiswa")
         skor = BOBOT.kelayakan * kel.skor + BOBOT.kemiripan * mirip
+        kurang = list(kel.catatan_kekurangan)
+        beda_tujuan = _catatan_tujuan(profil, b.negara)
+        if beda_tujuan:
+            skor *= PENGALI_BEDA_TUJUAN
+            kurang.append(beda_tujuan)
         hasil.append(
             HasilRekomendasi(
                 b.id,
@@ -70,7 +94,7 @@ def susun(
                 round(kel.skor, 4),
                 round(mirip, 4),
                 alasan,
-                kel.catatan_kekurangan,
+                kurang,
                 b.tenggat,
             )
         )
