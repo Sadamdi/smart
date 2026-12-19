@@ -31,6 +31,7 @@ describe("navigasi", () => {
     const semua = GRUP_DOSEN.flatMap((g) => g.butir.map((m) => m.href));
     expect(new Set(semua).size).toBe(semua.length);
     expect(semua).toContain("/dosen/profil");
+    expect(semua).toContain("/rekomendasi");
     expect(semua).not.toContain("/profil");
     expect(aktifKah("/dosen/profil", "/dosen")).toBe(false);
     expect(judulHalaman("/dosen", "dosen")).toBe("Beranda Dosen");
