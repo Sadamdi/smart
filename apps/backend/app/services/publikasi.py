@@ -94,7 +94,8 @@ def ringkas(penulis: dict, karya: list[dict]) -> dict:
     kata_kunci: Counter[str] = Counter()
     internasional = 0
     terbaru = []
-    for w in karya:
+    # karya terbaru lebih dulu, apa pun urutan dari sumber
+    for w in sorted(karya, key=lambda w: w.get("publication_year") or 0, reverse=True):
         if w.get("language"):
             bahasa[str(w["language"])] += 1
         for k in w.get("keywords") or []:
@@ -157,11 +158,10 @@ def ambil_ringkasan(profil: ProfilDosen, settings: Settings | None = None) -> di
     try:
         data = _ambil_json(settings, "/works", params)
     except UpstreamUnavailable:
-        # urutan tahun hanya pelengkap; bila ditolak, ambil tanpa urutan lalu urutkan sendiri
+        # urutan tahun hanya pelengkap; bila ditolak, ambil tanpa urutan karena ringkas() mengurutkan sendiri
         params.pop("sort")
         data = _ambil_json(settings, "/works", params)
-    karya = sorted((data or {}).get("results") or [], key=lambda w: w.get("publication_year") or 0, reverse=True)
-    return ringkas(penulis, karya)
+    return ringkas(penulis, (data or {}).get("results") or [])
 
 
 def perlu_segar(profil: ProfilDosen, sekarang: datetime | None = None) -> bool:
