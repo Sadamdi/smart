@@ -6,6 +6,10 @@ Aturan:
 3. Bukan beasiswa (pelatihan, sertifikasi, sesi informasi) ditolak.
 4. Nama terlalu pendek (satu atau dua kata) diberi awalan penyelenggara supaya jelas.
 5. Penyelenggara yang diwarisi dari laman sumber UIN Malang pada tautan luar dikosongkan (tidak diketahui).
+6. Program yang namanya menyebut postdoc diberi jenjang pascadoktoral.
+
+Pemeriksaan duplikat mengabaikan tahun dan kata umum (beasiswa, scholarship, program), sehingga "AWS AI Academy 2026" dan
+"AWS AI Academy" terbaca sebagai program yang sama.
 
 Pemakaian (dari apps/backend): uv run python -m scripts.rapikan_terbit [--terapkan]
 Tanpa --terapkan hanya menampilkan rencana.
@@ -22,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models import Beasiswa
+from app.rekomendasi.kelayakan import program_pascadoktoral
 
 BUKAN_BEASISWA = ("certification", "sertifikasi", "information session", "sesi informasi")
 PEMBEDA = {
@@ -44,6 +49,16 @@ NAMA_UMUM = {"graduate", "under graduate", "undergraduate", "research", "grants"
 
 def _kunci(nama: str) -> str:
     return re.sub(r"[^a-z0-9 ]", "", nama.lower()).strip()
+
+
+KATA_UMUM = {"beasiswa", "scholarship", "scholarships", "program", "programme"}
+
+
+def _kunci_ganda(nama: str) -> str:
+    """Kunci untuk pemeriksaan duplikat: tanpa tahun dan kata umum."""
+    teks = re.sub(r"\b(19|20)\d{2}(/\d{2,4})?\b", " ", nama.lower())
+    kata = re.sub(r"[^a-z0-9 ]", " ", teks).split()
+    return " ".join(k for k in kata if k not in KATA_UMUM)
 
 
 def _mirip(a: str, b: str) -> bool:
@@ -77,8 +92,8 @@ def main() -> None:
         sisa.sort(key=lambda b: (b.tenggat is None, b.dibuat_pada))  # yang bertenggat didahulukan
         simpan: list[Beasiswa] = []
         for b in sisa:
-            kb = _kunci(b.nama)
-            pasangan = next((s for s in simpan if _mirip(kb, _kunci(s.nama))), None)
+            kb = _kunci_ganda(b.nama)
+            pasangan = next((s for s in simpan if kb and _mirip(kb, _kunci_ganda(s.nama))), None)
             if pasangan is not None:
                 rencana.append(("tolak", b, f"Duplikat dari: {pasangan.nama[:60]}"))
             else:
@@ -91,6 +106,8 @@ def main() -> None:
             host = urlparse(b.tautan_resmi).netloc
             if b.penyelenggara == "Kemahasiswaan UIN Malang" and "uin-malang" not in host:
                 rencana.append(("penyelenggara", b, ""))
+            if program_pascadoktoral(b.nama) and (b.jenjang or []) != ["pascadoktoral"]:
+                rencana.append(("jenjang", b, f"{', '.join(b.jenjang or []) or 'kosong'} menjadi pascadoktoral"))
         for aksi, b, ket in rencana:
             print(f"{aksi:13} {b.nama[:60]!r:64} {ket[:70]}".encode("ascii", "replace").decode())
         print(f"{len(rencana)} perubahan direncanakan dari {len(baris)} beasiswa terbit.")
@@ -105,6 +122,8 @@ def main() -> None:
                 b.nama = ket[:300]
             elif aksi == "penyelenggara":
                 b.penyelenggara = None
+            elif aksi == "jenjang":
+                b.jenjang = ["pascadoktoral"]
         sesi.commit()
         print("diterapkan.")
 

@@ -26,7 +26,7 @@ from app.services.normalisasi import rapikan_nama, rapikan_penyelenggara
 KUNCI_AUTO = "auto_validasi_ai"
 JEDA_DETIK = 2.0
 BATAS_ITEM_LAMAN = 30
-JENJANG = {"D3", "D4", "S1", "S2", "S3"}
+JENJANG = {"D3", "D4", "S1", "S2", "S3", "pascadoktoral"}
 POTONGAN = 12000  # ukuran teks per panggilan AI saat membaca laman daftar yang panjang
 POTONGAN_MAKS = 6
 ALASAN_SITEMAP = "Dari peta situs, menunggu validasi"
@@ -49,7 +49,7 @@ Keluarkan JSON dengan bentuk:
   "tautan_penyelenggara": alamat laman resmi penyelenggara yang tertulis di teks dalam kurung siku, atau null,
   "penyelenggara": teks atau null,
   "negara": teks atau null,
-  "jenjang": daftar dari ["D3","D4","S1","S2","S3"],
+  "jenjang": daftar dari ["D3","D4","S1","S2","S3","pascadoktoral"],
   "manfaat": ringkasan satu atau dua kalimat atau null,
   "tenggat": "YYYY-MM-DD" atau null (batas akhir pendaftaran yang tertulis),
   "kutipan_tenggat": kutipan persis dari teks yang memuat tenggat, atau null,
@@ -67,7 +67,8 @@ TEKS LAMAN:
 PROMPT_DAFTAR = """Alamat laman: {url}
 
 Dari teks laman berikut, daftarkan program beasiswa yang disebut (maksimal {maks}). Keluarkan JSON:
-{{"beasiswa": [{{"nama": teks, "penyelenggara": teks atau null, "jenjang": daftar dari ["D3","D4","S1","S2","S3"],
+{{"beasiswa": [{{"nama": teks, "penyelenggara": teks atau null,
+ "jenjang": daftar dari ["D3","D4","S1","S2","S3","pascadoktoral"],
  "tautan": alamat lengkap yang tertulis di teks dalam kurung siku atau null,
  "tenggat": "YYYY-MM-DD" atau null, "kutipan_tenggat": kutipan persis atau null}}]}}
 Hanya masukkan program beasiswa yang benar-benar disebut; abaikan menu, iklan, dan artikel umum.

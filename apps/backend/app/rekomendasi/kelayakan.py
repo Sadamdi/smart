@@ -75,16 +75,26 @@ def _daftar(batas: dict | None) -> list[str]:
     return [str(x) for x in nilai]
 
 
-JENJANG_SAH = ("D3", "D4", "S1", "S2", "S3")
+JENJANG_SAH = ("D3", "D4", "S1", "S2", "S3", "pascadoktoral")
+# Program pascadoktoral sering tercatat S2 atau S3 oleh ekstraksi karena syaratnya menyebut gelar. Nama programnya lebih
+# dapat dipercaya, jadi nama yang menyebut postdoc dipakai sebagai jenjang program.
+_PASCADOKTORAL = re.compile(r"post[- ]?doc|postdoctoral|pasca[- ]?doktoral|pascadoktor")
+
+
+def program_pascadoktoral(nama: str | None) -> bool:
+    return bool(_PASCADOKTORAL.search((nama or "").lower()))
 
 
 def dengan_jenjang_beasiswa(
-    syarat: list[tuple[str, dict | None]], jenjang_beasiswa: list[str] | None
+    syarat: list[tuple[str, dict | None]], jenjang_beasiswa: list[str] | None, nama: str | None = None
 ) -> list[tuple[str, dict | None]]:
     """Kolom jenjang beasiswa dipakai sebagai syarat jenjang bila beasiswa belum punya syarat jenjang tercatat.
 
     Tanpa ini beasiswa "Under Graduate" (kolom S1) tanpa baris syarat jenjang akan dinyatakan memenuhi untuk mahasiswa S3.
+    Program yang namanya menyebut postdoc selalu berjenjang pascadoktoral, apa pun jenjang yang tercatat.
     """
+    if program_pascadoktoral(nama):
+        return [(j, b) for j, b in syarat if j != "jenjang"] + [("jenjang", {"nilai": ["pascadoktoral"]})]
     jenjang = [x for x in (jenjang_beasiswa or []) if x in JENJANG_SAH]
     tercatat = [j for j, b in syarat if j == "jenjang" and _daftar(b)]
     if tercatat:
@@ -275,7 +285,7 @@ _CALON_BARU = re.compile(
 )
 _PROFESI = re.compile(
     r"\b(santri|pondok pesantren|pesantren|guru|pendidik|tenaga kependidikan|nuptk|ustadz|ustadzah|pns|profesional|"
-    r"dosen|pegawai|karyawan|atlet|penyandang)\b"
+    r"dosen|pegawai|karyawan|atlet|penyandang|jurnalis|wartawan|journalists?|refugees?|pengungsi)\b"
 )
 
 
@@ -379,6 +389,13 @@ def _kelompok_sasaran(batas: dict | None, profil: ProfilKelayakan, hari_ini: dat
         return HasilSyarat(
             "lainnya", TOLERAN, 0.3, kekurangan="Ditujukan bagi mahasiswa kampus penyelenggara, pastikan kampus Anda sesuai"
         )
+    if teks.startswith("ditujukan bagi kelompok khusus"):  # jurnalis, ilmuwan dalam pengasingan, pengungsi
+        return HasilSyarat(
+            "lainnya",
+            TOLERAN,
+            0.3,
+            kekurangan="Ditujukan bagi kelompok khusus, misalnya jurnalis atau ilmuwan dalam pengasingan",
+        )
     if _PROFESI.search(teks):
         return HasilSyarat(
             "lainnya",
@@ -403,6 +420,8 @@ def _jenjang(jenis: str, batas: dict | None, profil: ProfilKelayakan) -> HasilSy
         return _tidak_diketahui(jenis, "jenjang")
     if profil.jenjang in diminta:
         return HasilSyarat(jenis, OK, 1.0, f"Jenjang {profil.jenjang} sesuai")
+    if "pascadoktoral" in diminta and profil.jenjang == "S3":
+        return HasilSyarat(jenis, OK, 1.0, "Program pascadoktoral bagi pemegang gelar doktor")
     tuju = [t for t in profil.jenjang_tuju if t in diminta]
     if tuju:
         return HasilSyarat(jenis, OK, 1.0, f"Jenjang tujuan {tuju[0]} sesuai")
@@ -478,6 +497,13 @@ class HasilKelayakan:
     skor: float
     alasan: list[str]
     catatan_kekurangan: list[str]
+    # syarat terukur selain jenjang dan berkas; makin sedikit, makin kecil kepercayaan pada skor kelayakan
+    jumlah_terukur: int = 0
+
+
+def _unik(teks: list[str]) -> list[str]:
+    """Kalimat ganda dibuang dengan urutan tetap, mis. dua syarat yang sama-sama menyebut program bagi dosen."""
+    return list(dict.fromkeys(teks))
 
 
 def nilai_kelayakan(
@@ -487,23 +513,32 @@ def nilai_kelayakan(
     if not hasil:
         # Tanpa syarat terukur tidak dapat dinyatakan memenuhi: ditandai hampir memenuhi dengan catatan yang jelas.
         return HasilKelayakan(HAMPIR, 0.4, [], ["Syarat belum tercatat, periksa laman resmi"])
-    alasan = [h.alasan for h in hasil if h.status == OK and h.alasan]
-    kurang = [h.kekurangan for h in hasil if h.status in (TOLERAN, TIDAK_DIKETAHUI) and h.kekurangan]
+    alasan = _unik([h.alasan for h in hasil if h.status == OK and h.alasan])
+    kurang = _unik([h.kekurangan for h in hasil if h.status in (TOLERAN, TIDAK_DIKETAHUI) and h.kekurangan])
     skor = sum(h.nilai for h in hasil) / len(hasil)
+    terukur = sum(1 for h in hasil if h.jenis not in _LEMAH)
     gagal = [h for h in hasil if h.status == GAGAL]
     if gagal:
-        return HasilKelayakan(BELUM, skor, alasan, [h.kekurangan for h in gagal if h.kekurangan] + kurang)
+        return HasilKelayakan(BELUM, skor, alasan, _unik([h.kekurangan for h in gagal if h.kekurangan] + kurang), terukur)
     if all(h.status == OK for h in hasil):
         kuat = [h for h in hasil if h.jenis not in _LEMAH]
         if not kuat:
             # Hanya jenjang (atau berkas) yang terukur: belum cukup untuk menyatakan memenuhi.
             return HasilKelayakan(
-                HAMPIR, min(skor, 0.5), alasan, ["Hanya jenjang yang tercatat, periksa syarat lain di laman resmi"]
+                HAMPIR,
+                min(skor, 0.5),
+                alasan,
+                ["Hanya jenjang yang tercatat, periksa syarat lain di laman resmi"],
+                terukur,
             )
         if len(kuat) < SYARAT_KUAT_MINIMUM:
             # Satu syarat terukur (mis. hanya kewarganegaraan) terlalu tipis untuk disebut memenuhi.
             return HasilKelayakan(
-                HAMPIR, min(skor, 0.5), alasan, ["Syarat terukur masih sedikit, periksa syarat lain di laman resmi"]
+                HAMPIR,
+                min(skor, 0.5),
+                alasan,
+                ["Syarat terukur masih sedikit, periksa syarat lain di laman resmi"],
+                terukur,
             )
-        return HasilKelayakan(MEMENUHI, skor, alasan, [])
-    return HasilKelayakan(HAMPIR, skor, alasan, kurang)
+        return HasilKelayakan(MEMENUHI, skor, alasan, [], terukur)
+    return HasilKelayakan(HAMPIR, skor, alasan, kurang, terukur)

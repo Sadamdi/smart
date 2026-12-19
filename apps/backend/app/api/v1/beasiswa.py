@@ -62,7 +62,7 @@ def daftar(
     pengguna: SaatIni,
     repo: RepoDep,
     q: Annotated[str | None, Query(max_length=100, description="Cari pada nama atau penyelenggara")] = None,
-    jenjang: Annotated[str | None, Query(pattern="^(D3|D4|S1|S2|S3)$")] = None,
+    jenjang: Annotated[str | None, Query(pattern="^(D3|D4|S1|S2|S3|pascadoktoral)$")] = None,
     negara: Annotated[str | None, Query(max_length=80)] = None,
     wilayah: Annotated[Literal["dalam", "luar"] | None, Query(description="dalam atau luar negeri")] = None,
     kursor: Annotated[str | None, Query(max_length=200)] = None,
@@ -109,7 +109,7 @@ def sinkron(sesi: Annotated[Session, Depends(get_session)], _: SaatIni) -> Amplo
 def detail(beasiswa_id: uuid.UUID, pengguna: SaatIni, repo: RepoDep, profil: ProfilDep) -> Amplop[BeasiswaDetail]:
     hasil = layanan.detail(repo, beasiswa_id, date.today())
     ringkas = BeasiswaRingkas.model_validate(hasil.beasiswa).model_dump()
-    nilai = layanan.nilai_untuk(hasil.persyaratan, profil, date.today(), hasil.beasiswa.jenjang)
+    nilai = layanan.nilai_untuk(hasil.persyaratan, profil, date.today(), hasil.beasiswa.jenjang, hasil.beasiswa.nama)
     ekstra_detail = peluang_untuk(
         pengguna,
         hasil.beasiswa,
