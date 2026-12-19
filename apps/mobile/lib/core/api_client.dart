@@ -196,6 +196,9 @@ class ApiClient {
       if (metode == 'DELETE' && jalur == '/chat/riwayat') {
         l?.chat.hapusSemua(); // salinan di ponsel ikut hilang, bukan muncul lagi saat luring
       }
+      if (metode == 'PUT' && jalur == '/me/dosen') {
+        l?.perbaruiProfilDosen(r.data); // rekomendasi luring langsung memakai profil akademik terbaru
+      }
       return r;
     } on ApiException catch (e) {
       if (!e.galatJaringan || l == null || body is FormData) rethrow;
@@ -226,7 +229,13 @@ class ApiClient {
       await l.kosongkanAntrean((m, j, b) => _kirim(m, j, body: b));
       if (l.menunggu.value > 0) return false;
       final beasiswa = (await _kirim('GET', '/beasiswa/sinkron')).data as List;
-      final profil = (await _kirim('GET', '/me')).data as Map<String, dynamic>;
+      final profil = Map<String, dynamic>.from(
+        (await _kirim('GET', '/me')).data as Map,
+      );
+      if (profil['peran'] == 'dosen') {
+        // mesin luring menilai syarat dosen dari profil akademiknya, sama dengan server
+        profil['profil_dosen'] = (await _kirim('GET', '/me/dosen')).data;
+      }
       final tersimpan = (await _kirim('GET', '/me/tersimpan')).data as List;
       final dokumen = (await _kirim('GET', '/me/dokumen')).data as List;
       await l.simpanSinkron(
