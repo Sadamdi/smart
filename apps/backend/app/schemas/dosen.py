@@ -2,15 +2,22 @@
 
 import re
 import uuid
+from datetime import date
+from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from app.rekomendasi.wilayah import negara_kanonik
 
 PANJANG_IDENTITAS = {"nidn": 10, "nuptk": 16}
 _ORCID = re.compile(r"^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$")
 
 TeksPendek = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Minat = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+StatusKepegawaian = Literal["tetap_pns", "tetap_non_pns", "pppk", "tidak_tetap"]
+TujuanStudi = Literal["dalam_negeri", "luar_negeri", "keduanya"]
+MAKS_NEGARA_TUJUAN = 5
 
 
 def orcid_sah(orcid: str) -> bool:
@@ -35,6 +42,14 @@ class ProfilDosenIn(BaseModel):
     minat_riset: list[Minat] | None = None
     jenjang_target: Literal["S2", "S3", "pascadoktoral"] | None = None
     orcid: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True)] | None = None
+    tanggal_lahir: date | None = None
+    status_kepegawaian: StatusKepegawaian | None = None
+    jenis_kampus: Literal["negeri", "swasta"] | None = None
+    ipk_terakhir: Annotated[Decimal, Field(ge=0, le=4, max_digits=3, decimal_places=2)] | None = None
+    skor_bahasa: dict[str, str | int | float] | None = None
+    tujuan_studi: TujuanStudi | None = None
+    negara_tujuan: list[TeksPendek] | None = None
+    tahun_mulai_mengabdi: Annotated[int, Field(ge=1950, le=2100)] | None = None
 
     @model_validator(mode="after")
     def _periksa(self) -> "ProfilDosenIn":
@@ -53,6 +68,24 @@ class ProfilDosenIn(BaseModel):
                 raise ValueError("ORCID tidak sah. Gunakan format 0000-0000-0000-000X")
         else:
             self.orcid = None
+        hari_ini = date.today()
+        if self.tanggal_lahir is not None and not (date(1930, 1, 1) <= self.tanggal_lahir <= hari_ini):
+            raise ValueError("Tanggal lahir tidak masuk akal")
+        if self.tahun_mulai_mengabdi is not None and self.tahun_mulai_mengabdi > hari_ini.year:
+            raise ValueError("Tahun mulai mengabdi tidak boleh melewati tahun ini")
+        if self.negara_tujuan is not None:
+            if len(self.negara_tujuan) > MAKS_NEGARA_TUJUAN:
+                raise ValueError(f"Negara tujuan paling banyak {MAKS_NEGARA_TUJUAN}")
+            baku: list[str] = []
+            for n in self.negara_tujuan:
+                k = negara_kanonik(n)
+                if k is None:
+                    raise ValueError(f"Negara tujuan {n} tidak dikenal, pilih dari daftar negara")
+                if k not in baku:
+                    baku.append(k)
+            self.negara_tujuan = baku or None
+        if self.skor_bahasa is not None:
+            self.skor_bahasa = {str(k).strip().lower(): v for k, v in self.skor_bahasa.items() if str(k).strip()} or None
         return self
 
     model_config = ConfigDict(
@@ -63,6 +96,14 @@ class ProfilDosenIn(BaseModel):
                 "bidang_ilmu": "Informatika",
                 "minat_riset": ["pemrosesan bahasa alami", "sistem rekomendasi"],
                 "jenjang_target": "S3",
+                "tanggal_lahir": "1990-05-17",
+                "status_kepegawaian": "tetap_non_pns",
+                "jenis_kampus": "negeri",
+                "ipk_terakhir": "3.70",
+                "skor_bahasa": {"toefl": 550},
+                "tujuan_studi": "luar_negeri",
+                "negara_tujuan": ["Jepang"],
+                "tahun_mulai_mengabdi": 2018,
             }
         }
     )
@@ -81,3 +122,11 @@ class ProfilDosenOut(BaseModel):
     jenjang_target: str | None = None
     orcid: str | None = None
     asal: str
+    tanggal_lahir: date | None = None
+    status_kepegawaian: str | None = None
+    jenis_kampus: str | None = None
+    ipk_terakhir: Decimal | None = None
+    skor_bahasa: dict | None = None
+    tujuan_studi: str | None = None
+    negara_tujuan: list[str] | None = None
+    tahun_mulai_mengabdi: int | None = None
