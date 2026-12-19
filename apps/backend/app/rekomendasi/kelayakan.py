@@ -38,6 +38,10 @@ class ProfilKelayakan:
     kewarganegaraan: str | None = None
     berkas_diunggah: set[str] = field(default_factory=set)
     jenjang_tuju: list[str] = field(default_factory=list)  # target studi dari profil lanjutan (mis. mahasiswa S1 menuju S2)
+    peran: str | None = None  # "dosen" untuk profil dari portal dosen; selain itu profil mahasiswa atau umum
+    status_kepegawaian: str | None = None  # dosen: tetap_pns, tetap_non_pns, pppk, tidak_tetap
+    tahun_mulai_mengabdi: int | None = None  # dosen: untuk syarat masa kerja minimum
+    tujuan_studi: str | None = None  # dosen: dalam_negeri, luar_negeri, atau keduanya
 
 
 @dataclass
@@ -274,12 +278,66 @@ _PROFESI = re.compile(
 )
 
 
-def _kelompok_sasaran(batas: dict | None, profil: ProfilKelayakan) -> HasilSyarat | None:
-    """Syarat deskriptif yang menyebut kelompok sasaran khusus. Profil belum memuat status itu, jadi tidak dapat dipastikan:
-    dinilai dalam toleransi dengan skor rendah agar tidak mengalahkan beasiswa yang jelas sesuai."""
+_DOSEN = re.compile(r"\bdosen\b")
+_DOSEN_TETAP = re.compile(r"\bdosen tetap\b")
+_MASA_KERJA = re.compile(
+    r"(?:masa kerja|mengabdi|pengalaman (?:kerja|mengajar)|bekerja)[^.;]{0,40}?"
+    r"(?:minimal|minimum|paling sedikit|sekurang-kurangnya|min\.?)\s*(\d{1,2})\s*tahun"
+    r"|(?:minimal|minimum|paling sedikit|sekurang-kurangnya)\s*(\d{1,2})\s*tahun[^.;]{0,40}?(?:masa kerja|mengabdi|bekerja)"
+)
+_TETAP = {"tetap_pns", "tetap_non_pns", "pppk"}
+
+
+def _masa_kerja(teks: str, profil: ProfilKelayakan, hari_ini: date) -> HasilSyarat | None:
+    m = _MASA_KERJA.search(teks)
+    if not m:
+        return None
+    minimum = int(m.group(1) or m.group(2))
+    if profil.tahun_mulai_mengabdi is None:
+        return HasilSyarat(
+            "lainnya", TIDAK_DIKETAHUI, 0.5, kekurangan=f"Perlu masa kerja minimal {minimum} tahun, isi tahun mulai mengabdi"
+        )
+    lama = hari_ini.year - profil.tahun_mulai_mengabdi
+    if lama >= minimum:
+        return HasilSyarat("lainnya", OK, 1.0, f"Masa kerja {lama} tahun memenuhi syarat {minimum} tahun")
+    return HasilSyarat("lainnya", GAGAL, 0.0, kekurangan=f"Perlu masa kerja minimal {minimum} tahun, saat ini {lama} tahun")
+
+
+def _sasaran_dosen(teks: str, profil: ProfilKelayakan, hari_ini: date) -> HasilSyarat | None:
+    """Syarat kelompok sasaran bagi profil dosen. Program untuk dosen dinilai dari status kepegawaian dan masa kerja."""
+    if _DOSEN.search(teks):
+        kerja = _masa_kerja(teks, profil, hari_ini)
+        if kerja is not None and kerja.status == GAGAL:
+            return kerja
+        if _DOSEN_TETAP.search(teks):
+            if profil.status_kepegawaian is None:
+                return HasilSyarat(
+                    "lainnya", TIDAK_DIKETAHUI, 0.7, kekurangan="Ditujukan bagi dosen tetap, isi status kepegawaian"
+                )
+            if profil.status_kepegawaian not in _TETAP:
+                return HasilSyarat("lainnya", GAGAL, 0.0, kekurangan="Ditujukan bagi dosen tetap")
+        if kerja is not None and kerja.status != OK:
+            return kerja
+        return HasilSyarat("lainnya", OK, 1.0, "Program ditujukan bagi dosen")
+    kerja = _masa_kerja(teks, profil, hari_ini)
+    if kerja is not None:
+        return kerja
+    if _CALON_BARU.search(teks):
+        return HasilSyarat("lainnya", TOLERAN, 0.2, kekurangan="Ditujukan bagi calon mahasiswa baru atau pelajar")
+    return None
+
+
+def _kelompok_sasaran(batas: dict | None, profil: ProfilKelayakan, hari_ini: date | None = None) -> HasilSyarat | None:
+    """Syarat deskriptif yang menyebut kelompok sasaran khusus. Profil mahasiswa belum memuat status itu, jadi tidak dapat
+    dipastikan: dinilai dalam toleransi dengan skor rendah agar tidak mengalahkan beasiswa yang jelas sesuai. Profil dosen
+    memuat status kepegawaian dan masa kerja, jadi program untuk dosen dapat dinilai langsung."""
     teks = str((batas or {}).get("teks", "")).lower()
     if not teks:
         return None
+    if profil.peran == "dosen":
+        hasil = _sasaran_dosen(teks, profil, hari_ini or date.today())
+        if hasil is not None:
+            return hasil
     if _CALON_BARU.search(teks) and (profil.semester or 0) >= 1:
         return HasilSyarat(
             "lainnya", TOLERAN, 0.3, kekurangan="Ditujukan bagi calon mahasiswa baru atau pelajar, periksa laman resmi"
@@ -330,7 +388,8 @@ def periksa_syarat(
     if jenis == "ipk_minimum":
         return _ipk(jenis, batas, profil, tol)
     if jenis in ("semester_minimum", "semester_maksimum"):
-        return _semester(jenis, batas, profil, tol)
+        # semester hanya berlaku bagi mahasiswa yang sedang kuliah; dosen mendaftar sebagai calon mahasiswa jenjang lanjut
+        return None if profil.peran == "dosen" else _semester(jenis, batas, profil, tol)
     if jenis == "jenjang":
         return _jenjang(jenis, batas, profil)
     if jenis == "jenis_kampus":
@@ -350,6 +409,8 @@ def periksa_syarat(
             return HasilSyarat(jenis, OK, 1.0, f"Usia {u} tahun dalam batas {int(maks)} tahun")
         return HasilSyarat(jenis, GAGAL, 0.0, kekurangan=f"Batas usia {int(maks)} tahun")
     if jenis == "penghasilan_maksimum":
+        if profil.peran == "dosen":  # batas penghasilan orang tua ditujukan bagi calon mahasiswa yang masih ditanggung
+            return None
         maks = _angka(batas)
         if maks is None:
             return None
@@ -361,7 +422,7 @@ def periksa_syarat(
     if jenis == "sertifikat_bahasa":
         return _bahasa(jenis, batas, profil, tol)
     if jenis == "lainnya":
-        return _kelompok_sasaran(batas, profil)
+        return _kelompok_sasaran(batas, profil, hari_ini)
     if jenis == "berkas_pendukung":
         nama = str((batas or {}).get("nama", "")).strip()
         if not nama:

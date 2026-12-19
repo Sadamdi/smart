@@ -369,6 +369,18 @@ class ProfilDosen(IdMixin, WaktuMixin, Base):
         CheckConstraint("nomor_identitas ~ '^[0-9]{10,16}$'", name="nomor_identitas"),
         CheckConstraint("jenjang_target is null or jenjang_target in ('S2','S3','pascadoktoral')", name="jenjang_target"),
         CheckConstraint("asal in ('mandiri','unggahan_instansi')", name="asal"),
+        CheckConstraint(
+            "status_kepegawaian is null or status_kepegawaian in ('tetap_pns','tetap_non_pns','pppk','tidak_tetap')",
+            name="status_kepegawaian",
+        ),
+        CheckConstraint("jenis_kampus is null or jenis_kampus in ('negeri','swasta')", name="jenis_kampus"),
+        CheckConstraint("ipk_terakhir is null or (ipk_terakhir >= 0 and ipk_terakhir <= 4)", name="ipk_terakhir"),
+        CheckConstraint(
+            "tujuan_studi is null or tujuan_studi in ('dalam_negeri','luar_negeri','keduanya')", name="tujuan_studi"
+        ),
+        CheckConstraint(
+            "tahun_mulai_mengabdi is null or (tahun_mulai_mengabdi between 1950 and 2100)", name="tahun_mulai_mengabdi"
+        ),
         UniqueConstraint("pengguna_id", name="uq_profil_dosen_pengguna_id"),
         UniqueConstraint("jenis_identitas", "nomor_identitas", name="uq_profil_dosen_identitas"),
     )
@@ -384,6 +396,15 @@ class ProfilDosen(IdMixin, WaktuMixin, Base):
     # ORCID diisi dosen sendiri dengan persetujuannya; tidak diambil otomatis dari PDDikti atau SINTA
     orcid: Mapped[str | None] = mapped_column(Text)
     asal: Mapped[str] = mapped_column(Text, nullable=False, server_default="mandiri")
+    # Kolom di bawah dipakai mesin rekomendasi untuk memeriksa syarat beasiswa dosen.
+    tanggal_lahir: Mapped[date | None] = mapped_column(Date)
+    status_kepegawaian: Mapped[str | None] = mapped_column(Text)
+    jenis_kampus: Mapped[str | None] = mapped_column(Text)
+    ipk_terakhir: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
+    skor_bahasa: Mapped[dict | None] = mapped_column(JSONB)
+    tujuan_studi: Mapped[str | None] = mapped_column(Text)
+    negara_tujuan: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    tahun_mulai_mengabdi: Mapped[int | None] = mapped_column(Integer)
 
 
 class DosenInstansi(IdMixin, WaktuMixin, Base):

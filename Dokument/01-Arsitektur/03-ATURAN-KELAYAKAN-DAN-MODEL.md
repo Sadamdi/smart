@@ -83,6 +83,25 @@ Setiap hasil menyimpan:
 
 Teks tidak boleh menyatakan pasti diterima atau ditolak.
 
+## Profil dosen
+
+Pengguna berperan dosen tidak memakai profil mahasiswa. Mesin membaca profil akademik dosen (tabel `profil_dosen`) dengan pemetaan berikut.
+
+| Kolom profil dosen | Dipakai untuk |
+| --- | --- |
+| `pendidikan_terakhir` | Jenjang saat ini |
+| `jenjang_target` | Jenjang tujuan. Pascadoktoral dibaca sebagai program bagi pemegang S3 |
+| `tanggal_lahir` | Syarat usia maksimum |
+| `ipk_terakhir` | Syarat IPK minimum |
+| `jenis_kampus` | Syarat jenis kampus asal |
+| `skor_bahasa` | Syarat sertifikat bahasa, dengan format sama seperti profil mahasiswa |
+| `status_kepegawaian` | Syarat deskriptif yang menyebut dosen tetap. Status `tetap_pns`, `tetap_non_pns`, dan `pppk` dihitung sebagai dosen tetap |
+| `tahun_mulai_mengabdi` | Syarat deskriptif masa kerja minimum, dihitung dari selisih tahun berjalan |
+| `tujuan_studi` | Beasiswa di luar wilayah tujuan (dalam atau luar negeri) tetap tampil dengan catatan, dan skornya dikalikan 0,85 sehingga turun dalam urutan tanpa berubah kategori |
+| `bidang_ilmu`, `minat_riset`, `jabatan_fungsional`, `negara_tujuan` | Teks profil untuk lapis kemiripan |
+
+Syarat semester dan penghasilan orang tua tidak dinilai bagi dosen karena hanya berlaku bagi mahasiswa yang sedang kuliah atau masih ditanggung orang tua. Program yang ditujukan bagi calon mahasiswa baru diberi nilai toleransi rendah. Menyimpan profil dosen memperbarui waktu ubah akun sehingga rekomendasi dihitung ulang saat dibuka berikutnya.
+
 ## Evaluasi
 
 | Ukuran | Target | Cara |

@@ -9,7 +9,7 @@ from sqlalchemy import and_, case, delete, func, insert, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models import Beasiswa, BerkasWajib, DokumenPengguna, Pengguna, Persyaratan, Rekomendasi
+from app.models import Beasiswa, BerkasWajib, DokumenPengguna, Pengguna, Persyaratan, ProfilDosen, Rekomendasi
 from app.rekomendasi.embedding import PengemasHash, teks_profil
 from app.rekomendasi.kelayakan import ProfilKelayakan, dengan_jenjang_beasiswa
 from app.rekomendasi.konfigurasi import VERSI_MODEL
@@ -35,11 +35,60 @@ def teks_tambahan(p: Pengguna) -> str:
     return " ".join(x for x in bagian if x).strip()
 
 
-def profil_dari(sesi: Session, p: Pengguna) -> ProfilKelayakan:
+def profil_dosen(sesi: Session, p: Pengguna) -> ProfilDosen | None:
+    """Profil akademik bila pengguna berperan dosen. Pengguna lain memakai profil mahasiswa atau umum."""
+    if p.peran != "dosen":
+        return None
+    return sesi.scalars(select(ProfilDosen).where(ProfilDosen.pengguna_id == p.id)).first()
+
+
+def teks_dosen(d: ProfilDosen) -> str:
+    """Kata kunci profil dosen untuk lapisan kemiripan: bidang ilmu, minat riset, jabatan, dan negara tujuan."""
+    bagian = [d.bidang_ilmu or "", d.jabatan_fungsional or "", *(d.minat_riset or []), *(d.negara_tujuan or [])]
+    if d.jenjang_target:
+        bagian.append(f"studi lanjut {d.jenjang_target} dosen")
+    return " ".join(x for x in bagian if x).strip()
+
+
+def _jenjang_tuju_dosen(d: ProfilDosen) -> list[str]:
+    # pascadoktoral tidak tercatat sebagai jenjang beasiswa; program semacam itu biasanya ditujukan bagi pemegang S3
+    if d.jenjang_target == "pascadoktoral":
+        return ["S3"]
+    return [d.jenjang_target] if d.jenjang_target else []
+
+
+def _berkas(sesi: Session, p: Pengguna) -> set[str]:
     berkas: set[str] = set()
     for d in sesi.scalars(select(DokumenPengguna).where(DokumenPengguna.pengguna_id == p.id)):
         berkas.add(d.jenis)
         berkas.add(d.nama_berkas)
+    return berkas
+
+
+def profil_dari(sesi: Session, p: Pengguna, dosen: ProfilDosen | None = None) -> ProfilKelayakan:
+    """Profil untuk mesin kelayakan. Dosen memakai profil akademiknya; pengguna lain memakai profil mahasiswa atau umum."""
+    if dosen is None:
+        dosen = profil_dosen(sesi, p)
+    berkas = _berkas(sesi, p)
+    if dosen is not None:
+        return ProfilKelayakan(
+            jenjang=dosen.pendidikan_terakhir,
+            ipk=float(dosen.ipk_terakhir) if dosen.ipk_terakhir is not None else None,
+            jenis_kampus=dosen.jenis_kampus,
+            kota_domisili=p.kota_domisili,
+            negara_domisili=p.negara_domisili,
+            provinsi_domisili=p.provinsi_domisili,
+            daerah_asal=[x for x in (lanjutan(p).get("kota_asal"), lanjutan(p).get("provinsi_asal")) if x],
+            tanggal_lahir=dosen.tanggal_lahir,
+            skor_bahasa=dosen.skor_bahasa,
+            kewarganegaraan=p.kewarganegaraan,
+            berkas_diunggah=berkas,
+            jenjang_tuju=_jenjang_tuju_dosen(dosen),
+            peran="dosen",
+            status_kepegawaian=dosen.status_kepegawaian,
+            tahun_mulai_mengabdi=dosen.tahun_mulai_mengabdi,
+            tujuan_studi=dosen.tujuan_studi,
+        )
     return ProfilKelayakan(
         jenjang=p.jenjang,
         semester=p.semester,
@@ -111,6 +160,7 @@ def _masukan(sesi: Session, hari_ini: date) -> list[MasukanBeasiswa]:
             b.tenggat,
             dengan_jenjang_beasiswa(syarat.get(b.id, []), b.jenjang)
             + _turunan(b.nama, b.penyelenggara, syarat.get(b.id, [])),
+            b.negara,
         )
         for b in baris
         if not _BUKAN_KULIAH.search(b.nama.lower())
@@ -124,17 +174,19 @@ def _kunci_hitung(sesi: Session, p: Pengguna) -> None:
         sesi.execute(text("select pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": str(p.id)})
 
 
+def _bahan_teks(p: Pengguna, dosen: ProfilDosen | None) -> tuple[list[str] | None, str | None, list[str] | None, str]:
+    """Minat, program studi, kondisi khusus, dan catatan untuk lapisan kemiripan."""
+    if dosen is not None:
+        return dosen.minat_riset, dosen.bidang_ilmu, None, teks_dosen(dosen)
+    return p.minat, p.program_studi, p.kondisi_khusus, teks_tambahan(p)
+
+
 def hitung(sesi: Session, p: Pengguna, hari_ini: date) -> list[HasilRekomendasi]:
     _kunci_hitung(sesi, p)
-    hasil = susun(
-        profil_dari(sesi, p),
-        p.minat,
-        p.program_studi,
-        _masukan(sesi, hari_ini),
-        hari_ini,
-        kondisi_khusus=p.kondisi_khusus,
-        catatan=teks_tambahan(p),
-    )
+    dosen = profil_dosen(sesi, p)
+    profil = profil_dari(sesi, p, dosen)
+    minat, prodi, kondisi, catatan = _bahan_teks(p, dosen)
+    hasil = susun(profil, minat, prodi, _masukan(sesi, hari_ini), hari_ini, kondisi_khusus=kondisi, catatan=catatan)
     versi = VERSI_MODEL
     model = muat(get_settings().model_peringkat_path)
     if model is not None:
@@ -159,9 +211,7 @@ def hitung(sesi: Session, p: Pengguna, hari_ini: date) -> list[HasilRekomendasi]
                 for h in hasil
             ],
         )
-    p.vektor_profil = PengemasHash().kemas(
-        teks_profil(p.minat, p.program_studi, p.jenjang, p.kondisi_khusus, teks_tambahan(p))
-    )
+    p.vektor_profil = PengemasHash().kemas(teks_profil(minat, prodi, profil.jenjang, kondisi, catatan))
     sesi.flush()
     return hasil
 
