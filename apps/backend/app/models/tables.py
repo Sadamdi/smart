@@ -381,6 +381,7 @@ class ProfilDosen(IdMixin, WaktuMixin, Base):
         CheckConstraint(
             "tahun_mulai_mengabdi is null or (tahun_mulai_mengabdi between 1950 and 2100)", name="tahun_mulai_mengabdi"
         ),
+        CheckConstraint("openalex_id is null or openalex_id ~ '^A[0-9]+$'", name="openalex_id"),
         UniqueConstraint("pengguna_id", name="uq_profil_dosen_pengguna_id"),
         UniqueConstraint("jenis_identitas", "nomor_identitas", name="uq_profil_dosen_identitas"),
     )
@@ -405,6 +406,15 @@ class ProfilDosen(IdMixin, WaktuMixin, Base):
     tujuan_studi: Mapped[str | None] = mapped_column(Text)
     negara_tujuan: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     tahun_mulai_mengabdi: Mapped[int | None] = mapped_column(Integer)
+    # Tautan profil riset hanya disimpan dan ditampilkan; tidak diambil otomatis karena Scopus butuh langganan institusi,
+    # sedangkan Google Scholar dan SINTA tidak menyediakan API publik.
+    tautan_scopus: Mapped[str | None] = mapped_column(Text)
+    tautan_scholar: Mapped[str | None] = mapped_column(Text)
+    tautan_sinta: Mapped[str | None] = mapped_column(Text)
+    # Ringkasan publikasi diambil dari OpenAlex (API terbuka) memakai ORCID atau ID OpenAlex atas permintaan dosen.
+    openalex_id: Mapped[str | None] = mapped_column(Text)
+    publikasi: Mapped[dict | None] = mapped_column(JSONB)
+    publikasi_diperbarui: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class DosenInstansi(IdMixin, WaktuMixin, Base):

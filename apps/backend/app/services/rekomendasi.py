@@ -17,6 +17,7 @@ from app.rekomendasi.mesin import HasilRekomendasi, MasukanBeasiswa, susun
 from app.rekomendasi.peringkat import muat, skor_tersimpan, urut_ulang
 from app.rekomendasi.wilayah import provinsi_kanonik
 from app.services.kartu import sesuai_wilayah
+from app.services.publikasi import teks_publikasi
 
 
 def lanjutan(p: Pengguna) -> dict:
@@ -43,8 +44,9 @@ def profil_dosen(sesi: Session, p: Pengguna) -> ProfilDosen | None:
 
 
 def teks_dosen(d: ProfilDosen) -> str:
-    """Kata kunci profil dosen untuk lapisan kemiripan: bidang ilmu, minat riset, jabatan, dan negara tujuan."""
+    """Kata kunci profil dosen untuk lapisan kemiripan: bidang ilmu, minat riset, jabatan, negara tujuan, dan publikasi."""
     bagian = [d.bidang_ilmu or "", d.jabatan_fungsional or "", *(d.minat_riset or []), *(d.negara_tujuan or [])]
+    bagian.append(teks_publikasi(d.publikasi))
     if d.jenjang_target:
         bagian.append(f"studi lanjut {d.jenjang_target} dosen")
     return " ".join(x for x in bagian if x).strip()
@@ -88,6 +90,7 @@ def profil_dari(sesi: Session, p: Pengguna, dosen: ProfilDosen | None = None) ->
             status_kepegawaian=dosen.status_kepegawaian,
             tahun_mulai_mengabdi=dosen.tahun_mulai_mengabdi,
             tujuan_studi=dosen.tujuan_studi,
+            jumlah_publikasi=(dosen.publikasi or {}).get("jumlah_karya"),
         )
     return ProfilKelayakan(
         jenjang=p.jenjang,
