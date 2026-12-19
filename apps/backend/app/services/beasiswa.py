@@ -34,11 +34,15 @@ class PenilaianDetail:
 
 
 def nilai_untuk(
-    persyaratan: list, profil: ProfilKelayakan, hari_ini: date, jenjang_beasiswa: list[str] | None = None
+    persyaratan: list,
+    profil: ProfilKelayakan,
+    hari_ini: date,
+    jenjang_beasiswa: list[str] | None = None,
+    nama: str | None = None,
 ) -> PenilaianDetail:
     """Menilai tiap syarat dan keseluruhan beasiswa terhadap profil pengguna (mesin yang sama dengan rekomendasi)."""
     pasangan = [(s.jenis, s.nilai_batas) for s in persyaratan]
-    lengkap = dengan_jenjang_beasiswa(pasangan, jenjang_beasiswa)  # syarat tambahan berindeks setelah syarat tercatat
+    lengkap = dengan_jenjang_beasiswa(pasangan, jenjang_beasiswa, nama)  # syarat tambahan berindeks setelah syarat tercatat
     hasil = PenilaianDetail(kelayakan=nilai_kelayakan(lengkap, profil, hari_ini))
     for i, (jenis, batas) in enumerate(lengkap):
         h = periksa_syarat(jenis, batas, profil, hari_ini)

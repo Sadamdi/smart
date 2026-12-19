@@ -115,7 +115,11 @@ class HasilKelayakan {
     this.alasan,
     this.catatan, [
     this.rincian = const [],
+    this.jumlahTerukur = 0,
   ]);
+
+  /// Syarat terukur selain jenjang dan berkas (sama dengan backend), untuk faktor kepercayaan urutan.
+  final int jumlahTerukur;
 
   /// Penilaian tiap syarat (null bila syarat hanya informasi), sejajar dengan daftar syarat masukan.
   final List<HasilSyarat?> rincian;
@@ -179,7 +183,7 @@ List<String> _daftar(Map<String, dynamic>? batas) {
   return ['$v'];
 }
 
-const jenjangSah = ['D3', 'D4', 'S1', 'S2', 'S3'];
+const jenjangSah = ['D3', 'D4', 'S1', 'S2', 'S3', 'pascadoktoral'];
 
 List<Syarat> denganJenjangBeasiswa(
   List<Syarat> syarat,
@@ -545,7 +549,7 @@ final _calonBaru = RegExp(
 );
 final _profesi = RegExp(
   r'\b(santri|pondok pesantren|pesantren|guru|pendidik|tenaga kependidikan|nuptk|ustadz|ustadzah|pns|profesional|'
-  r'dosen|pegawai|karyawan|atlet|penyandang)\b',
+  r'dosen|pegawai|karyawan|atlet|penyandang|jurnalis|wartawan|journalists?|refugees?|pengungsi)\b',
 );
 
 final _kataDosen = RegExp(r'\bdosen\b');
@@ -700,6 +704,15 @@ HasilSyarat? _kelompokSasaran(
       kekurangan: 'Ditujukan bagi mahasiswa kampus penyelenggara, pastikan kampus Anda sesuai',
     );
   }
+  if (teks.startsWith('ditujukan bagi kelompok khusus')) {
+    return HasilSyarat(
+      'lainnya',
+      _toleran,
+      0.3,
+      kekurangan:
+          'Ditujukan bagi kelompok khusus, misalnya jurnalis atau ilmuwan dalam pengasingan',
+    );
+  }
   if (_profesi.hasMatch(teks)) {
     return HasilSyarat(
       'lainnya',
@@ -725,6 +738,14 @@ HasilSyarat? _jenjang(
   }
   if (p.jenjang != null && diminta.contains(p.jenjang)) {
     return HasilSyarat(jenis, _ok, 1.0, alasan: 'Jenjang ${p.jenjang} sesuai');
+  }
+  if (diminta.contains('pascadoktoral') && p.jenjang == 'S3') {
+    return HasilSyarat(
+      jenis,
+      _ok,
+      1.0,
+      alasan: 'Program pascadoktoral bagi pemegang gelar doktor',
+    );
   }
   final tuju = [
     for (final t in p.jenjangTuju)
@@ -876,39 +897,57 @@ HasilKelayakan nilaiKelayakan(
       'Syarat belum tercatat, periksa laman resmi',
     ], rincian);
   }
-  final alasan = [
+  final alasan = <String>{
     for (final h in hasil)
       if (h.status == _ok && (h.alasan?.isNotEmpty ?? false)) h.alasan!,
-  ];
-  final kurang = [
+  }.toList();
+  final kurang = <String>{
     for (final h in hasil)
       if ((h.status == _toleran || h.status == _tidakTahu) &&
           (h.kekurangan?.isNotEmpty ?? false))
         h.kekurangan!,
-  ];
+  }.toList();
   final skor = hasil.fold<double>(0, (a, h) => a + h.nilai) / hasil.length;
+  final terukur = hasil.where((h) => !_lemah.contains(h.jenis)).length;
   final gagal = hasil.where((h) => h.status == _gagal).toList();
   if (gagal.isNotEmpty) {
-    return HasilKelayakan(belum, skor, alasan, [
-      for (final h in gagal)
-        if (h.kekurangan?.isNotEmpty ?? false) h.kekurangan!,
-      ...kurang,
-    ], rincian);
+    return HasilKelayakan(
+      belum,
+      skor,
+      alasan,
+      <String>{
+        for (final h in gagal)
+          if (h.kekurangan?.isNotEmpty ?? false) h.kekurangan!,
+        ...kurang,
+      }.toList(),
+      rincian,
+      terukur,
+    );
   }
   if (hasil.every((h) => h.status == _ok)) {
     final kuat = hasil.where((h) => !_lemah.contains(h.jenis)).toList();
     final batasSkor = skor < 0.5 ? skor : 0.5;
     if (kuat.isEmpty) {
-      return HasilKelayakan(hampir, batasSkor, alasan, [
-        'Hanya jenjang yang tercatat, periksa syarat lain di laman resmi',
-      ], rincian);
+      return HasilKelayakan(
+        hampir,
+        batasSkor,
+        alasan,
+        ['Hanya jenjang yang tercatat, periksa syarat lain di laman resmi'],
+        rincian,
+        terukur,
+      );
     }
     if (kuat.length < syaratKuatMinimum) {
-      return HasilKelayakan(hampir, batasSkor, alasan, [
-        'Syarat terukur masih sedikit, periksa syarat lain di laman resmi',
-      ], rincian);
+      return HasilKelayakan(
+        hampir,
+        batasSkor,
+        alasan,
+        ['Syarat terukur masih sedikit, periksa syarat lain di laman resmi'],
+        rincian,
+        terukur,
+      );
     }
-    return HasilKelayakan(memenuhi, skor, alasan, [], rincian);
+    return HasilKelayakan(memenuhi, skor, alasan, [], rincian, terukur);
   }
-  return HasilKelayakan(hampir, skor, alasan, kurang, rincian);
+  return HasilKelayakan(hampir, skor, alasan, kurang, rincian, terukur);
 }

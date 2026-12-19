@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_mobile/core/lokal/mesin_lokal.dart';
+import 'package:smart_mobile/core/lokal/urutan.dart';
 
 /// Membandingkan mesin luring dengan hasil server pada data dan profil nyata (diambil 18 November 2026).
 void main() {
@@ -33,16 +34,38 @@ void main() {
         beda.add('${x.b['nama']}: tidak ada di server');
         continue;
       }
+      // Alasan dan catatan yang sama kini hanya dihitung sekali (sama dengan backend), sedangkan data acuan diambil
+      // sebelum aturan itu. Bila jumlahnya sama, semua harus persis; bila lebih kecil, kategori tetap harus sama.
+      final hitunganSama = x.m.terpenuhi == s[2] && x.m.total == s[3];
+      final lebihKecil =
+          x.m.terpenuhi <= (s[2] as num) && x.m.total <= (s[3] as num);
       if (x.h.kategori != s[0] ||
-          x.estimasi != s[1] ||
-          x.m.terpenuhi != s[2] ||
-          x.m.total != s[3]) {
+          (hitunganSama && x.estimasi != s[1]) ||
+          (!hitunganSama && !lebihKecil)) {
         beda.add(
           '${x.b['nama']}: lokal ${x.h.kategori} ${x.estimasi} ${x.m.terpenuhi}/${x.m.total} | server ${s.join(' ')}',
         );
       }
     }
-    expect(lokal.length, hasil.length);
+    // Mesin kini menyimpan satu baris per program. Data acuan diambil sebelum aturan itu, jadi setiap baris server yang
+    // tidak ada di hasil lokal harus berupa program ganda dari baris yang ada.
+    expect(lokal.length, lessThanOrEqualTo(hasil.length));
+    final namaServer = {
+      for (final x in data) '${(x as Map)['id']}': '${x['nama']}',
+    };
+    final kunciLokal = [for (final x in lokal) kunciNama('${x.b['nama']}')];
+    final idLokal = {for (final x in lokal) '${x.b['id']}'};
+    final hilangBukanGanda = [
+      for (final id in hasil.keys)
+        if (!idLokal.contains(id))
+          if (!kunciLokal.any(
+            (k) =>
+                k.join(' ') == kunciNama(namaServer[id] ?? '').join(' ') ||
+                miripNama(k, kunciNama(namaServer[id] ?? '')),
+          ))
+            namaServer[id] ?? id,
+    ];
+    expect(hilangBukanGanda, isEmpty);
     expect(
       beda,
       isEmpty,

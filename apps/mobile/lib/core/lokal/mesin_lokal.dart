@@ -16,6 +16,7 @@ import '../api_client.dart';
 import 'chat_lokal.dart';
 import 'kelayakan.dart';
 import 'peluang.dart';
+import 'urutan.dart';
 import 'wilayah.dart';
 
 class HasilLokal {
@@ -287,9 +288,8 @@ class MesinLokal {
     if (p['peran'] != 'dosen' || d == null) return null;
     final pl = (p['profil_lanjutan'] as Map?)?.cast<String, dynamic>() ?? {};
     String? s(String k) => d[k] as String?;
-    // pascadoktoral tidak tercatat sebagai jenjang beasiswa; dibaca sebagai program bagi pemegang S3
-    final target = s('jenjang_target');
-    final tuju = target == 'pascadoktoral' ? 'S3' : target;
+    // pascadoktoral tercatat sebagai jenjang program (sama dengan backend), jadi dicocokkan langsung
+    final tuju = s('jenjang_target');
     return ProfilKelayakan(
       jenjang: s('pendidikan_terakhir'),
       ipk: d['ipk_terakhir'] == null
@@ -409,17 +409,19 @@ class MesinLokal {
       hasil.add(HasilLokal(b, h, m, est));
     }
     const urutan = {memenuhi: 0, hampir: 1, belum: 2};
+    // skor urutan memakai faktor kepercayaan seperti backend; kategori dan skor yang ditampilkan tidak berubah
+    double skorUrut(HasilLokal x) => x.h.skor * kepercayaan(x.h.jumlahTerukur);
     hasil.sort((a, b) {
       final k = urutan[a.h.kategori]!.compareTo(urutan[b.h.kategori]!);
       if (k != 0) return k;
-      final s = b.h.skor.compareTo(a.h.skor);
+      final s = skorUrut(b).compareTo(skorUrut(a));
       if (s != 0) return s;
       return (a.tenggat ?? DateTime(9999)).compareTo(
         b.tenggat ?? DateTime(9999),
       );
     });
     _hari = hari;
-    return _hasil = hasil;
+    return _hasil = buangGanda(hasil, (x) => '${x.b['nama'] ?? ''}');
   }
 
   bool _wilayahSesuai(HasilLokal x, String? wilayah) {

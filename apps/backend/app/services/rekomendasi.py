@@ -53,9 +53,7 @@ def teks_dosen(d: ProfilDosen) -> str:
 
 
 def _jenjang_tuju_dosen(d: ProfilDosen) -> list[str]:
-    # pascadoktoral tidak tercatat sebagai jenjang beasiswa; program semacam itu biasanya ditujukan bagi pemegang S3
-    if d.jenjang_target == "pascadoktoral":
-        return ["S3"]
+    # pascadoktoral kini tercatat sebagai jenjang program, jadi dosen yang menuju pascadoktoral dicocokkan langsung
     return [d.jenjang_target] if d.jenjang_target else []
 
 
@@ -116,15 +114,24 @@ _PEMDA = re.compile(
     r"|\b(?:pemkab|pemkot|pemprov|kab)\.? ([a-z]+)\b"
 )
 _KAMPUS = re.compile(r"^(universitas|institut|sekolah tinggi|politeknik|stikes|stie|stai|stmik|stikom|akademi)")
+# Program bagi kelompok yang tidak tercatat di profil: jurnalis, ilmuwan dalam pengasingan, pengungsi.
+_KHUSUS = re.compile(
+    r"\b(jurnalis|wartawan|journalis[a-z]*|world press|press fellowship|pengasingan|exile[ds]?|"
+    r"scholars? at risk|scientists? at risk|refugees?|pengungsi)\b"
+)
+_KHUSUS_NAMA = re.compile(r"\bPAUSE\b")  # programme national d'accueil en urgence des scientifiques en exil
 _KELOMPOK_NAMA = re.compile(
     r"\b(atlet|santri|guru|difabel|disabilitas|penyandang)\b|kurang\s*mampu|tidak\s*mampu|miskin"
     r"|\b(?:dosen|keagamaan|muhammadiyah|banggit|pjj)\b|lanjut doktor"
 )
 
 
-def _turunan(nama: str, penyelenggara: str | None, syarat: list[tuple[str, dict | None]]) -> list[tuple[str, dict | None]]:
+def _turunan(
+    nama: str, penyelenggara: str | None, syarat: list[tuple[str, dict | None]], manfaat: str | None = None
+) -> list[tuple[str, dict | None]]:
     """Syarat tambahan yang tersirat pada nama dan penyelenggara, hanya bila syarat serupa belum tercatat:
-    program pemerintah daerah (domisili) dan program kampus tertentu (mahasiswa kampus itu)."""
+    program pemerintah daerah (domisili), program kampus tertentu (mahasiswa kampus itu), dan program bagi kelompok
+    khusus yang terbaca dari nama atau ringkasan manfaat."""
     ada = {j for j, _ in syarat}
     teks = f"{nama} {penyelenggara or ''}".lower()
     tambahan: list[tuple[str, dict | None]] = []
@@ -138,6 +145,8 @@ def _turunan(nama: str, penyelenggara: str | None, syarat: list[tuple[str, dict 
         tambahan.append(("lainnya", {"teks": f"Khusus mahasiswa {penyelenggara}"}))
     if _KELOMPOK_NAMA.search(nama.lower()):
         tambahan.append(("lainnya", {"teks": f"Khusus mahasiswa kelompok tertentu pada nama program: {nama}"}))
+    if _KHUSUS_NAMA.search(nama) or _KHUSUS.search(f"{nama} {manfaat or ''}".lower()):
+        tambahan.append(("lainnya", {"teks": f"Ditujukan bagi kelompok khusus pada program: {nama}"}))
     return tambahan
 
 
@@ -161,8 +170,8 @@ def _masukan(sesi: Session, hari_ini: date) -> list[MasukanBeasiswa]:
             b.penyelenggara,
             b.manfaat,
             b.tenggat,
-            dengan_jenjang_beasiswa(syarat.get(b.id, []), b.jenjang)
-            + _turunan(b.nama, b.penyelenggara, syarat.get(b.id, [])),
+            dengan_jenjang_beasiswa(syarat.get(b.id, []), b.jenjang, b.nama)
+            + _turunan(b.nama, b.penyelenggara, syarat.get(b.id, []), b.manfaat),
             b.negara,
         )
         for b in baris

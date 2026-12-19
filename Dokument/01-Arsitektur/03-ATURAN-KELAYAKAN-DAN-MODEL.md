@@ -74,6 +74,16 @@ Fallback:
 7. Untuk kategori 4 dan 5 hitung kemiripan dan skor gabungan, urutkan, simpan alasan
 ```
 
+## Kepercayaan, program ganda, dan kelompok khusus
+
+Skor kelayakan dikalikan faktor kepercayaan menurut jumlah syarat terukur selain jenjang dan berkas: tanpa syarat 0,5, satu syarat 0,67, dua syarat 0,83, tiga syarat atau lebih 1. Faktor ini hanya mengubah urutan di dalam kategori, sehingga beasiswa yang baru satu syaratnya terbaca tidak lagi mengungguli beasiswa yang syaratnya lengkap.
+
+Setelah diurutkan, daftar hanya menyimpan satu baris per program. Nama dibandingkan tanpa tahun, tanda baca, dan kata umum (beasiswa, scholarship, program). Nama yang hanya berbeda pada kata jalur atau jenjang (master, doctoral, undergraduate, S1, S2, S3, dan sejenisnya) tetap dianggap program berbeda. Baris yang disimpan adalah yang urutannya paling atas.
+
+Program yang nama atau ringkasan manfaatnya menyebut jurnalis, ilmuwan dalam pengasingan, atau pengungsi diberi syarat turunan kelompok khusus. Syarat ini dinilai dalam toleransi dengan nilai 0,3, sehingga program tersebut paling tinggi berkategori hampir memenuhi dengan catatan agar pengguna memastikan dirinya termasuk.
+
+Program yang namanya menyebut postdoc atau pascadoktoral berjenjang pascadoktoral, apa pun jenjang yang tercatat. Jenjang ini terpenuhi oleh pemegang gelar doktor (S3) atau dosen yang jenjang targetnya pascadoktoral. Alasan dan catatan yang sama tidak ditampilkan dua kali.
+
 ## Alasan dan catatan kekurangan
 
 Setiap hasil menyimpan:
