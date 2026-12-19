@@ -196,7 +196,8 @@ class ApiClient {
       if (metode == 'DELETE' && jalur == '/chat/riwayat') {
         l?.chat.hapusSemua(); // salinan di ponsel ikut hilang, bukan muncul lagi saat luring
       }
-      if (metode == 'PUT' && jalur == '/me/dosen') {
+      if ((metode == 'PUT' && jalur == '/me/dosen') ||
+          (metode == 'POST' && jalur == '/me/dosen/publikasi')) {
         l?.perbaruiProfilDosen(r.data); // rekomendasi luring langsung memakai profil akademik terbaru
       }
       return r;

@@ -7,6 +7,7 @@ import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../domain/profil_dosen.dart';
 import 'dosen_controller.dart';
+import 'kartu_publikasi.dart';
 
 /// Profil akademik dosen: identitas, rencana studi dan riset, serta syarat beasiswa yang dipakai mesin rekomendasi.
 class ProfilDosenPage extends StatefulWidget {
@@ -34,7 +35,13 @@ class _ProfilDosenPageState extends State<ProfilDosenPage> {
           loading: () => const MemuatState(),
           error: (e, _) =>
               GalatState(pesan: pesanGalat(e), cobaLagi: _c.profil.muat),
-          data: (p) => FormProfilDosen(awal: p, simpan: _c.simpan),
+          data: (p) => FormProfilDosen(
+            awal: p,
+            simpan: _c.simpan,
+            atas: p == null
+                ? null
+                : KartuPublikasi(profil: p, ambil: _c.ambilPublikasi),
+          ),
         ),
       ),
     );
@@ -42,9 +49,17 @@ class _ProfilDosenPageState extends State<ProfilDosenPage> {
 }
 
 class FormProfilDosen extends StatefulWidget {
-  const FormProfilDosen({super.key, this.awal, required this.simpan});
+  const FormProfilDosen({
+    super.key,
+    this.awal,
+    required this.simpan,
+    this.atas,
+  });
 
   final ProfilDosen? awal;
+
+  /// Widget di atas formulir, misalnya kartu publikasi.
+  final Widget? atas;
   final Future<void> Function(ProfilDosen) simpan;
 
   @override
@@ -60,6 +75,12 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
     text: (widget.awal?.minatRiset ?? const []).join(', '),
   );
   late final _orcid = TextEditingController(text: widget.awal?.orcid);
+  late final _openalex = TextEditingController(text: widget.awal?.openalexId);
+  late final _tautan = {
+    'scopus': TextEditingController(text: widget.awal?.tautanScopus),
+    'scholar': TextEditingController(text: widget.awal?.tautanScholar),
+    'sinta': TextEditingController(text: widget.awal?.tautanSinta),
+  };
   late String? _jabatan = widget.awal?.jabatanFungsional;
   late String? _pendidikan = widget.awal?.pendidikanTerakhir;
   late String? _target = widget.awal?.jenjangTarget;
@@ -92,6 +113,10 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
     _bidang.dispose();
     _minat.dispose();
     _orcid.dispose();
+    _openalex.dispose();
+    for (final c in _tautan.values) {
+      c.dispose();
+    }
     _tahun.dispose();
     _ipk.dispose();
     _toefl.dispose();
@@ -138,6 +163,10 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
           minatRiset: pecahMinat(_minat.text),
           jenjangTarget: _target,
           orcid: _orcid.text,
+          openalexId: _openalex.text,
+          tautanScopus: _tautan['scopus']!.text,
+          tautanScholar: _tautan['scholar']!.text,
+          tautanSinta: _tautan['sinta']!.text,
           tanggalLahir: _lahir,
           statusKepegawaian: _status,
           jenisKampus: _kampus,
@@ -178,6 +207,10 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
             'Data ini dipakai untuk menyaring beasiswa studi lanjut dan riset. Tidak ada estimasi peluang yang ditampilkan.',
             style: t.bodyMedium,
           ),
+          if (widget.atas != null) ...[
+            const SizedBox(height: 16),
+            widget.atas!,
+          ],
           const SizedBox(height: 20),
           Text('Jenis identitas', style: t.labelLarge),
           const SizedBox(height: 8),
@@ -263,6 +296,13 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
             ],
             onChanged: (v) => setState(() => _pendidikan = v),
           ),
+          const SizedBox(height: 24),
+          Text('Publikasi dan profil riset', style: t.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Data publikasi diambil dari OpenAlex memakai ORCID atau ID OpenAlex. Tautan Scopus, Google Scholar, dan SINTA hanya disimpan dan ditampilkan.',
+            style: t.bodySmall,
+          ),
           const SizedBox(height: 14),
           TextFormField(
             key: const Key('orcid'),
@@ -275,6 +315,33 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
                 ? null
                 : 'ORCID tidak sah. Gunakan format 0000-0000-0000-000X.',
           ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('openalex'),
+            controller: _openalex,
+            decoration: const InputDecoration(
+              labelText: 'ID OpenAlex (opsional)',
+              hintText: 'Contoh: A5023888391',
+              helperText: 'Cari nama Anda di openalex.org lalu salin ID penulis.',
+            ),
+            validator: (v) =>
+                (v ?? '').trim().isEmpty || openalexBaku(v!) != null
+                ? null
+                : 'ID OpenAlex tidak sah. Contoh: A5023888391.',
+          ),
+          for (final e in tautanRiset.entries) ...[
+            const SizedBox(height: 14),
+            TextFormField(
+              key: Key('tautan-${e.key}'),
+              controller: _tautan[e.key],
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: 'Tautan ${e.value.label} (opsional)',
+                hintText: 'https://${e.value.host.first}/...',
+              ),
+              validator: (v) => periksaTautan(e.key, v),
+            ),
+          ],
           const SizedBox(height: 24),
           Text('Syarat beasiswa', style: t.titleMedium),
           const SizedBox(height: 4),

@@ -36,6 +36,7 @@ class ProfilKelayakan {
     this.peran,
     this.statusKepegawaian,
     this.tahunMulaiMengabdi,
+    this.jumlahPublikasi,
   });
 
   /// Salinan dengan sebagian nilai diganti (dipakai simulasi "bagaimana jika").
@@ -58,6 +59,7 @@ class ProfilKelayakan {
         peran: peran,
         statusKepegawaian: statusKepegawaian,
         tahunMulaiMengabdi: tahunMulaiMengabdi,
+        jumlahPublikasi: jumlahPublikasi,
       );
 
   final String? jenjang;
@@ -83,6 +85,9 @@ class ProfilKelayakan {
 
   /// Dosen: tahun mulai mengabdi, untuk syarat masa kerja minimum.
   final int? tahunMulaiMengabdi;
+
+  /// Dosen: jumlah karya dari ringkasan OpenAlex; null bila belum dihubungkan.
+  final int? jumlahPublikasi;
 
   bool get dosen => peran == 'dosen';
 }
@@ -582,8 +587,51 @@ HasilSyarat? _cekMasaKerja(String teks, ProfilKelayakan p, DateTime hari) {
   );
 }
 
-/// Kelompok sasaran bagi profil dosen: status kepegawaian dan masa kerja (sama dengan backend).
+final _publikasi = RegExp(
+  r'\b(publikasi|jurnal internasional|jurnal bereputasi|artikel ilmiah|scopus|terindeks)\b',
+);
+
+/// Syarat yang menyebut publikasi, dinilai dari jumlah karya di OpenAlex (sama dengan backend).
+HasilSyarat? _cekPublikasi(String teks, ProfilKelayakan p) {
+  if (!_publikasi.hasMatch(teks)) return null;
+  final n = p.jumlahPublikasi;
+  if (n == null) {
+    return HasilSyarat(
+      'lainnya',
+      _tidakTahu,
+      0.6,
+      kekurangan:
+          'Meminta rekam jejak publikasi, hubungkan ORCID atau OpenAlex di profil akademik',
+    );
+  }
+  if (n > 0) {
+    return HasilSyarat(
+      'lainnya',
+      _ok,
+      1.0,
+      alasan: 'Memiliki $n karya tercatat di OpenAlex',
+    );
+  }
+  return HasilSyarat(
+    'lainnya',
+    _toleran,
+    0.4,
+    kekurangan: 'Meminta rekam jejak publikasi, belum ada karya tercatat',
+  );
+}
+
+/// Kelompok sasaran bagi profil dosen: status kepegawaian, masa kerja, lalu publikasi. Bila syarat publikasi lebih
+/// lemah daripada hasil lainnya, syarat publikasi yang dipakai (sama dengan backend).
 HasilSyarat? _sasaranDosen(String teks, ProfilKelayakan p, DateTime hari) {
+  final hasil = _kepegawaianDosen(teks, p, hari);
+  final terbit = _cekPublikasi(teks, p);
+  if (terbit == null) return hasil;
+  if (hasil == null) return terbit;
+  if (terbit.status != _ok && terbit.nilai < hasil.nilai) return terbit;
+  return hasil;
+}
+
+HasilSyarat? _kepegawaianDosen(String teks, ProfilKelayakan p, DateTime hari) {
   final kerja = _cekMasaKerja(teks, p, hari);
   if (_kataDosen.hasMatch(teks)) {
     if (kerja != null && kerja.status == _gagal) return kerja;

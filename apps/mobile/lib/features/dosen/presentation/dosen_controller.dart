@@ -18,5 +18,13 @@ class DosenController extends GetxController {
     }
   }
 
+  /// Ringkasan publikasi ikut dipakai rekomendasi, jadi rekomendasi dimuat ulang setelahnya.
+  Future<void> ambilPublikasi() async {
+    profil.atur(await _repo.ambilPublikasi());
+    if (Get.isRegistered<RekomendasiController>()) {
+      Get.find<RekomendasiController>().perbaruiSetelahProfil();
+    }
+  }
+
   void bersihkan() => profil.reset();
 }

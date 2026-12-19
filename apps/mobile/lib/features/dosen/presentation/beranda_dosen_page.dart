@@ -12,6 +12,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../rekomendasi/presentation/rekomendasi_controller.dart';
 import '../domain/profil_dosen.dart';
 import 'dosen_controller.dart';
+import 'kartu_publikasi.dart';
 
 /// Beranda untuk akun dosen: ringkasan profil akademik, kelengkapan, dan pintasan ke rekomendasi dan jelajah beasiswa.
 class BerandaDosenPage extends StatefulWidget {
@@ -70,6 +71,13 @@ class _BerandaDosenPageState extends State<BerandaDosenPage> {
                     ? const _AjakanIsiProfil()
                     : _RingkasanProfil(profil: p),
               ),
+              if (_c.profil.value != null) ...[
+                const SizedBox(height: 12),
+                KartuPublikasi(
+                  profil: _c.profil.value!,
+                  ambil: _c.ambilPublikasi,
+                ),
+              ],
               const SizedBox(height: 16),
               _Pintasan(
                 ikon: Icons.star_rounded,

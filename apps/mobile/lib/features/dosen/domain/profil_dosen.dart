@@ -64,6 +64,12 @@ class ProfilDosen {
     this.tujuanStudi,
     this.negaraTujuan = const [],
     this.tahunMulaiMengabdi,
+    this.openalexId,
+    this.tautanScopus,
+    this.tautanScholar,
+    this.tautanSinta,
+    this.publikasi,
+    this.publikasiDiperbarui,
   });
 
   final String jenisIdentitas;
@@ -82,6 +88,27 @@ class ProfilDosen {
   final String? tujuanStudi;
   final List<String> negaraTujuan;
   final int? tahunMulaiMengabdi;
+  final String? openalexId;
+  final String? tautanScopus;
+  final String? tautanScholar;
+  final String? tautanSinta;
+
+  /// Ringkasan publikasi dari OpenAlex; null bila belum diambil.
+  final RingkasanPublikasi? publikasi;
+  final DateTime? publikasiDiperbarui;
+
+  /// Tautan profil riset yang terisi, berurutan Scopus, Google Scholar, SINTA.
+  List<({String label, String url})> get tautanRisetTerisi => [
+    for (final (label, url) in [
+      ('Scopus', tautanScopus),
+      ('Google Scholar', tautanScholar),
+      ('SINTA', tautanSinta),
+    ])
+      if ((url ?? '').isNotEmpty) (label: label, url: url!),
+  ];
+
+  bool get terhubungPublikasi =>
+      (orcid ?? '').isNotEmpty || (openalexId ?? '').isNotEmpty;
 
   factory ProfilDosen.fromJson(Map<String, dynamic> j) => ProfilDosen(
     jenisIdentitas: (j['jenis_identitas'] as String?) ?? 'nidn',
@@ -108,6 +135,18 @@ class ProfilDosen {
     tujuanStudi: j['tujuan_studi'] as String?,
     negaraTujuan: [for (final x in (j['negara_tujuan'] as List? ?? [])) '$x'],
     tahunMulaiMengabdi: (j['tahun_mulai_mengabdi'] as num?)?.toInt(),
+    openalexId: j['openalex_id'] as String?,
+    tautanScopus: j['tautan_scopus'] as String?,
+    tautanScholar: j['tautan_scholar'] as String?,
+    tautanSinta: j['tautan_sinta'] as String?,
+    publikasi: j['publikasi'] is Map
+        ? RingkasanPublikasi.fromJson(
+            (j['publikasi'] as Map).cast<String, dynamic>(),
+          )
+        : null,
+    publikasiDiperbarui: j['publikasi_diperbarui'] == null
+        ? null
+        : DateTime.tryParse('${j['publikasi_diperbarui']}'),
   );
 
   /// Muatan PUT /me/dosen. Kolom kosong dikirim sebagai null.
@@ -137,8 +176,91 @@ class ProfilDosen {
           ? null
           : negaraTujuan,
       'tahun_mulai_mengabdi': tahunMulaiMengabdi,
+      'openalex_id': openalexBaku(openalexId ?? ''),
+      'tautan_scopus': isi(tautanScopus),
+      'tautan_scholar': isi(tautanScholar),
+      'tautan_sinta': isi(tautanSinta),
     };
   }
+}
+
+/// Ringkasan publikasi dosen dari OpenAlex (kolom profil_dosen.publikasi).
+class RingkasanPublikasi {
+  const RingkasanPublikasi({
+    required this.jumlahKarya,
+    required this.jumlahSitasi,
+    this.hIndex,
+    this.topik = const [],
+    this.negaraMitra = const [],
+    this.karyaKolaborasiInternasional = 0,
+    this.karyaTerbaru = const [],
+  });
+
+  final int jumlahKarya;
+  final int jumlahSitasi;
+  final int? hIndex;
+  final List<String> topik;
+  final List<String> negaraMitra;
+  final int karyaKolaborasiInternasional;
+  final List<({String judul, int? tahun})> karyaTerbaru;
+
+  factory RingkasanPublikasi.fromJson(Map<String, dynamic> j) {
+    int angka(Object? v) => (v as num?)?.toInt() ?? 0;
+    return RingkasanPublikasi(
+      jumlahKarya: angka(j['jumlah_karya']),
+      jumlahSitasi: angka(j['jumlah_sitasi']),
+      hIndex: (j['h_index'] as num?)?.toInt(),
+      topik: [
+        for (final t in (j['topik'] as List? ?? []))
+          if (t is Map && t['nama'] != null) '${t['nama']}',
+      ],
+      negaraMitra: [for (final n in (j['negara_mitra'] as List? ?? [])) '$n'],
+      karyaKolaborasiInternasional: angka(j['karya_kolaborasi_internasional']),
+      karyaTerbaru: [
+        for (final k in (j['karya_terbaru'] as List? ?? []))
+          if (k is Map && k['judul'] != null)
+            (judul: '${k['judul']}', tahun: (k['tahun'] as num?)?.toInt()),
+      ],
+    );
+  }
+}
+
+/// ID penulis OpenAlex dalam bentuk A123 dari ID atau tautan openalex.org, null bila kosong atau tidak sah.
+String? openalexBaku(String teks) {
+  final m = RegExp(
+    r'^(?:https?://(?:api\.)?openalex\.org/(?:authors/)?)?(A\d{4,12})/?$',
+    caseSensitive: false,
+  ).firstMatch(teks.trim());
+  return m?.group(1)!.toUpperCase();
+}
+
+/// Host yang diterima untuk tautan profil riset (sama dengan backend). Isinya tidak diambil.
+const tautanRiset = {
+  'scopus': (label: 'Scopus', host: ['scopus.com']),
+  'scholar': (
+    label: 'Google Scholar',
+    host: ['scholar.google.com', 'scholar.google.co.id'],
+  ),
+  'sinta': (
+    label: 'SINTA',
+    host: ['sinta.kemdiktisaintek.go.id', 'sinta.kemdikbud.go.id'],
+  ),
+};
+
+/// Pesan galat tautan profil riset, atau null bila kosong atau sah.
+String? periksaTautan(String jenis, String? v) {
+  final t = (v ?? '').trim();
+  if (t.isEmpty) return null;
+  final aturan = tautanRiset[jenis]!;
+  final u = Uri.tryParse(t);
+  final host = u?.host.toLowerCase() ?? '';
+  final sah =
+      u != null &&
+      u.scheme == 'https' &&
+      aturan.host.any((h) => host == h || host.endsWith('.$h'));
+  return sah
+      ? null
+      : 'Tautan ${aturan.label} harus alamat https di situs ${aturan.label}.';
 }
 
 /// Pesan galat nomor identitas, atau null bila sah.
