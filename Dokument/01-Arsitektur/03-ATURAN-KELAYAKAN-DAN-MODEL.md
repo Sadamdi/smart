@@ -89,8 +89,8 @@ Pengguna berperan dosen tidak memakai profil mahasiswa. Mesin membaca profil aka
 
 | Kolom profil dosen | Dipakai untuk |
 | --- | --- |
-| `pendidikan_terakhir` | Jenjang saat ini |
-| `jenjang_target` | Jenjang tujuan. Pascadoktoral dibaca sebagai program bagi pemegang S3 |
+| `jenjang_target` | Jenjang yang dinilai. Pascadoktoral dibaca sebagai program bagi pemegang S3 |
+| `pendidikan_terakhir` | Bila jenjang target kosong, jenjang yang dinilai adalah jenjang berikutnya (S1 menjadi S2, S2 menjadi S3). Jenjang yang sudah ditamatkan tidak dinilai sebagai jenjang saat ini, karena dosen mendaftar ke jenjang berikutnya |
 | `tanggal_lahir` | Syarat usia maksimum |
 | `ipk_terakhir` | Syarat IPK minimum |
 | `jenis_kampus` | Syarat jenis kampus asal |

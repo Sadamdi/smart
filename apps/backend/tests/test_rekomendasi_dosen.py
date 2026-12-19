@@ -6,6 +6,7 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
+from app.models import ProfilDosen
 from app.rekomendasi.kelayakan import (
     BELUM,
     GAGAL,
@@ -19,6 +20,7 @@ from app.rekomendasi.kelayakan import (
 )
 from app.rekomendasi.mesin import MasukanBeasiswa, susun
 from app.schemas.dosen import ProfilDosenIn
+from app.services.rekomendasi import _jenjang_tuju_dosen
 
 HARI = date(2026, 12, 19)
 
@@ -124,3 +126,17 @@ def test_skema_tahun_mengabdi_dan_status():
     with pytest.raises(ValidationError):
         ProfilDosenIn(**PROFIL, status_kepegawaian="honorer")
     assert ProfilDosenIn(**PROFIL, status_kepegawaian="pppk", ipk_terakhir="3.70").ipk_terakhir is not None
+
+
+def test_jenjang_dosen_adalah_jenjang_berikutnya():
+    assert _jenjang_tuju_dosen(ProfilDosen(jenjang_target="S3", pendidikan_terakhir="S2")) == ["S3"]
+    assert _jenjang_tuju_dosen(ProfilDosen(jenjang_target="pascadoktoral", pendidikan_terakhir="S3")) == ["S3"]
+    assert _jenjang_tuju_dosen(ProfilDosen(pendidikan_terakhir="S2")) == ["S3"]
+    assert _jenjang_tuju_dosen(ProfilDosen(pendidikan_terakhir="s1")) == ["S2"]
+    assert _jenjang_tuju_dosen(ProfilDosen()) == []
+
+
+def test_beasiswa_jenjang_yang_sudah_ditamatkan_tidak_berlaku_bagi_dosen():
+    # profil dosen tanpa jenjang saat ini: beasiswa S2 tidak berlaku bagi dosen yang menuju S3
+    h = periksa_syarat("jenjang", {"nilai": ["S2"]}, dosen(jenjang=None), HARI)
+    assert h.status == GAGAL

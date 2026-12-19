@@ -287,11 +287,15 @@ class MesinLokal {
     if (p['peran'] != 'dosen' || d == null) return null;
     final pl = (p['profil_lanjutan'] as Map?)?.cast<String, dynamic>() ?? {};
     String? s(String k) => d[k] as String?;
-    // pascadoktoral tidak tercatat sebagai jenjang beasiswa; dibaca sebagai program bagi pemegang S3
+    // Dosen mendaftar ke jenjang berikutnya: jenjang yang dinilai adalah jenjang target, atau jenjang setelah
+    // pendidikan terakhir bila target kosong. Pascadoktoral dibaca sebagai program bagi pemegang S3 (sama dengan server).
     final target = s('jenjang_target');
-    final tuju = target == 'pascadoktoral' ? 'S3' : target;
+    const berikutnya = {'S1': 'S2', 'S2': 'S3', 'S3': 'S3'};
+    final tuju = target == 'pascadoktoral'
+        ? 'S3'
+        : (target ?? berikutnya[(s('pendidikan_terakhir') ?? '').toUpperCase()]);
     return ProfilKelayakan(
-      jenjang: s('pendidikan_terakhir'),
+      // jenjang saat ini sengaja kosong: jenjang yang sudah ditamatkan tidak dinilai
       ipk: d['ipk_terakhir'] == null
           ? null
           : double.tryParse('${d['ipk_terakhir']}'),
