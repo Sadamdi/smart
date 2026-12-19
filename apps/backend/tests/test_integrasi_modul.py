@@ -244,6 +244,14 @@ def test_rekomendasi_dosen_memakai_profil_akademik(klien_db, sesi):
         manfaat="riset sistem rekomendasi dan kecerdasan buatan",
     )
     sarjana = _beasiswa(sesi, s, "Beasiswa Sarjana Uji", HARI + timedelta(days=45), syarat=[("jenjang", {"nilai": ["S1"]})])
+    magister = _beasiswa(
+        sesi,
+        s,
+        "Beasiswa Magister Uji",
+        HARI + timedelta(days=45),
+        syarat=[("jenjang", {"nilai": ["S2"]}), ("ipk_minimum", {"nilai": 3.0})],
+        jenjang=["S2"],
+    )
     nomor = str(uuid.uuid4().int)[:10]
     profil = {
         "jenis_identitas": "nidn",
@@ -264,6 +272,8 @@ def test_rekomendasi_dosen_memakai_profil_akademik(klien_db, sesi):
     assert data[str(doktor.id)]["kategori"] == "memenuhi"
     assert any("dosen" in a.lower() for a in data[str(doktor.id)]["alasan"])
     assert data[str(sarjana.id)]["kategori"] == "belum_memenuhi"
+    # Dosen lulusan S2 menuju S3: beasiswa S2 sudah tidak berlaku baginya.
+    assert data[str(magister.id)]["kategori"] == "belum_memenuhi"
     # Status kepegawaian berubah: hasil dihitung ulang tanpa menekan tombol hitung ulang.
     r = klien_db.put(f"{B}/me/dosen", headers=h, json={**profil, "status_kepegawaian": "tidak_tetap"})
     assert r.status_code == 200, r.text

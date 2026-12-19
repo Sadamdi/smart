@@ -50,11 +50,20 @@ def teks_dosen(d: ProfilDosen) -> str:
     return " ".join(x for x in bagian if x).strip()
 
 
+# Jenjang berikutnya bila dosen belum memilih jenjang target. Pemegang S3 diarahkan ke program bagi pemegang S3.
+_JENJANG_BERIKUTNYA = {"S1": "S2", "S2": "S3", "S3": "S3"}
+
+
 def _jenjang_tuju_dosen(d: ProfilDosen) -> list[str]:
+    """Jenjang yang dituju dosen. Dosen mendaftar ke jenjang berikutnya, bukan jenjang yang sudah ditamatkan."""
+    target = d.jenjang_target
     # pascadoktoral tidak tercatat sebagai jenjang beasiswa; program semacam itu biasanya ditujukan bagi pemegang S3
-    if d.jenjang_target == "pascadoktoral":
+    if target == "pascadoktoral":
         return ["S3"]
-    return [d.jenjang_target] if d.jenjang_target else []
+    if target:
+        return [target]
+    lanjut = _JENJANG_BERIKUTNYA.get((d.pendidikan_terakhir or "").upper())
+    return [lanjut] if lanjut else []
 
 
 def _berkas(sesi: Session, p: Pengguna) -> set[str]:
@@ -72,7 +81,8 @@ def profil_dari(sesi: Session, p: Pengguna, dosen: ProfilDosen | None = None) ->
     berkas = _berkas(sesi, p)
     if dosen is not None:
         return ProfilKelayakan(
-            jenjang=dosen.pendidikan_terakhir,
+            # jenjang saat ini dikosongkan: beasiswa jenjang yang sudah ditamatkan tidak lagi berlaku bagi dosen
+            jenjang=None,
             ipk=float(dosen.ipk_terakhir) if dosen.ipk_terakhir is not None else None,
             jenis_kampus=dosen.jenis_kampus,
             kota_domisili=p.kota_domisili,
