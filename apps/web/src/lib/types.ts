@@ -212,4 +212,28 @@ export type ProfilDosen = {
   tujuan_studi?: string | null;
   negara_tujuan?: string[] | null;
   tahun_mulai_mengabdi?: number | null;
+  openalex_id?: string | null;
+  tautan_scopus?: string | null;
+  tautan_scholar?: string | null;
+  tautan_sinta?: string | null;
+  publikasi?: RingkasanPublikasi | null;
+  publikasi_diperbarui?: string | null;
+};
+
+/** Ringkasan publikasi dosen dari OpenAlex, disimpan di profil_dosen.publikasi. */
+export type RingkasanPublikasi = {
+  sumber: string;
+  openalex_id?: string | null;
+  nama?: string | null;
+  jumlah_karya: number;
+  jumlah_sitasi: number;
+  h_index?: number | null;
+  i10_index?: number | null;
+  topik: { nama: string; bidang?: string | null; subbidang?: string | null }[];
+  kata_kunci: string[];
+  afiliasi_terakhir: { nama: string; negara?: string | null }[];
+  negara_mitra: string[];
+  karya_kolaborasi_internasional: number;
+  karya_dibaca: number;
+  karya_terbaru: { judul: string; tahun?: number | null; sitasi: number }[];
 };

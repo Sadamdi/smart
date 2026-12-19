@@ -1,11 +1,12 @@
 "use client";
 import { ChevronRight, GraduationCap, IdCard, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { KartuPublikasi } from "@/components/KartuPublikasi";
 import { GalatState } from "@/components/state";
 import { MemuatHalaman } from "@/components/Ilustrasi";
 import { BarProgres, JudulBagian, JudulHalaman, Kartu, KotakIkon, Lencana, TautanTombol } from "@/components/ui";
 import { JENJANG_TARGET, kelengkapanDosen } from "@/lib/dosen";
-import { useProfilDosen, useRingkasan, useSaya } from "@/lib/hooks";
+import { aksiDosen, kunci, useAksi, useProfilDosen, useRingkasan, useSaya } from "@/lib/hooks";
 
 const labelJenjang = (v?: string | null) => JENJANG_TARGET.find((j) => j.nilai === v)?.label ?? null;
 
@@ -16,6 +17,7 @@ export default function BerandaDosen() {
   const memenuhi = ringkasan.data?.memenuhi;
   const hampir = ringkasan.data?.hampir_memenuhi;
   const { nilai, kurang } = kelengkapanDosen(profil.data);
+  const ambilPublikasi = useAksi(aksiDosen.ambilPublikasi, kunci.dosen, ["rekomendasi"]);
   const nama = saya.data?.nama.split(" ")[0];
 
   return (
@@ -72,6 +74,7 @@ export default function BerandaDosen() {
             ) : null}
           </Kartu>
           <div className="space-y-5">
+            <KartuPublikasi profil={profil.data} ambil={() => ambilPublikasi.mutateAsync(undefined)} />
             <Kartu className="space-y-3">
               <JudulBagian>Kelengkapan profil</JudulBagian>
               <p className="text-2xl font-bold tabular-nums text-navy">{nilai} dari 100</p>

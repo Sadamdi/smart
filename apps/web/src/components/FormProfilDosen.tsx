@@ -16,8 +16,10 @@ import {
   pecahMinat,
   skemaProfilDosen,
   STATUS_KEPEGAWAIAN,
+  TAUTAN_RISET,
   TUJUAN_STUDI,
   type IsianProfilDosen,
+  type KolomTautan,
 } from "@/lib/dosen";
 import type { ProfilDosen } from "@/lib/types";
 import { Kartu, Lencana, Masukan, Medan, Pilihan, TabSegmen, Tombol } from "./ui";
@@ -135,9 +137,34 @@ export function FormProfilDosen({
             ))}
           </ul>
         )}
-        <Medan label="ORCID" wajib={false} galat={e.orcid?.message} bantuan="Format 0000-0000-0000-000X. Dapat dilihat di laman orcid.org milik Anda.">
-          <Masukan autoComplete="off" placeholder="0000-0000-0000-0000" {...f.register("orcid")} />
-        </Medan>
+      </Kartu>
+
+      <Kartu className="space-y-5">
+        <div>
+          <h2 className="text-lg font-bold text-navy">Publikasi dan profil riset</h2>
+          <p className="mt-1 text-sm text-ink">
+            Data publikasi diambil dari OpenAlex, katalog karya ilmiah terbuka, memakai ORCID atau ID OpenAlex Anda. Topik dan jumlah karya dipakai untuk
+            mencari beasiswa riset yang sesuai. Tautan Scopus, Google Scholar, dan SINTA hanya disimpan dan ditampilkan, isinya tidak diambil.
+          </p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Medan label="ORCID" wajib={false} galat={e.orcid?.message} bantuan="Format 0000-0000-0000-000X. Dapat dilihat di laman orcid.org milik Anda.">
+            <Masukan autoComplete="off" placeholder="0000-0000-0000-0000" {...f.register("orcid")} />
+          </Medan>
+          <Medan
+            label="ID OpenAlex"
+            wajib={false}
+            galat={e.openalex_id?.message}
+            bantuan="Opsional. Cari nama Anda di openalex.org lalu salin ID penulis yang diawali huruf A atau tautannya."
+          >
+            <Masukan autoComplete="off" placeholder="Contoh: A5023888391" {...f.register("openalex_id")} />
+          </Medan>
+        </div>
+        {(Object.keys(TAUTAN_RISET) as KolomTautan[]).map((kolom) => (
+          <Medan key={kolom} label={`Tautan ${TAUTAN_RISET[kolom].label}`} wajib={false} galat={e[kolom]?.message}>
+            <Masukan type="url" inputMode="url" autoComplete="off" placeholder={TAUTAN_RISET[kolom].contoh} {...f.register(kolom)} />
+          </Medan>
+        ))}
       </Kartu>
 
       <Kartu className="space-y-5">
