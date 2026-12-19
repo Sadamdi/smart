@@ -42,6 +42,7 @@ class ProfilKelayakan:
     status_kepegawaian: str | None = None  # dosen: tetap_pns, tetap_non_pns, pppk, tidak_tetap
     tahun_mulai_mengabdi: int | None = None  # dosen: untuk syarat masa kerja minimum
     tujuan_studi: str | None = None  # dosen: dalam_negeri, luar_negeri, atau keduanya
+    jumlah_publikasi: int | None = None  # dosen: jumlah karya di OpenAlex; None bila belum dihubungkan
 
 
 @dataclass
@@ -303,8 +304,40 @@ def _masa_kerja(teks: str, profil: ProfilKelayakan, hari_ini: date) -> HasilSyar
     return HasilSyarat("lainnya", GAGAL, 0.0, kekurangan=f"Perlu masa kerja minimal {minimum} tahun, saat ini {lama} tahun")
 
 
+_PUBLIKASI = re.compile(r"\b(publikasi|jurnal internasional|jurnal bereputasi|artikel ilmiah|scopus|terindeks)\b")
+
+
+def _publikasi(teks: str, profil: ProfilKelayakan) -> HasilSyarat | None:
+    """Syarat deskriptif yang menyebut publikasi, dinilai dari jumlah karya dosen yang terbaca di OpenAlex."""
+    if not _PUBLIKASI.search(teks):
+        return None
+    if profil.jumlah_publikasi is None:
+        return HasilSyarat(
+            "lainnya",
+            TIDAK_DIKETAHUI,
+            0.6,
+            kekurangan="Meminta rekam jejak publikasi, hubungkan ORCID atau OpenAlex di profil akademik",
+        )
+    if profil.jumlah_publikasi > 0:
+        return HasilSyarat("lainnya", OK, 1.0, f"Memiliki {profil.jumlah_publikasi} karya tercatat di OpenAlex")
+    return HasilSyarat("lainnya", TOLERAN, 0.4, kekurangan="Meminta rekam jejak publikasi, belum ada karya tercatat")
+
+
 def _sasaran_dosen(teks: str, profil: ProfilKelayakan, hari_ini: date) -> HasilSyarat | None:
-    """Syarat kelompok sasaran bagi profil dosen. Program untuk dosen dinilai dari status kepegawaian dan masa kerja."""
+    """Syarat kelompok sasaran bagi profil dosen: status kepegawaian, masa kerja, lalu publikasi. Bila syarat publikasi
+    lebih lemah daripada hasil lainnya, syarat publikasi yang dipakai, karena semua syarat harus terpenuhi."""
+    hasil = _kepegawaian_dosen(teks, profil, hari_ini)
+    terbit = _publikasi(teks, profil)
+    if terbit is None:
+        return hasil
+    if hasil is None:
+        return terbit
+    if terbit.status != OK and terbit.nilai < hasil.nilai:
+        return terbit
+    return hasil
+
+
+def _kepegawaian_dosen(teks: str, profil: ProfilKelayakan, hari_ini: date) -> HasilSyarat | None:
     if _DOSEN.search(teks):
         kerja = _masa_kerja(teks, profil, hari_ini)
         if kerja is not None and kerja.status == GAGAL:

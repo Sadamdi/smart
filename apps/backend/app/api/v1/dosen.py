@@ -24,3 +24,12 @@ def ambil(pengguna: Dosen, repo: RepoDep) -> Amplop[ProfilDosenOut | None]:
 @router.put("", summary="Isi atau ubah profil akademik dosen", response_model=Amplop[ProfilDosenOut])
 def simpan(data: ProfilDosenIn, pengguna: Dosen, repo: RepoDep) -> Amplop[ProfilDosenOut]:
     return Amplop(data=ProfilDosenOut.model_validate(layanan.simpan(repo, pengguna, data)))
+
+
+@router.post(
+    "/publikasi",
+    summary="Ambil ringkasan publikasi dari OpenAlex memakai ORCID atau ID OpenAlex",
+    response_model=Amplop[ProfilDosenOut],
+)
+def segarkan_publikasi(pengguna: Dosen, repo: RepoDep) -> Amplop[ProfilDosenOut]:
+    return Amplop(data=ProfilDosenOut.model_validate(layanan.segarkan_publikasi(repo, pengguna)))
