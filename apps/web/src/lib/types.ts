@@ -204,4 +204,12 @@ export type ProfilDosen = {
   jenjang_target?: string | null;
   orcid?: string | null;
   asal: string;
+  tanggal_lahir?: string | null;
+  status_kepegawaian?: string | null;
+  jenis_kampus?: string | null;
+  ipk_terakhir?: string | number | null;
+  skor_bahasa?: Record<string, number> | null;
+  tujuan_studi?: string | null;
+  negara_tujuan?: string[] | null;
+  tahun_mulai_mengabdi?: number | null;
 };

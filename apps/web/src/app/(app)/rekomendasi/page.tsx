@@ -7,8 +7,9 @@ import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { KosongState, MemuatKisi, Tampil, pesanGalat } from "@/components/state";
 import { JudulHalaman, TabSegmen, Kartu, Tombol, TautanTombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
+import { kelengkapanDosen } from "@/lib/dosen";
 import { kelengkapanProfil } from "@/lib/profil";
-import { useAksi, useRekomendasi, useRingkasan, useSaya } from "@/lib/hooks";
+import { useAksi, useProfilDosen, useRekomendasi, useRingkasan, useSaya } from "@/lib/hooks";
 import { LABEL_KATEGORI } from "@/lib/format";
 
 const KATEGORI = ["", "memenuhi", "hampir_memenuhi", "belum_memenuhi"] as const;
@@ -27,7 +28,18 @@ export default function Rekomendasi() {
   const kueri = useRekomendasi(kategori || undefined, wilayah, urut);
   const ringkasan = useRingkasan(wilayah);
   const hitung = useAksi(() => kirim("/rekomendasi/hitung-ulang", "POST"), ["rekomendasi"]);
-  const kel = saya ? kelengkapanProfil(saya) : null;
+  const dosen = saya?.peran === "dosen";
+  const profilDosen = useProfilDosen(dosen);
+  const kel = !saya ? null : dosen ? kelengkapanDosen(profilDosen.data) : kelengkapanProfil(saya);
+  const tautanProfil = dosen ? "/dosen/profil" : "/profil";
+  const ringkasProfil = dosen
+    ? [
+        profilDosen.data?.bidang_ilmu,
+        profilDosen.data?.pendidikan_terakhir ? `Lulusan ${profilDosen.data.pendidikan_terakhir}` : null,
+        profilDosen.data?.jenjang_target ? `Menuju ${profilDosen.data.jenjang_target === "pascadoktoral" ? "Pascadoktoral" : profilDosen.data.jenjang_target}` : null,
+        profilDosen.data?.ipk_terakhir ? `IPK ${profilDosen.data.ipk_terakhir}` : null,
+      ]
+    : [saya?.program_studi, saya?.jenjang, saya?.semester ? `Semester ${saya.semester}` : null, saya?.ipk ? `IPK ${saya.ipk}` : null];
 
   const jumlah = (k: Kat) => (k === "" ? undefined : ringkasan.data?.[k as keyof NonNullable<typeof ringkasan.data>]);
 
@@ -51,14 +63,12 @@ export default function Rekomendasi() {
         <Kartu className="mb-6">
           <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Ringkasan profil</p>
           <p className="mt-1 text-sm text-navy">
-            {[saya.program_studi, saya.jenjang, saya.semester ? `Semester ${saya.semester}` : null, saya.ipk ? `IPK ${saya.ipk}` : null]
-              .filter(Boolean)
-              .join(" | ") || "Profil akademik belum diisi."}
+            {ringkasProfil.filter(Boolean).join(" | ") || "Profil akademik belum diisi."}
           </p>
           {kel && kel.nilai < 100 && (
             <p className="mt-1 text-xs text-muted">
               Profil terisi {kel.nilai}%. Data yang lebih lengkap membuat penilaian syarat lebih tepat.{" "}
-              <Link href="/profil" className="font-semibold text-primary underline">
+              <Link href={tautanProfil} className="font-semibold text-primary underline">
                 Lengkapi
               </Link>
             </p>
@@ -85,8 +95,12 @@ export default function Rekomendasi() {
           <KosongState
             ikon={Sparkles}
             judul="Belum ada rekomendasi"
-            pesan="Lengkapi profil akademik (jenjang, semester, IPK), lalu hitung ulang rekomendasi."
-            aksi={<TautanTombol href="/profil">Lengkapi profil</TautanTombol>}
+            pesan={
+              dosen
+                ? "Lengkapi profil akademik (pendidikan terakhir, jenjang target, bidang ilmu), lalu hitung ulang rekomendasi."
+                : "Lengkapi profil akademik (jenjang, semester, IPK), lalu hitung ulang rekomendasi."
+            }
+            aksi={<TautanTombol href={tautanProfil}>Lengkapi profil</TautanTombol>}
           />
         }
       >
