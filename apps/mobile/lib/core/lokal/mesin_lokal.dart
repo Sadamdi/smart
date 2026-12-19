@@ -287,7 +287,9 @@ class MesinLokal {
     if (p['peran'] != 'dosen' || d == null) return null;
     final pl = (p['profil_lanjutan'] as Map?)?.cast<String, dynamic>() ?? {};
     String? s(String k) => d[k] as String?;
+    // pascadoktoral tidak tercatat sebagai jenjang beasiswa; dibaca sebagai program bagi pemegang S3
     final target = s('jenjang_target');
+    final tuju = target == 'pascadoktoral' ? 'S3' : target;
     return ProfilKelayakan(
       jenjang: s('pendidikan_terakhir'),
       ipk: d['ipk_terakhir'] == null
@@ -307,10 +309,7 @@ class MesinLokal {
       skorBahasa: (d['skor_bahasa'] as Map?)?.cast<String, dynamic>(),
       kewarganegaraan: p['kewarganegaraan'] as String?,
       berkasDiunggah: _berkas,
-      // pascadoktoral tidak tercatat sebagai jenjang beasiswa; dibaca sebagai program bagi pemegang S3
-      jenjangTuju: [
-        if (target == 'pascadoktoral') 'S3' else if (target != null) target,
-      ],
+      jenjangTuju: tuju == null ? const [] : [tuju],
       peran: 'dosen',
       statusKepegawaian: s('status_kepegawaian'),
       tahunMulaiMengabdi: (d['tahun_mulai_mengabdi'] as num?)?.toInt(),
