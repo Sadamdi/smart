@@ -53,7 +53,7 @@ class PerbaikiIn(BaseModel):
     nama: str | None = Field(None, min_length=3, max_length=300)
     penyelenggara: str | None = Field(None, max_length=200)
     negara: str | None = Field(None, max_length=80)
-    jenjang: list[Literal["D3", "D4", "S1", "S2", "S3"]] | None = None
+    jenjang: list[Literal["D3", "D4", "S1", "S2", "S3", "pascadoktoral"]] | None = None
     manfaat: str | None = Field(None, max_length=2000)
     tenggat: date | None = None
     tautan_resmi: HttpUrl | None = None
@@ -65,7 +65,7 @@ class ManualIn(BaseModel):
     nama: str = Field(min_length=3, max_length=300)
     penyelenggara: str | None = Field(None, max_length=200)
     negara: str | None = Field(None, max_length=80)
-    jenjang: list[Literal["D3", "D4", "S1", "S2", "S3"]] | None = None
+    jenjang: list[Literal["D3", "D4", "S1", "S2", "S3", "pascadoktoral"]] | None = None
     manfaat: str | None = Field(None, max_length=2000)
     tenggat: date | None = None
     tautan_resmi: HttpUrl

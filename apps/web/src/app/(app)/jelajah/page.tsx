@@ -57,7 +57,7 @@ function Isi({ awal }: { awal: string }) {
             label="Filter jenjang"
             nilai={jenjang}
             onPilih={setJenjang}
-            pilihan={[{ nilai: "", label: "Semua jenjang" }, ...JENJANG.map((j) => ({ nilai: j, label: j }))]}
+            pilihan={[{ nilai: "", label: "Semua jenjang" }, ...JENJANG.map((j) => ({ nilai: j, label: j })), { nilai: "pascadoktoral", label: "Pascadoktoral" }]}
           />
           {adaFilter && (
             <Tombol varian="hantu" onClick={hapusFilter}>

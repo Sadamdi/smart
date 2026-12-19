@@ -11,7 +11,8 @@ import { useAksi, useDetailAdmin } from "@/lib/hooks";
 import { muatanPerbaikan, type IsianValidasi } from "@/lib/validasi";
 import type { DetailAdmin } from "@/lib/types";
 
-const JENJANG = ["D3", "D4", "S1", "S2", "S3"];
+const JENJANG = ["D3", "D4", "S1", "S2", "S3", "pascadoktoral"];
+const labelJenjang = (j: string) => (j === "pascadoktoral" ? "Pascadoktoral" : j);
 
 function Formulir({ d }: { d: DetailAdmin }) {
   const router = useRouter();
@@ -83,7 +84,7 @@ function Formulir({ d }: { d: DetailAdmin }) {
               {JENJANG.map((j) => (
                 <label key={j} className="flex items-center gap-2 text-sm text-navy">
                   <input type="checkbox" className="h-5 w-5 accent-primary" checked={i.jenjang.includes(j)} onChange={(e) => set("jenjang", e.target.checked ? [...i.jenjang, j] : i.jenjang.filter((x) => x !== j))} />
-                  {j}
+                  {labelJenjang(j)}
                 </label>
               ))}
             </div>
