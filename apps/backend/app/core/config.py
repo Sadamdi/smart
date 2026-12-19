@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     ai_model_gambar: str = ""  # model bila pesan memuat gambar; kosong memakai ai_model
     ai_batas_harian: int = 200
 
+    # OpenAlex (data publikasi terbuka). Kunci opsional dan gratis; tanpa kunci kuota harian lebih kecil.
+    openalex_api_key: str = ""
+    openalex_base_url: str = "https://api.openalex.org"
+
     # pemicu terjadwal di dalam aplikasi: validasi AI berkala dan pemantauan harian (aktifkan di server)
     penjadwal_aktif: bool = False
 
