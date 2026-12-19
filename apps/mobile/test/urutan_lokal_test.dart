@@ -37,7 +37,7 @@ void main() {
   });
 
   test('program pascadoktoral bagi pemegang S3 dan menuju pascadoktoral', () {
-    HasilSyarat? cek(ProfilKelayakan p) => periksaSyarat(
+    HasilSyarat cek(ProfilKelayakan p) => periksaSyarat(
       tabel,
       'jenjang',
       {
@@ -45,7 +45,7 @@ void main() {
       },
       p,
       hari,
-    );
+    )!;
     expect(
       cek(const ProfilKelayakan(jenjang: 'S2', jenjangTuju: ['S3'])).status,
       'gagal',
