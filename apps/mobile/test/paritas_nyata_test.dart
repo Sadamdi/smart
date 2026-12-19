@@ -34,10 +34,14 @@ void main() {
         beda.add('${x.b['nama']}: tidak ada di server');
         continue;
       }
+      // Alasan dan catatan yang sama kini hanya dihitung sekali (sama dengan backend), sedangkan data acuan diambil
+      // sebelum aturan itu. Bila jumlahnya sama, semua harus persis; bila lebih kecil, kategori tetap harus sama.
+      final hitunganSama = x.m.terpenuhi == s[2] && x.m.total == s[3];
+      final lebihKecil =
+          x.m.terpenuhi <= (s[2] as num) && x.m.total <= (s[3] as num);
       if (x.h.kategori != s[0] ||
-          x.estimasi != s[1] ||
-          x.m.terpenuhi != s[2] ||
-          x.m.total != s[3]) {
+          (hitunganSama && x.estimasi != s[1]) ||
+          (!hitunganSama && !lebihKecil)) {
         beda.add(
           '${x.b['nama']}: lokal ${x.h.kategori} ${x.estimasi} ${x.m.terpenuhi}/${x.m.total} | server ${s.join(' ')}',
         );
