@@ -13,6 +13,22 @@ export const JENJANG_TARGET = [
   { nilai: "pascadoktoral", label: "Pascadoktoral" },
 ] as const;
 export const MAKS_MINAT = 10;
+export const MAKS_NEGARA = 5;
+export const STATUS_KEPEGAWAIAN = [
+  { nilai: "tetap_pns", label: "Dosen tetap PNS" },
+  { nilai: "tetap_non_pns", label: "Dosen tetap non PNS" },
+  { nilai: "pppk", label: "Dosen PPPK" },
+  { nilai: "tidak_tetap", label: "Dosen tidak tetap" },
+] as const;
+export const JENIS_KAMPUS = [
+  { nilai: "negeri", label: "Negeri" },
+  { nilai: "swasta", label: "Swasta" },
+] as const;
+export const TUJUAN_STUDI = [
+  { nilai: "dalam_negeri", label: "Dalam negeri" },
+  { nilai: "luar_negeri", label: "Luar negeri" },
+  { nilai: "keduanya", label: "Keduanya" },
+] as const;
 
 /** Format 0000-0000-0000-000X dengan digit pemeriksa ISO 7064 MOD 11-2, sama dengan pemeriksaan di backend. */
 export function orcidSah(orcid: string): boolean {
@@ -25,7 +41,7 @@ export function orcidSah(orcid: string): boolean {
   return angka.at(-1) === (sisa === 10 ? "X" : String(sisa));
 }
 
-/** Memecah isian minat riset (dipisah koma atau baris baru) menjadi daftar tanpa butir ganda. */
+/** Memecah isian berpisah koma atau baris baru menjadi daftar tanpa butir ganda. */
 export function pecahMinat(teks: string): string[] {
   const hasil: string[] = [];
   const sudah = new Set<string>();
@@ -48,6 +64,15 @@ export const skemaProfilDosen = z
     minat_riset: z.string(),
     jenjang_target: z.string(),
     orcid: z.string().trim(),
+    tanggal_lahir: z.string(),
+    status_kepegawaian: z.string(),
+    tahun_mulai_mengabdi: z.string().trim(),
+    jenis_kampus: z.string(),
+    ipk_terakhir: z.string().trim(),
+    toefl: z.string().trim(),
+    ielts: z.string().trim(),
+    tujuan_studi: z.string(),
+    negara_tujuan: z.string(),
   })
   .superRefine((v, ctx) => {
     const nomor = v.nomor_identitas.replace(/\s/g, "");
@@ -65,14 +90,50 @@ export const skemaProfilDosen = z
     if (v.orcid && !orcidSah(v.orcid)) {
       ctx.addIssue({ code: "custom", path: ["orcid"], message: "ORCID tidak sah. Gunakan format 0000-0000-0000-000X" });
     }
+    const tahunIni = new Date().getFullYear();
+    const tahun = angka(v.tahun_mulai_mengabdi);
+    if (tahun !== null && (!Number.isInteger(tahun) || tahun < 1950 || tahun > tahunIni)) {
+      ctx.addIssue({ code: "custom", path: ["tahun_mulai_mengabdi"], message: `Tahun mulai mengabdi antara 1950 dan ${tahunIni}` });
+    }
+    const ipk = angka(v.ipk_terakhir);
+    if (ipk !== null && (Number.isNaN(ipk) || ipk < 0 || ipk > 4)) {
+      ctx.addIssue({ code: "custom", path: ["ipk_terakhir"], message: "IPK antara 0 dan 4" });
+    }
+    const toefl = angka(v.toefl);
+    if (toefl !== null && (Number.isNaN(toefl) || toefl < 0 || toefl > 677)) {
+      ctx.addIssue({ code: "custom", path: ["toefl"], message: "Skor TOEFL antara 0 dan 677" });
+    }
+    const ielts = angka(v.ielts);
+    if (ielts !== null && (Number.isNaN(ielts) || ielts < 0 || ielts > 9)) {
+      ctx.addIssue({ code: "custom", path: ["ielts"], message: "Skor IELTS antara 0 dan 9" });
+    }
+    if (v.tanggal_lahir) {
+      const lahir = new Date(v.tanggal_lahir);
+      if (Number.isNaN(lahir.getTime()) || lahir.getFullYear() < 1930 || lahir > new Date()) {
+        ctx.addIssue({ code: "custom", path: ["tanggal_lahir"], message: "Tanggal lahir tidak masuk akal" });
+      }
+    }
+    if (pecahMinat(v.negara_tujuan).length > MAKS_NEGARA) {
+      ctx.addIssue({ code: "custom", path: ["negara_tujuan"], message: `Negara tujuan paling banyak ${MAKS_NEGARA}` });
+    }
   });
 export type IsianProfilDosen = z.infer<typeof skemaProfilDosen>;
 
 const kosongJadiNull = (v: string) => (v.trim() === "" ? null : v.trim());
+function angka(v: string): number | null {
+  return v.trim() === "" ? null : Number(v.trim().replace(",", "."));
+}
+const teks = (v: unknown) => (v == null ? "" : String(v));
 
 /** Mengubah isian formulir menjadi muatan PUT /me/dosen. */
 export function muatanProfilDosen(v: IsianProfilDosen) {
   const minat = pecahMinat(v.minat_riset);
+  const negara = pecahMinat(v.negara_tujuan);
+  const bahasa: Record<string, number> = {};
+  const toefl = angka(v.toefl);
+  const ielts = angka(v.ielts);
+  if (toefl !== null) bahasa.toefl = toefl;
+  if (ielts !== null) bahasa.ielts = ielts;
   return {
     jenis_identitas: v.jenis_identitas,
     nomor_identitas: v.nomor_identitas.replace(/\s/g, ""),
@@ -82,6 +143,15 @@ export function muatanProfilDosen(v: IsianProfilDosen) {
     minat_riset: minat.length ? minat : null,
     jenjang_target: kosongJadiNull(v.jenjang_target),
     orcid: v.orcid ? v.orcid.trim().toUpperCase() : null,
+    tanggal_lahir: kosongJadiNull(v.tanggal_lahir),
+    status_kepegawaian: kosongJadiNull(v.status_kepegawaian),
+    tahun_mulai_mengabdi: angka(v.tahun_mulai_mengabdi),
+    jenis_kampus: kosongJadiNull(v.jenis_kampus),
+    ipk_terakhir: angka(v.ipk_terakhir),
+    skor_bahasa: Object.keys(bahasa).length ? bahasa : null,
+    tujuan_studi: kosongJadiNull(v.tujuan_studi),
+    // negara tujuan hanya berarti bila tujuan studi mencakup luar negeri
+    negara_tujuan: v.tujuan_studi !== "dalam_negeri" && negara.length ? negara : null,
   };
 }
 
@@ -96,6 +166,15 @@ export function isianDariProfil(p: ProfilDosen | null | undefined): IsianProfilD
     minat_riset: (p?.minat_riset ?? []).join(", "),
     jenjang_target: p?.jenjang_target ?? "",
     orcid: p?.orcid ?? "",
+    tanggal_lahir: p?.tanggal_lahir ?? "",
+    status_kepegawaian: p?.status_kepegawaian ?? "",
+    tahun_mulai_mengabdi: teks(p?.tahun_mulai_mengabdi),
+    jenis_kampus: p?.jenis_kampus ?? "",
+    ipk_terakhir: teks(p?.ipk_terakhir),
+    toefl: teks(p?.skor_bahasa?.toefl),
+    ielts: teks(p?.skor_bahasa?.ielts),
+    tujuan_studi: p?.tujuan_studi ?? "",
+    negara_tujuan: (p?.negara_tujuan ?? []).join(", "),
   };
 }
 
@@ -106,6 +185,9 @@ const KOLOM_PENTING: { kunci: keyof ProfilDosen; label: string }[] = [
   { kunci: "minat_riset", label: "Minat riset" },
   { kunci: "jenjang_target", label: "Jenjang target" },
   { kunci: "pendidikan_terakhir", label: "Pendidikan terakhir" },
+  { kunci: "tanggal_lahir", label: "Tanggal lahir" },
+  { kunci: "status_kepegawaian", label: "Status kepegawaian" },
+  { kunci: "ipk_terakhir", label: "IPK terakhir" },
 ];
 
 /** Kelengkapan profil dosen sebagai bilangan 0-100 dan daftar kolom yang masih kosong. */

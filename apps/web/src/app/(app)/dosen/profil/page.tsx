@@ -7,7 +7,8 @@ import { aksiDosen, kunci, useAksi, useProfilDosen } from "@/lib/hooks";
 
 export default function ProfilAkademik() {
   const profil = useProfilDosen();
-  const simpan = useAksi(aksiDosen.simpan, kunci.dosen);
+  // rekomendasi dihitung ulang dari profil akademik, jadi daftar dan ringkasannya dimuat ulang setelah menyimpan
+  const simpan = useAksi(aksiDosen.simpan, kunci.dosen, ["rekomendasi"]);
 
   return (
     <div className="mx-auto max-w-3xl">
