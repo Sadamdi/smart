@@ -41,6 +41,31 @@ export function orcidSah(orcid: string): boolean {
   return angka.at(-1) === (sisa === 10 ? "X" : String(sisa));
 }
 
+/** ID penulis OpenAlex dalam bentuk A123 dari ID atau tautan openalex.org, null bila tidak sah. Sama dengan backend. */
+export function openalexBaku(teks: string): string | null {
+  const m = /^(?:https?:\/\/(?:api\.)?openalex\.org\/(?:authors\/)?)?(A\d{4,12})\/?$/i.exec(teks.trim());
+  return m ? m[1].toUpperCase() : null;
+}
+
+/** Host yang diterima untuk setiap tautan profil riset. Isinya tidak diambil, hanya disimpan dan ditampilkan. */
+export const TAUTAN_RISET = {
+  tautan_scopus: { label: "Scopus", host: ["scopus.com"], contoh: "https://www.scopus.com/authid/detail.uri?authorId=..." },
+  tautan_scholar: { label: "Google Scholar", host: ["scholar.google.com", "scholar.google.co.id"], contoh: "https://scholar.google.com/citations?user=..." },
+  tautan_sinta: { label: "SINTA", host: ["sinta.kemdiktisaintek.go.id", "sinta.kemdikbud.go.id"], contoh: "https://sinta.kemdiktisaintek.go.id/authors/profile/..." },
+} as const;
+export type KolomTautan = keyof typeof TAUTAN_RISET;
+
+/** Tautan harus https dan berada di situs yang sesuai, sama dengan pemeriksaan di backend. */
+export function tautanSah(kolom: KolomTautan, url: string): boolean {
+  try {
+    const u = new URL(url.trim());
+    const host = u.hostname.toLowerCase();
+    return u.protocol === "https:" && TAUTAN_RISET[kolom].host.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
 /** Memecah isian berpisah koma atau baris baru menjadi daftar tanpa butir ganda. */
 export function pecahMinat(teks: string): string[] {
   const hasil: string[] = [];
@@ -64,6 +89,10 @@ export const skemaProfilDosen = z
     minat_riset: z.string(),
     jenjang_target: z.string(),
     orcid: z.string().trim(),
+    openalex_id: z.string().trim(),
+    tautan_scopus: z.string().trim(),
+    tautan_scholar: z.string().trim(),
+    tautan_sinta: z.string().trim(),
     tanggal_lahir: z.string(),
     status_kepegawaian: z.string(),
     tahun_mulai_mengabdi: z.string().trim(),
@@ -89,6 +118,15 @@ export const skemaProfilDosen = z
     }
     if (v.orcid && !orcidSah(v.orcid)) {
       ctx.addIssue({ code: "custom", path: ["orcid"], message: "ORCID tidak sah. Gunakan format 0000-0000-0000-000X" });
+    }
+    if (v.openalex_id && !openalexBaku(v.openalex_id)) {
+      ctx.addIssue({ code: "custom", path: ["openalex_id"], message: "ID OpenAlex tidak sah. Contoh: A5023888391" });
+    }
+    for (const kolom of Object.keys(TAUTAN_RISET) as KolomTautan[]) {
+      if (v[kolom] && !tautanSah(kolom, v[kolom])) {
+        const label = TAUTAN_RISET[kolom].label;
+        ctx.addIssue({ code: "custom", path: [kolom], message: `Tautan ${label} harus alamat https di situs ${label}` });
+      }
     }
     const tahunIni = new Date().getFullYear();
     const tahun = angka(v.tahun_mulai_mengabdi);
@@ -143,6 +181,10 @@ export function muatanProfilDosen(v: IsianProfilDosen) {
     minat_riset: minat.length ? minat : null,
     jenjang_target: kosongJadiNull(v.jenjang_target),
     orcid: v.orcid ? v.orcid.trim().toUpperCase() : null,
+    openalex_id: v.openalex_id ? openalexBaku(v.openalex_id) : null,
+    tautan_scopus: kosongJadiNull(v.tautan_scopus),
+    tautan_scholar: kosongJadiNull(v.tautan_scholar),
+    tautan_sinta: kosongJadiNull(v.tautan_sinta),
     tanggal_lahir: kosongJadiNull(v.tanggal_lahir),
     status_kepegawaian: kosongJadiNull(v.status_kepegawaian),
     tahun_mulai_mengabdi: angka(v.tahun_mulai_mengabdi),
@@ -166,6 +208,10 @@ export function isianDariProfil(p: ProfilDosen | null | undefined): IsianProfilD
     minat_riset: (p?.minat_riset ?? []).join(", "),
     jenjang_target: p?.jenjang_target ?? "",
     orcid: p?.orcid ?? "",
+    openalex_id: p?.openalex_id ?? "",
+    tautan_scopus: p?.tautan_scopus ?? "",
+    tautan_scholar: p?.tautan_scholar ?? "",
+    tautan_sinta: p?.tautan_sinta ?? "",
     tanggal_lahir: p?.tanggal_lahir ?? "",
     status_kepegawaian: p?.status_kepegawaian ?? "",
     tahun_mulai_mengabdi: teks(p?.tahun_mulai_mengabdi),

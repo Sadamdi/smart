@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isianDariProfil, kelengkapanDosen, muatanProfilDosen, orcidSah, pecahMinat, skemaProfilDosen } from "./dosen";
+import { isianDariProfil, kelengkapanDosen, muatanProfilDosen, openalexBaku, orcidSah, pecahMinat, skemaProfilDosen, tautanSah } from "./dosen";
 
 const dasar = {
   jenis_identitas: "nidn" as const,
@@ -10,6 +10,10 @@ const dasar = {
   minat_riset: "sistem rekomendasi, pemrosesan bahasa alami",
   jenjang_target: "S3",
   orcid: "",
+  openalex_id: "",
+  tautan_scopus: "",
+  tautan_scholar: "",
+  tautan_sinta: "",
   tanggal_lahir: "",
   status_kepegawaian: "",
   tahun_mulai_mengabdi: "",
@@ -67,6 +71,10 @@ describe("muatanProfilDosen", () => {
       minat_riset: ["sistem rekomendasi", "pemrosesan bahasa alami"],
       jenjang_target: "S3",
       orcid: "0000-0002-1825-002X",
+      openalex_id: null,
+      tautan_scopus: null,
+      tautan_scholar: null,
+      tautan_sinta: null,
       tanggal_lahir: null,
       status_kepegawaian: null,
       tahun_mulai_mengabdi: null,
@@ -121,5 +129,32 @@ describe("kelengkapanDosen", () => {
     });
     const k = kelengkapanDosen({ id: "p", jenis_identitas: "nidn", nomor_identitas: "0012345678", bidang_ilmu: "Informatika", minat_riset: [], asal: "mandiri" });
     expect(k).toEqual({ nilai: 25, kurang: ["Minat riset", "Jenjang target", "Pendidikan terakhir", "Tanggal lahir", "Status kepegawaian", "IPK terakhir"] });
+  });
+});
+
+describe("publikasi dan profil riset", () => {
+  it("membakukan ID OpenAlex dari ID atau tautan", () => {
+    expect(openalexBaku("A5023888391")).toBe("A5023888391");
+    expect(openalexBaku("https://openalex.org/authors/a5023888391")).toBe("A5023888391");
+    expect(openalexBaku("bukan id")).toBeNull();
+  });
+
+  it("menerima tautan https di situs yang sesuai saja", () => {
+    expect(tautanSah("tautan_scopus", "https://www.scopus.com/authid/detail.uri?authorId=1")).toBe(true);
+    expect(tautanSah("tautan_scholar", "https://scholar.google.co.id/citations?user=abc")).toBe(true);
+    expect(tautanSah("tautan_sinta", "https://sinta.kemdiktisaintek.go.id/authors/profile/1")).toBe(true);
+    expect(tautanSah("tautan_scopus", "http://www.scopus.com/x")).toBe(false);
+    expect(tautanSah("tautan_scholar", "https://scholar.google.com.evil.example/x")).toBe(false);
+    expect(tautanSah("tautan_sinta", "bukan tautan")).toBe(false);
+  });
+
+  it("menolak tautan yang salah situs dan mengirim ID OpenAlex baku", () => {
+    const salah = skemaProfilDosen.safeParse({ ...dasar, tautan_scopus: "https://contoh.com/x" });
+    expect(salah.success).toBe(false);
+    const v = skemaProfilDosen.parse({ ...dasar, openalex_id: "https://openalex.org/A5023888391", tautan_sinta: "https://sinta.kemdiktisaintek.go.id/authors/profile/1" });
+    const m = muatanProfilDosen(v);
+    expect(m.openalex_id).toBe("A5023888391");
+    expect(m.tautan_sinta).toBe("https://sinta.kemdiktisaintek.go.id/authors/profile/1");
+    expect(m.tautan_scopus).toBeNull();
   });
 });
