@@ -117,6 +117,10 @@ Pengguna berperan dosen tidak memakai profil mahasiswa. Mesin membaca profil aka
 
 Syarat semester dan penghasilan orang tua tidak dinilai bagi dosen karena hanya berlaku bagi mahasiswa yang sedang kuliah atau masih ditanggung orang tua. Program yang ditujukan bagi calon mahasiswa baru diberi nilai toleransi rendah. Menyimpan profil dosen memperbarui waktu ubah akun sehingga rekomendasi dihitung ulang saat dibuka berikutnya.
 
+Kampus, kewarganegaraan, dan domisili tersimpan di akun, bukan di `profil_dosen`. Dosen mengisinya di bagian Data diri pada halaman Profil Akademik (web dan ponsel) lewat `PUT /me/profil`, dengan kolom domisili yang sama dengan profil mahasiswa.
+
+IPK dan skor bahasa hasil baca dokumen dosen diterapkan ke `ipk_terakhir` dan `skor_bahasa` di `profil_dosen` bila kolomnya masih kosong. Dosen yang belum mengisi NIDN atau NUPTK diberi tahu untuk mengisinya lebih dulu. Asisten di server dan di ponsel juga membaca profil akademik dosen, tanpa nama, tanggal lahir, dan nomor identitas.
+
 ## Publikasi dosen
 
 Data publikasi diambil dari OpenAlex, katalog karya ilmiah terbuka yang datanya boleh dipakai ulang. Dosen mengisi ORCID atau ID penulis OpenAlex di profil akademik, lalu menekan tombol ambil data publikasi. Sistem mencari penulis dengan ID OpenAlex lebih dulu, lalu ORCID, kemudian membaca paling banyak 50 karya terbaru. Pengambilan ulang dibatasi sekali per 10 menit per dosen. Mengganti ORCID atau ID OpenAlex menghapus ringkasan lama.

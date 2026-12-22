@@ -83,6 +83,19 @@ class DokumenRepository {
   Future<Map<String, dynamic>> penyimpanan() async =>
       (await _api.get('/me/dokumen/penyimpanan')).data as Map<String, dynamic>;
 
+  /// Mengisi kolom profil yang masih kosong dari hasil baca dokumen. Mengembalikan kolom yang terisi dan catatan server.
+  Future<({List<String> terisi, String? catatan})> terapkanKeProfil(
+    String id,
+  ) async {
+    final d =
+        (await _api.post('/me/dokumen/$id/terapkan-ke-profil')).data
+            as Map<String, dynamic>;
+    return (
+      terisi: [for (final x in (d['kolom_terisi'] as List? ?? const [])) '$x'],
+      catatan: d['catatan'] as String?,
+    );
+  }
+
   /// Membersihkan lampiran chat dan memori yang tak terpakai sekarang; mengembalikan jumlah yang dihapus.
   Future<Map<String, dynamic>> bersihkan() async =>
       (await _api.post('/me/dokumen/penyimpanan/bersihkan')).data as Map<String, dynamic>;

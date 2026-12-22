@@ -61,6 +61,7 @@ class HasilBacaIn(BaseModel):
 
 class TerapkanOut(BaseModel):
     kolom_terisi: list[str]
+    catatan: str | None = None
 
 
 @router.post(
@@ -151,7 +152,7 @@ def terapkan(dokumen_id: uuid.UUID, sesi: SesiDep, p: SaatIni) -> Amplop[Terapka
     d = layanan.ambil(sesi, p, dokumen_id)
     terisi = layanan.terapkan_ke_profil(sesi, p, d.hasil_baca or {})
     sesi.commit()
-    return Amplop(data=TerapkanOut(kolom_terisi=terisi))
+    return Amplop(data=TerapkanOut(kolom_terisi=terisi, catatan=layanan.catatan_terapkan(sesi, p)))
 
 
 @router.delete("/{dokumen_id}", summary="Hapus dokumen", response_model=Amplop[Kosong])

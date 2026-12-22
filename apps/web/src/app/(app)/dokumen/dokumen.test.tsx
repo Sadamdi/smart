@@ -14,7 +14,7 @@ const DOKUMEN: Dokumen[] = [
   { id: "d2", jenis: "sertifikat", nama_berkas: "toefl.pdf", status_baca: "gagal", hasil_baca: null, tanggal_unggah: "2026-12-02T03:00:00Z", ada_berkas: true },
 ];
 
-function pasang(daftar: Dokumen[] = DOKUMEN) {
+function pasang(daftar: Dokumen[] = DOKUMEN, terapkan: unknown = { kolom_terisi: [] }) {
   const panggilan: { url: string; method: string }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -23,6 +23,7 @@ function pasang(daftar: Dokumen[] = DOKUMEN) {
       const m = init?.method ?? "GET";
       panggilan.push({ url: u, method: m });
       if (u.endsWith("/me/dokumen") && m === "GET") return balas(200, { success: true, data: daftar });
+      if (u.endsWith("/terapkan-ke-profil") && m === "POST") return balas(200, { success: true, data: terapkan });
       if (u.includes("/me/dokumen/") && m === "DELETE") return balas(200, { success: true, data: null });
       return balas(404, { success: false, error: { code: "NOT_FOUND", message: "x" } });
     }),
@@ -76,5 +77,26 @@ describe("Dokumen Saya", () => {
     tampil();
     expect(await screen.findByText("Belum ada dokumen")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Saring jenis" })).not.toBeInTheDocument();
+  });
+
+  it("menerapkan hasil baca ke profil dan memuat ulang profil akademik dosen", async () => {
+    pasang(DOKUMEN, { kolom_terisi: ["ipk_terakhir", "skor_bahasa"], catatan: null });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["dosen", "profil"], { ipk_terakhir: null });
+    render(
+      <QueryClientProvider client={client}>
+        <DokumenSaya />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Terapkan ke profil" }));
+    expect(await screen.findByText("Terisi di profil: IPK terakhir, skor bahasa.")).toBeInTheDocument();
+    expect(client.getQueryState(["dosen", "profil"])?.isInvalidated).toBe(true);
+  });
+
+  it("meneruskan catatan server bila dosen belum mengisi nomor identitas", async () => {
+    pasang(DOKUMEN, { kolom_terisi: [], catatan: "Isi NIDN atau NUPTK di Profil dosen lebih dulu." });
+    tampil();
+    fireEvent.click(await screen.findByRole("button", { name: "Terapkan ke profil" }));
+    expect(await screen.findByText("Isi NIDN atau NUPTK di Profil dosen lebih dulu.")).toBeInTheDocument();
   });
 });

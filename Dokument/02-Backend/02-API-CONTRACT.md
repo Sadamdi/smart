@@ -22,7 +22,7 @@ Awalan semua jalur: `/api/v1`. Peran: P = publik, M = mahasiswa, A = admin. Konv
 | GET | /me | M, A | Akun dan profil |
 | PUT | /me/profil | M | Ubah profil |
 | PUT | /me/preferensi-notifikasi | M | Ubah preferensi email dan push |
-| GET | /me/ekspor | M | Ekspor data pengguna |
+| GET | /me/ekspor | M | Ekspor data pengguna; dosen juga menerima `profil_dosen` |
 | DELETE | /me | M | Hapus akun beserta datanya |
 | POST | /me/perangkat | M | Daftarkan token push |
 
@@ -34,6 +34,7 @@ Awalan semua jalur: `/api/v1`. Peran: P = publik, M = mahasiswa, A = admin. Konv
 | GET | /me/dokumen | M | Daftar dokumen dan status baca |
 | GET | /me/dokumen/{id} | M | Detail dan hasil baca |
 | PUT | /me/dokumen/{id}/hasil-baca | M | Koreksi hasil baca |
+| POST | /me/dokumen/{id}/terapkan-ke-profil | M | Isi kolom profil yang kosong; dosen ke `profil_dosen`. Balasan memuat `kolom_terisi` dan `catatan` |
 | DELETE | /me/dokumen/{id} | M | Hapus |
 
 ## Beasiswa

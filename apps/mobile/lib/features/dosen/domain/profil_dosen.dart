@@ -299,6 +299,9 @@ List<String> pecahMinat(String teks) {
   return hasil;
 }
 
+/// Banyaknya kolom yang dihitung [kelengkapanDosen].
+final int jumlahKolomPenting = kelengkapanDosen(null).kurang.length;
+
 /// Kelengkapan profil dosen 0 sampai 100 dan label kolom yang masih kosong (sama dengan web).
 ({int nilai, List<String> kurang}) kelengkapanDosen(ProfilDosen? p) {
   bool ada(String? v) => (v ?? '').trim().isNotEmpty;

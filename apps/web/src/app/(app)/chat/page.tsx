@@ -9,7 +9,7 @@ import { TeksMarkdown } from "@/components/TeksMarkdown";
 import { GalatState, MemuatState, pesanGalat } from "@/components/state";
 import { JudulHalaman, Kartu, Masukan, Tombol } from "@/components/ui";
 import { ApiError, alirSse, api, kirim } from "@/lib/api";
-import { useAksi, useRiwayatChat, useSaranChat, useSesiChat, useStatistikChat, useStatusChat } from "@/lib/hooks";
+import { useAksi, useRiwayatChat, useSaranChat, useSaya, useSesiChat, useStatistikChat, useStatusChat } from "@/lib/hooks";
 import type { Chat, SesiChat } from "@/lib/types";
 
 const PESAN_MAKS = 2000;
@@ -20,11 +20,16 @@ function pisahLampiran(pesan: string): { teks: string; nama: string[] } {
   return { teks: pesan.slice(0, m.index).trimEnd(), nama: m[1].split(";").map((x) => x.trim()).filter(Boolean) };
 }
 
-const SARAN = ["Beasiswa apa yang tenggatnya paling dekat?", "Berkas apa yang harus saya siapkan?", "Beasiswa S2 apa yang sesuai dengan IPK saya?"];
+const SARAN_UMUM = ["Beasiswa apa yang tenggatnya paling dekat?", "Berkas apa yang harus saya siapkan?"];
+const SARAN = {
+  mahasiswa: [...SARAN_UMUM, "Beasiswa S2 apa yang sesuai dengan IPK saya?"],
+  dosen: [...SARAN_UMUM, "Beasiswa S3 apa yang sesuai dengan bidang ilmu saya?"],
+};
 
 export default function Asisten() {
   const qc = useQueryClient();
   const status = useStatusChat();
+  const saya = useSaya().data;
   const sesi = useSesiChat();
   /** Pilihan pengguna: undefined = belum memilih (sesi terbaru dibuka), null = percakapan baru, selain itu id sesi. */
   const [pilihan, setPilihan] = useState<string | null | undefined>(undefined);
@@ -352,7 +357,7 @@ export default function Asisten() {
               <p className="text-base font-bold text-navy">Belum ada percakapan</p>
               <p className="mt-1 max-w-sm text-sm text-ink">Mulai dengan bertanya. Pilih salah satu saran di bawah atau tulis pertanyaan sendiri.</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {SARAN.map((s) => (
+                {SARAN[saya?.peran === "dosen" ? "dosen" : "mahasiswa"].map((s) => (
                   <button
                     key={s}
                     type="button"

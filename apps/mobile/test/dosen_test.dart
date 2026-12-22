@@ -28,12 +28,25 @@ const _publikasiJson = {
   ],
 };
 
+const _profilDosen = {
+  'id': 'd1',
+  'asal': 'manual',
+  'jenis_identitas': 'nidn',
+  'nomor_identitas': '0012345678',
+  'bidang_ilmu': 'Informatika',
+  'minat_riset': ['NLP'],
+  'jenjang_target': 'S3',
+};
+
 Map<String, dynamic> _dosenJson() => {
   ...penggunaJson(nama: 'Rina Lestari', lengkap: false),
   'peran': 'dosen',
 };
 
-Map<String, Penangan> _rute({Map<String, dynamic>? profil}) => {
+Map<String, Penangan> _rute({
+  Map<String, dynamic>? profil,
+  Map<String, Penangan> tambahan = const {},
+}) => {
   'GET /me': (o) => Balasan.ok(_dosenJson()),
   'GET /me/dosen': (o) => Balasan.ok(profil),
   'POST /me/dosen/publikasi': (o) => Balasan.ok({
@@ -61,6 +74,7 @@ Map<String, Penangan> _rute({Map<String, dynamic>? profil}) => {
       Balasan.ok({'memenuhi': 0, 'hampir_memenuhi': 0, 'belum_memenuhi': 0}),
   'GET /rekomendasi': (o) => Balasan.ok([]),
   'GET /beasiswa': (o) => Balasan.ok([], meta: {'next_cursor': null}),
+  ...tambahan,
 };
 
 Map<String, dynamic> _badan(ServerPalsu s, String kunci) {
@@ -347,10 +361,73 @@ void main() {
     expect(find.text('Halo, Rina'), findsOneWidget);
     expect(find.text('NUPTK'), findsOneWidget);
     expect(find.text('Pascadoktoral'), findsOneWidget);
-    expect(find.text('50 dari 100'), findsOneWidget);
-    expect(find.text('Rekomendasi beasiswa'), findsOneWidget);
-    expect(find.text('0 memenuhi syarat, 0 hampir memenuhi.'), findsOneWidget);
+    expect(find.text('4 dari 8 data utama terisi'), findsOneWidget);
+    expect(find.text('Informatika · Menuju Pascadoktoral'), findsOneWidget);
   });
+
+  for (final peran in ['mahasiswa', 'dosen']) {
+    testWidgets('beranda $peran memuat bagian beasiswa yang sama', (t) async {
+      _layarTinggi(t);
+      final lusa = DateTime.now().add(const Duration(days: 2));
+      final tanggal = lusa.toIso8601String().substring(0, 10);
+      final s = ServerPalsu({
+        ..._rute(profil: _profilDosen),
+        'GET /me': (o) => Balasan.ok({..._dosenJson(), 'peran': peran}),
+        'GET /rekomendasi/ringkasan': (o) => Balasan.ok({
+          'memenuhi': 7,
+          'hampir_memenuhi': 4,
+          'belum_memenuhi': 2,
+        }),
+        'GET /rekomendasi': (o) => Balasan.ok([
+          {
+            'beasiswa': beasiswaJson('b1', 'Beasiswa Teratas'),
+            'kategori': 'memenuhi',
+            'skor': 0.9,
+            'alasan': ['Jenjang sesuai'],
+            'catatan_kekurangan': <String>[],
+          },
+        ]),
+        'GET /me/tersimpan': (o) => Balasan.ok([
+          {
+            'beasiswa': beasiswaJson('b2', 'Beasiswa Simpanan'),
+            'status_rencana': null,
+          },
+        ]),
+        'GET /me/kalender': (o) => Balasan.ok([
+          {
+            'jenis': 'tenggat',
+            'tanggal': tanggal,
+            'judul': 'Beasiswa Bertenggat',
+            'ref_id': 'b3',
+            'selesai': false,
+          },
+        ]),
+      });
+      await t.pumpWidget(aplikasi(s));
+      await t.pumpAndSettle();
+      expect(find.text('Halo, Rina'), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('Hampir memenuhi'), findsOneWidget);
+      expect(find.text('Beasiswa Teratas'), findsOneWidget);
+      expect(find.text('Beasiswa Bertenggat'), findsOneWidget);
+      expect(find.text('Beasiswa Simpanan'), findsOneWidget);
+      expect(
+        find.text('Profil akademik'),
+        peran == 'dosen' ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Publikasi'),
+        peran == 'dosen' ? findsOneWidget : findsNothing,
+      );
+
+      await t.tap(find.text('Tenggat, tugas, dan checklist berkas.'));
+      // ilustrasi checklist kosong bergerak terus, jadi cukup beberapa bingkai
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      final menu = t.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(menu.selectedIndex, 3);
+    });
+  }
 
   testWidgets('beranda dosen mengambil dan menampilkan publikasi', (t) async {
     _layarTinggi(t);
@@ -376,5 +453,101 @@ void main() {
     expect(find.text('12'), findsOneWidget);
     expect(find.text('Recommender Systems'), findsOneWidget);
     expect(find.text('Perbarui data'), findsOneWidget);
+  });
+
+  testWidgets('dosen mengisi data diri dan domisili dari tab Profil', (t) async {
+    _layarTinggi(t);
+    var akun = _dosenJson();
+    final s = ServerPalsu(
+      _rute(
+        tambahan: {
+          'GET /me': (o) => Balasan.ok(akun),
+          'PUT /me/profil': (o) {
+            akun = {
+              ...akun,
+              ...(o.data is String ? jsonDecode(o.data as String) : o.data)
+                  as Map<String, dynamic>,
+            };
+            return Balasan.ok(akun);
+          },
+        },
+      ),
+    );
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Profil'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ubah data diri'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('kampus')), 'Universitas Contoh');
+    await t.enterText(find.byKey(const Key('kewarganegaraan')), 'Indonesia');
+    await t.enterText(
+      find.widgetWithText(TextFormField, 'Kota atau kabupaten *'),
+      'Malang',
+    );
+    await t.tap(find.text('Simpan data diri'));
+    await t.pumpAndSettle();
+
+    expect(_badan(s, 'PUT /me/profil'), {
+      'nama': 'Rina Lestari',
+      'kampus': 'Universitas Contoh',
+      'kewarganegaraan': 'Indonesia',
+      'kota_domisili': 'Malang',
+      'negara_domisili': 'Indonesia',
+    });
+    expect(find.text('Profil Akademik'), findsOneWidget);
+    expect(find.text('Universitas Contoh'), findsOneWidget);
+    expect(find.text('Malang'), findsOneWidget);
+  });
+
+  testWidgets('dokumen diterapkan ke profil akademik yang sedang terbuka', (
+    t,
+  ) async {
+    _layarTinggi(t);
+    var profil = <String, dynamic>{
+      'jenis_identitas': 'nidn',
+      'nomor_identitas': '0012345678',
+    };
+    final s = ServerPalsu(
+      _rute(
+        tambahan: {
+          'GET /me/dosen': (o) => Balasan.ok(profil),
+          'GET /me/dokumen/penyimpanan': (o) => Balasan.ok({}),
+          'GET /me/dokumen': (o) => Balasan.ok([
+            {
+              'id': 'k1',
+              'jenis': 'cv',
+              'nama_berkas': 'cv.pdf',
+              'status_baca': 'selesai',
+              'hasil_baca': {'ipk': 3.8},
+            },
+          ]),
+          'POST /me/dokumen/k1/terapkan-ke-profil': (o) {
+            profil = {...profil, 'ipk_terakhir': '3.80'};
+            return Balasan.ok({
+              'kolom_terisi': ['ipk_terakhir'],
+              'catatan': null,
+            });
+          },
+        },
+      ),
+    );
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Profil'));
+    await t.pumpAndSettle();
+    String ipk() => t
+        .widget<TextFormField>(
+          find.byKey(const Key('ipk-terakhir'), skipOffstage: false),
+        )
+        .controller!
+        .text;
+    expect(ipk(), '');
+    await t.tap(find.text('Dokumen Saya'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Terapkan ke profil'));
+    await t.pumpAndSettle();
+    expect(find.text('Terisi di profil: IPK terakhir.'), findsOneWidget);
+    expect(ipk(), '3.8');
   });
 }

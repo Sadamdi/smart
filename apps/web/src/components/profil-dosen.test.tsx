@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
+import type { ProfilDosen } from "@/lib/types";
 import { FormProfilDosen } from "./FormProfilDosen";
 
 function isi(label: RegExp, nilai: string) {
@@ -71,5 +72,17 @@ describe("FormProfilDosen", () => {
     expect(screen.getByLabelText(/^nidn/i)).toHaveValue("0012345678");
     fireEvent.click(screen.getByRole("button", { name: "Simpan profil akademik" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nomor identitas ini sudah terdaftar pada akun lain");
+  });
+
+  it("isian yang belum disentuh mengikuti profil terbaru, ketikan pengguna dipertahankan", async () => {
+    const simpan = vi.fn().mockResolvedValue(undefined);
+    const dasar = { id: "p1", jenis_identitas: "nidn", nomor_identitas: "0012345678", asal: "mandiri" } as unknown as ProfilDosen;
+    const { rerender } = render(<FormProfilDosen profil={dasar} simpan={simpan} />);
+    isi(/^bidang ilmu/i, "Informatika");
+    rerender(<FormProfilDosen profil={{ ...dasar, ipk_terakhir: "3.80" } as ProfilDosen} simpan={simpan} />);
+    await waitFor(() => expect(screen.getByLabelText(/^ipk terakhir/i)).toHaveValue("3.80"));
+    expect(screen.getByLabelText(/^bidang ilmu/i)).toHaveValue("Informatika");
+    fireEvent.click(screen.getByRole("button", { name: "Simpan profil akademik" }));
+    await waitFor(() => expect(simpan).toHaveBeenCalledWith(expect.objectContaining({ ipk_terakhir: 3.8, bidang_ilmu: "Informatika" })));
   });
 });
