@@ -23,12 +23,15 @@ export function kelengkapanProfil(p: Pengguna): { nilai: number; kosong: string[
 
 export const NEGARA_ASAL = "Indonesia";
 
-export type IsianProfil = {
-  nama: string;
-  tanggal_lahir: string;
+export type KolomDomisili = {
   negara_domisili: string;
   provinsi_domisili: string;
   kota_domisili: string;
+};
+
+export type IsianProfil = KolomDomisili & {
+  nama: string;
+  tanggal_lahir: string;
   kampus: string;
   jenis_kampus: string;
   program_studi: string;
@@ -110,6 +113,41 @@ export function muatanProfil(i: IsianProfil) {
     kondisi_khusus: i.kondisi_khusus.length ? i.kondisi_khusus : null,
     catatan_tambahan: teks(i.catatan_tambahan),
   };
+}
+
+/** Data diri dosen: kolom akun yang juga dibaca mesin rekomendasi tetapi tidak ada di profil akademik. */
+export type IsianDataDiri = Pick<IsianProfil, "nama" | "kampus" | "kewarganegaraan" | keyof KolomDomisili>;
+
+export function dataDiriDariPengguna(p: Pengguna): IsianDataDiri {
+  const { nama, kampus, kewarganegaraan, negara_domisili, provinsi_domisili, kota_domisili } = isianDariPengguna(p);
+  return { nama, kampus, kewarganegaraan, negara_domisili, provinsi_domisili, kota_domisili };
+}
+
+/** Muatan PUT /me/profil yang hanya memuat data diri, sehingga kolom profil lain tidak tersentuh. */
+export function muatanDataDiri(i: IsianDataDiri) {
+  const teks = (v: string) => (v.trim() === "" ? null : v.trim());
+  return {
+    nama: i.nama.trim(),
+    kampus: teks(i.kampus),
+    kewarganegaraan: teks(i.kewarganegaraan),
+    negara_domisili: teks(i.negara_domisili),
+    provinsi_domisili: i.negara_domisili === NEGARA_ASAL ? teks(i.provinsi_domisili) : null,
+    kota_domisili: teks(i.kota_domisili),
+  };
+}
+
+const LABEL_KOLOM: Record<string, string> = {
+  ipk: "IPK",
+  ipk_terakhir: "IPK terakhir",
+  semester: "semester",
+  skor_bahasa: "skor bahasa",
+};
+
+/** Keterangan setelah "Terapkan ke profil", sama dengan ponsel. */
+export function pesanTerapkan(terisi: string[], catatan?: string | null): string {
+  const nama = terisi.map((k) => LABEL_KOLOM[k] ?? k.replace("profil_lanjutan.", "").replaceAll("_", " "));
+  if (nama.length) return [`Terisi di profil: ${nama.join(", ")}.`, catatan].filter(Boolean).join(" ");
+  return catatan ?? "Tidak ada kolom profil kosong yang bisa diisi. Data profil yang sudah ada tidak ditimpa.";
 }
 
 /** Pesan galat per kolom (kosong bila valid). Hanya rentang dan format; kolom boleh kosong. */

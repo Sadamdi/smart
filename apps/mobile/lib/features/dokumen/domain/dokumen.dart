@@ -41,3 +41,25 @@ class Dokumen {
     asal: (j['asal'] ?? 'profil') as String,
   );
 }
+
+const _labelKolom = {
+  'ipk': 'IPK',
+  'ipk_terakhir': 'IPK terakhir',
+  'semester': 'semester',
+  'skor_bahasa': 'skor bahasa',
+};
+
+/// Keterangan setelah "Terapkan ke profil", sama dengan web.
+String pesanTerapkan(List<String> terisi, String? catatan) {
+  final nama = [
+    for (final k in terisi)
+      _labelKolom[k] ??
+          k.replaceFirst('profil_lanjutan.', '').replaceAll('_', ' '),
+  ];
+  return [
+    if (nama.isNotEmpty) 'Terisi di profil: ${nama.join(', ')}.',
+    if (nama.isEmpty && catatan == null)
+      'Tidak ada kolom profil kosong yang bisa diisi. Data profil yang sudah ada tidak ditimpa.',
+    ?catatan,
+  ].join(' ');
+}

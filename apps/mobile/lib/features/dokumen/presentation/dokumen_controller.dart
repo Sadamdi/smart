@@ -9,6 +9,9 @@ import '../../../core/lokal/ekstrak_teks.dart';
 import 'package:get/get.dart';
 
 import '../../../core/async_state.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../dosen/presentation/dosen_controller.dart';
+import '../../rekomendasi/presentation/rekomendasi_controller.dart';
 import '../data/dokumen_repository.dart';
 import '../domain/dokumen.dart';
 
@@ -66,6 +69,22 @@ class DokumenController extends GetxController {
     } finally {
       mengirim.value = false;
     }
+  }
+
+  /// Menerapkan hasil baca ke profil, lalu memuat ulang profil dan rekomendasi yang memakainya.
+  Future<String> terapkan(String id) async {
+    final h = await _repo.terapkanKeProfil(id);
+    if (h.terisi.isNotEmpty) {
+      final akun = Get.find<AuthController>();
+      await akun.muatUlangPengguna();
+      if (akun.pengguna?.dosen ?? false) {
+        await Get.find<DosenController>().profil.muat();
+      }
+      if (Get.isRegistered<RekomendasiController>()) {
+        Get.find<RekomendasiController>().perbaruiSetelahProfil();
+      }
+    }
+    return pesanTerapkan(h.terisi, h.catatan);
   }
 
   Future<void> hapus(String id) async {

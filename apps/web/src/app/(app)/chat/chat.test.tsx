@@ -22,10 +22,12 @@ function pasang(opsi: {
   sesi?: ReturnType<typeof SESI>[];
   riwayat?: Record<string, unknown[]>;
   dokumen?: unknown[];
+  peran?: string;
 }) {
   const sesiServer = [...(opsi.sesi ?? [])];
   const f = vi.fn(async (url: string, init?: RequestInit) => {
     const u = String(url);
+    if (u.endsWith("/me") && opsi.peran) return balas(200, { success: true, data: { id: "u1", nama: "Rina", email: "r@x.id", peran: opsi.peran } });
     if (u.endsWith("/chat/status")) return balas(200, { success: true, data: { tersedia: opsi.tersedia } });
     if (u.endsWith("/chat/sesi") && init?.method === "POST") {
       sesiServer.unshift(SESI("baru", "Percakapan baru"));
@@ -136,5 +138,12 @@ describe("Asisten", () => {
     expect(screen.getByRole("button", { name: /Buka berkas asli/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Tutup pratinjau/ }));
     await waitFor(() => expect(screen.queryByText("IPK 3,72 dan IELTS 7.0")).toBeNull());
+  });
+
+  it("contoh pertanyaan mengikuti peran", async () => {
+    pasang({ tersedia: true, kirim: balas(200, {}), peran: "dosen" });
+    tampil();
+    expect(await screen.findByRole("button", { name: "Beasiswa S3 apa yang sesuai dengan bidang ilmu saya?" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /IPK saya/ })).not.toBeInTheDocument();
   });
 });

@@ -20,8 +20,8 @@ PESAN_MAKS = 2000
 KONTEKS_MAKS = 5
 
 SISTEM = (
-    "Kamu asisten beasiswa SMART untuk mahasiswa Indonesia. Jawab dalam bahasa Indonesia yang jelas "
-    "dan sopan, dengan format "
+    "Kamu asisten beasiswa SMART untuk mahasiswa dan dosen Indonesia. Jawab dalam bahasa Indonesia yang "
+    "jelas dan sopan, sesuai peran pengguna pada DATA, dengan format "
     "markdown: **tebal** untuk nama beasiswa dan angka penting, daftar berpoin untuk syarat atau langkah, tabel bila "
     "membandingkan, judul pendek bila jawabannya panjang. "
     "Gunakan HANYA data pada bagian DATA: profil, memori tentang pengguna, isi dokumen yang "
@@ -38,6 +38,44 @@ SISTEM = (
 )
 DOKUMEN_MAKS = 3
 TEKS_DOKUMEN_MAKS = 6000
+
+
+def profil_singkat(sesi: Session, p: Pengguna) -> dict[str, object]:
+    """Profil untuk model AI tanpa nama, tanggal lahir, dan nomor identitas. Dosen memakai profil akademiknya."""
+    d = layanan_rekomendasi.profil_dosen(sesi, p)
+    if p.peran != "dosen":
+        isi = {
+            "peran": "mahasiswa",
+            "jenjang": p.jenjang,
+            "semester": p.semester,
+            "ipk": p.ipk,
+            "program_studi": p.program_studi,
+            "minat": p.minat,
+        }
+    elif d is None:
+        isi = {"peran": "dosen", "catatan": "profil akademik belum diisi"}
+    else:
+        publikasi = d.publikasi or {}
+        isi = {
+            "peran": "dosen",
+            "jabatan_fungsional": d.jabatan_fungsional,
+            "status_kepegawaian": d.status_kepegawaian,
+            "tahun_mulai_mengabdi": d.tahun_mulai_mengabdi,
+            "pendidikan_terakhir": d.pendidikan_terakhir,
+            "ipk_terakhir": d.ipk_terakhir,
+            "bidang_ilmu": d.bidang_ilmu,
+            "minat_riset": d.minat_riset,
+            "jenjang_target": d.jenjang_target,
+            "skor_bahasa": d.skor_bahasa,
+            "tujuan_studi": d.tujuan_studi,
+            "negara_tujuan": d.negara_tujuan,
+            "jumlah_publikasi": publikasi.get("jumlah_karya"),
+        }
+    return {k: v for k, v in isi.items() if v not in (None, "", [], {})}
+
+
+def _baris_profil(isi: dict[str, object]) -> str:
+    return ", ".join(f"{k}={v}" for k, v in isi.items())
 
 
 def _kata_kunci(pesan: str) -> list[str]:
@@ -68,7 +106,7 @@ def susun_data(
         return [x["nama"] for x in pl.get(kunci, []) if isinstance(x, dict) and x.get("nama")]
 
     baris = [
-        f"Profil: jenjang={p.jenjang}, semester={p.semester}, ipk={p.ipk}, program_studi={p.program_studi}, minat={p.minat}",
+        f"Profil: {_baris_profil(profil_singkat(sesi, p))}",
         f"Profil lanjutan: keahlian={pl.get('keahlian')}, prestasi={nama_dari('prestasi')}, "
         f"organisasi={nama_dari('organisasi')}, sertifikat={nama_dari('sertifikat')}, "
         f"target_studi={pl.get('target_studi')}",
@@ -198,17 +236,15 @@ def saran(sesi: Session, p: Pengguna, sesi_id: uuid.UUID | None, settings: Setti
     if not llm.tersedia(settings):
         return []
     konteks = _riwayat_prompt(sesi, p, sesi_id)
-    profil = ", ".join(
-        f"{k}: {v}" for k in ("jenjang", "jurusan", "semester") if (v := getattr(p, k, None)) not in (None, "")
-    )
+    profil = profil_singkat(sesi, p)
     try:
         mentah = llm.tanya(
             settings,
-            "Kamu menyarankan pertanyaan lanjutan untuk mahasiswa pencari beasiswa. Balas HANYA 4 baris, satu "
+            f"Kamu menyarankan pertanyaan lanjutan untuk {profil['peran']} pencari beasiswa. Balas HANYA 4 baris, satu "
             "pertanyaan per baris, masing-masing paling banyak 8 kata, bahasa Indonesia, sudut pandang pengguna "
             "('saya'), relevan dengan topik percakapan, tanpa nomor, tanpa tanda kutip, tanpa mengulang pertanyaan "
             "yang sudah diajukan.",
-            f"{konteks}Profil pengguna: {profil or 'belum diisi'}",
+            f"{konteks}Profil pengguna: {_baris_profil(profil)}",
             timeout=15,
         )
     except Exception:  # saran hanyalah pelengkap

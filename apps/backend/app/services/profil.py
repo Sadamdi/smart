@@ -1,6 +1,8 @@
 from app.models import Pengguna
 from app.rekomendasi.wilayah import NEGARA_ASAL
+from app.repositories.dosen import ProfilDosenRepo
 from app.repositories.pengguna import PenggunaRepo
+from app.schemas.dosen import ProfilDosenOut
 from app.schemas.pengguna import PenggunaOut, PreferensiNotifikasiIn, ProfilIn
 
 
@@ -19,6 +21,11 @@ def ubah_preferensi(repo: PenggunaRepo, pengguna: Pengguna, data: PreferensiNoti
     return repo.simpan(pengguna)
 
 
-def ekspor(pengguna: Pengguna) -> dict:
-    """Ekspor data milik pengguna (privasi). Tabel lain ditambahkan saat modulnya ada."""
-    return {"profil": PenggunaOut.model_validate(pengguna).model_dump(mode="json")}
+def ekspor(pengguna: Pengguna, repo_dosen: ProfilDosenRepo) -> dict:
+    """Ekspor data milik pengguna (privasi). Dosen juga menerima profil akademiknya. Tabel lain ditambahkan saat modulnya
+    ada."""
+    hasil = {"profil": PenggunaOut.model_validate(pengguna).model_dump(mode="json")}
+    if pengguna.peran == "dosen":
+        dosen = repo_dosen.milik(pengguna.id)
+        hasil["profil_dosen"] = None if dosen is None else ProfilDosenOut.model_validate(dosen).model_dump(mode="json")
+    return hasil

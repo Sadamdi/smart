@@ -2,16 +2,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
+import { IsianDomisili } from "@/components/IsianDomisili";
 import { ProfilLanjutanKartu } from "@/components/ProfilLanjutan";
 import { pesanGalat } from "@/components/state";
 import { BarProgres, JudulHalaman, Kartu, Lencana, Masukan, Medan, Pilihan, Tombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { usePerbaruiRekomendasi } from "@/lib/perbarui";
-import { kunci, useSaya, useWilayah } from "@/lib/hooks";
+import { kunci, useSaya } from "@/lib/hooks";
 import {
   BAGIAN_PROFIL,
-  NEGARA_ASAL,
   PILIHAN_KONDISI,
   galatProfil,
   isianDariPengguna,
@@ -43,7 +43,6 @@ function Bagian({ id, judul, deskripsi, children }: { id: string; judul: string;
 
 function Formulir({ saya }: { saya: Pengguna }) {
   const qc = useQueryClient();
-  const wilayah = useWilayah().data;
   const f = useForm<IsianProfil>({ defaultValues: isianDariPengguna(saya), resolver, mode: "onBlur" });
   const [tersimpanPada, setTersimpanPada] = useState<string | null>(null);
   const [galat, setGalat] = useState<unknown>(null);
@@ -70,10 +69,6 @@ function Formulir({ saya }: { saya: Pengguna }) {
   const pesan = (k: keyof IsianProfil) => e[k]?.message as string | undefined;
   const kel = kelengkapanProfil(saya);
   const kosongBagian = kosongPerBagian(kel.kosong);
-  const negara = useWatch({ control: f.control, name: "negara_domisili" });
-  const diIndonesia = negara === NEGARA_ASAL;
-  const daftarNegara = wilayah?.negara ?? [NEGARA_ASAL];
-  const kotakNegara = !negara || daftarNegara.includes(negara) ? daftarNegara : [negara, ...daftarNegara];
   const berubah = f.formState.isDirty;
 
   return (
@@ -184,34 +179,7 @@ function Formulir({ saya }: { saya: Pengguna }) {
         judul="Domisili"
         deskripsi="Dipakai memeriksa syarat domisili beasiswa pada tingkat negara, provinsi, atau kota."
       >
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Medan label="Negara" wajib>
-            <Pilihan
-              {...r("negara_domisili", {
-                onChange: (ev) => {
-                  if (ev.target.value !== NEGARA_ASAL) f.setValue("provinsi_domisili", "", { shouldDirty: true });
-                },
-              })}
-            >
-              {kotakNegara.map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </Pilihan>
-          </Medan>
-          {diIndonesia && (
-            <Medan label="Provinsi" wajib>
-              <Pilihan {...r("provinsi_domisili")}>
-                <option value="">Pilih provinsi</option>
-                {(wilayah?.provinsi ?? []).map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </Pilihan>
-            </Medan>
-          )}
-          <Medan label="Kota atau kabupaten" wajib bantuan="Contoh: Malang.">
-            <Masukan {...r("kota_domisili")} />
-          </Medan>
-        </div>
+        <IsianDomisili formulir={f} />
       </Bagian>
 
       <Bagian id="ekonomi" judul="Ekonomi dan kondisi khusus" deskripsi="Opsional. Tidak dikirim ke layanan AI dan tidak dipakai untuk menolak beasiswa.">
