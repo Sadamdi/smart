@@ -5,6 +5,7 @@ import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
+import '../../profil/presentation/menu_akun.dart';
 import '../domain/profil_dosen.dart';
 import 'dosen_controller.dart';
 import 'kartu_publikasi.dart';
@@ -33,14 +34,21 @@ class _ProfilDosenPageState extends State<ProfilDosenPage> {
       body: Obx(
         () => _c.profil.state.value.when(
           loading: () => const MemuatState(),
-          error: (e, _) =>
+          error: (e, _) => ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [
               GalatState(pesan: pesanGalat(e), cobaLagi: _c.profil.muat),
+              const SizedBox(height: 16),
+              const MenuAkun(dosen: true),
+            ],
+          ),
           data: (p) => FormProfilDosen(
             awal: p,
             simpan: _c.simpan,
             atas: p == null
                 ? null
                 : KartuPublikasi(profil: p, ambil: _c.ambilPublikasi),
+            bawah: const MenuAkun(dosen: true),
           ),
         ),
       ),
@@ -54,12 +62,16 @@ class FormProfilDosen extends StatefulWidget {
     this.awal,
     required this.simpan,
     this.atas,
+    this.bawah,
   });
 
   final ProfilDosen? awal;
 
   /// Widget di atas formulir, misalnya kartu publikasi.
   final Widget? atas;
+
+  /// Widget di bawah formulir, misalnya menu akun.
+  final Widget? bawah;
   final Future<void> Function(ProfilDosen) simpan;
 
   @override
@@ -68,7 +80,9 @@ class FormProfilDosen extends StatefulWidget {
 
 class _FormProfilDosenState extends State<FormProfilDosen> {
   final _kunci = GlobalKey<FormState>();
-  late String _jenis = widget.awal?.jenisIdentitas == 'nuptk' ? 'nuptk' : 'nidn';
+  late String _jenis = widget.awal?.jenisIdentitas == 'nuptk'
+      ? 'nuptk'
+      : 'nidn';
   late final _nomor = TextEditingController(text: widget.awal?.nomorIdentitas);
   late final _bidang = TextEditingController(text: widget.awal?.bidangIlmu);
   late final _minat = TextEditingController(
@@ -139,8 +153,18 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
 
   String _labelTanggal(DateTime d) {
     const bulan = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
-      'Agustus', 'September', 'Oktober', 'November', 'Desember',
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
     ];
     return '${d.day} ${bulan[d.month - 1]} ${d.year}';
   }
@@ -228,7 +252,9 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
             controller: _nomor,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              labelText: _jenis == 'nidn' ? 'NIDN (10 digit)' : 'NUPTK (16 digit)',
+              labelText: _jenis == 'nidn'
+                  ? 'NIDN (10 digit)'
+                  : 'NUPTK (16 digit)',
             ),
             validator: (v) => periksaNomorIdentitas(_jenis, v ?? ''),
           ),
@@ -322,7 +348,8 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
             decoration: const InputDecoration(
               labelText: 'ID OpenAlex (opsional)',
               hintText: 'Contoh: A5023888391',
-              helperText: 'Cari nama Anda di openalex.org lalu salin ID penulis.',
+              helperText:
+                  'Cari nama Anda di openalex.org lalu salin ID penulis.',
             ),
             validator: (v) =>
                 (v ?? '').trim().isEmpty || openalexBaku(v!) != null
@@ -437,7 +464,8 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
             initialValue: _tujuan,
             decoration: const InputDecoration(
               labelText: 'Tujuan studi',
-              helperText: 'Beasiswa di luar tujuan tetap tampil, di urutan bawah.',
+              helperText:
+                  'Beasiswa di luar tujuan tetap tampil, di urutan bawah.',
             ),
             items: [
               for (final j in tujuanStudi)
@@ -473,6 +501,10 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
             onPressed: _sibuk ? null : _kirim,
             child: Text(_sibuk ? 'Menyimpan' : 'Simpan profil'),
           ),
+          if (widget.bawah != null) ...[
+            const SizedBox(height: 16),
+            widget.bawah!,
+          ],
         ],
       ),
     );

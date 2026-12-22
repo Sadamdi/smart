@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api_client.dart';
 import '../../../core/cache_lokal.dart';
 import '../../../core/lokal/mesin_lokal.dart';
 import '../../../core/lokal/model_ai.dart';
@@ -32,11 +35,26 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     _c.buka();
+    unawaited(_siapkanModelAkun());
     // Model AI luring dimuat di latar belakang hanya bila mode luring aktif atau jaringan putus, bukan saat aplikasi dibuka.
     if (Get.find<MesinLokal>().aktif.value ||
         Get.find<MesinLokal>().aiLokalAktif ||
         Get.find<CacheLokal>().luring.value) {
       Get.find<PengelolaModelAi>().siapkanDiLatarBelakang();
+    }
+  }
+
+  /// Model tersimpan di perangkat, tetapi data beasiswa dan profil dihapus saat keluar akun. Bila model sudah
+  /// terpasang dan data akun ini belum ada, data diunduh agar model bisa dipakai.
+  Future<void> _siapkanModelAkun() async {
+    try {
+      final ai = Get.find<PengelolaModelAi>();
+      await ai.muat();
+      if (ai.dipakai && !Get.find<MesinLokal>().siap) {
+        await Get.find<ApiClient>().sinkronkan();
+      }
+    } on Object {
+      // hanya persiapan; jawaban server tetap jalan
     }
   }
 
@@ -358,7 +376,9 @@ class _ChatPageState extends State<ChatPage> {
     final riwayat = _c.riwayat.state.value;
     final kirim = _c.mengirim.value;
     final galat = _c.galat.value;
-    final papan = MediaQuery.viewInsetsOf(context).bottom > 0; // papan ketik terbuka: sembunyikan hiasan
+    final papan =
+        MediaQuery.viewInsetsOf(context).bottom >
+        0; // papan ketik terbuka: sembunyikan hiasan
 
     return Scaffold(
       appBar: const SmartAppBar(),
@@ -423,32 +443,33 @@ class _ChatPageState extends State<ChatPage> {
             ),
           if (!papan)
             SizedBox(
-            height: 42,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final q in _c.saranModel.isNotEmpty && _c.lampiran.isEmpty
-                    ? _c.saranModel
-                    : saranBerikut(
-                        riwayat.value ?? const [],
-                        lampiran: _c.lampiran.isNotEmpty,
-                        data: _c.saranData,
-                      ))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChipFilter(
-                      label: q,
-                      terpilih: false,
-                      onTap: () {
-                        _isi.text = q;
-                        _kirimPesan();
-                      },
+              height: 42,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final q
+                      in _c.saranModel.isNotEmpty && _c.lampiran.isEmpty
+                          ? _c.saranModel
+                          : saranBerikut(
+                              riwayat.value ?? const [],
+                              lampiran: _c.lampiran.isNotEmpty,
+                              data: _c.saranData,
+                            ))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChipFilter(
+                        label: q,
+                        terpilih: false,
+                        onTap: () {
+                          _isi.text = q;
+                          _kirimPesan();
+                        },
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
           if (_c.lampiran.isNotEmpty || _c.mengunggah.value) ...[
             SizedBox(
               height: 60,
@@ -554,7 +575,10 @@ class _ChatPageState extends State<ChatPage> {
                 child: Text(
                   'Jawaban AI bisa keliru dan bukan jaminan diterima beasiswa.',
                   maxLines: 1,
-                  style: t.bodySmall?.copyWith(fontSize: 11, color: Warna.muted),
+                  style: t.bodySmall?.copyWith(
+                    fontSize: 11,
+                    color: Warna.muted,
+                  ),
                 ),
               ),
             ),
@@ -702,6 +726,18 @@ class _PilihanAi extends StatelessWidget {
                   'server',
                   'Server',
                   'Selalu memakai layanan AI server. Jawaban lebih lengkap, butuh jaringan.',
+                ),
+                ListTile(
+                  leading: const Icon(Icons.tune),
+                  title: Text(
+                    'Kelola model di ponsel',
+                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push('/pengaturan/model-ai');
+                  },
                 ),
                 const SizedBox(height: 8),
               ],
