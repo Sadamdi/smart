@@ -8,29 +8,38 @@ class TokenTerang {
 
   /// Teks, tautan, ikon aksen.
   static const primary = Color(0xFF1F5FD1);
+
   /// Warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile).
   static const primaryTunggal = Color(0xFF1F5FD1);
+
   /// Latar tombol dan penanda aktif, teks putih di atasnya.
   static const fill = Color(0xFF1F5FD1);
   static const fillHover = Color(0xFF1A4FB0);
   static const primarySoft = Color(0xFF6E9CF5);
+
   /// Judul.
   static const navy = Color(0xFF0B1F44);
   static const emas = Color(0xFFFFB627);
+
   /// Teks isi.
   static const ink = Color(0xFF33415F);
+
   /// Teks sekunder.
   static const muted = Color(0xFF54637F);
+
   /// Latar halaman.
   static const surface = Color(0xFFF5F8FF);
+
   /// Latar kartu.
   static const card = Color(0xFFFFFFFF);
   static const c1 = Color(0xFFEEF3FF);
   static const c2 = Color(0xFFE4ECFF);
   static const c3 = Color(0xFFD9E5FF);
   static const c4 = Color(0xFFCFDFFF);
+
   /// Garis pemisah.
   static const outline = Color(0xFFC6D2EA);
+
   /// Garis kontrol formulir, kontras bukan teks 3:1.
   static const line = Color(0xFF7C8596);
   static const error = Color(0xFFBA1A1A);
@@ -47,6 +56,7 @@ class TokenTerang {
   static const gold = Color(0xFFFFB627);
   static const heroA = Color(0xFF0B2A66);
   static const heroB = Color(0xFF0B2A66);
+
   /// Latar hero tanpa gradasi (mobile).
   static const heroDatar = Color(0xFF0B2A66);
   static const onHero = Color(0xFFFFFFFF);
@@ -59,29 +69,38 @@ class TokenGelap {
 
   /// Teks, tautan, ikon aksen.
   static const primary = Color(0xFF8AB0FF);
+
   /// Warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile).
   static const primaryTunggal = Color(0xFF5B8FF0);
+
   /// Latar tombol dan penanda aktif, teks putih di atasnya.
   static const fill = Color(0xFF2F6AD6);
   static const fillHover = Color(0xFF3A76E0);
   static const primarySoft = Color(0xFF6E9CF5);
+
   /// Judul.
   static const navy = Color(0xFFE9EFFF);
   static const emas = Color(0xFFFFB627);
+
   /// Teks isi.
   static const ink = Color(0xFFC5D0E8);
+
   /// Teks sekunder.
   static const muted = Color(0xFF96A6C8);
+
   /// Latar halaman.
   static const surface = Color(0xFF0B1428);
+
   /// Latar kartu.
   static const card = Color(0xFF14203B);
   static const c1 = Color(0xFF17243F);
   static const c2 = Color(0xFF1B2B4D);
   static const c3 = Color(0xFF1F3260);
   static const c4 = Color(0xFF2A3F70);
+
   /// Garis pemisah.
   static const outline = Color(0xFF34476E);
+
   /// Garis kontrol formulir, kontras bukan teks 3:1.
   static const line = Color(0xFF6B7A94);
   static const error = Color(0xFFFF8F86);
@@ -98,6 +117,7 @@ class TokenGelap {
   static const gold = Color(0xFFFFB627);
   static const heroA = Color(0xFF081A45);
   static const heroB = Color(0xFF081A45);
+
   /// Latar hero tanpa gradasi (mobile).
   static const heroDatar = Color(0xFF081A45);
   static const onHero = Color(0xFFFFFFFF);

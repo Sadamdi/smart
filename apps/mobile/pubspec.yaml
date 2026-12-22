@@ -43,5 +43,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.svg
+    - assets/nyala.svg
+    - assets/nyala-girang.svg
+    - assets/tulisan.svg
+    - assets/gambar/
     - assets/google_fonts/
     - assets/data/

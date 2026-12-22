@@ -99,6 +99,16 @@ class RekomendasiController extends GetxController {
     for (final d in _utama.values) d.muat(),
   ]);
 
+  /// Tampilan layar Rekomendasi: kartu geser (bawaan) atau daftar.
+  final tampilan = 'kartu'.obs;
+
+  Future<void> lewati(String id) => _repo.lewati(id);
+
+  Future<void> batalLewati() async {
+    await _repo.batalLewati();
+    await muatSemua();
+  }
+
   Future<void> hitungUlang() async {
     menghitung.value = true;
     statusPerbarui.value = StatusPerbarui.menghitung;

@@ -20,6 +20,7 @@ class RekomendasiRepository {
         'wilayah': wilayah,
         'batas': batas,
         'urut': urut,
+        'tanpa_dilewati': true,
         'min_peluang': minPeluang == 0 ? null : minPeluang,
       },
     );
@@ -38,4 +39,9 @@ class RekomendasiRepository {
   }
 
   Future<void> hitungUlang() => _api.post('/rekomendasi/hitung-ulang');
+
+  Future<void> lewati(String id) =>
+      _api.post('/beasiswa/$id/interaksi', body: {'aksi': 'lewati'});
+
+  Future<void> batalLewati() => _api.delete('/me/lewati');
 }
