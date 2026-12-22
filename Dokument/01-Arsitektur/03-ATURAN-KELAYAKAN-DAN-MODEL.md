@@ -78,7 +78,11 @@ Fallback:
 
 Skor kelayakan dikalikan faktor kepercayaan menurut jumlah syarat terukur selain jenjang dan berkas: tanpa syarat 0,5, satu syarat 0,67, dua syarat 0,83, tiga syarat atau lebih 1. Faktor ini hanya mengubah urutan di dalam kategori, sehingga beasiswa yang baru satu syaratnya terbaca tidak lagi mengungguli beasiswa yang syaratnya lengkap.
 
-Setelah diurutkan, daftar hanya menyimpan satu baris per program. Nama dibandingkan tanpa tahun, tanda baca, dan kata umum (beasiswa, scholarship, program). Nama yang hanya berbeda pada kata jalur atau jenjang (master, doctoral, undergraduate, S1, S2, S3, dan sejenisnya) tetap dianggap program berbeda. Baris yang disimpan adalah yang urutannya paling atas.
+Setelah diurutkan, daftar hanya menyimpan satu baris per program dengan aturan di `app/rekomendasi/ganda.py`, yang juga dipakai skrip `rapikan_terbit`. Nama dibandingkan setelah padanan lintas bahasa (Bursları dan Scholarships, Doktora dan Doctoral, Lisans dan Undergraduate) dan tanpa kata umum. Angka selain tahun, nomor angkatan romawi, kata jalur atau bidang, dan tahun yang berbeda berarti program berbeda. Nama generik pendek, misalnya Beasiswa Prestasi, hanya dianggap sama bila penyelenggara atau domain tautan resminya sama. Baris yang disimpan adalah yang urutannya paling atas.
+
+Konferensi, summit, seminar, webinar, simposium, dan Program Indonesia Pintar tidak dimasukkan ke rekomendasi karena bukan beasiswa studi lanjut.
+
+Program bagi dosen perguruan tinggi vokasi terpenuhi bila nama kampus pada profil jelas vokasi (politeknik, akademi, sekolah vokasi). Selain itu syaratnya belum dapat dipastikan, sehingga program tersebut paling tinggi hampir memenuhi. Bagi dosen yang mengisi jenjang target, alasan jenjang mengikuti target ("Jenjang tujuan S3 sesuai"). Program yang hanya sejenjang dengan pendidikan terakhir tetap boleh berstatus memenuhi, tetapi skornya dikalikan 0,85 dan diberi catatan bahwa jenjangnya berbeda dari target.
 
 Program yang nama atau ringkasan manfaatnya menyebut jurnalis, ilmuwan dalam pengasingan, atau pengungsi diberi syarat turunan kelompok khusus. Syarat ini dinilai dalam toleransi dengan nilai 0,3, sehingga program tersebut paling tinggi berkategori hampir memenuhi dengan catatan agar pengguna memastikan dirinya termasuk.
 

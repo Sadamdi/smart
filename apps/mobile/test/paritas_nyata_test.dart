@@ -53,15 +53,30 @@ void main() {
     final namaServer = {
       for (final x in data) '${(x as Map)['id']}': '${x['nama']}',
     };
-    final kunciLokal = [for (final x in lokal) kunciNama('${x.b['nama']}')];
+    final lokalId = [
+      for (final x in lokal)
+        (
+          nama: '${x.b['nama'] ?? ''}',
+          penyelenggara: x.b['penyelenggara'] as String?,
+          tautan: x.b['tautan_resmi'] as String?,
+        ),
+    ];
+    final dataPerId = {
+      for (final x in data) '${(x as Map)['id']}': Map<String, dynamic>.from(x),
+    };
     final idLokal = {for (final x in lokal) '${x.b['id']}'};
     final hilangBukanGanda = [
       for (final id in hasil.keys)
         if (!idLokal.contains(id))
-          if (!kunciLokal.any(
-            (k) =>
-                k.join(' ') == kunciNama(namaServer[id] ?? '').join(' ') ||
-                miripNama(k, kunciNama(namaServer[id] ?? '')),
+          if (!lokalId.any(
+            (k) => samaProgram(
+              k.nama,
+              '${dataPerId[id]?['nama'] ?? ''}',
+              penyelenggaraA: k.penyelenggara,
+              penyelenggaraB: dataPerId[id]?['penyelenggara'] as String?,
+              tautanA: k.tautan,
+              tautanB: dataPerId[id]?['tautan_resmi'] as String?,
+            ),
           ))
             namaServer[id] ?? id,
     ];
