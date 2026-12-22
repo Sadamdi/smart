@@ -13,7 +13,7 @@ from app.core.config import Settings
 from app.models import Sumber
 from app.rekomendasi.ganda import IndeksGanda, ciri, sama_program
 from app.rekomendasi.kelayakan import GAGAL, OK, TOLERAN, ProfilKelayakan, periksa_syarat
-from app.rekomendasi.sasaran import alasan_bukan_wni, nama_generik
+from app.rekomendasi.sasaran import alasan_bukan_wni, nama_dengan_penyelenggara, nama_generik, penyelenggara_tertulis
 from app.services import laman, llm, pemantau_ai
 
 HARI = date(2026, 12, 22)
@@ -167,15 +167,9 @@ def test_pemantau_tidak_menyimpan_program_bukan_wni_dan_nama_generik(monkeypatch
     s = Sumber(nama="Aalto", url="https://aalto.fi/en/scholarships", jenis="pantau_otomatis", negara="Finlandia")
     sesi = SesiPalsu()
     r = pemantau_ai.pantau_sumber(sesi, S, s, HARI, indeks=IndeksGanda())
-    assert (r["ditemukan"], r["baru"], r["bukan_wni"], r["generik"]) == (6, 2, 3, 1)
-    assert (
-        sorted(b.nama for b in sesi.ditambah)
-        == [
-            "Aalto Excellence Scholarship",
-            "Aalto University Scholarship For ASEAN Students",
-        ]
-        or len(sesi.ditambah) == 2
-    )
+    # "Research Scholarship" punya laman sendiri: disimpan dan dilengkapi nama penyelenggara saat validasi
+    assert (r["ditemukan"], r["baru"], r["bukan_wni"], r["generik_ditunda"]) == (6, 3, 3, 1)
+    assert len(sesi.ditambah) == 3
 
 
 def _beasiswa(nama="Program Beasiswa Contoh"):
@@ -233,13 +227,112 @@ def test_validasi_tidak_menolak_program_yang_terbuka_atau_tidak_pasti(monkeypatc
     assert b.status == "terbit"
 
 
+def _baris(nama, status="terbit", alasan=None, divalidasi=HARI, negara=None):
+    return SimpleNamespace(nama=nama, status=status, alasan_ditandai=alasan, divalidasi_ai_pada=divalidasi,
+                           negara=negara)  # fmt: skip
+
+
 def test_skrip_saring_sasaran_memakai_aturan_yang_sama():
-    from scripts.saring_sasaran import alasan_tolak
+    from scripts.saring_sasaran import ALASAN_GENERIK_LAMA, alasan_tolak, tindakan
 
     assert alasan_tolak("FUNED Scholarship for Mexican students", None).startswith("Tidak terbuka untuk WNI")
-    assert alasan_tolak("research scholarship", "Hasil pemantauan, menunggu validasi").startswith("Nama program")
-    assert alasan_tolak("Research Scholarship", pemantau_ai.ALASAN_SITEMAP) is None  # nama sementara peta situs
     assert alasan_tolak("Aalto Excellence Scholarship", None) is None
+    assert tindakan(_baris("FUNED Scholarship for Mexican students"))[0] == "tolak"
+    # nama umum yang sudah terbit atau sudah divalidasi: divalidasi ulang agar dilengkapi penyelenggara dari laman
+    assert tindakan(_baris("research scholarship"))[0] == "validasi_ulang"
+    assert tindakan(_baris("Excellence Scholarship", "menunggu_validasi", "Validasi AI: ..."))[0] == "validasi_ulang"
+    # belum diproses AI atau nama sementara peta situs: validasi berikutnya sudah menanganinya
+    assert tindakan(_baris("Research Scholarship", "menunggu_validasi", "Hasil pemantauan", None)) is None
+    assert tindakan(_baris("Research Scholarship", "menunggu_validasi", pemantau_ai.ALASAN_SITEMAP)) is None
+    # ditolak versi skrip sebelumnya karena nama umum: dipulihkan untuk divalidasi ulang, yang lain dibiarkan
+    assert tindakan(_baris("Excellence Scholarship", "ditolak", ALASAN_GENERIK_LAMA))[0] == "validasi_ulang"
+    assert tindakan(_baris("Excellence Scholarship", "ditolak", "Program yang sama sudah terbit (x).")) is None
+    assert tindakan(_baris("Aalto Excellence Scholarship")) is None
+    assert tindakan(_baris("燕京奖学金")) is None
+
+
+def test_nama_generik_dilengkapi_nama_penyelenggara():
+    assert nama_dengan_penyelenggara("Excellence Scholarship", "Aalto University") == (
+        "Aalto University Excellence Scholarship"
+    )
+    assert nama_dengan_penyelenggara("Beasiswa Prestasi", "Universitas Diponegoro") == (
+        "Beasiswa Prestasi Universitas Diponegoro"
+    )
+    assert nama_dengan_penyelenggara("Research Scholarship", "The University of Adelaide, Graduate Centre") == (
+        "University of Adelaide Research Scholarship"
+    )
+    assert nama_dengan_penyelenggara("Research Scholarship", None) is None
+    assert nama_dengan_penyelenggara("Research Scholarship", "Graduate School") is None  # tetap generik
+    # nama sudah memuat penyelenggara: tidak diulang
+    assert nama_dengan_penyelenggara("Adelaide Research Scholarship", "Adelaide") == "Adelaide Research Scholarship"
+
+
+def test_penyelenggara_hanya_dipakai_bila_tertulis_di_laman():
+    assert penyelenggara_tertulis("The University of Adelaide", "Scholarships at the University of Adelaide") == (
+        "University of Adelaide"
+    )
+    assert penyelenggara_tertulis("Universitas Diponegoro", "Beasiswa UNIVERSITAS  DIPONEGORO") == "Universitas Diponegoro"
+    assert penyelenggara_tertulis("Universität Wien", "Stipendien der Universitat Wien") == "Universität Wien"
+    assert penyelenggara_tertulis("Aalto University", "Scholarships for international students") is None
+    assert penyelenggara_tertulis(None, "Aalto University") is None
+
+
+class SesiTersimpan(SesiPalsu):
+    """Sesi palsu yang mengenali sidik temuan yang sudah tersimpan, seperti pemeriksaan sidik di basis data."""
+
+    def scalar(self, stmt, *_a, **_k):
+        teks = str(stmt.compile(compile_kwargs={"literal_binds": True}))
+        return next((b.id or "ada" for b in self.ditambah if b.sidik_isi and b.sidik_isi in teks), None)
+
+
+def test_pemantau_melengkapi_nama_generik_dan_tidak_menggandakan_saat_dipantau_ulang(monkeypatch):
+    teks = (
+        "Aalto University scholarships for international students. "
+        "Excellence Scholarship [https://aalto.fi/en/excellence] "
+        "Tuition Fee Waiver [https://aalto.fi/en/waiver] Research Scholarship "
+        "Aalto Doctoral Programme Grant [https://aalto.fi/en/doctoral]" + " isi laman" * 20
+    )
+    item = [
+        {"nama": "Excellence Scholarship", "tautan": "https://aalto.fi/en/excellence", "penyelenggara": "Aalto University"},
+        {"nama": "Tuition Fee Waiver", "tautan": "https://aalto.fi/en/waiver"},
+        {"nama": "Research Scholarship", "penyelenggara": "Helsinki Institute"},  # tidak tertulis, tanpa laman sendiri
+        {"nama": "Aalto Doctoral Programme Grant", "tautan": "https://aalto.fi/en/doctoral"},
+    ]
+    monkeypatch.setattr(laman, "ambil_teks", lambda url, klien=None, maks=0: teks)
+    monkeypatch.setattr(pemantau_ai, "ekstrak_aturan", lambda teks, url: [dict(x) for x in item])
+    s = Sumber(nama="Aalto", url="https://aalto.fi/en/scholarships", jenis="pantau_otomatis", negara="Finlandia")
+    sesi, indeks = SesiTersimpan(), IndeksGanda()
+    r = pemantau_ai.pantau_sumber(sesi, S, s, HARI, indeks=indeks)
+    assert (r["baru"], r["diberi_penyelenggara"], r["generik_ditunda"], r["generik"]) == (3, 1, 1, 1)
+    assert sorted(b.nama for b in sesi.ditambah) == [
+        "Aalto Doctoral Programme Grant",
+        "Aalto University Excellence Scholarship",
+        "Tuition Fee Waiver",
+    ]
+    # pemantauan berikutnya, kali ini penyelenggara tidak terbaca: sidik nama asli tetap mengenali temuan yang sama
+    item[0].pop("penyelenggara")
+    r = pemantau_ai.pantau_sumber(sesi, S, s, HARI, indeks=indeks)
+    assert r["baru"] == 0 and len(sesi.ditambah) == 3
+    # sumber lain menulis nama lengkapnya: dikenali sebagai program yang sama
+    assert indeks.cari("Aalto University Excellence Scholarship", tautan="https://studyinfinland.fi/x") is not None
+
+
+@pytest.mark.parametrize(
+    ("jawaban", "teks", "nama_akhir", "status"),
+    [
+        ({"penyelenggara": "The University of Adelaide"}, "Research Scholarship at the University of Adelaide.",
+         "University of Adelaide Research Scholarship", "terbit"),
+        ({"penyelenggara": "University of Melbourne"}, "Research Scholarship for international students.",
+         "Research Scholarship", "ditolak"),
+        ({}, "Research Scholarship for international students.", "Research Scholarship", "ditolak"),
+    ],
+)  # fmt: skip
+def test_validasi_melengkapi_atau_menolak_nama_generik(monkeypatch, jawaban, teks, nama_akhir, status):
+    b = _validasi(monkeypatch, jawaban, teks + " Biaya penuh." * 10, nama="Research Scholarship")
+    assert b.nama == nama_akhir
+    assert b.status == status
+    if status == "ditolak":
+        assert b.alasan_ditandai == pemantau_ai.ALASAN_GENERIK_VALIDASI
 
 
 def test_domestic_students_di_penyelenggara_indonesia_tidak_ditolak():
