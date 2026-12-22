@@ -86,6 +86,12 @@ Target bertahap SMART adalah sekitar 300 sumber dan 1.500 beasiswa terbit, lalu 
 - Penjadwal menjalankan satu putaran setiap 20 menit pukul 00.00 sampai 06.59 WIB. Setiap putaran memantau paling banyak `PANTAU_BATAS_PER_PUTARAN` sumber yang jatuh tempo (bawaan 12), yang paling lama tidak dipantau lebih dulu. Kapasitasnya sekitar 250 sumber per malam.
 - Sumber dari daftar riset memakai jadwal mingguan yang tersebar pada hari dan jam berbeda, sehingga 200 sumber baru menambah sekitar 30 sumber per malam.
 
+### Gangguan layanan AI tidak menahan antrean
+
+- Bila layanan AI gagal saat sebuah sumber dibaca, sumber itu dipindahkan ke belakang antrean (`dipantau_pada` diisi) dan dicoba lagi 20 jam kemudian lewat kolom `sumber.coba_lagi_pada` (migrasi 0018), tanpa menunggu jadwal mingguannya. Gangguan layanan AI tidak menambah hitungan gagal beruntun sumber.
+- Putaran berhenti setelah layanan AI gagal tiga kali berturut-turut (`BATAS_GAGAL_AI`), karena itu menandakan layanannya yang terganggu, bukan sumbernya. Sebelumnya putaran berhenti pada kegagalan pertama tanpa mencatat waktu, sehingga sumber yang sama selalu diproses pertama dan menahan sumber lain.
+- Galat tak terduga pada satu sumber dicatat sebagai gagal untuk sumber itu saja, lalu putaran berlanjut.
+
 ### Batas biaya AI per hari
 
 - `AI_BATAS_HARIAN_PEMANTAU` (bawaan 400) membatasi jumlah panggilan AI per hari untuk pembacaan laman daftar, validasi beasiswa, dan pelengkapan data. Kuota obrolan pengguna (`AI_BATAS_HARIAN`) terpisah.
@@ -117,7 +123,8 @@ Setiap temuan tetap berstatus `menunggu_validasi` dan divalidasi dari laman resm
 ### Daftar riset sumber
 
 - Daftar lengkap ada di `apps/backend/scripts/data/sumber_beasiswa.tsv`: nama, penyelenggara, negara, jenjang, sasaran, tautan resmi, cara ambil, status `robots.txt`, status laman, tanggal diperiksa, jenis, aktif, jadwal, keputusan masuk, dan catatan. Negara memakai penulisan baku `app/rekomendasi/wilayah.py`, ditambah Internasional dan Uni Eropa.
-- Daftar dimasukkan per kelompok 50 sumber lewat `scripts/seed_sumber.py --tambah-saja --kelompok N`.
+- Daftar dimasukkan per kelompok paling banyak 50 sumber lewat `scripts/seed_sumber.py --tambah-saja --kelompok N`.
+- Program yang sama tidak boleh tercatat dua kali walau alamatnya berbeda; uji `test_seed_sumber.py` memeriksanya. Alamat yang digabung dicatat di `SUMBER_DIGABUNG`, dan barisnya di basis data dinonaktifkan dengan `scripts/seed_sumber.py --gabungkan-ganda --terapkan`.
 - Aturan keputusan masuk:
   - laman terbuka dan `robots.txt` mengizinkan atau tidak ada: `pantau_otomatis`, aktif;
   - laman terbuka tetapi `robots.txt` belum terbaca dari lingkungan pengembang: `pantau_otomatis`, nonaktif, menunggu `scripts/periksa_robots.py` dari server;

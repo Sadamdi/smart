@@ -3,10 +3,12 @@
 
 import re
 from collections import Counter
+from itertools import combinations
 
+from app.rekomendasi.ganda import sama_program
 from app.rekomendasi.wilayah import NEGARA_UMUM
 from app.services.perawatan import pemicu_cron
-from scripts.seed_sumber import SUMBER_AWAL, baca_riset, semua_sumber, sumber_riset
+from scripts.seed_sumber import SUMBER_AWAL, SUMBER_DIGABUNG, baca_riset, semua_sumber, sumber_riset
 
 JENIS = {"pantau_otomatis", "tautan_keluar", "input_manual", "rujukan"}
 NEGARA_SAH = set(NEGARA_UMUM) | {"Internasional", "Uni Eropa"}
@@ -21,6 +23,21 @@ def _kunci(url: str) -> str:
 def test_tidak_ada_alamat_ganda():
     ganda = [u for u, n in Counter(_kunci(x[1]) for x in semua_sumber()).items() if n > 1]
     assert not ganda
+
+
+def test_tidak_ada_program_ganda_beda_alamat():
+    ganda = [
+        (a[0], a[1], b[1])
+        for a, b in combinations(semua_sumber(), 2)
+        if sama_program(a[0], b[0], tautan_a=a[1], tautan_b=b[1])
+    ]
+    assert not ganda
+
+
+def test_alamat_digabung_tidak_ikut_diseed():
+    ada = {x[1] for x in semua_sumber()}
+    assert not ada & set(SUMBER_DIGABUNG)
+    assert set(SUMBER_DIGABUNG.values()) <= ada
 
 
 def test_bentuk_setiap_sumber():

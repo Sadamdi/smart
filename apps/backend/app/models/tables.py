@@ -128,6 +128,8 @@ class Sumber(IdMixin, WaktuMixin, Base):
     gagal_beruntun: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     # waktu pemantauan terakhir (berhasil atau gagal); bersama kolom jadwal menentukan kapan sumber dipantau lagi
     dipantau_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # diisi hanya bila layanan AI terganggu saat sumber ini dibaca: dicoba lagi mulai waktu ini tanpa menunggu jadwalnya
+    coba_lagi_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Beasiswa(IdMixin, WaktuMixin, Base):

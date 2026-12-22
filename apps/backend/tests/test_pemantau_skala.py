@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.config import Settings
+from app.core.errors import UpstreamUnavailable
 from app.models import Pengaturan, Sumber
 from app.rekomendasi.ganda import IndeksGanda, sama_program
 from app.services import laman, llm, pemantau_ai, perawatan
@@ -159,6 +160,124 @@ def test_jatuh_tempo_mengikuti_jadwal_mingguan():
     harian = _sumber(jadwal="bukan cron", dipantau_pada=senin_0100)
     assert not perawatan.jatuh_tempo(harian, senin_0100 + timedelta(hours=5))
     assert perawatan.jatuh_tempo(harian, senin_0100 + timedelta(days=1))
+
+
+def test_sumber_tertunda_ai_dicoba_lagi_tanpa_menunggu_jadwal_mingguan():
+    senin_0100 = datetime(2026, 12, 21, 1, 0, tzinfo=UTC) - timedelta(hours=7)
+    s = _sumber(jadwal="0 1 * * 1", gagal_beruntun=2, status_terakhir="berhasil")
+    perawatan.tunda_karena_ai(s, senin_0100)
+    assert s.dipantau_pada == senin_0100 and s.gagal_beruntun == 2 and s.status_terakhir == "berhasil"
+    assert not perawatan.jatuh_tempo(s, senin_0100 + timedelta(hours=5))  # tidak diulang pada malam yang sama
+    assert perawatan.jatuh_tempo(s, senin_0100 + timedelta(days=1))
+
+
+class _SesiAntrean:
+    """Pengganti Session untuk antrean: menyimpan nilai yang sudah di-commit dan mengembalikannya saat rollback."""
+
+    KOLOM = ("dipantau_pada", "coba_lagi_pada", "gagal_beruntun", "status_terakhir", "aktif")
+
+    def __init__(self, sumber):
+        self.sumber = sumber
+        self.commit()
+
+    def scalars(self, _stmt):
+        awal = datetime.min.replace(tzinfo=UTC)
+        return sorted((s for s in self.sumber if s.aktif), key=lambda s: (s.dipantau_pada or awal, s.nama))
+
+    def commit(self):
+        self.tersimpan = [{k: getattr(s, k) for k in self.KOLOM} for s in self.sumber]
+
+    def rollback(self):
+        for s, nilai in zip(self.sumber, self.tersimpan, strict=True):
+            for k, v in nilai.items():
+                setattr(s, k, v)
+
+
+def _antrean(monkeypatch, n: int, baca):
+    """Antrean n sumber bernama s0, s1, dan seterusnya; `baca(sumber)` menggantikan pembacaan laman."""
+    sumber = [
+        Sumber(nama=f"s{i}", url=f"https://s{i}.org", jenis="pantau_otomatis", jadwal="0 1 * * 1", aktif=True,
+               gagal_beruntun=0, status_terakhir="belum_pernah")
+        for i in range(n)
+    ]  # fmt: skip
+    dibaca: list[str] = []
+
+    def pantau(_sesi, _settings, s, _hari, _indeks):
+        dibaca.append(s.nama)
+        baca(s)
+        perawatan.catat_hasil_sumber(s, berhasil=True)
+        return {"ditemukan": 1, "baru": 1, "ganda": 0, "aturan": 0}
+
+    monkeypatch.setattr(pemantau_ai, "_pantau_sumber", pantau)
+    monkeypatch.setattr(pemantau_ai, "indeks_ganda", lambda *_a: IndeksGanda())
+    monkeypatch.setattr(pemantau_ai, "JEDA_DETIK", 0)
+    return _SesiAntrean(sumber), sumber, dibaca
+
+
+MALAM = datetime(2026, 12, 21, 17, 0, tzinfo=UTC)  # 22 Desember pukul 00.00 WIB
+
+
+def test_satu_sumber_bermasalah_tidak_menahan_antrean(monkeypatch):
+    def baca(s):
+        if s.nama == "s0":
+            raise UpstreamUnavailable("Layanan AI sedang tidak tersedia")
+
+    sesi, sumber, dibaca = _antrean(monkeypatch, 5, baca)
+    r = pemantau_ai.pantau_semua(sesi, S, HARI, batas=2, sekarang=MALAM)
+    assert dibaca == ["s0", "s1"] and (r["tertunda_ai"], r["baru"]) == (1, 1)
+    sesi.rollback()  # hanya yang sudah di-commit yang tersisa
+    assert sumber[0].dipantau_pada == MALAM and sumber[0].gagal_beruntun == 0
+
+    # putaran berikutnya melanjutkan sumber lain, bukan mengulang s0
+    pemantau_ai.pantau_semua(sesi, S, HARI, batas=2, sekarang=MALAM + timedelta(minutes=20))
+    pemantau_ai.pantau_semua(sesi, S, HARI, batas=2, sekarang=MALAM + timedelta(minutes=40))
+    assert dibaca == ["s0", "s1", "s2", "s3", "s4"]
+
+    # malam berikutnya hanya s0 yang dicoba lagi, walau jadwalnya mingguan
+    dibaca.clear()
+    pemantau_ai.pantau_semua(sesi, S, HARI, batas=2, sekarang=MALAM + timedelta(days=1))
+    assert dibaca == ["s0"]
+
+
+def test_putaran_berhenti_setelah_ai_gagal_berturut_turut(monkeypatch):
+    def mati(_s):
+        raise UpstreamUnavailable("Layanan AI sedang tidak tersedia")
+
+    sesi, sumber, dibaca = _antrean(monkeypatch, 6, mati)
+    r = pemantau_ai.pantau_semua(sesi, S, HARI, batas=6, sekarang=MALAM)
+    assert len(dibaca) == pemantau_ai.BATAS_GAGAL_AI == r["tertunda_ai"]
+    assert sumber[3].dipantau_pada is None and all(s.aktif for s in sumber)
+
+
+def test_hitungan_gagal_ai_kembali_nol_setelah_berhasil(monkeypatch):
+    def selang_seling(s):
+        if s.nama in ("s0", "s1", "s3", "s4"):
+            raise UpstreamUnavailable("Layanan AI sedang tidak tersedia")
+
+    sesi, _sumber_, dibaca = _antrean(monkeypatch, 6, selang_seling)
+    r = pemantau_ai.pantau_semua(sesi, S, HARI, batas=6, sekarang=MALAM)
+    assert len(dibaca) == 6 and (r["tertunda_ai"], r["baru"]) == (4, 2)
+
+
+def test_kuota_habis_menghentikan_putaran_tanpa_menunda(monkeypatch):
+    def habis(_s):
+        raise pemantau_ai.KuotaAIHabis("habis")
+
+    sesi, sumber, dibaca = _antrean(monkeypatch, 3, habis)
+    r = pemantau_ai.pantau_semua(sesi, S, HARI, batas=3, sekarang=MALAM)
+    assert dibaca == ["s0"] and r["kuota_habis"] == 1
+    assert sumber[0].dipantau_pada is None and sumber[0].coba_lagi_pada is None
+
+
+def test_galat_tak_terduga_hanya_menggagalkan_sumbernya(monkeypatch):
+    def rusak(s):
+        if s.nama == "s0":
+            raise RuntimeError("rusak")
+
+    sesi, sumber, dibaca = _antrean(monkeypatch, 3, rusak)
+    r = pemantau_ai.pantau_semua(sesi, S, HARI, batas=3, sekarang=MALAM)
+    assert dibaca == ["s0", "s1", "s2"] and (r["gagal"], r["baru"]) == (1, 2)
+    assert sumber[0].status_terakhir == "gagal" and sumber[0].gagal_beruntun == 1 and sumber[0].dipantau_pada == MALAM
 
 
 def test_sumber_gagal_lima_kali_dinonaktifkan_otomatis():
