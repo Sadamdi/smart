@@ -9,7 +9,7 @@ dianggap pembatasan. Bila tidak pasti, beasiswa diteruskan ke validasi, yang mem
 
 import re
 
-from app.rekomendasi.ganda import KATA_UMUM, ciri
+from app.rekomendasi.ganda import KATA_UMUM, ada_huruf_non_latin, ciri
 
 # Sebutan warga negara atau kawasan yang tidak mencakup Indonesia. Indonesia, ASEAN, Asia, Asia Tenggara, negara
 # berkembang, dan internasional sengaja tidak ada di sini.
@@ -114,6 +114,8 @@ KATA_NAMA_UMUM = {
 
 def nama_generik(nama: str | None) -> bool:
     """Nama program yang tidak memuat satu kata pun yang membedakan (nama lembaga, nama tokoh, nama skema)."""
+    if ada_huruf_non_latin(nama):
+        return False  # kata umumnya hanya dikenali dalam aksara Latin; 燕京奖学金 (Yenching) jangan dianggap generik
     c = ciri(nama or "")
     if c.angka or c.romawi:
         return False

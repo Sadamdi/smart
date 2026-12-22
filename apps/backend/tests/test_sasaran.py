@@ -11,7 +11,7 @@ import pytest
 
 from app.core.config import Settings
 from app.models import Sumber
-from app.rekomendasi.ganda import IndeksGanda
+from app.rekomendasi.ganda import IndeksGanda, ciri, sama_program
 from app.rekomendasi.kelayakan import GAGAL, OK, TOLERAN, ProfilKelayakan, periksa_syarat
 from app.rekomendasi.sasaran import alasan_bukan_wni, nama_generik
 from app.services import laman, llm, pemantau_ai
@@ -96,6 +96,38 @@ def test_nama_generik():
     for nama in ("Adelaide Research Scholarship", "Clarendon Fund", "Beasiswa Unggulan", "Beasiswa KIP Kuliah",
                  "Ebrahim Scholarship", "Chevening Scholarships"):  # fmt: skip
         assert not nama_generik(nama), nama
+
+
+@pytest.mark.parametrize(
+    "nama",
+    ["燕京奖学金", "中国政府奖学金", "国費外国人留学生", "정부초청장학금", "Стипендия Правительства России",
+     "منحة الملك عبدالله", "Υποτροφίες ΙΚΥ", "Chinese Government Scholarship 中国政府奖学金"],
+)  # fmt: skip
+def test_nama_beraksara_non_latin_tidak_dianggap_generik(nama):
+    """Laporan pemeriksa 22 Desember 2026: 燕京奖学金 (Yenching) dinilai generik karena tidak memuat kata Latin."""
+    assert not nama_generik(nama)
+    assert alasan_bukan_wni(nama) is None
+
+
+def test_huruf_latin_beraksen_tetap_diperiksa_generik():
+    assert nama_generik("Beca de Investigación")
+    assert nama_generik("Ｒｅｓｅａｒｃｈ Scholarship")  # huruf Latin lebar penuh tetap Latin
+    assert not nama_generik("Türkiye Bursları")
+
+
+def test_nama_non_latin_dikenali_sama_dan_tidak_tercampur():
+    assert ciri("燕京奖学金").kata == {"燕京奖学金"}
+    assert ciri("Chinese Government Scholarship 中国政府奖学金").kata == {"chinese", "government"}
+    domain = {"tautan_a": "https://pku.edu.cn/a", "tautan_b": "https://pku.edu.cn/b"}
+    assert sama_program("燕京奖学金", "燕京奖学金", **domain)
+    assert sama_program("燕京奖学金", "燕京奖学金", "北京大学", "北京大学")
+    assert not sama_program("燕京奖学金", "燕京奖学金", "北京大学", "清华大学")
+    assert not sama_program("燕京奖学金", "中国政府奖学金", **domain)
+    assert sama_program("Chinese Government Scholarship 中国政府奖学金", "Chinese Government Scholarship")
+    indeks = IndeksGanda()
+    indeks.tambah("a", "燕京奖学金", tautan="https://pku.edu.cn/a")
+    assert indeks.cari("燕京奖学金", tautan="https://pku.edu.cn/c") == "a"
+    assert indeks.cari("中国政府奖学金", tautan="https://pku.edu.cn/c") is None
 
 
 def test_syarat_kawasan_mencakup_indonesia():
