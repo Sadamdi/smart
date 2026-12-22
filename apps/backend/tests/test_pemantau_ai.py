@@ -233,10 +233,11 @@ class _SesiPalsu:
 
 def test_sumber_403_tidak_dimatikan(monkeypatch):
     monkeypatch.setattr(laman, "ambil_teks", _tolak_403)
-    s = _Dummy(url="https://a.id/daftar", aktif=True, status_terakhir="belum_pernah")
+    s = _Dummy(url="https://a.id/daftar", aktif=True, status_terakhir="belum_pernah", gagal_beruntun=2)
     with pytest.raises(laman.LamanGagal):
         pemantau_ai.pantau_sumber(_SesiPalsu(), S, s, HARI)
     assert s.aktif is True
+    assert s.status_terakhir == "gagal" and s.gagal_beruntun == 3
 
 
 def test_tautan_detail_dari_laman_daftar():

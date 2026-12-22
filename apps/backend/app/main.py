@@ -36,10 +36,22 @@ def _tugas_validasi() -> None:
             pemantau_ai.validasi_antrean(sesi, get_settings(), date.today(), batas=5)
 
 
+def _tugas_kedaluwarsa() -> None:
+    """Beasiswa terbit yang tenggatnya lewat menjadi kedaluwarsa. Sebelumnya tidak ada tugas yang melakukannya, sehingga
+    beasiswa yang terbit sebelum tenggatnya lewat tetap berstatus terbit."""
+    from app.db import sesi_baru
+    from app.services import perawatan
+
+    with sesi_baru() as sesi:
+        perawatan.tandai_kedaluwarsa(sesi, date.today())
+        sesi.commit()
+
+
 def _tugas_pantau() -> None:
     from app.db import sesi_baru
     from app.services import pemantau_ai
 
+    _tugas_kedaluwarsa()
     with sesi_baru() as sesi:
         pemantau_ai.pantau_semua(sesi, get_settings(), date.today())
 
@@ -59,6 +71,7 @@ async def _siklus(_: FastAPI):
         penjadwal = BackgroundScheduler(timezone="Asia/Jakarta")
         penjadwal.add_job(_tugas_validasi, "interval", minutes=10, max_instances=1, coalesce=True)
         penjadwal.add_job(_tugas_pantau, "cron", hour=5, minute=30, max_instances=1)
+        penjadwal.add_job(_tugas_kedaluwarsa, "cron", hour=0, minute=10, max_instances=1, coalesce=True)
         penjadwal.start()
     yield
     if penjadwal is not None:

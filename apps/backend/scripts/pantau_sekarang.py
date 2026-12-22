@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import Sumber
 from app.services import pemantau_ai
+from app.services.perawatan import catat_hasil_sumber
 
 
 def main() -> None:
@@ -22,12 +23,11 @@ def main() -> None:
             stmt = stmt.where(Sumber.status_terakhir == "belum_pernah")
         for s in list(sesi.scalars(stmt)):
             try:
-                r = pemantau_ai.pantau_sumber(sesi, settings, s, date.today())
-                s.status_terakhir = "berhasil"
+                r = pemantau_ai.pantau_sumber(sesi, settings, s, date.today())  # mencatat hasil sumber sendiri
             except Exception as exc:  # satu sumber gagal tidak menghentikan yang lain
                 sesi.rollback()
                 s = sesi.get(Sumber, s.id)
-                s.status_terakhir = "gagal"
+                catat_hasil_sumber(s, berhasil=False)  # catatan di dalam pantau_sumber ikut dibatalkan rollback
                 r = f"gagal: {str(exc)[:80]}"
             sesi.commit()
             print(s.nama, r, flush=True)

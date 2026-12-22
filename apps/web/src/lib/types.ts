@@ -162,6 +162,7 @@ export type Sumber = {
   negara?: string | null;
   jadwal?: string | null;
   status_terakhir: string;
+  gagal_beruntun?: number;
   aktif: boolean;
 };
 export type Laporan = {
