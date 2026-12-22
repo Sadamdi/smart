@@ -309,6 +309,24 @@ void main() {
     expect(find.text('Profil akademik tersimpan.'), findsOneWidget);
   });
 
+  testWidgets('tab Profil dosen memuat menu akun: Pengaturan dan Keluar', (
+    t,
+  ) async {
+    _layarTinggi(t);
+    await t.pumpWidget(aplikasi(ServerPalsu(_rute())));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Profil'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.text('Keluar'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Pengaturan'), findsOneWidget);
+    expect(find.text('Dokumen Saya'), findsOneWidget);
+    expect(find.text('Profil Lanjutan'), findsNothing);
+  });
+
   testWidgets('beranda dosen meringkas profil yang sudah terisi', (t) async {
     _layarTinggi(t);
     final s = ServerPalsu(
