@@ -47,6 +47,17 @@ def catat_hasil_sumber(sumber: Sumber, berhasil: bool, batas_gagal: int = BATAS_
         sumber.aktif = False
 
 
+# Sumber yang tertunda karena gangguan layanan AI dicoba lagi pada malam berikutnya, bukan menunggu jadwal mingguannya.
+JEDA_COBA_LAGI = timedelta(hours=20)
+
+
+def tunda_karena_ai(sumber: Sumber, sekarang: datetime) -> None:
+    """Memindahkan sumber ke belakang antrean setelah layanan AI gagal saat membacanya. Gangguan layanan AI bukan kesalahan
+    sumber, jadi status terakhir dan hitungan gagal beruntun tidak berubah."""
+    sumber.dipantau_pada = sekarang
+    sumber.coba_lagi_pada = sekarang + JEDA_COBA_LAGI
+
+
 # ---------- jadwal pemantauan per sumber ----------
 
 ZONA_JADWAL = "Asia/Jakarta"
@@ -71,7 +82,11 @@ def pemicu_cron(ekspresi: str):
 def jatuh_tempo(sumber: Sumber, sekarang: datetime) -> bool:
     """Apakah sumber sudah waktunya dipantau lagi menurut kolom jadwal (ekspresi cron, zona Asia/Jakarta).
 
-    Sumber yang belum pernah dipantau selalu jatuh tempo. Jadwal kosong atau tidak sah dianggap harian."""
+    Sumber yang belum pernah dipantau selalu jatuh tempo. Jadwal kosong atau tidak sah dianggap harian. Sumber yang
+    tertunda karena gangguan layanan AI jatuh tempo pada waktu coba lagi, tanpa menunggu jadwalnya."""
+    if sumber.coba_lagi_pada is not None:
+        coba = sumber.coba_lagi_pada
+        return (coba if coba.tzinfo else coba.replace(tzinfo=UTC)) <= sekarang
     terakhir = sumber.dipantau_pada
     if terakhir is None:
         return True

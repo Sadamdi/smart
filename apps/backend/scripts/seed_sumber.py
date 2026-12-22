@@ -4,12 +4,13 @@ Pemakaian (dari apps/backend, dengan DATABASE_URL di .env):
     uv run python -m scripts.seed_sumber              # tambah yang baru dan samakan yang sudah ada
     uv run python -m scripts.seed_sumber --tambah-saja  # hanya tambah yang baru, baris lama tidak disentuh
     uv run python -m scripts.seed_sumber --tambah-saja --kelompok 2  # hanya kelompok 2 dari daftar riset
+    uv run python -m scripts.seed_sumber --gabungkan-ganda [--terapkan]  # menonaktifkan alamat lama program yang digabung
 
 Pakai --tambah-saja di produksi agar perubahan admin (misalnya sumber yang dinonaktifkan) tidak tertimpa.
 
 Sumber terbagi dua: SUMBER_AWAL di bawah (sumber lama) dan daftar riset scripts/data/sumber_beasiswa.tsv, satu baris per
 sumber dengan penyelenggara, negara, jenjang, sasaran, cara ambil, status robots.txt, tanggal diperiksa, dan keputusan
-masuknya. Daftar riset dimasukkan per kelompok 50 sumber. Sumber yang belum terverifikasi atau robots.txt-nya belum
+masuknya. Daftar riset dimasukkan per kelompok paling banyak 50 sumber. Sumber yang belum terverifikasi atau robots.txt-nya belum
 terbaca masuk nonaktif, dan baru diaktifkan setelah diperiksa dari server (scripts/periksa_robots.py).
 """
 
@@ -17,8 +18,9 @@ import csv
 import sys
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models import Sumber
@@ -472,6 +474,19 @@ SUMBER_AWAL = [
 ]
 
 
+# Program yang pernah tercatat dua kali dengan alamat berbeda: alamat lama ke alamat yang dipertahankan (alamat kanonis
+# menurut lamannya). Barisnya di basis data dinonaktifkan lewat --gabungkan-ganda, bukan dihapus, karena beasiswa yang sudah
+# ditemukan masih merujuk ke sumber itu.
+SUMBER_DIGABUNG = {
+    "https://www.aauw.org/resources/programs/international-fellowships/": (
+        "https://www.aauw.org/resources/programs/fellowships-grants/aauw-international-fellowships/"
+    ),
+    "https://www.rotary.org/en/our-programs/peace-fellowships-masters-degree-program": (
+        "https://www.rotary.org/en/get-involved/our-programs/peace-fellowships/peace-fellowships-masters-degree-programs"
+    ),
+}
+
+
 BERKAS_RISET = Path(__file__).parent / "data" / "sumber_beasiswa.tsv"
 
 
@@ -529,6 +544,35 @@ def main(tambah_saja: bool = False, kelompok: int | None = None) -> None:
     print(f"{len(nilai)} sumber diperiksa atau diisi.")
 
 
+def gabungkan_ganda(sesi: Session) -> list[str]:
+    """Menonaktifkan sumber beralamat lama bila sumber penggantinya aktif. Mengembalikan alamat yang dinonaktifkan."""
+    hasil = []
+    for lama, baru in SUMBER_DIGABUNG.items():
+        s = sesi.scalar(select(Sumber).where(Sumber.url == lama, Sumber.aktif.is_(True)))
+        if s is not None and sesi.scalar(select(Sumber.id).where(Sumber.url == baru, Sumber.aktif.is_(True))):
+            s.aktif = False
+            hasil.append(lama)
+    sesi.flush()
+    return hasil
+
+
+def main_gabungkan(terapkan: bool) -> None:
+    url = get_settings().database_url
+    if not url:
+        raise SystemExit("DATABASE_URL belum diisi.")
+    with Session(create_engine(url)) as sesi:
+        hasil = gabungkan_ganda(sesi)
+        for u in hasil:
+            print(u)
+        if terapkan:
+            sesi.commit()
+        else:
+            sesi.rollback()
+    print(
+        f"{len(hasil)} sumber ganda {'dinonaktifkan' if terapkan else 'akan dinonaktifkan (uji kering, tambahkan --terapkan)'}."
+    )
+
+
 def _kelompok(argumen: list[str]) -> int | None:
     if "--kelompok" not in argumen:
         return None
@@ -539,4 +583,7 @@ def _kelompok(argumen: list[str]) -> int | None:
 
 
 if __name__ == "__main__":
+    if "--gabungkan-ganda" in sys.argv[1:]:
+        main_gabungkan("--terapkan" in sys.argv[1:])
+        raise SystemExit
     main(tambah_saja="--tambah-saja" in sys.argv[1:], kelompok=_kelompok(sys.argv[1:]))

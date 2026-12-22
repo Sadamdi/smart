@@ -13,6 +13,7 @@ dihitung terhadap batas harian ai_batas_harian_pemantau.
 
 import hashlib
 import json
+import logging
 import re
 import time
 from datetime import UTC, date, datetime, timedelta
@@ -30,12 +31,15 @@ from app.rekomendasi.wilayah import negara_kanonik
 from app.services import laman, llm
 from app.services.admin import periksa_boleh_terbit
 from app.services.normalisasi import rapikan_nama, rapikan_penyelenggara
-from app.services.perawatan import catat_hasil_sumber, jenjang_dari_nama, sumber_jatuh_tempo
+from app.services.perawatan import catat_hasil_sumber, jenjang_dari_nama, sumber_jatuh_tempo, tunda_karena_ai
+
+logger = logging.getLogger(__name__)
 
 KUNCI_AUTO = "auto_validasi_ai"
 KUNCI_KUOTA = "kuota_ai_pemantau"
 MIN_ITEM_ATURAN = 3  # bila aturan menemukan sekurangnya sebanyak ini, laman daftar tidak dibaca AI
 JEDA_DETIK = 2.0
+BATAS_GAGAL_AI = 3  # putaran pantau berhenti setelah layanan AI gagal sebanyak ini berturut-turut
 BATAS_ITEM_LAMAN = 30
 JENJANG = {"D3", "D4", "S1", "S2", "S3", "pascadoktoral"}
 POTONGAN = 12000  # ukuran teks per panggilan AI saat membaca laman daftar yang panjang
@@ -609,6 +613,7 @@ def pantau_sumber(
         indeks = indeks_ganda(sesi) if isinstance(sesi, Session) else IndeksGanda()
     try:
         sumber.dipantau_pada = datetime.now(UTC)
+        sumber.coba_lagi_pada = None
     except AttributeError:  # objek pengganti di uji
         pass
     return _pantau_sumber(sesi, settings, sumber, hari_ini, indeks)
@@ -768,13 +773,17 @@ def pantau_semua(
 ) -> dict[str, int]:
     """Memantau sumber pantau_otomatis aktif yang jatuh tempo menurut jadwalnya, paling banyak `batas` per putaran
     (bawaan pantau_batas_per_putaran), yang paling lama tidak dipantau lebih dulu. UIN Malang punya pemantau tabel sendiri.
-    Putaran berhenti bila batas AI harian tercapai atau layanan AI mati; sisanya dilanjutkan putaran berikutnya."""
-    total = {"sumber": 0, "baru": 0, "ganda": 0, "gagal": 0, "dinonaktifkan": 0, "kuota_habis": 0}
+    Satu sumber bermasalah tidak menahan antrean: sumber yang gagal dibaca karena layanan AI dipindahkan ke belakang dan
+    dicoba lagi malam berikutnya. Putaran berhenti bila batas AI harian tercapai atau layanan AI gagal BATAS_GAGAL_AI kali
+    berturut-turut; sisanya dilanjutkan putaran berikutnya."""
+    total = {"sumber": 0, "baru": 0, "ganda": 0, "gagal": 0, "dinonaktifkan": 0, "kuota_habis": 0, "tertunda_ai": 0}
     batas = settings.pantau_batas_per_putaran if batas is None else batas
-    calon = [s for s in sumber_jatuh_tempo(sesi, sekarang or datetime.now(UTC)) if "uin-malang" not in s.url][:batas]
+    sekarang = sekarang or datetime.now(UTC)
+    calon = [s for s in sumber_jatuh_tempo(sesi, sekarang) if "uin-malang" not in s.url][:batas]
     if not calon:
         return total
     indeks = indeks_ganda(sesi)
+    gagal_ai = 0  # berturut-turut
     for i, s in enumerate(calon):
         if i:
             time.sleep(JEDA_DETIK)
@@ -783,6 +792,7 @@ def pantau_semua(
             r = pantau_sumber(sesi, settings, s, hari_ini, indeks=indeks)
             total["baru"] += r["baru"]
             total["ganda"] += r.get("ganda", 0)
+            gagal_ai = 0
         except (laman.LamanGagal, ValidationFailed):
             total["gagal"] += 1
             total["dinonaktifkan"] += 0 if s.aktif else 1
@@ -791,7 +801,19 @@ def pantau_semua(
             total["kuota_habis"] = 1
             break
         except UpstreamUnavailable:
+            sesi.rollback()  # membatalkan hasil setengah jadi beserta dipantau_pada, jadi penundaan dicatat sesudahnya
+            tunda_karena_ai(s, sekarang)
+            total["tertunda_ai"] += 1
+            gagal_ai += 1
+        except Exception:  # galat tak terduga pada satu sumber tidak boleh menghentikan putaran atau menahan antrean
+            logger.exception("Pemantauan sumber gagal: %s", s.url)
             sesi.rollback()
-            break
+            catat_hasil_sumber(s, berhasil=False)
+            s.dipantau_pada, s.coba_lagi_pada = sekarang, None
+            indeks = indeks_ganda(sesi)  # temuan yang dibatalkan tidak boleh dianggap sudah ada
+            total["gagal"] += 1
+            total["dinonaktifkan"] += 0 if s.aktif else 1
         sesi.commit()
+        if gagal_ai >= BATAS_GAGAL_AI:
+            break
     return total
