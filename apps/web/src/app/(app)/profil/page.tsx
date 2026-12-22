@@ -2,7 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { useForm, type Resolver } from "react-hook-form";
+import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { ProfilLanjutanKartu } from "@/components/ProfilLanjutan";
 import { pesanGalat } from "@/components/state";
 import { BarProgres, JudulHalaman, Kartu, Lencana, Masukan, Medan, Pilihan, Tombol } from "@/components/ui";
@@ -70,7 +70,7 @@ function Formulir({ saya }: { saya: Pengguna }) {
   const pesan = (k: keyof IsianProfil) => e[k]?.message as string | undefined;
   const kel = kelengkapanProfil(saya);
   const kosongBagian = kosongPerBagian(kel.kosong);
-  const negara = f.watch("negara_domisili");
+  const negara = useWatch({ control: f.control, name: "negara_domisili" });
   const diIndonesia = negara === NEGARA_ASAL;
   const daftarNegara = wilayah?.negara ?? [NEGARA_ASAL];
   const kotakNegara = !negara || daftarNegara.includes(negara) ? daftarNegara : [negara, ...daftarNegara];

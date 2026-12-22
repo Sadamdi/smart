@@ -1,7 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { ApiError } from "@/lib/api";
 import {
   isianDariProfil,
@@ -37,9 +37,9 @@ export function FormProfilDosen({
   const [tersimpanPada, setTersimpanPada] = useState<string | null>(null);
   const f = useForm<IsianProfilDosen>({ resolver: zodResolver(skemaProfilDosen), defaultValues: isianDariProfil(profil) });
   const e = f.formState.errors;
-  const jenis = f.watch("jenis_identitas");
-  const minat = pecahMinat(f.watch("minat_riset") ?? "");
-  const tujuan = f.watch("tujuan_studi");
+  const jenis = useWatch({ control: f.control, name: "jenis_identitas" });
+  const minat = pecahMinat(useWatch({ control: f.control, name: "minat_riset" }) ?? "");
+  const tujuan = useWatch({ control: f.control, name: "tujuan_studi" });
 
   async function kirimForm(v: IsianProfilDosen) {
     setGalat(null);
