@@ -10,6 +10,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Hasil deteksi perangkat yang dipakai untuk menyarankan model.
 class PerangkatInfo {
@@ -225,6 +226,21 @@ enum StatusModel { belum, mengunduh, terpasang }
 
 /// Pengelola model AI: perangkat, status tiap model, unduh, hapus, pilih aktif, dan jawab.
 class PengelolaModelAi {
+  /// [folder], [mulaiMesin], dan [cekTerpasang] hanya diganti di uji (tanpa plugin).
+  PengelolaModelAi({
+    this.folder,
+    Future<void> Function()? mulaiMesin,
+    Future<bool> Function(String berkas)? cekTerpasang,
+  }) : _mulaiMesin =
+           mulaiMesin ??
+           (() =>
+               FlutterEdgeAi.initialize(inferenceEngines: [LiteRtLmEngine()])),
+       _cekTerpasang = cekTerpasang ?? FlutterEdgeAi.isModelInstalled;
+
+  final Directory? folder;
+  final Future<void> Function() _mulaiMesin;
+  final Future<bool> Function(String berkas) _cekTerpasang;
+
   final perangkat = ValueNotifier<PerangkatInfo?>(null);
   final status = ValueNotifier<Map<String, StatusModel>>({});
   final kemajuan = ValueNotifier<Map<String, int>>({});
@@ -250,7 +266,7 @@ class PengelolaModelAi {
   Future<bool> _inisialisasi() async {
     if (_siap) return true;
     try {
-      await FlutterEdgeAi.initialize(inferenceEngines: [LiteRtLmEngine()]);
+      await _mulaiMesin();
       _siap = true;
     } on Object catch (e) {
       galat.value = 'Mesin AI tidak dapat dimulai di perangkat ini: $e';
@@ -264,14 +280,49 @@ class PengelolaModelAi {
     if (!await _inisialisasi()) return;
     final baru = <String, StatusModel>{};
     for (final m in katalogModelAi) {
-      final ada = await FlutterEdgeAi.isModelInstalled(m.berkas);
+      final ada = await _cekTerpasang(m.berkas);
       baru[m.id] = ada ? StatusModel.terpasang : StatusModel.belum;
     }
     status.value = baru;
-    aktifId.value ??= baru.entries
-        .where((e) => e.value == StatusModel.terpasang)
-        .map((e) => e.key)
-        .firstOrNull;
+    if (aktifId.value != null) return;
+    // Pilihan terakhir pengguna didahulukan; model terpasang pertama hanya bila pilihan itu belum ada atau sudah dihapus.
+    final pilihan = await _bacaPilihan();
+    aktifId.value ??= baru[pilihan] == StatusModel.terpasang
+        ? pilihan
+        : _terpasangPertama();
+  }
+
+  String? _terpasangPertama() => status.value.entries
+      .where((e) => e.value == StatusModel.terpasang)
+      .map((e) => e.key)
+      .firstOrNull;
+
+  /// Pilihan model disimpan di luar folder data akun, karena berkas model tetap ada di ponsel setelah keluar akun.
+  Future<File> _berkasPilihan() async => File(
+    '${(folder ?? await getApplicationSupportDirectory()).path}/model_ai_aktif.txt',
+  );
+
+  Future<String?> _bacaPilihan() async {
+    try {
+      final f = await _berkasPilihan();
+      return f.existsSync() ? (await f.readAsString()).trim() : null;
+    } on Object {
+      return null; // tanpa penyimpanan: pakai model terpasang pertama
+    }
+  }
+
+  Future<void> _aturAktif(String? id) async {
+    aktifId.value = id;
+    try {
+      final f = await _berkasPilihan();
+      if (id != null) {
+        await f.writeAsString(id);
+      } else if (f.existsSync()) {
+        await f.delete();
+      }
+    } on Object {
+      // pilihan tetap berlaku sampai aplikasi ditutup
+    }
   }
 
   Future<void> unduh(ModelAi m) async {
@@ -284,7 +335,7 @@ class PengelolaModelAi {
           .withProgress((p) => kemajuan.value = {...kemajuan.value, m.id: p})
           .install();
       _setStatus(m.id, StatusModel.terpasang);
-      aktifId.value = m.id;
+      await _aturAktif(m.id);
     } on Object catch (e) {
       galat.value = 'Unduhan gagal: $e';
       _setStatus(m.id, StatusModel.belum);
@@ -299,15 +350,10 @@ class PengelolaModelAi {
       galat.value = 'Gagal menghapus: $e';
     }
     _setStatus(m.id, StatusModel.belum);
-    if (aktifId.value == m.id) {
-      aktifId.value = status.value.entries
-          .where((e) => e.value == StatusModel.terpasang)
-          .map((e) => e.key)
-          .firstOrNull;
-    }
+    if (aktifId.value == m.id) await _aturAktif(_terpasangPertama());
   }
 
-  void pakai(ModelAi m) => aktifId.value = m.id;
+  Future<void> pakai(ModelAi m) => _aturAktif(m.id);
 
   void _setStatus(String id, StatusModel s) =>
       status.value = {...status.value, id: s};
