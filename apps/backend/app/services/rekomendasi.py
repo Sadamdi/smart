@@ -89,6 +89,7 @@ def profil_dari(sesi: Session, p: Pengguna, dosen: ProfilDosen | None = None) ->
             tahun_mulai_mengabdi=dosen.tahun_mulai_mengabdi,
             tujuan_studi=dosen.tujuan_studi,
             jumlah_publikasi=(dosen.publikasi or {}).get("jumlah_karya"),
+            kampus=p.kampus,
         )
     return ProfilKelayakan(
         jenjang=p.jenjang,
@@ -108,7 +109,12 @@ def profil_dari(sesi: Session, p: Pengguna, dosen: ProfilDosen | None = None) ->
     )
 
 
-_BUKAN_KULIAH = re.compile(r"\b(pelatihan|pertukaran|training|short course|pelajar smp|smp, sma|siswa smp)\b")
+# Bukan beasiswa studi lanjut: pelatihan, konferensi dan sejenisnya, serta program bagi pelajar sekolah.
+_BUKAN_KULIAH = re.compile(
+    r"\b(pelatihan|pertukaran|training|short course|pelajar smp|smp, sma|siswa smp|siswa sd|"
+    r"summit|conference|konferensi|symposium|simposium|webinar|seminar|kongres|congress|"
+    r"program indonesia pintar)\b"
+)
 _PEMDA = re.compile(
     r"\bpemerintah (?:kota|kabupaten|provinsi) ([a-z]+(?: [a-z]+)?)\b|\b(?:kabupaten|provinsi) ([a-z]+(?: [a-z]+)?)\b"
     r"|\b(?:pemkab|pemkot|pemprov|kab)\.? ([a-z]+)\b"
@@ -173,6 +179,7 @@ def _masukan(sesi: Session, hari_ini: date) -> list[MasukanBeasiswa]:
             dengan_jenjang_beasiswa(syarat.get(b.id, []), b.jenjang, b.nama)
             + _turunan(b.nama, b.penyelenggara, syarat.get(b.id, []), b.manfaat),
             b.negara,
+            b.tautan_resmi,
         )
         for b in baris
         if not _BUKAN_KULIAH.search(b.nama.lower())

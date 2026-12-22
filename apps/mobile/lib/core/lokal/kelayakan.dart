@@ -37,6 +37,7 @@ class ProfilKelayakan {
     this.statusKepegawaian,
     this.tahunMulaiMengabdi,
     this.jumlahPublikasi,
+    this.kampus,
   });
 
   /// Salinan dengan sebagian nilai diganti (dipakai simulasi "bagaimana jika").
@@ -60,6 +61,7 @@ class ProfilKelayakan {
         statusKepegawaian: statusKepegawaian,
         tahunMulaiMengabdi: tahunMulaiMengabdi,
         jumlahPublikasi: jumlahPublikasi,
+        kampus: kampus,
       );
 
   final String? jenjang;
@@ -88,6 +90,9 @@ class ProfilKelayakan {
 
   /// Dosen: jumlah karya dari ringkasan OpenAlex; null bila belum dihubungkan.
   final int? jumlahPublikasi;
+
+  /// Nama kampus asal; dosen: untuk syarat perguruan tinggi vokasi.
+  final String? kampus;
 
   bool get dosen => peran == 'dosen';
 }
@@ -626,12 +631,41 @@ HasilSyarat? _cekPublikasi(String teks, ProfilKelayakan p) {
 
 /// Kelompok sasaran bagi profil dosen: status kepegawaian, masa kerja, lalu publikasi. Bila syarat publikasi lebih
 /// lemah daripada hasil lainnya, syarat publikasi yang dipakai (sama dengan backend).
+final _vokasi = RegExp(r'\bvokasi\b|\bvocational\b|\bpoliteknik\b');
+final _kampusVokasi = RegExp(
+  r'\bpoliteknik\b|\bpolitekn|\bvokasi\b|\bakademi\b|\bpolytechnic\b|\bpoltek',
+);
+
+/// Program bagi dosen perguruan tinggi vokasi (sama dengan backend).
+HasilSyarat? _cekVokasi(String teks, ProfilKelayakan p) {
+  if (!_vokasi.hasMatch(teks)) return null;
+  final kampus = (p.kampus ?? '').toLowerCase();
+  if (kampus.isNotEmpty && _kampusVokasi.hasMatch(kampus)) {
+    return HasilSyarat(
+      'lainnya',
+      _ok,
+      1.0,
+      alasan: 'Kampus Anda perguruan tinggi vokasi',
+    );
+  }
+  return HasilSyarat(
+    'lainnya',
+    _tidakTahu,
+    0.5,
+    kekurangan:
+        'Ditujukan bagi dosen perguruan tinggi vokasi, pastikan kampus Anda termasuk',
+  );
+}
+
 HasilSyarat? _sasaranDosen(String teks, ProfilKelayakan p, DateTime hari) {
-  final hasil = _kepegawaianDosen(teks, p, hari);
-  final terbit = _cekPublikasi(teks, p);
-  if (terbit == null) return hasil;
-  if (hasil == null) return terbit;
-  if (terbit.status != _ok && terbit.nilai < hasil.nilai) return terbit;
+  var hasil = _kepegawaianDosen(teks, p, hari);
+  for (final tambahan in [_cekPublikasi(teks, p), _cekVokasi(teks, p)]) {
+    if (tambahan == null) continue;
+    if (hasil == null ||
+        (tambahan.status != _ok && tambahan.nilai < hasil.nilai)) {
+      hasil = tambahan;
+    }
+  }
   return hasil;
 }
 
@@ -736,7 +770,28 @@ HasilSyarat? _jenjang(
   if ((p.jenjang == null || p.jenjang!.isEmpty) && p.jenjangTuju.isEmpty) {
     return _tidakDiketahui(jenis, 'jenjang');
   }
+  final tujuDosen = [
+    for (final t in p.jenjangTuju)
+      if (diminta.contains(t)) t,
+  ];
+  if (tujuDosen.isNotEmpty && p.dosen) {
+    // dosen yang menyebut target: alasan mengikuti jenjang tujuan (sama dengan backend)
+    return HasilSyarat(
+      jenis,
+      _ok,
+      1.0,
+      alasan: 'Jenjang tujuan ${tujuDosen.first} sesuai',
+    );
+  }
   if (p.jenjang != null && diminta.contains(p.jenjang)) {
+    if (p.dosen && p.jenjangTuju.isNotEmpty) {
+      return HasilSyarat(
+        jenis,
+        _ok,
+        1.0,
+        alasan: 'Jenjang ${p.jenjang} sesuai pendidikan terakhir Anda',
+      );
+    }
     return HasilSyarat(jenis, _ok, 1.0, alasan: 'Jenjang ${p.jenjang} sesuai');
   }
   if (diminta.contains('pascadoktoral') && p.jenjang == 'S3') {

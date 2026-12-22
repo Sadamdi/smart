@@ -43,6 +43,7 @@ class ProfilKelayakan:
     tahun_mulai_mengabdi: int | None = None  # dosen: untuk syarat masa kerja minimum
     tujuan_studi: str | None = None  # dosen: dalam_negeri, luar_negeri, atau keduanya
     jumlah_publikasi: int | None = None  # dosen: jumlah karya di OpenAlex; None bila belum dihubungkan
+    kampus: str | None = None  # nama kampus asal; dosen: untuk syarat perguruan tinggi vokasi
 
 
 @dataclass
@@ -333,17 +334,35 @@ def _publikasi(teks: str, profil: ProfilKelayakan) -> HasilSyarat | None:
     return HasilSyarat("lainnya", TOLERAN, 0.4, kekurangan="Meminta rekam jejak publikasi, belum ada karya tercatat")
 
 
+_VOKASI = re.compile(r"\bvokasi\b|\bvocational\b|\bpoliteknik\b")
+_KAMPUS_VOKASI = re.compile(r"\bpoliteknik\b|\bpolitekn|\bvokasi\b|\bakademi\b|\bpolytechnic\b|\bpoltek")
+
+
+def _vokasi(teks: str, profil: ProfilKelayakan) -> HasilSyarat | None:
+    """Program bagi dosen perguruan tinggi vokasi. Hanya kampus yang namanya jelas vokasi (politeknik, akademi, sekolah
+    vokasi) dinyatakan terpenuhi; selain itu belum dapat dipastikan, karena universitas dapat memiliki sekolah vokasi."""
+    if not _VOKASI.search(teks):
+        return None
+    if profil.kampus and _KAMPUS_VOKASI.search(profil.kampus.lower()):
+        return HasilSyarat("lainnya", OK, 1.0, "Kampus Anda perguruan tinggi vokasi")
+    return HasilSyarat(
+        "lainnya",
+        TIDAK_DIKETAHUI,
+        0.5,
+        kekurangan="Ditujukan bagi dosen perguruan tinggi vokasi, pastikan kampus Anda termasuk",
+    )
+
+
 def _sasaran_dosen(teks: str, profil: ProfilKelayakan, hari_ini: date) -> HasilSyarat | None:
-    """Syarat kelompok sasaran bagi profil dosen: status kepegawaian, masa kerja, lalu publikasi. Bila syarat publikasi
-    lebih lemah daripada hasil lainnya, syarat publikasi yang dipakai, karena semua syarat harus terpenuhi."""
+    """Syarat kelompok sasaran bagi profil dosen: status kepegawaian, masa kerja, publikasi, dan perguruan tinggi vokasi.
+    Bila salah satu syarat tambahan lebih lemah daripada hasil lainnya, syarat itu yang dipakai, karena semua syarat harus
+    terpenuhi."""
     hasil = _kepegawaian_dosen(teks, profil, hari_ini)
-    terbit = _publikasi(teks, profil)
-    if terbit is None:
-        return hasil
-    if hasil is None:
-        return terbit
-    if terbit.status != OK and terbit.nilai < hasil.nilai:
-        return terbit
+    for tambahan in (_publikasi(teks, profil), _vokasi(teks, profil)):
+        if tambahan is None:
+            continue
+        if hasil is None or (tambahan.status != OK and tambahan.nilai < hasil.nilai):
+            hasil = tambahan
     return hasil
 
 
@@ -418,11 +437,16 @@ def _jenjang(jenis: str, batas: dict | None, profil: ProfilKelayakan) -> HasilSy
         return None
     if not profil.jenjang and not profil.jenjang_tuju:
         return _tidak_diketahui(jenis, "jenjang")
+    tuju = [t for t in profil.jenjang_tuju if t in diminta]
+    if tuju and profil.peran == "dosen":
+        # dosen yang menyebut target: alasan mengikuti jenjang tujuan, bukan pendidikan terakhir
+        return HasilSyarat(jenis, OK, 1.0, f"Jenjang tujuan {tuju[0]} sesuai")
     if profil.jenjang in diminta:
+        if profil.peran == "dosen" and profil.jenjang_tuju:
+            return HasilSyarat(jenis, OK, 1.0, f"Jenjang {profil.jenjang} sesuai pendidikan terakhir Anda")
         return HasilSyarat(jenis, OK, 1.0, f"Jenjang {profil.jenjang} sesuai")
     if "pascadoktoral" in diminta and profil.jenjang == "S3":
         return HasilSyarat(jenis, OK, 1.0, "Program pascadoktoral bagi pemegang gelar doktor")
-    tuju = [t for t in profil.jenjang_tuju if t in diminta]
     if tuju:
         return HasilSyarat(jenis, OK, 1.0, f"Jenjang tujuan {tuju[0]} sesuai")
     lanjut = _LANJUT.get(profil.jenjang or "")

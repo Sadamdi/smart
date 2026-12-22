@@ -28,7 +28,10 @@ void main() {
       'Chevening Master Programme in UK',
       'Chevening Doctoral Programme in UK',
     ];
-    final hasil = buangGanda(daftar, (x) => x);
+    final hasil = buangGanda(
+      daftar,
+      (x) => (nama: x, penyelenggara: null, tautan: null),
+    );
     expect(hasil, [
       'AWS AI Academy',
       'Chevening Master Programme in UK',
@@ -71,7 +74,7 @@ void main() {
     final k = nilaiKelayakan(
       tabel,
       [
-        ('lainnya', {'teks': 'Dosen tetap perguruan tinggi vokasi'}),
+        ('lainnya', {'teks': 'Dosen tetap perguruan tinggi negeri'}),
         ('lainnya', {'teks': 'Diperuntukkan bagi dosen perguruan tinggi'}),
         (
           'jenjang',
@@ -93,5 +96,86 @@ void main() {
       1,
     );
     expect(k.jumlahTerukur, 2);
+  });
+
+  test('aturan program sama setara dengan backend', () {
+    expect(
+      samaProgram(
+        'Beasiswa Reguler 75% STMIK Kuwera',
+        'Beasiswa Reguler 25% STMIK Kuwera',
+      ),
+      isFalse,
+    );
+    expect(samaProgram('Bayan Peduli Batch III', 'Bayan Peduli Batch IV'), isFalse);
+    expect(
+      samaProgram(
+        'Australia Awards Short Courses 2026',
+        'Australia Awards Short Courses 2027-2028',
+      ),
+      isFalse,
+    );
+    expect(
+      samaProgram(
+        'Beasiswa Prestasi',
+        'Beasiswa Prestasi',
+        penyelenggaraA: 'Universitas Brawijaya',
+        penyelenggaraB: 'Universitas Airlangga',
+      ),
+      isFalse,
+    );
+    expect(
+      samaProgram(
+        'Türkiye Bursları Research Program',
+        'Türkiye Scholarships: Research',
+      ),
+      isTrue,
+    );
+    expect(samaProgram('AWS AI Academy', 'AWS AI Academy 2026'), isTrue);
+  });
+
+  test('dosen vokasi dan alasan jenjang tujuan', () {
+    const teks = {
+      'teks':
+          'Khusus mahasiswa kelompok tertentu pada nama program: Beasiswa Pendidikan Dosen Perguruan Tinggi Vokasi',
+    };
+    const dosen = ProfilKelayakan(
+      jenjang: 'S2',
+      jenjangTuju: ['S3'],
+      peran: 'dosen',
+      statusKepegawaian: 'tetap_pns',
+    );
+    expect(
+      periksaSyarat(tabel, 'lainnya', teks, dosen, hari)!.status,
+      'tidak_diketahui',
+    );
+    const poltek = ProfilKelayakan(
+      jenjang: 'S2',
+      jenjangTuju: ['S3'],
+      peran: 'dosen',
+      statusKepegawaian: 'tetap_pns',
+      kampus: 'Politeknik Negeri Malang',
+    );
+    expect(periksaSyarat(tabel, 'lainnya', teks, poltek, hari)!.status, 'terpenuhi');
+    final j = periksaSyarat(
+      tabel,
+      'jenjang',
+      {
+        'nilai': ['S2', 'S3'],
+      },
+      dosen,
+      hari,
+    )!;
+    expect(j.alasan, 'Jenjang tujuan S3 sesuai');
+    expect(
+      bedaTarget(dosen, [
+        [
+          'jenjang',
+          {
+            'nilai': ['S2'],
+          },
+        ],
+      ]),
+      isTrue,
+    );
   });
 }
