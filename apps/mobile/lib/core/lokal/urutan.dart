@@ -34,7 +34,8 @@ bool bedaTarget(ProfilKelayakan p, List? syarat) {
 
 const _kataUmum = {
   'beasiswa', 'scholarship', 'scholarships', 'program', 'programme', 'programs', 'the', 'of', 'for', 'dan', //
-  'and', 'di', 'in', 'untuk', 'bagi', 'a',
+  'and', 'di', 'in', 'untuk', 'bagi', 'a', 'de', 'del', 'des', 'du', 'la', 'le', 'der', 'die', 'das', //
+  'und', 'et', 'y', 'fur', 'para', 'pour',
 };
 const _pembeda = {
   'graduate', 'under', 'undergraduate', 'master', 'masters', 'magister', 'sarjana', 'doctoral', 'doktor', //
@@ -58,10 +59,21 @@ const _sinonim = <String, String?>{
   'arastirma': 'research', 'riset': 'research', 'penelitian': 'research', //
   'magister': 'master', 'masters': 'master', 'lisans': 'undergraduate', 'sarjana': 'undergraduate', //
   'seni': 'art', 'arts': 'art', 'courses': 'course',
+  'bolsa': null, 'bolsas': null, 'borsa': null, 'borse': null, 'beurs': null, 'beurzen': null, //
+  'stypendium': null, 'stypendia': null, 'stipendie': null, 'stipendier': null, 'apurahat': null, //
+  'apuraha': null, 'minhah': null, //
+  'doctorado': 'doctoral', 'doutorado': 'doctoral', 'dottorato': 'doctoral', 'doctorat': 'doctoral', //
+  'maestria': 'master', 'mestrado': 'master', 'magistrale': 'master', 'magisterium': 'master', //
+  'licenciatura': 'undergraduate', 'graduacao': 'undergraduate', 'licence': 'undergraduate', //
+  'postdoc': 'postdoctoral', 'postdoctorate': 'postdoctoral', 'pascadoktoral': 'postdoctoral', //
+  'posdoktoral': 'postdoctoral', 'posdoc': 'postdoctoral', 'postdoctorado': 'postdoctoral', //
+  'investigacion': 'research', 'recherche': 'research', 'ricerca': 'research', 'forschung': 'research', //
+  'fellowships': 'fellowship',
 };
 const _huruf = {
   'ı': 'i', 'ş': 's', 'ğ': 'g', 'ü': 'u', 'ö': 'o', 'ç': 'c', 'â': 'a', 'î': 'i', 'û': 'u', 'é': 'e', //
-  'è': 'e', 'ê': 'e', 'á': 'a', 'à': 'a', 'ä': 'a', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ñ': 'n',
+  'è': 'e', 'ê': 'e', 'á': 'a', 'à': 'a', 'ä': 'a', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ñ': 'n', 'ã': 'a', //
+  'õ': 'o', 'å': 'a', 'ø': 'o',
 };
 final _tahun = RegExp(r'^(19|20)\d{2}$');
 
@@ -87,7 +99,9 @@ String _dasar(String teks) {
 
 /// Sama dengan ciri() di backend: kata penting setelah padanan lintas bahasa, angka, nomor angkatan, dan tahun.
 Ciri ciri(String nama) {
-  final teks = _dasar(nama.toLowerCase()).replaceAll('%', ' persen ');
+  final teks = _dasar(nama.toLowerCase())
+      .replaceAll(RegExp(r"['\u2019]s\b"), 's')
+      .replaceAll('%', ' persen ');
   final token = [
     for (final m in RegExp(r'[a-z0-9]+').allMatches(teks)) m.group(0)!,
   ];

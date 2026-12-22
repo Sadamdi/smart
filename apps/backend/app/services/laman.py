@@ -7,6 +7,8 @@ dengan tautan tetap terbaca. Isi laman adalah data tidak tepercaya: tidak pernah
 import ipaddress
 import re
 import socket
+import threading
+import time
 from dataclasses import dataclass
 from html import unescape
 from urllib import robotparser
@@ -18,6 +20,22 @@ USER_AGENT = "SMARTBot/1.0 (+proyek kuliah UIN Malang; pemantau beasiswa)"
 UKURAN_MAKS = 1_500_000
 TEKS_MAKS = 14000
 LONCAT_MAKS = 3
+JEDA_MAKS_DETIK = 60.0  # Crawl-delay robots.txt dipatuhi sampai batas ini agar satu sumber tidak menahan putaran
+
+_jeda_host: dict[str, float] = {}
+_akses_host: dict[str, float] = {}
+_kunci_jeda = threading.Lock()
+
+
+def _tunggu_giliran(url: str) -> None:
+    """Menunggu sampai Crawl-delay host (dari robots.txt) terlewati sejak pengambilan terakhir ke host yang sama."""
+    host = urlparse(url).netloc.lower()
+    with _kunci_jeda:
+        jeda = _jeda_host.get(host, 0.0)
+        tunggu = _akses_host.get(host, 0.0) + jeda - time.monotonic()
+        _akses_host[host] = time.monotonic() + max(tunggu, 0.0)
+    if tunggu > 0:
+        time.sleep(tunggu)
 
 
 class LamanGagal(Exception):
@@ -84,7 +102,35 @@ def boleh_diambil(klien: httpx.Client, url: str) -> bool:
         return False
     parser = robotparser.RobotFileParser()
     parser.parse(r.text.splitlines())
+    try:
+        jeda = float(parser.crawl_delay(USER_AGENT) or 0)
+    except (TypeError, ValueError):
+        jeda = 0.0
+    with _kunci_jeda:
+        _jeda_host[u.netloc.lower()] = min(max(jeda, 0.0), JEDA_MAKS_DETIK)
     return parser.can_fetch(USER_AGENT, url)
+
+
+def status_robots(url: str, klien: httpx.Client | None = None) -> str:
+    """Status robots.txt yang ketat untuk pemeriksaan sebelum sumber diaktifkan: 'diizinkan', 'dilarang', 'tidak_ada'
+    (404 atau 410, artinya boleh), atau 'tidak_terbaca'. Berbeda dengan boleh_diambil, gagal membaca tidak dianggap boleh."""
+    punya = klien is None
+    klien = klien or httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=20, follow_redirects=False)
+    u = urlparse(url)
+    try:
+        r = _unduh(klien, f"{u.scheme}://{u.netloc}/robots.txt")
+    except LamanGagal:
+        return "tidak_terbaca"
+    finally:
+        if punya:
+            klien.close()
+    if r.status_code in (404, 410):
+        return "tidak_ada"
+    if r.status_code >= 400:
+        return "tidak_terbaca" if r.status_code >= 500 else "dilarang"
+    parser = robotparser.RobotFileParser()
+    parser.parse(r.text.splitlines())
+    return "diizinkan" if parser.can_fetch(USER_AGENT, url) else "dilarang"
 
 
 def html_ke_teks(html: str, dasar: str, maks: int = TEKS_MAKS) -> str:
@@ -108,6 +154,7 @@ def ambil_mentah(url: str, klien: httpx.Client | None = None) -> str:
     try:
         if not boleh_diambil(klien, url):
             raise LamanGagal("robots.txt melarang pengambilan laman ini", permanen=True)
+        _tunggu_giliran(url)
         r = _unduh(klien, url)
         if r.status_code >= 400:
             raise LamanGagal(f"Laman mengembalikan status {r.status_code}", permanen=r.status_code in (401, 403))
@@ -124,6 +171,7 @@ def ambil_teks(url: str, klien: httpx.Client | None = None, maks: int = TEKS_MAK
     try:
         if not boleh_diambil(klien, url):
             raise LamanGagal("robots.txt melarang pengambilan laman ini", permanen=True)
+        _tunggu_giliran(url)
         r = _unduh(klien, url)
         if r.status_code >= 400:
             raise LamanGagal(f"Laman mengembalikan status {r.status_code}", permanen=r.status_code in (401, 403))

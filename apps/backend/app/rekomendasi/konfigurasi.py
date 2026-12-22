@@ -18,4 +18,4 @@ class Bobot:
 
 TOLERANSI = Toleransi()
 BOBOT = Bobot()
-VERSI_MODEL = "aturan-1.7+hash-384"
+VERSI_MODEL = "aturan-1.8+hash-384"

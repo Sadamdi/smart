@@ -13,11 +13,13 @@ Dua nama dianggap program yang sama hanya bila tidak ada pembeda di antara kedua
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 from urllib.parse import urlparse
 
 KATA_UMUM = {
     "beasiswa", "scholarship", "scholarships", "program", "programme", "programs", "the", "of", "for", "dan", "and",
     "di", "in", "untuk", "bagi", "a",
+    "de", "del", "des", "du", "la", "le", "der", "die", "das", "und", "et", "y", "fur", "para", "pour",
 }  # fmt: skip
 PEMBEDA = {
     "graduate", "under", "undergraduate", "master", "masters", "magister", "sarjana", "doctoral", "doktor",
@@ -37,6 +39,16 @@ SINONIM: dict[str, str | None] = {
     "arastirma": "research", "riset": "research", "penelitian": "research",
     "magister": "master", "masters": "master", "lisans": "undergraduate", "sarjana": "undergraduate",
     "seni": "art", "arts": "art", "courses": "course",
+    # Penulisan beasiswa dan jenjang dalam bahasa lain, agar program yang sama dari laman berbahasa berbeda tetap dikenali.
+    "bolsa": None, "bolsas": None, "borsa": None, "borse": None, "beurs": None, "beurzen": None, "stypendium": None,
+    "stypendia": None, "stipendie": None, "stipendier": None, "apurahat": None, "apuraha": None, "minhah": None,
+    "doctorado": "doctoral", "doutorado": "doctoral", "dottorato": "doctoral", "doctorat": "doctoral",
+    "maestria": "master", "mestrado": "master", "magistrale": "master", "magisterium": "master",
+    "licenciatura": "undergraduate", "graduacao": "undergraduate", "licence": "undergraduate",
+    "postdoc": "postdoctoral", "postdoctorate": "postdoctoral", "pascadoktoral": "postdoctoral",
+    "posdoktoral": "postdoctoral", "posdoc": "postdoctoral", "postdoctorado": "postdoctoral",
+    "investigacion": "research", "recherche": "research", "ricerca": "research", "forschung": "research",
+    "fellowships": "fellowship",
 }  # fmt: skip
 # Kata deskriptif yang dipakai banyak kampus dan lembaga. Nama yang hanya satu kata penting, atau dua kata dengan salah
 # satunya kata ini (Beasiswa Prestasi, Beasiswa Prestasi Akademik), dianggap generik.
@@ -66,8 +78,10 @@ def _ascii(teks: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", teks) if not unicodedata.combining(c))
 
 
+@lru_cache(maxsize=25_000)
 def ciri(nama: str) -> Ciri:
-    teks = _ascii(nama.lower()).replace("%", " persen ")
+    """Ciri pembanding nama program (murni, jadi hasilnya disimpan di cache untuk nama yang sering dibandingkan)."""
+    teks = re.sub(r"['\u2019]s\b", "s", _ascii(nama.lower())).replace("%", " persen ")
     kata: set[str] = set()
     angka: set[str] = set()
     romawi: set[str] = set()
@@ -109,15 +123,15 @@ def _sama_teks(a: str | None, b: str | None) -> bool:
     return bool(x) and x == re.sub(r"[^a-z0-9]", "", (b or "").lower())
 
 
-def sama_program(
-    nama_a: str,
-    nama_b: str,
+def sama_ciri(
+    a: Ciri,
+    b: Ciri,
     penyelenggara_a: str | None = None,
     penyelenggara_b: str | None = None,
     tautan_a: str | None = None,
     tautan_b: str | None = None,
 ) -> bool:
-    a, b = ciri(nama_a), ciri(nama_b)
+    """Sama dengan sama_program, tetapi menerima ciri yang sudah dihitung (untuk membandingkan ribuan nama)."""
     if not a.kata or not b.kata:
         return False
     if a.angka != b.angka or a.romawi != b.romawi:
@@ -136,6 +150,53 @@ def sama_program(
     return len(a.kata & b.kata) / len(a.kata | b.kata) >= AMBANG_MIRIP
 
 
+def sama_program(
+    nama_a: str,
+    nama_b: str,
+    penyelenggara_a: str | None = None,
+    penyelenggara_b: str | None = None,
+    tautan_a: str | None = None,
+    tautan_b: str | None = None,
+) -> bool:
+    return sama_ciri(ciri(nama_a), ciri(nama_b), penyelenggara_a, penyelenggara_b, tautan_a, tautan_b)
+
+
 def tahun_terbaru(nama: str) -> int:
     """Tahun terbesar pada nama (rentang 2027-2028 dihitung 2028), 0 bila tidak ada."""
     return max((int(t) for t in ciri(nama).tahun), default=0)
+
+
+@dataclass
+class _Entri:
+    kunci: object
+    ciri: Ciri
+    penyelenggara: str | None
+    tautan: str | None
+
+
+class IndeksGanda:
+    """Indeks nama program untuk mencegah beasiswa ganda saat data masuk, lintas sumber dan lintas bahasa.
+
+    Calon pembanding hanya nama yang berbagi paling sedikit satu kata penting, sehingga pemeriksaan tetap cepat walau
+    indeks berisi puluhan ribu nama. Aturan program sama tetap sama_ciri (pembeda angka, angkatan, jalur, tahun)."""
+
+    def __init__(self) -> None:
+        self._per_kata: dict[str, list[_Entri]] = {}
+
+    def tambah(self, kunci: object, nama: str, penyelenggara: str | None = None, tautan: str | None = None) -> None:
+        e = _Entri(kunci, ciri(nama), penyelenggara, tautan)
+        for k in e.ciri.kata:
+            self._per_kata.setdefault(k, []).append(e)
+
+    def cari(self, nama: str, penyelenggara: str | None = None, tautan: str | None = None) -> object | None:
+        """Kunci entri yang dianggap program sama, atau None bila nama ini program baru."""
+        c = ciri(nama)
+        dilihat: set[int] = set()
+        for k in c.kata:
+            for e in self._per_kata.get(k, ()):
+                if id(e) in dilihat:
+                    continue
+                dilihat.add(id(e))
+                if sama_ciri(c, e.ciri, penyelenggara, e.penyelenggara, tautan, e.tautan):
+                    return e.kunci
+        return None

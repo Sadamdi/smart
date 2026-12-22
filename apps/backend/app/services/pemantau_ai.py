@@ -4,6 +4,11 @@ Alur: laman resmi diambil (laman.py), teksnya dibaca AI menjadi data baku SMART,
 sebelum disimpan. AI tidak pernah dipercaya begitu saja: tenggat dan syarat hanya dipakai bila disertai kutipan yang
 benar-benar ada di teks laman, dan beasiswa hanya terbit bila aturan terbit (tenggat paling cepat 3 hari, tautan http(s))
 terpenuhi. Tiap beasiswa divalidasi AI satu kali saja (kolom divalidasi_ai_pada). Saklar admin: pengaturan auto_validasi_ai.
+
+Skala: ekstraksi aturan (peta situs, umpan RSS atau Atom, dan tautan berkata kunci beasiswa di laman daftar) dicoba lebih
+dulu, AI hanya membaca laman daftar bila aturan tidak menemukan cukup program. Program yang sama dengan beasiswa yang sudah
+ada (lintas sumber dan lintas bahasa, app/rekomendasi/ganda.py) tidak dimasukkan lagi. Semua panggilan AI di modul ini
+dihitung terhadap batas harian ai_batas_harian_pemantau.
 """
 
 import hashlib
@@ -11,6 +16,7 @@ import json
 import re
 import time
 from datetime import UTC, date, datetime, timedelta
+from html import unescape
 from urllib.parse import urlparse
 
 from sqlalchemy import select
@@ -19,12 +25,16 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.errors import UpstreamUnavailable, ValidationFailed
 from app.models import Beasiswa, BerkasWajib, Pengaturan, Persyaratan, Sumber
+from app.rekomendasi.ganda import IndeksGanda
+from app.rekomendasi.wilayah import negara_kanonik
 from app.services import laman, llm
 from app.services.admin import periksa_boleh_terbit
 from app.services.normalisasi import rapikan_nama, rapikan_penyelenggara
-from app.services.perawatan import catat_hasil_sumber
+from app.services.perawatan import catat_hasil_sumber, jenjang_dari_nama, sumber_jatuh_tempo
 
 KUNCI_AUTO = "auto_validasi_ai"
+KUNCI_KUOTA = "kuota_ai_pemantau"
+MIN_ITEM_ATURAN = 3  # bila aturan menemukan sekurangnya sebanyak ini, laman daftar tidak dibaca AI
 JEDA_DETIK = 2.0
 BATAS_ITEM_LAMAN = 30
 JENJANG = {"D3", "D4", "S1", "S2", "S3", "pascadoktoral"}
@@ -93,6 +103,63 @@ def atur_auto_validasi(sesi: Session, aktif: bool) -> None:
     else:
         baris.nilai = {"aktif": aktif}
     sesi.flush()
+
+
+# ---------- batas biaya AI per hari ----------
+
+
+class KuotaAIHabis(UpstreamUnavailable):
+    """Batas panggilan AI harian pemantau sudah tercapai; pekerjaan dilanjutkan pada putaran esok hari."""
+
+
+def pemakaian_ai(sesi: Session, hari_ini: date) -> int:
+    baris = sesi.get(Pengaturan, KUNCI_KUOTA)
+    if baris is None or baris.nilai.get("tanggal") != hari_ini.isoformat():
+        return 0
+    return int(baris.nilai.get("jumlah", 0))
+
+
+def pakai_kuota_ai(sesi: Session | None, settings: Settings, hari_ini: date | None = None) -> None:
+    """Mencatat satu panggilan AI pemantau. Melempar KuotaAIHabis bila batas harian sudah tercapai.
+
+    Hitungan disimpan di transaksi pendek tersendiri agar tidak menahan kunci baris selama panggilan AI yang lambat dan
+    tetap tercatat walau pekerjaan pemanggil dibatalkan. Tanpa sesi basis data atau dengan batas 0, tidak dihitung."""
+    batas = settings.ai_batas_harian_pemantau
+    if batas <= 0 or not isinstance(sesi, Session):
+        return
+    hari = (hari_ini or date.today()).isoformat()
+    with Session(sesi.get_bind()) as catat:
+        baris = catat.get(Pengaturan, KUNCI_KUOTA, with_for_update=True)
+        jumlah = int(baris.nilai.get("jumlah", 0)) if baris is not None and baris.nilai.get("tanggal") == hari else 0
+        if jumlah >= batas:
+            raise KuotaAIHabis(f"Batas harian {batas} panggilan AI pemantau sudah tercapai")
+        nilai = {"tanggal": hari, "jumlah": jumlah + 1}
+        if baris is None:
+            catat.add(Pengaturan(kunci=KUNCI_KUOTA, nilai=nilai))
+        else:
+            baris.nilai = nilai
+        catat.commit()
+
+
+def tanya_ai(sesi: Session | None, settings: Settings, sistem: str, pesan: str, timeout: float = 90) -> str:
+    """llm.tanya yang dihitung terhadap batas harian pemantau."""
+    if not llm.tersedia(settings):
+        raise UpstreamUnavailable("Layanan AI belum dikonfigurasi")
+    pakai_kuota_ai(sesi, settings)
+    return llm.tanya(settings, sistem, pesan, timeout=timeout)
+
+
+# ---------- indeks program ganda ----------
+
+
+def indeks_ganda(sesi: Session, status: tuple[str, ...] = ("menunggu_validasi", "terbit")) -> IndeksGanda:
+    """Indeks nama beasiswa yang sudah ada (semua sumber) untuk mencegah program ganda masuk lagi."""
+    indeks = IndeksGanda()
+    for bid, nama, penyelenggara, tautan in sesi.execute(
+        select(Beasiswa.id, Beasiswa.nama, Beasiswa.penyelenggara, Beasiswa.tautan_resmi).where(Beasiswa.status.in_(status))
+    ):
+        indeks.tambah(bid, nama, penyelenggara, tautan)
+    return indeks
 
 
 # ---------- bantuan penguraian ----------
@@ -265,8 +332,18 @@ def tautan_detail(teks: str, nama: str, dasar: str) -> str | None:
     return terbaik if skor_terbaik >= 0.6 else None
 
 
-def validasi_beasiswa(sesi: Session, settings: Settings, b: Beasiswa, hari_ini: date, teks: str | None = None) -> str:
+def validasi_beasiswa(
+    sesi: Session,
+    settings: Settings,
+    b: Beasiswa,
+    hari_ini: date,
+    teks: str | None = None,
+    indeks: IndeksGanda | None = None,
+) -> str:
     """Memvalidasi satu beasiswa dengan AI. Hasilnya 'terbit', 'kedaluwarsa', 'ditolak', atau 'menunggu'.
+
+    Bila `indeks` (beasiswa terbit) diberikan, beasiswa yang ternyata program yang sama dengan yang sudah terbit ditolak
+    sebagai ganda, karena nama resminya baru diketahui setelah laman dibaca.
 
     Melempar UpstreamUnavailable bila layanan AI mati (beasiswa tidak ditandai sudah diproses, jadi dicoba lagi nanti).
     """
@@ -292,7 +369,8 @@ def validasi_beasiswa(sesi: Session, settings: Settings, b: Beasiswa, hari_ini: 
             return _selesai(b, "menunggu", f"Validasi AI: {exc}. Perlu diperiksa admin.")
     if len(teks) < 80:
         return _selesai(b, "menunggu", "Validasi AI: isi laman terlalu sedikit untuk dibaca. Perlu diperiksa admin.")
-    jawaban = llm.tanya(
+    jawaban = tanya_ai(
+        sesi,
         settings,
         SISTEM,
         PROMPT_DETAIL.format(nama=b.nama, url=b.tautan_resmi, jenis=sorted(_JENIS_SYARAT), teks=teks),
@@ -302,7 +380,8 @@ def validasi_beasiswa(sesi: Session, settings: Settings, b: Beasiswa, hari_ini: 
         data = _json_dari(jawaban)
     except ValidationFailed:
         # Satu percobaan ulang: AI kadang menambah teks atau memotong JSON.
-        jawaban = llm.tanya(
+        jawaban = tanya_ai(
+            sesi,
             settings,
             SISTEM,
             PROMPT_DETAIL.format(nama=b.nama, url=b.tautan_resmi, jenis=sorted(_JENIS_SYARAT), teks=teks)
@@ -330,8 +409,12 @@ def validasi_beasiswa(sesi: Session, settings: Settings, b: Beasiswa, hari_ini: 
             b.tautan_resmi = resmi  # tautan resmi penyelenggara menggantikan tautan artikel agregator
     if not b.penyelenggara and isinstance(data.get("penyelenggara"), str):
         b.penyelenggara = rapikan_penyelenggara(data["penyelenggara"].strip()[:200]) or None
-    if not b.negara and isinstance(data.get("negara"), str):
-        b.negara = data["negara"].strip()[:80] or None
+    if isinstance(data.get("negara"), str) and data["negara"].strip():
+        baku = negara_kanonik(data["negara"])
+        if not b.negara:
+            b.negara = baku or data["negara"].strip()[:80]
+        elif b.negara == "Internasional" and baku:
+            b.negara = baku  # sumber lintas negara: negara program yang tertulis di laman lebih tepat
     if not b.manfaat and isinstance(data.get("manfaat"), str):
         b.manfaat = data["manfaat"].strip()[:2000] or None
     if not b.jenjang:
@@ -343,6 +426,11 @@ def validasi_beasiswa(sesi: Session, settings: Settings, b: Beasiswa, hari_ini: 
     masalah = masalah_tautan_atau_jenjang(b.tautan_resmi, b.nama)
     if masalah:
         return _selesai(b, "menunggu", f"Validasi: {masalah}. Perlu diperiksa admin.")
+    if indeks is not None:
+        sama = indeks.cari(b.nama, b.penyelenggara, b.tautan_resmi)
+        if sama is not None and sama != b.id:
+            b.status = "ditolak"
+            return _selesai(b, "ditolak", f"Program yang sama sudah terbit ({sama}). Tidak dimasukkan lagi.")
 
     tenggat = tenggat_terverifikasi(data.get("tenggat"), data.get("kutipan_tenggat"), teks)
     if b.tenggat is None and tenggat is not None:
@@ -353,6 +441,8 @@ def validasi_beasiswa(sesi: Session, settings: Settings, b: Beasiswa, hari_ini: 
         if not (b.manfaat or syarat or b.penyelenggara):
             return _selesai(b, "menunggu", "Validasi AI: isi laman tidak cukup menjelaskan program. Perlu diperiksa admin.")
         b.status = "terbit"
+        if indeks is not None:
+            indeks.tambah(b.id, b.nama, b.penyelenggara, b.tautan_resmi)
         return _selesai(b, "terbit", None)
     if b.tenggat > hari_ini + timedelta(days=TENGGAT_JAUH_HARI):
         return _selesai(b, "menunggu", "Validasi AI: tenggat terlalu jauh untuk dipercaya. Perlu diperiksa admin.")
@@ -364,6 +454,8 @@ def validasi_beasiswa(sesi: Session, settings: Settings, b: Beasiswa, hari_ini: 
     except ValidationFailed as exc:
         return _selesai(b, "menunggu", f"Validasi AI: {exc.message}.")
     b.status = "terbit"
+    if indeks is not None:
+        indeks.tambah(b.id, b.nama, b.penyelenggara, b.tautan_resmi)
     return _selesai(b, "terbit", None)
 
 
@@ -407,6 +499,9 @@ def _selesai(b: Beasiswa, hasil: str, alasan: str | None) -> str:
 def validasi_antrean(sesi: Session, settings: Settings, hari_ini: date, batas: int = 5) -> dict[str, int]:
     """Memvalidasi beasiswa menunggu yang belum pernah diproses AI. Satu per satu, dengan jeda antarlaman."""
     hasil = {"diproses": 0, "terbit": 0, "kedaluwarsa": 0, "menunggu": 0, "ditolak": 0, "layanan_ai_mati": 0}
+    if settings.ai_batas_harian_pemantau > 0 and pemakaian_ai(sesi, hari_ini) >= settings.ai_batas_harian_pemantau:
+        hasil["kuota_habis"] = 1
+        return hasil
     antre = list(
         sesi.scalars(
             select(Beasiswa)
@@ -415,11 +510,15 @@ def validasi_antrean(sesi: Session, settings: Settings, hari_ini: date, batas: i
             .limit(batas)
         )
     )
+    indeks = indeks_ganda(sesi, ("terbit",)) if antre else None
     for i, b in enumerate(antre):
         if i:
             time.sleep(JEDA_DETIK)
         try:
-            r = validasi_beasiswa(sesi, settings, b, hari_ini)
+            r = validasi_beasiswa(sesi, settings, b, hari_ini, indeks=indeks)
+        except KuotaAIHabis:
+            hasil["kuota_habis"] = 1  # beasiswa ini belum ditandai diproses, jadi dicoba lagi esok hari
+            break
         except UpstreamUnavailable:
             hasil["layanan_ai_mati"] += 1
             break
@@ -431,34 +530,93 @@ def validasi_antrean(sesi: Session, settings: Settings, hari_ini: date, batas: i
 
 # ---------- pemantauan sumber ----------
 
+# Kata kunci program beasiswa dalam beberapa bahasa, dipakai ekstraksi aturan dan penyaring peta situs.
+_KATA_BEASISWA = re.compile(
+    r"beasiswa|scholar(ship)?s?|fellowships?|bursar(y|ies)|studentships?|stipend(ium|ien|s)?|bourses?|becas?\b|"
+    r"bolsas?\b|burs(lar|lari|u)\b|grants? for|award(s)? for international|tuition (fee )?waiver",
+    re.IGNORECASE,
+)
+# Teks jangkar navigasi umum yang bukan nama program.
+_JANGKAR_UMUM = re.compile(
+    r"^(read more|selengkapnya|baca selengkapnya|lihat( semua)?|more|apply( now)?|daftar( sekarang)?|faq|kontak|contact|"
+    r"(all |semua )?(scholarships?|beasiswa|fellowships?|funding)( and (funding|awards|grants))?|info(rmasi)? beasiswa|"
+    r"scholarships? (search|finder|database)|cari beasiswa|news|berita)$",
+    re.IGNORECASE,
+)
+_BERKAS_BUKAN_LAMAN = re.compile(r"\.(pdf|docx?|xlsx?|pptx?|zip|jpe?g|png)(\?|$)", re.IGNORECASE)
 
-def pantau_sumber(sesi: Session, settings: Settings, sumber: Sumber, hari_ini: date) -> dict[str, int]:
-    """Membaca laman sumber dengan AI dan menyimpan program yang ditemukan sebagai beasiswa menunggu validasi."""
-    # Sumber daftar yang menjawab 403 hanya ditandai gagal oleh pemanggil, tidak dimatikan: IP server
-    # bisa diblokir sementara, sedangkan penolakan permanen hanya berlaku untuk laman detail beasiswa.
-    return _pantau_sumber(sesi, settings, sumber, hari_ini)
+
+def _host_sekeluarga(a: str, b: str) -> bool:
+    """Host sama atau salah satunya subdomain yang lain (laman detail di subdomain penyelenggara yang sama)."""
+    x, y = urlparse(a).netloc.lower().removeprefix("www."), urlparse(b).netloc.lower().removeprefix("www.")
+    return bool(x) and (x == y or x.endswith("." + y) or y.endswith("." + x))
 
 
-def _pantau_sumber(sesi: Session, settings: Settings, sumber: Sumber, hari_ini: date) -> dict[str, int]:
-    if sumber.url.endswith(".xml"):
-        return pantau_sitemap(sesi, sumber)
-    ringkas = {"ditemukan": 0, "baru": 0}
+def ekstrak_aturan(teks: str, sumber_url: str, batas: int = BATAS_ITEM_LAMAN) -> list[dict]:
+    """Ekstraksi tanpa AI dari laman daftar: tautan di situs penyelenggara yang teks jangkarnya menyebut program
+    beasiswa (bukan menu umum). Hasil berbentuk sama dengan jawaban AI laman daftar, tanpa tenggat (tenggat hanya
+    diisi validasi dengan kutipan laman resmi)."""
+    hasil: list[dict] = []
+    dilihat: set[str] = set()
+    for m in re.finditer(r"([^\n\[\]]{4,200}?)\s*\[(https?://[^\]\s]+)\]", teks):
+        jangkar, url = re.sub(r"\s+", " ", m.group(1)).strip(" -|:\u2022"), m.group(2)
+        kunci = url.split("#", 1)[0].rstrip("/")
+        if kunci in dilihat or kunci == sumber_url.split("#", 1)[0].rstrip("/"):
+            continue
+        if _media_sosial(url) or _BERKAS_BUKAN_LAMAN.search(url) or not _host_sekeluarga(url, sumber_url):
+            continue
+        kata = jangkar.split()
+        if not (2 <= len(kata) <= 16 and 10 <= len(jangkar) <= 160):
+            continue
+        if not _KATA_BEASISWA.search(jangkar) or _JANGKAR_UMUM.match(jangkar):
+            continue
+        dilihat.add(kunci)
+        hasil.append({"nama": jangkar, "tautan": url, "jenjang": jenjang_dari_nama(jangkar)})
+        if len(hasil) >= batas:
+            break
+    return hasil
+
+
+def _umpan(xml: str) -> list[tuple[str, str]]:
+    """Butir umpan RSS atau Atom sebagai (judul, tautan)."""
+    butir: list[tuple[str, str]] = []
+    for blok in re.findall(r"(?is)<(?:item|entry)\b.*?</(?:item|entry)>", xml):
+        judul = re.search(r"(?is)<title[^>]*>(.*?)</title>", blok)
+        tautan = re.search(r"(?is)<link[^>]*>\s*([^<\s]+)\s*</link>", blok) or re.search(
+            r'(?is)<link\b[^>]*href=["\']([^"\']+)["\']', blok
+        )
+        if judul and tautan:
+            t = re.sub(r"<!\[CDATA\[|\]\]>|<[^>]+>", "", judul.group(1))
+            butir.append((re.sub(r"\s+", " ", unescape(t)).strip(), unescape(tautan.group(1).strip())))
+    return butir
+
+
+def _alamat_umpan(url: str) -> bool:
+    p = urlparse(url).path.lower()
+    return p.endswith((".xml", ".rss", ".atom")) or p.rstrip("/").rsplit("/", 1)[-1] in ("rss", "feed", "atom")
+
+
+def pantau_sumber(
+    sesi: Session, settings: Settings, sumber: Sumber, hari_ini: date, indeks: IndeksGanda | None = None
+) -> dict[str, int]:
+    """Membaca laman sumber dan menyimpan program yang ditemukan sebagai beasiswa menunggu validasi.
+
+    `indeks` berisi beasiswa yang sudah ada (semua sumber); bila kosong dibangun di sini. Program yang sama tidak
+    dimasukkan lagi dan dihitung sebagai `ganda`."""
+    # Sumber daftar yang menjawab 403 hanya ditandai gagal oleh pemanggil, tidak langsung dimatikan: IP server bisa
+    # diblokir sementara. Sumber yang gagal berturut-turut dinonaktifkan oleh catat_hasil_sumber.
+    if indeks is None:
+        indeks = indeks_ganda(sesi) if isinstance(sesi, Session) else IndeksGanda()
     try:
-        teks = laman.ambil_teks(sumber.url, maks=POTONGAN * POTONGAN_MAKS)
-        if len(teks.strip()) < 80:  # laman yang dirender JavaScript terbaca kosong; jangan dicatat berhasil
-            raise laman.LamanGagal("Isi laman kosong atau terlalu sedikit untuk dibaca")
-        item_semua: list = []
-        for bagian in bagi_teks(teks):
-            data = _json_dari(
-                llm.tanya(
-                    settings, SISTEM, PROMPT_DAFTAR.format(url=sumber.url, maks=BATAS_ITEM_LAMAN, teks=bagian), timeout=120
-                )
-            )
-            item_semua.extend((data.get("beasiswa") or [])[:BATAS_ITEM_LAMAN])
-    except (laman.LamanGagal, ValidationFailed):
-        catat_hasil_sumber(sumber, berhasil=False)
-        sesi.flush()
-        raise
+        sumber.dipantau_pada = datetime.now(UTC)
+    except AttributeError:  # objek pengganti di uji
+        pass
+    return _pantau_sumber(sesi, settings, sumber, hari_ini, indeks)
+
+
+def _simpan_temuan(
+    sesi: Session, sumber: Sumber, item_semua: list, teks: str, indeks: IndeksGanda, ringkas: dict[str, int]
+) -> None:
     for item in item_semua:
         if not isinstance(item, dict) or not isinstance(item.get("nama"), str) or len(item["nama"].strip()) < 4:
             continue
@@ -466,28 +624,63 @@ def _pantau_sumber(sesi: Session, settings: Settings, sumber: Sumber, hari_ini: 
         tautan = item.get("tautan") if isinstance(item.get("tautan"), str) else None
         if not tautan or not tautan.startswith(("http://", "https://")) or f"[{tautan}]" not in teks:
             tautan = sumber.url  # tautan hanya dipercaya bila memang tertulis di laman
+        penyelenggara = (
+            rapikan_penyelenggara(item.get("penyelenggara") or None) if isinstance(item.get("penyelenggara"), str) else None
+        )
         ringkas["ditemukan"] += 1
         sidik = _sidik(nama, sumber.url)
         if sesi.scalar(select(Beasiswa.id).where(Beasiswa.sumber_id == sumber.id, Beasiswa.sidik_isi == sidik)):
             continue
-        sesi.add(
-            Beasiswa(
-                sumber_id=sumber.id,
-                nama=nama,
-                penyelenggara=rapikan_penyelenggara(item.get("penyelenggara") or None)
-                if isinstance(item.get("penyelenggara"), str)
-                else None,
-                negara=sumber.negara,
-                jenjang=_jenjang_sah(item.get("jenjang")),
-                tenggat=tenggat_terverifikasi(item.get("tenggat"), item.get("kutipan_tenggat"), teks),
-                tautan_resmi=tautan,
-                status="menunggu_validasi",
-                alasan_ditandai="Hasil pemantauan, menunggu validasi",
-                tanggal_diperiksa=datetime.now(UTC),
-                sidik_isi=sidik,
-            )
+        if indeks.cari(nama, penyelenggara, tautan) is not None:
+            ringkas["ganda"] += 1  # program yang sama sudah ada dari sumber lain atau dalam bahasa lain
+            continue
+        b = Beasiswa(
+            sumber_id=sumber.id,
+            nama=nama,
+            penyelenggara=penyelenggara,
+            negara=sumber.negara,
+            jenjang=_jenjang_sah(item.get("jenjang")),
+            tenggat=tenggat_terverifikasi(item.get("tenggat"), item.get("kutipan_tenggat"), teks),
+            tautan_resmi=tautan,
+            status="menunggu_validasi",
+            alasan_ditandai="Hasil pemantauan, menunggu validasi",
+            tanggal_diperiksa=datetime.now(UTC),
+            sidik_isi=sidik,
         )
+        sesi.add(b)
+        indeks.tambah(sidik, nama, penyelenggara, tautan)
         ringkas["baru"] += 1
+
+
+def _pantau_sumber(sesi: Session, settings: Settings, sumber: Sumber, hari_ini: date, indeks: IndeksGanda) -> dict[str, int]:
+    if _alamat_umpan(sumber.url):
+        return pantau_sitemap(sesi, sumber, indeks=indeks)
+    ringkas = {"ditemukan": 0, "baru": 0, "ganda": 0, "aturan": 0}
+    try:
+        teks = laman.ambil_teks(sumber.url, maks=POTONGAN * POTONGAN_MAKS)
+        if len(teks.strip()) < 80:  # laman yang dirender JavaScript terbaca kosong; jangan dicatat berhasil
+            raise laman.LamanGagal("Isi laman kosong atau terlalu sedikit untuk dibaca")
+        item_semua: list = ekstrak_aturan(teks, sumber.url)
+        if len(item_semua) >= MIN_ITEM_ATURAN:
+            ringkas["aturan"] = len(item_semua)  # cukup tanpa AI; validasi membaca tiap laman detail
+        else:
+            item_semua = []
+            for bagian in bagi_teks(teks):
+                data = _json_dari(
+                    tanya_ai(
+                        sesi,
+                        settings,
+                        SISTEM,
+                        PROMPT_DAFTAR.format(url=sumber.url, maks=BATAS_ITEM_LAMAN, teks=bagian),
+                        timeout=120,
+                    )
+                )
+                item_semua.extend((data.get("beasiswa") or [])[:BATAS_ITEM_LAMAN])
+    except (laman.LamanGagal, ValidationFailed):
+        catat_hasil_sumber(sumber, berhasil=False)
+        sesi.flush()
+        raise
+    _simpan_temuan(sesi, sumber, item_semua, teks, indeks, ringkas)
     catat_hasil_sumber(sumber, berhasil=True)
     sesi.flush()
     return ringkas
@@ -504,28 +697,49 @@ def _nama_dari_slug(url: str) -> str:
     return (kata or slug).title()[:300]
 
 
-def pantau_sitemap(sesi: Session, sumber: Sumber, batas: int = 150) -> dict[str, int]:
-    """Membaca peta situs publik (sitemap.xml) dan mendaftarkan laman detail beasiswa baru sebagai menunggu validasi.
+def _alamat_beasiswa_di_peta(u: str, host: str) -> bool:
+    """Alamat peta situs yang tampak sebagai laman detail beasiswa: host sama, ada segmen berkata kunci beasiswa, dan
+    masih ada slug sesudahnya (laman indeks seperti /beasiswa/ sendiri tidak diambil)."""
+    p = urlparse(u)
+    if p.netloc != host:
+        return False
+    segmen = [x for x in p.path.split("/") if x]
+    for i, x in enumerate(segmen[:-1]):
+        if _KATA_BEASISWA.search(x.replace("-", " ")):
+            return len(segmen) == i + 2
+    return False
 
-    Nama sementara diambil dari alamat; validasi AI menggantinya dengan nama resmi dari laman.
-    """
+
+def pantau_sitemap(sesi: Session, sumber: Sumber, batas: int = 150, indeks: IndeksGanda | None = None) -> dict[str, int]:
+    """Membaca peta situs publik (sitemap.xml) atau umpan RSS/Atom tanpa AI dan mendaftarkan laman beasiswa baru sebagai
+    menunggu validasi. Nama sementara dari peta situs diambil dari alamat; validasi AI menggantinya dengan nama resmi."""
     try:
         xml = laman.ambil_mentah(sumber.url)
     except laman.LamanGagal:
         catat_hasil_sumber(sumber, berhasil=False)
         sesi.flush()
         raise
+    indeks = indeks if indeks is not None else IndeksGanda()
     host = urlparse(sumber.url).netloc
-    alamat = [
-        u
-        for u in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", xml)
-        if urlparse(u).netloc == host and urlparse(u).path.startswith("/beasiswa/") and urlparse(u).path.count("/") == 2
-    ]
+    if re.search(r"(?i)<(rss|feed)\b", xml[:2000]):
+        ringkas = {"ditemukan": 0, "baru": 0, "ganda": 0, "aturan": 0}
+        butir = [
+            {"nama": j, "tautan": t, "jenjang": jenjang_dari_nama(j)}
+            for j, t in _umpan(xml)[:batas]
+            if t.startswith(("http://", "https://")) and _host_sekeluarga(t, sumber.url)
+        ]
+        teks_tautan = "\n".join(f"{b['nama']} [{b['tautan']}]" for b in butir)
+        ringkas["aturan"] = len(butir)
+        _simpan_temuan(sesi, sumber, butir, teks_tautan, indeks, ringkas)
+        catat_hasil_sumber(sumber, berhasil=True)
+        sesi.flush()
+        return ringkas
+    alamat = [u for u in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", xml) if _alamat_beasiswa_di_peta(u, host)]
     ada = {
         _kunci_alamat(u)
         for (u,) in sesi.execute(select(Beasiswa.tautan_resmi).where(Beasiswa.tautan_resmi.like(f"%{host}%")))
     }
-    ringkas = {"ditemukan": len(alamat), "baru": 0}
+    ringkas = {"ditemukan": len(alamat), "baru": 0, "ganda": 0, "aturan": len(alamat)}
     for u in alamat[:batas]:
         k = _kunci_alamat(u)
         if k in ada:
@@ -549,17 +763,35 @@ def pantau_sitemap(sesi: Session, sumber: Sumber, batas: int = 150) -> dict[str,
     return ringkas
 
 
-def pantau_semua(sesi: Session, settings: Settings, hari_ini: date) -> dict[str, int]:
-    """Memantau semua sumber pantau_otomatis yang aktif dan memakai pembaca AI (UIN Malang punya pemantau tabel sendiri)."""
-    total = {"sumber": 0, "baru": 0, "gagal": 0}
-    for s in sesi.scalars(select(Sumber).where(Sumber.jenis == "pantau_otomatis", Sumber.aktif.is_(True))):
-        if "uin-malang" in s.url:
-            continue
+def pantau_semua(
+    sesi: Session, settings: Settings, hari_ini: date, batas: int | None = None, sekarang: datetime | None = None
+) -> dict[str, int]:
+    """Memantau sumber pantau_otomatis aktif yang jatuh tempo menurut jadwalnya, paling banyak `batas` per putaran
+    (bawaan pantau_batas_per_putaran), yang paling lama tidak dipantau lebih dulu. UIN Malang punya pemantau tabel sendiri.
+    Putaran berhenti bila batas AI harian tercapai atau layanan AI mati; sisanya dilanjutkan putaran berikutnya."""
+    total = {"sumber": 0, "baru": 0, "ganda": 0, "gagal": 0, "dinonaktifkan": 0, "kuota_habis": 0}
+    batas = settings.pantau_batas_per_putaran if batas is None else batas
+    calon = [s for s in sumber_jatuh_tempo(sesi, sekarang or datetime.now(UTC)) if "uin-malang" not in s.url][:batas]
+    if not calon:
+        return total
+    indeks = indeks_ganda(sesi)
+    for i, s in enumerate(calon):
+        if i:
+            time.sleep(JEDA_DETIK)
         total["sumber"] += 1
         try:
-            total["baru"] += pantau_sumber(sesi, settings, s, hari_ini)["baru"]
+            r = pantau_sumber(sesi, settings, s, hari_ini, indeks=indeks)
+            total["baru"] += r["baru"]
+            total["ganda"] += r.get("ganda", 0)
         except (laman.LamanGagal, ValidationFailed):
             total["gagal"] += 1
+            total["dinonaktifkan"] += 0 if s.aktif else 1
+        except KuotaAIHabis:
+            sesi.rollback()  # sumber ini belum selesai: tidak ditandai dipantau, jadi diulang putaran berikutnya
+            total["kuota_habis"] = 1
+            break
+        except UpstreamUnavailable:
+            sesi.rollback()
+            break
         sesi.commit()
-        time.sleep(JEDA_DETIK)
     return total
