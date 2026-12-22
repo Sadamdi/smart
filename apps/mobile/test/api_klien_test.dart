@@ -227,6 +227,7 @@ void main() {
       expect(s.permintaan.single.queryParameters, {
         'kategori': 'hampir_memenuhi',
         'urut': 'kecocokan',
+        'tanpa_dilewati': true,
       });
     });
   });

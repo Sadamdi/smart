@@ -20,7 +20,7 @@ SaatIni = Annotated[Pengguna, Depends(pengguna_saat_ini)]
 
 
 class InteraksiIn(BaseModel):
-    aksi: Literal["klik", "simpan", "rencana_daftar"]
+    aksi: Literal["klik", "simpan", "rencana_daftar", "lewati"]
     status_rencana: Literal["akan_daftar", "sudah_daftar", "tidak_jadi"] | None = None
 
 
@@ -102,6 +102,13 @@ def interaksi(beasiswa_id: uuid.UUID, data: InteraksiIn, sesi: SesiDep, p: SaatI
 @router.delete("/beasiswa/{beasiswa_id}/interaksi/simpan", summary="Batalkan simpan", response_model=Amplop[Kosong])
 def batal_simpan(beasiswa_id: uuid.UUID, sesi: SesiDep, p: SaatIni) -> Amplop[Kosong]:
     layanan.batal_simpan(sesi, p, beasiswa_id)
+    sesi.commit()
+    return Amplop(data=Kosong())
+
+
+@router.delete("/me/lewati", summary="Munculkan lagi semua kartu yang dilewati", response_model=Amplop[Kosong])
+def batal_lewati(sesi: SesiDep, p: SaatIni) -> Amplop[Kosong]:
+    layanan.batal_lewati(sesi, p)
     sesi.commit()
     return Amplop(data=Kosong())
 

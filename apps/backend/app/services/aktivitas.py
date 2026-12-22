@@ -36,12 +36,12 @@ def catat_interaksi(
     _beasiswa_terlihat(sesi, beasiswa_id, hari_ini)
     if aksi == "rencana_daftar" and status_rencana is None:
         raise ValidationFailed("status_rencana wajib untuk aksi rencana_daftar")
-    if aksi == "simpan":
+    if aksi in ("simpan", "lewati"):
         ada = sesi.scalar(
             select(Interaksi).where(
                 Interaksi.pengguna_id == p.id,
                 Interaksi.beasiswa_id == beasiswa_id,
-                Interaksi.aksi == "simpan",
+                Interaksi.aksi == aksi,
             )
         )
         if ada:
@@ -58,6 +58,15 @@ def batal_simpan(sesi: Session, p: Pengguna, beasiswa_id: uuid.UUID) -> None:
             Interaksi.pengguna_id == p.id, Interaksi.beasiswa_id == beasiswa_id, Interaksi.aksi == "simpan"
         )
     )
+
+
+def dilewati(sesi: Session, p: Pengguna) -> set[uuid.UUID]:
+    """Beasiswa yang dilewati pengguna di kartu rekomendasi."""
+    return set(sesi.scalars(select(Interaksi.beasiswa_id).where(Interaksi.pengguna_id == p.id, Interaksi.aksi == "lewati")))
+
+
+def batal_lewati(sesi: Session, p: Pengguna) -> None:
+    sesi.execute(delete(Interaksi).where(Interaksi.pengguna_id == p.id, Interaksi.aksi == "lewati"))
 
 
 def tersimpan(sesi: Session, p: Pengguna, hari_ini: date) -> list[tuple[Beasiswa, str | None]]:

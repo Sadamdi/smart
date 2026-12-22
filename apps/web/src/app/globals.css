@@ -137,3 +137,7 @@ body {
 
 @keyframes geser{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
 @media (prefers-reduced-motion:reduce){.animate-\[geser_1\.2s_ease-in-out_infinite\]{animation:none}}
+
+/* Nyala melayang pelan di halaman masuk. */
+@keyframes layang{50%{transform:translateY(-8px)}}
+.layang{animation:layang 3s ease-in-out infinite}

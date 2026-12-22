@@ -58,6 +58,7 @@ export const useRekomendasi = (kategori?: string, wilayah?: string, urut: string
       if (kategori) q.set("kategori", kategori);
       if (wilayah) q.set("wilayah", wilayah);
       q.set("urut", urut);
+      q.set("tanpa_dilewati", "true");
       if (minPeluang) q.set("min_peluang", String(minPeluang));
       return ambil<Rekomendasi[]>(`/rekomendasi${q.size ? `?${q}` : ""}`);
     },

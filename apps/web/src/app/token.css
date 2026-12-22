@@ -6,80 +6,80 @@
  */
 :root {
   color-scheme: light;
-  --primary: #225eaa; /* teks, tautan, ikon aksen */
-  --primary-tunggal: #225eaa; /* warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile) */
-  --fill: #225eaa; /* latar tombol dan penanda aktif, teks putih di atasnya */
-  --fill-hover: #1b4d8f;
-  --primary-soft: #6c9fef;
-  --navy: #051b38; /* judul */
-  --emas: #f5b73b;
-  --ink: #424751; /* teks isi */
-  --muted: #576676; /* teks sekunder */
-  --surface: #f9f9ff; /* latar halaman */
+  --primary: #1f5fd1; /* teks, tautan, ikon aksen */
+  --primary-tunggal: #1f5fd1; /* warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile) */
+  --fill: #1f5fd1; /* latar tombol dan penanda aktif, teks putih di atasnya */
+  --fill-hover: #1a4fb0;
+  --primary-soft: #6e9cf5;
+  --navy: #0b1f44; /* judul */
+  --emas: #ffb627;
+  --ink: #33415f; /* teks isi */
+  --muted: #54637f; /* teks sekunder */
+  --surface: #f5f8ff; /* latar halaman */
   --card: #ffffff; /* latar kartu */
-  --c1: #f0f3ff;
-  --c2: #e7eeff;
-  --c3: #dfe8ff;
-  --c4: #d6e3ff;
-  --outline: #c2c6d3; /* garis pemisah */
+  --c1: #eef3ff;
+  --c2: #e4ecff;
+  --c3: #d9e5ff;
+  --c4: #cfdfff;
+  --outline: #c6d2ea; /* garis pemisah */
   --line: #7c8596; /* garis kontrol formulir, kontras bukan teks 3:1 */
   --error: #ba1a1a;
   --danger-fill: #ba1a1a;
   --danger-fill-hover: #93000a;
   --error-soft: #ffdad6;
   --danger-ink: #8c1212;
-  --ok: #1b6b3a;
-  --ok-soft: #d9f2e0;
+  --ok: #14744a;
+  --ok-soft: #d8f3e5;
   --warn: #8a5a00;
   --warn-soft: #ffefd0;
-  --info-soft: #d6e3ff;
-  --info-ink: #12407a;
-  --gold: #f5b73b;
-  --hero-a: #051b38;
-  --hero-b: #1c4f94;
-  --hero-datar: #1e4f94; /* latar hero tanpa gradasi (mobile) */
+  --info-soft: #cfdfff;
+  --info-ink: #0b3a8a;
+  --gold: #ffb627;
+  --hero-a: #0b2a66;
+  --hero-b: #0b2a66;
+  --hero-datar: #0b2a66; /* latar hero tanpa gradasi (mobile) */
   --on-hero: #ffffff;
-  --on-hero-muted: #d6e3ff;
+  --on-hero-muted: #c6d6f8;
   --bayangan: 0 1px 2px rgba(5, 27, 56, 0.06), 0 4px 16px rgba(5, 27, 56, 0.04);
   --scrim: rgba(5, 27, 56, 0.45);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --primary: #7fb0f5; /* teks, tautan, ikon aksen */
-  --primary-tunggal: #3f7fd4; /* warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile) */
-  --fill: #2f6fc4; /* latar tombol dan penanda aktif, teks putih di atasnya */
-  --fill-hover: #3a7ad1;
-  --primary-soft: #6c9fef;
-  --navy: #e8eefa; /* judul */
-  --emas: #f5b73b;
-  --ink: #c6cedc; /* teks isi */
-  --muted: #9aa7bc; /* teks sekunder */
-  --surface: #0c1320; /* latar halaman */
-  --card: #141e30; /* latar kartu */
-  --c1: #182338;
-  --c2: #1d2b45;
-  --c3: #243555;
-  --c4: #2c406a;
-  --outline: #34445f; /* garis pemisah */
+  --primary: #8ab0ff; /* teks, tautan, ikon aksen */
+  --primary-tunggal: #5b8ff0; /* warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile) */
+  --fill: #2f6ad6; /* latar tombol dan penanda aktif, teks putih di atasnya */
+  --fill-hover: #3a76e0;
+  --primary-soft: #6e9cf5;
+  --navy: #e9efff; /* judul */
+  --emas: #ffb627;
+  --ink: #c5d0e8; /* teks isi */
+  --muted: #96a6c8; /* teks sekunder */
+  --surface: #0b1428; /* latar halaman */
+  --card: #14203b; /* latar kartu */
+  --c1: #17243f;
+  --c2: #1b2b4d;
+  --c3: #1f3260;
+  --c4: #2a3f70;
+  --outline: #34476e; /* garis pemisah */
   --line: #6b7a94; /* garis kontrol formulir, kontras bukan teks 3:1 */
   --error: #ff8f86;
   --danger-fill: #c23b32;
   --danger-fill-hover: #d24a40;
   --error-soft: #3b1b1f;
   --danger-ink: #ffb4ab;
-  --ok: #6fd39a;
-  --ok-soft: #12301f;
+  --ok: #5fd39a;
+  --ok-soft: #123527;
   --warn: #ffd27a;
   --warn-soft: #33270f;
-  --info-soft: #243c66;
+  --info-soft: #24396b;
   --info-ink: #bcd4ff;
-  --gold: #f5b73b;
-  --hero-a: #10264a;
-  --hero-b: #1b4b8a;
-  --hero-datar: #143f7c; /* latar hero tanpa gradasi (mobile) */
+  --gold: #ffb627;
+  --hero-a: #081a45;
+  --hero-b: #081a45;
+  --hero-datar: #081a45; /* latar hero tanpa gradasi (mobile) */
   --on-hero: #ffffff;
-  --on-hero-muted: #c6d6f2;
+  --on-hero-muted: #c6d6f8;
   --bayangan: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.25);
   --scrim: rgba(0, 0, 0, 0.6);
 }
@@ -88,40 +88,40 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --primary: #7fb0f5; /* teks, tautan, ikon aksen */
-    --primary-tunggal: #3f7fd4; /* warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile) */
-    --fill: #2f6fc4; /* latar tombol dan penanda aktif, teks putih di atasnya */
-    --fill-hover: #3a7ad1;
-    --primary-soft: #6c9fef;
-    --navy: #e8eefa; /* judul */
-    --emas: #f5b73b;
-    --ink: #c6cedc; /* teks isi */
-    --muted: #9aa7bc; /* teks sekunder */
-    --surface: #0c1320; /* latar halaman */
-    --card: #141e30; /* latar kartu */
-    --c1: #182338;
-    --c2: #1d2b45;
-    --c3: #243555;
-    --c4: #2c406a;
-    --outline: #34445f; /* garis pemisah */
+    --primary: #8ab0ff; /* teks, tautan, ikon aksen */
+    --primary-tunggal: #5b8ff0; /* warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile) */
+    --fill: #2f6ad6; /* latar tombol dan penanda aktif, teks putih di atasnya */
+    --fill-hover: #3a76e0;
+    --primary-soft: #6e9cf5;
+    --navy: #e9efff; /* judul */
+    --emas: #ffb627;
+    --ink: #c5d0e8; /* teks isi */
+    --muted: #96a6c8; /* teks sekunder */
+    --surface: #0b1428; /* latar halaman */
+    --card: #14203b; /* latar kartu */
+    --c1: #17243f;
+    --c2: #1b2b4d;
+    --c3: #1f3260;
+    --c4: #2a3f70;
+    --outline: #34476e; /* garis pemisah */
     --line: #6b7a94; /* garis kontrol formulir, kontras bukan teks 3:1 */
     --error: #ff8f86;
     --danger-fill: #c23b32;
     --danger-fill-hover: #d24a40;
     --error-soft: #3b1b1f;
     --danger-ink: #ffb4ab;
-    --ok: #6fd39a;
-    --ok-soft: #12301f;
+    --ok: #5fd39a;
+    --ok-soft: #123527;
     --warn: #ffd27a;
     --warn-soft: #33270f;
-    --info-soft: #243c66;
+    --info-soft: #24396b;
     --info-ink: #bcd4ff;
-    --gold: #f5b73b;
-    --hero-a: #10264a;
-    --hero-b: #1b4b8a;
-    --hero-datar: #143f7c; /* latar hero tanpa gradasi (mobile) */
+    --gold: #ffb627;
+    --hero-a: #081a45;
+    --hero-b: #081a45;
+    --hero-datar: #081a45; /* latar hero tanpa gradasi (mobile) */
     --on-hero: #ffffff;
-    --on-hero-muted: #c6d6f2;
+    --on-hero-muted: #c6d6f8;
     --bayangan: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.25);
     --scrim: rgba(0, 0, 0, 0.6);
   }

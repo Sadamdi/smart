@@ -10,15 +10,16 @@ const MANFAAT = [
 export function PanelAuth({ judul, deskripsi, children }: { judul: string; deskripsi: string; children: ReactNode }) {
   return (
     <div className="grid min-h-screen bg-surface lg:grid-cols-2">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[var(--hero-a)] to-[var(--hero-b)] p-12 text-white lg:flex">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[var(--hero-a)] p-12 text-white lg:flex">
         <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-gold/15" />
         <span aria-hidden className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-white/5" />
-        <div className="relative flex items-center gap-3">
+        <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={44} height={44} className="h-11 w-11" />
-          <span className="text-xl font-extrabold">SMART</span>
+          <img src="/tulisan-putih.svg" alt="SMART" className="h-10" />
         </div>
         <div className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/nyala.svg" alt="" className="layang mb-4 h-40 w-40" />
           <h2 className="max-w-md text-[32px] font-bold leading-tight">Temukan beasiswa yang layak diperjuangkan.</h2>
           <ul className="mt-10 space-y-6">
             {MANFAAT.map((m) => (
@@ -38,10 +39,10 @@ export function PanelAuth({ judul, deskripsi, children }: { judul: string; deskr
       </aside>
       <main className="flex items-center justify-center px-4 py-10 sm:px-6 sm:py-12">
         <div className="halaman-masuk w-full max-w-md rounded-[24px] border border-c4/60 bg-card p-6 shadow-kartu sm:p-8">
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
+          <div className="mb-6 flex items-center gap-3 lg:hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.svg" alt="" width={40} height={40} className="h-10 w-10" />
-            <span className="text-lg font-extrabold text-navy">SMART</span>
+            <img src="/logo.svg" alt="" width={56} height={56} className="h-14 w-14 rounded-[16px]" />
+            <span className="text-xl font-extrabold text-navy">SMART</span>
           </div>
           <h1 className="text-2xl font-bold text-navy sm:text-[28px]">{judul}</h1>
           <p className="mb-6 mt-1 text-sm text-ink">{deskripsi}</p>

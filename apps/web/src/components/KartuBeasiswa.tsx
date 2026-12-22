@@ -1,10 +1,11 @@
-import { Building2, CircleAlert, GraduationCap, Globe } from "lucide-react";
+import { Building2, CircleAlert, Globe } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { BeasiswaRingkas } from "@/lib/types";
 import { PitaTenggat } from "./PitaTenggat";
 import { adaPenilaian, adaSyarat, BarisSyarat, StatusKartu, type KelayakanKartu } from "./Skor";
-import { cx, KotakIkon, Lencana } from "./ui";
+import { cx, Lencana } from "./ui";
+import { Thumbnail } from "./Gambar";
 
 /** Berapa butir alasan dan "yang masih kurang" yang tampil di varian ringkas; sisanya ada di halaman detail. */
 const MAKS_RINGKAS = 2;
@@ -45,9 +46,7 @@ export function KartuBeasiswa({
     >
       {kepala && <div className="relative mb-3">{kepala}</div>}
       <div className="flex items-start gap-3">
-        <KotakIkon>
-          <GraduationCap className="h-5 w-5" aria-hidden />
-        </KotakIkon>
+        <Thumbnail beasiswa={beasiswa} />
         <div className="min-w-0">
           <h3 className={cx("font-bold leading-snug text-navy", lengkap ? "text-lg" : "text-base")}>
             <Link href={`/beasiswa/${beasiswa.id}`} className="after:absolute after:inset-0 hover:text-primary hover:underline">

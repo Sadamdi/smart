@@ -270,7 +270,7 @@ class _KalenderPageState extends State<KalenderPage> {
   }
 }
 
-class _GridBulan extends StatelessWidget {
+class _GridBulan extends StatefulWidget {
   const _GridBulan({
     required this.bulan,
     required this.acara,
@@ -287,10 +287,25 @@ class _GridBulan extends StatelessWidget {
   final VoidCallback mundur;
   final VoidCallback maju;
 
+  @override
+  State<_GridBulan> createState() => _GridBulanState();
+}
+
+/// Ringkas menampilkan minggu dari tanggal terpilih; tarik ke bawah untuk sebulan penuh, dorong ke atas menutup.
+class _GridBulanState extends State<_GridBulan> {
   static const _hari = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+  var _penuh = false;
+
+  void _atur(bool penuh) => setState(() => _penuh = penuh);
 
   @override
   Widget build(BuildContext context) {
+    final bulan = widget.bulan;
+    final acara = widget.acara;
+    final mundur = widget.mundur;
+    final maju = widget.maju;
+    final onPilih = widget.onPilih;
     final t = Theme.of(context).textTheme;
     final jumlah = DateTime(bulan.year, bulan.month + 1, 0).day;
     final geser = DateTime(bulan.year, bulan.month, 1).weekday - 1;
@@ -302,72 +317,118 @@ class _GridBulan extends StatelessWidget {
       for (final a in acara.where((a) => !a.tenggat)) a.tanggal.day,
     };
 
-    final kartu = Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Warna.kartu,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Warna.container4),
-        boxShadow: bayanganKartu,
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Bulan sebelumnya',
-                onPressed: mundur,
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: Text(
-                  '${namaBulan(bulan.month)} ${bulan.year}',
-                  textAlign: TextAlign.center,
-                  style: t.titleMedium,
+    final kartu = GestureDetector(
+      onVerticalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v > 80) _atur(true);
+        if (v < -80) _atur(false);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Warna.kartu,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Warna.container4),
+          boxShadow: bayanganKartu,
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Bulan sebelumnya',
+                  onPressed: mundur,
+                  icon: const Icon(Icons.chevron_left),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Bulan berikutnya',
-                onPressed: maju,
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              for (final h in _hari)
                 Expanded(
-                  child: Center(
-                    child: Text(
-                      h,
-                      style: t.labelSmall?.copyWith(letterSpacing: 0),
-                    ),
+                  child: Text(
+                    '${namaBulan(bulan.month)} ${bulan.year}',
+                    textAlign: TextAlign.center,
+                    style: t.titleMedium,
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.1,
-            children: [
-              for (var i = 0; i < geser; i++) const SizedBox.shrink(),
-              for (var d = 1; d <= jumlah; d++)
-                _Sel(
-                  hari: d,
-                  hariIni:
-                      n.year == bulan.year &&
-                      n.month == bulan.month &&
-                      n.day == d,
-                  tenggat: tenggat.contains(d),
-                  tugas: tugas.contains(d),
-                  onTap: () => onPilih(DateTime(bulan.year, bulan.month, d)),
+                IconButton(
+                  tooltip: 'Bulan berikutnya',
+                  onPressed: maju,
+                  icon: const Icon(Icons.chevron_right),
                 ),
-            ],
-          ),
-        ],
+              ],
+            ),
+            Row(
+              children: [
+                for (final h in _hari)
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        h,
+                        style: t.labelSmall?.copyWith(letterSpacing: 0),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            AnimatedSize(
+              duration: MediaQuery.of(context).disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: GridView.count(
+                crossAxisCount: 7,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                childAspectRatio: 1.1,
+                children: [
+                  for (final d in _tampil(geser, jumlah))
+                    if (d == null)
+                      const SizedBox.shrink()
+                    else
+                      _Sel(
+                        hari: d,
+                        hariIni:
+                            n.year == bulan.year &&
+                            n.month == bulan.month &&
+                            n.day == d,
+                        tenggat: tenggat.contains(d),
+                        tugas: tugas.contains(d),
+                        onTap: () =>
+                            onPilih(DateTime(bulan.year, bulan.month, d)),
+                      ),
+                ],
+              ),
+            ),
+            InkWell(
+              key: const Key('buka-bulan'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _atur(!_penuh),
+              child: SizedBox(
+                height: 44,
+                width: double.infinity,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _penuh
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      color: Warna.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        _penuh ? 'Tutup' : 'Tarik untuk sebulan',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall?.copyWith(color: Warna.primary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
     return Column(
@@ -400,6 +461,21 @@ class _GridBulan extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// Sel yang digambar: seluruh bulan, atau satu minggu yang memuat tanggal terpilih. Null berarti sel kosong.
+  List<int?> _tampil(int geser, int jumlah) {
+    final semua = <int?>[
+      for (var i = 0; i < geser; i++) null,
+      for (var d = 1; d <= jumlah; d++) d,
+    ];
+    if (_penuh) return semua;
+    final dipilih = widget.dipilih;
+    final sama =
+        dipilih.year == widget.bulan.year &&
+        dipilih.month == widget.bulan.month;
+    final awal = sama ? (geser + dipilih.day - 1) ~/ 7 * 7 : 0;
+    return semua.skip(awal).take(7).toList();
   }
 }
 
@@ -697,8 +773,7 @@ class _DialogTugasState extends State<_DialogTugas> {
       ),
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size(90, 48)),
-        onPressed: () =>
-            Navigator.pop(context, (_judul.text.trim(), _tanggal)),
+        onPressed: () => Navigator.pop(context, (_judul.text.trim(), _tanggal)),
         child: const Text('Simpan'),
       ),
     ],
