@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/logo_smart.dart';
 import 'auth_controller.dart';
 
 final _pola = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -27,18 +27,23 @@ class _Kerangka extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 64, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
                 child: Column(
                   children: [
-                    const LogoSmart(ukuran: 64),
-                    const SizedBox(height: 12),
-                    Text(
-                      'SMART',
-                      style: t.headlineMedium?.copyWith(fontSize: 28),
+                    SvgPicture.asset(
+                      'assets/nyala.svg',
+                      width: 132,
+                      height: 132,
+                    ),
+                    const SizedBox(height: 4),
+                    SvgPicture.asset(
+                      'assets/tulisan.svg',
+                      height: 40,
+                      semanticsLabel: 'SMART',
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -49,7 +54,7 @@ class _Kerangka extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 24),
               Text(judul, style: t.headlineMedium?.copyWith(fontSize: 22)),
               const SizedBox(height: 8),
               Text(subjudul, style: t.bodyMedium?.copyWith(height: 1.5)),

@@ -31,7 +31,7 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
       <div className="mb-8 flex items-center justify-between px-2">
         <Link href={BERANDA[mode]} className="flex items-center gap-3" onClick={tutup}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={40} height={40} className="h-10 w-10" />
+          <img src="/logo.svg" alt="" width={40} height={40} className="h-10 w-10 rounded-[12px]" />
           <span>
             <span className="block text-lg font-extrabold leading-none text-navy">SMART</span>
             <span className="text-xs text-muted">{mode === "mahasiswa" ? "Scholarship Assistant" : NAMA_MODE[mode]}</span>

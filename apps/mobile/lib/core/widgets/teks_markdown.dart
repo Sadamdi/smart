@@ -3,6 +3,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_theme.dart';
+import 'rumus.dart';
 
 /// Menampilkan jawaban AI sebagai teks beraturan (judul, huruf tebal dan miring, daftar, tabel, kutipan, kode, tautan),
 /// bukan teks mentah. Tautan hanya http dan https yang dibuka di peramban.
@@ -24,6 +25,8 @@ class TeksMarkdown extends StatelessWidget {
       data: teks,
       selectable: true,
       softLineBreak: true,
+      inlineSyntaxes: [SintaksRumus()],
+      builders: {'rumus': PembangunRumus()},
       onTapLink: (_, href, _) async {
         final u = href == null ? null : Uri.tryParse(href);
         if (u != null && (u.scheme == 'https' || u.scheme == 'http')) {

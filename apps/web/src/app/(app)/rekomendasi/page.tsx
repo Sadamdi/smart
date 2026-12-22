@@ -3,6 +3,7 @@ import { RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { KartuBeasiswa } from "@/components/KartuBeasiswa";
+import { TumpukanKartu } from "@/components/TumpukanKartu";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { KosongState, MemuatKisi, Tampil, pesanGalat } from "@/components/state";
 import { JudulHalaman, TabSegmen, Kartu, Tombol, TautanTombol } from "@/components/ui";
@@ -25,6 +26,7 @@ export default function Rekomendasi() {
   const [wilayah, setWilayah] = useState<Wilayah>("dalam");
   const saya = useSaya().data;
   const [urut, setUrut] = useState<Urut>("kecocokan");
+  const [tampilan, setTampilan] = useState<"kartu" | "daftar">("kartu");
   const kueri = useRekomendasi(kategori || undefined, wilayah, urut);
   const ringkasan = useRingkasan(wilayah);
   const hitung = useAksi(() => kirim("/rekomendasi/hitung-ulang", "POST"), ["rekomendasi"]);
@@ -75,7 +77,18 @@ export default function Rekomendasi() {
           )}
         </Kartu>
       )}
-      <TabWilayah nilai={wilayah} onPilih={setWilayah} className="mb-4" />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <TabWilayah nilai={wilayah} onPilih={setWilayah} />
+        <TabSegmen
+          label="Tampilan"
+          nilai={tampilan}
+          onPilih={setTampilan}
+          pilihan={[
+            { nilai: "kartu", label: "Kartu" },
+            { nilai: "daftar", label: "Daftar" },
+          ]}
+        />
+      </div>
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <TabSegmen
           label="Kategori"
@@ -104,15 +117,19 @@ export default function Rekomendasi() {
           />
         }
       >
-        {(daftar) => (
-          <ul className="grid gap-4 lg:grid-cols-2">
-            {daftar.map((r) => (
-              <li key={r.beasiswa.id}>
-                <KartuBeasiswa beasiswa={r.beasiswa} kelayakan={r} alasan={r.alasan} kurang={r.catatan_kekurangan} />
-              </li>
-            ))}
-          </ul>
-        )}
+        {(daftar) =>
+          tampilan === "kartu" ? (
+            <TumpukanKartu key={`${kategori}-${wilayah}-${urut}`} daftar={daftar} />
+          ) : (
+            <ul className="grid gap-4 lg:grid-cols-2">
+              {daftar.map((r) => (
+                <li key={r.beasiswa.id}>
+                  <KartuBeasiswa beasiswa={r.beasiswa} kelayakan={r} alasan={r.alasan} kurang={r.catatan_kekurangan} />
+                </li>
+              ))}
+            </ul>
+          )
+        }
       </Tampil>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-kartu border border-c4/60 bg-c2 p-5 sm:p-6">
         <p className="max-w-md text-sm font-medium text-navy">Ingin penjelasan lebih rinci tentang syarat sebuah beasiswa? Tanyakan ke Asisten.</p>

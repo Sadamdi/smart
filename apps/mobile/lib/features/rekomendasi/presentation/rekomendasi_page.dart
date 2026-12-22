@@ -15,6 +15,7 @@ import '../../beasiswa/presentation/tersimpan_controller.dart';
 import '../../beasiswa/presentation/simpan_aksi.dart';
 import '../domain/rekomendasi.dart';
 import 'rekomendasi_controller.dart';
+import 'tumpukan_kartu.dart';
 
 class RekomendasiPage extends StatefulWidget {
   const RekomendasiPage({super.key});
@@ -52,6 +53,17 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
     }
   }
 
+  Future<bool> _coba(Future<void> Function() aksi) async {
+    final pesan = ScaffoldMessenger.of(context);
+    try {
+      await aksi();
+      return true;
+    } catch (e) {
+      pesan.showSnackBar(SnackBar(content: Text(pesanGalat(e))));
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Obx(() => _bangun(context));
 
@@ -62,6 +74,7 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
     final ringkasan = _c.ringkasan.value;
     final tersimpan = _tersimpan.ids;
     final menghitung = _c.menghitung.value;
+    final tampilan = _c.tampilan.value;
 
     String hitung(Kategori? k, String label) {
       if (ringkasan == null) return label;
@@ -86,7 +99,26 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            Text('Rekomendasi Beasiswa', style: t.headlineMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Rekomendasi Beasiswa', style: t.headlineMedium),
+                ),
+                IconButton(
+                  tooltip: tampilan == 'kartu'
+                      ? 'Tampilkan sebagai daftar'
+                      : 'Tampilkan sebagai kartu',
+                  icon: Icon(
+                    tampilan == 'kartu'
+                        ? Icons.view_agenda_outlined
+                        : Icons.style_outlined,
+                  ),
+                  onPressed: () => _c.tampilan.value = tampilan == 'kartu'
+                      ? 'daftar'
+                      : 'kartu',
+                ),
+              ],
+            ),
             const SizedBox(height: 4),
             Text(
               'Dihasilkan Mesin Rekomendasi dari profil akademikmu, lengkap dengan alasan.',
@@ -191,6 +223,17 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
                       aksi: () => context.go('/profil'),
                       labelAksi: 'Lengkapi profil',
                     ),
+                  );
+                }
+                if (tampilan == 'kartu') {
+                  return TumpukanKartu(
+                    key: ValueKey('${_c.wilayah.value}-${kategori?.kode}'),
+                    daftar: daftar,
+                    tersimpan: {...tersimpan},
+                    onSimpan: (id) => _coba(() => _tersimpan.simpan(id)),
+                    onLewati: (id) => _coba(() => _c.lewati(id)),
+                    onBuka: (id) => context.push('/beasiswa/$id'),
+                    onUlang: () => _coba(_c.batalLewati),
                   );
                 }
                 return Column(

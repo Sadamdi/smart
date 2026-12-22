@@ -5,6 +5,7 @@ import '../../features/rekomendasi/domain/rekomendasi.dart';
 import '../theme/app_theme.dart';
 import 'chips.dart';
 import 'cincin_skor.dart';
+import 'gambar_beasiswa.dart';
 import 'pita_tenggat.dart';
 
 /// Varian kartu: ringkas untuk daftar, lengkap untuk pilihan utama di Beranda.
@@ -86,20 +87,9 @@ class KartuBeasiswa extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      margin: const EdgeInsets.only(right: 12),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Warna.container2,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.school_outlined,
-                        size: 24,
-                        color: Warna.primary,
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: GambarBeasiswa(beasiswa),
                     ),
                     Expanded(
                       child: Column(
