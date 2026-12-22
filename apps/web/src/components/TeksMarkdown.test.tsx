@@ -17,4 +17,11 @@ describe("TeksMarkdown", () => {
     const { container } = render(<TeksMarkdown teks={"<script>alert(1)</script> halo"} />);
     expect(container.querySelector("script")).toBeNull();
   });
+
+  it("merender rumus LaTeX dan membiarkan nilai uang", () => {
+    const rumus = String.raw`$\approx 15%$`;
+    const { container } = render(<TeksMarkdown teks={`| a |\n|---|\n| ${rumus} |\n\nUS$ 500 sampai US$ 900`} />);
+    expect(container.querySelector(".katex")).not.toBeNull();
+    expect(container.textContent).toContain("US$ 500 sampai US$ 900");
+  });
 });

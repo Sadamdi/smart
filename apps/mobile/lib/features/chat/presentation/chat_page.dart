@@ -17,6 +17,7 @@ import 'lampiran_ui.dart';
 import 'saran_chat.dart';
 import 'statistik_chat.dart';
 import '../../../core/widgets/teks_markdown.dart';
+import '../../pengaturan/presentation/sumber_jawaban.dart';
 import '../../../core/widgets/state_widgets.dart';
 import 'chat_controller.dart';
 
@@ -209,6 +210,8 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _menu(String k) async {
     try {
       switch (k) {
+        case 'asisten':
+          context.push('/pengaturan/model-ai');
         case 'memori':
           context.push('/memori');
         case 'ganti_nama':
@@ -355,6 +358,10 @@ class _ChatPageState extends State<ChatPage> {
                 child: Text('Hapus percakapan ini'),
               ),
               PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'asisten',
+                child: Text('Pengaturan Asisten'),
+              ),
               PopupMenuItem(value: 'statistik', child: Text('Statistik chat')),
               PopupMenuItem(value: 'memori', child: Text('Memori Pintar')),
               PopupMenuItem(value: 'cadang', child: Text('Cadangkan riwayat')),
@@ -646,103 +653,33 @@ class _PilihanAi extends StatelessWidget {
   }
 
   void _buka(BuildContext context, MesinLokal mesin) {
-    final ai = Get.find<PengelolaModelAi>();
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: ListenableBuilder(
-          listenable: Listenable.merge([
-            mesin.modeAi,
-            mesin.aktif,
-            ai.status,
-            ai.aktifId,
-          ]),
-          builder: (ctx, _) {
-            final t = Theme.of(ctx).textTheme;
-            final terpasang = ai.dipakai;
-            Widget opsi(
-              String k,
-              String judul,
-              String isi, {
-              bool aktifkan = true,
-            }) {
-              final dipilih = mesin.modeAi.value == k && !mesin.aktif.value;
-              return ListTile(
-                enabled: aktifkan && !mesin.aktif.value,
-                leading: Icon(
-                  _label[k]!.$2,
-                  color: dipilih ? Warna.primary : null,
-                ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PilihanSumberJawaban(onDipilih: () => Navigator.pop(ctx)),
+              ListTile(
+                leading: const Icon(Icons.tune),
                 title: Text(
-                  judul,
-                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  'Pengaturan Asisten',
+                  style: Theme.of(ctx).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                subtitle: Text(isi, style: t.bodySmall),
-                trailing: dipilih
-                    ? Icon(Icons.check_circle, color: Warna.primary)
-                    : null,
+                subtitle: const Text('Unduh model dan mode luring'),
+                trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-                  mesin.aturModeAi(k);
-                  // Model dimuat sekarang agar jawaban pertama tidak menunggu.
-                  if (k == 'ponsel') ai.siapkanDiLatarBelakang();
                   Navigator.pop(ctx);
+                  context.push('/pengaturan/model-ai');
                 },
-              );
-            }
-
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text('Jawaban AI dari mana?', style: t.titleMedium),
-                  ),
-                ),
-                if (mesin.aktif.value)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                    child: Text(
-                      'Mode luring sedang aktif, jadi jawaban selalu dari ponsel dan tidak menghubungi server SMART.',
-                      style: t.bodySmall,
-                    ),
-                  ),
-                opsi(
-                  'otomatis',
-                  'Otomatis (disarankan)',
-                  'Server saat ada jaringan, otomatis pindah ke model di ponsel saat jaringan putus.',
-                ),
-                opsi(
-                  'ponsel',
-                  'Di ponsel',
-                  terpasang
-                      ? 'Selalu memakai model AI di ponsel walau ada internet. Data tidak keluar dari ponsel.'
-                      : 'Butuh model AI terpasang. Unduh di Pengaturan, Asisten luring.',
-                  aktifkan: terpasang,
-                ),
-                opsi(
-                  'server',
-                  'Server',
-                  'Selalu memakai layanan AI server. Jawaban lebih lengkap, butuh jaringan.',
-                ),
-                ListTile(
-                  leading: const Icon(Icons.tune),
-                  title: Text(
-                    'Kelola model di ponsel',
-                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    context.push('/pengaturan/model-ai');
-                  },
-                ),
-                const SizedBox(height: 8),
-              ],
-            );
-          },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
