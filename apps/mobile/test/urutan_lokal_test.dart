@@ -62,6 +62,21 @@ void main() {
     );
   });
 
+  test('kawasan ASEAN dan Asia Tenggara mencakup WNI, Asia Selatan tidak', () {
+    String cek(Object nilai) => periksaSyarat(
+          tabel,
+          'kewarganegaraan',
+          {'nilai': nilai},
+          const ProfilKelayakan(kewarganegaraan: 'Indonesia'),
+          hari,
+        )!
+            .status;
+    expect(cek(['ASEAN']), 'terpenuhi');
+    expect(cek('Southeast Asia'), 'terpenuhi');
+    expect(cek(['Kolombia']), 'gagal');
+    expect(cek(['South Asia']), 'gagal');
+  });
+
   test('kelompok khusus dinilai dalam toleransi dan alasan tidak ganda', () {
     final h = periksaSyarat(
       tabel,

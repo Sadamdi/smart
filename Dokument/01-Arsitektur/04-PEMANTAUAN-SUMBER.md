@@ -109,6 +109,17 @@ Setiap temuan tetap berstatus `menunggu_validasi` dan divalidasi dari laman resm
 - Padanan lintas bahasa diperluas: kata beasiswa dalam bahasa Spanyol, Portugis, Italia, Belanda, Polandia, Skandinavia, Finlandia, dan Arab dibuang; doctorado, doutorado, dottorato, dan doctorat disamakan dengan doctoral; maestria, mestrado, dan magistrale dengan master; postdoc, pascadoktoral, dan posdoktoral dengan postdoctoral; kata sambung seperti de, la, der, dan und diabaikan; bentuk kepemilikan seperti Chancellor's disamakan dengan Chancellors. Mesin luring Flutter memakai aturan yang sama.
 - Pencarian memakai indeks per kata penting, sehingga pemeriksaan satu nama di antara 20.000 beasiswa sekitar 1 milidetik.
 
+### Sasaran program dan nama generik
+
+Laporan pemeriksa 22 Desember 2026 menemukan beasiswa khusus pelajar Kolombia dan Meksiko, khusus Aboriginal dan Torres Strait Islander, serta entri bernama "research scholarship" di antara temuan pemantau. Aturannya sekarang (`app/rekomendasi/sasaran.py`):
+
+- Saat masuk, temuan yang namanya menyatakan tegas khusus warga negara, kawasan, atau kelompok masyarakat lain yang tidak mencakup WNI (misalnya "for Colombian students", "UK and EU students", "home students", "for young Africans", Aboriginal, Maori, First Nations) tidak disimpan dan dihitung sebagai `bukan_wni`.
+- Nama yang tidak memuat satu kata pun yang membedakan (misalnya "Research Scholarship", "PhD Scholarships", "Tuition Fee Waiver") tidak disimpan dan dihitung sebagai `generik`. Nama sementara dari peta situs dikecualikan karena diganti nama resmi saat validasi.
+- Saat validasi, AI wajib mengekstrak syarat kewarganegaraan atau negara asal pelamar beserta kutipannya, dan menyatakan apakah laman terbuka untuk WNI. Beasiswa ditolak bila nama resminya khusus kelompok lain, bila laman menyatakan tidak terbuka untuk WNI dengan kutipan yang benar ada di laman, atau bila syarat kewarganegaraan terukur gagal untuk warga negara Indonesia menurut aturan kelayakan yang sama dengan rekomendasi.
+- Yang tetap masuk: program untuk semua negara, negara berkembang, ASEAN, Asia Tenggara, atau Indonesia; program Indonesia untuk kelompok tertentu (3T, Papua, disabilitas, santri); dan nama negara yang hanya disebut sambil lalu (Chinese Government Scholarship, Japanese Studies Fellowship). Syarat kewarganegaraan berupa kalimat deskriptif tetap dianggap perlu diperiksa, bukan gagal.
+- Aturan kelayakan kewarganegaraan kini menganggap ASEAN, Asia Tenggara, dan Asia Pasifik mencakup WNI (sebelumnya dinilai gagal). Mesin luring Flutter memakai aturan yang sama. `VERSI_MODEL` aturan-1.9.
+- Beasiswa yang sudah tersimpan dibersihkan dengan `scripts/saring_sasaran.py` (uji kering bawaan, `--termasuk-terbit` untuk ikut memeriksa yang terbit, `--terapkan` untuk menolak).
+
 ### Sumber yang gagal beruntun dan jeda robots.txt
 
 - Sumber yang gagal dibaca lima kali berturut-turut dinonaktifkan otomatis (`perawatan.BATAS_GAGAL_BERUNTUN`). Dengan jadwal mingguan, itu berarti sekitar lima minggu gagal. Admin dapat mengaktifkannya kembali.
