@@ -3,11 +3,19 @@
 Pemakaian (dari apps/backend, dengan DATABASE_URL di .env):
     uv run python -m scripts.seed_sumber              # tambah yang baru dan samakan yang sudah ada
     uv run python -m scripts.seed_sumber --tambah-saja  # hanya tambah yang baru, baris lama tidak disentuh
+    uv run python -m scripts.seed_sumber --tambah-saja --kelompok 2  # hanya kelompok 2 dari daftar riset
 
 Pakai --tambah-saja di produksi agar perubahan admin (misalnya sumber yang dinonaktifkan) tidak tertimpa.
+
+Sumber terbagi dua: SUMBER_AWAL di bawah (sumber lama) dan daftar riset scripts/data/sumber_beasiswa.tsv, satu baris per
+sumber dengan penyelenggara, negara, jenjang, sasaran, cara ambil, status robots.txt, tanggal diperiksa, dan keputusan
+masuknya. Daftar riset dimasukkan per kelompok 50 sumber. Sumber yang belum terverifikasi atau robots.txt-nya belum
+terbaca masuk nonaktif, dan baru diaktifkan setelah diperiksa dari server (scripts/periksa_robots.py).
 """
 
+import csv
 import sys
+from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.dialects.postgresql import insert
@@ -464,12 +472,40 @@ SUMBER_AWAL = [
 ]
 
 
-def main(tambah_saja: bool = False) -> None:
+BERKAS_RISET = Path(__file__).parent / "data" / "sumber_beasiswa.tsv"
+
+
+def baca_riset(berkas: Path = BERKAS_RISET) -> list[dict]:
+    """Baris daftar riset sumber sebagai kamus per kolom (kosong bila berkas belum ada)."""
+    if not berkas.exists():
+        return []
+    with berkas.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def sumber_riset(kelompok: int | None = None) -> list[tuple]:
+    """Daftar riset dalam bentuk tuple SUMBER_AWAL, bisa dibatasi satu kelompok."""
+    return [
+        (r["nama"], r["url"], r["jenis"], r["negara"], r["jadwal"] or None, r["aktif"] == "ya")
+        for r in baca_riset()
+        if kelompok is None or r["kelompok"] == str(kelompok)
+    ]
+
+
+def semua_sumber(kelompok: int | None = None) -> list[tuple]:
+    """Sumber yang di-seed: SUMBER_AWAL dan daftar riset, atau hanya satu kelompok daftar riset."""
+    return sumber_riset(kelompok) if kelompok is not None else SUMBER_AWAL + sumber_riset()
+
+
+def main(tambah_saja: bool = False, kelompok: int | None = None) -> None:
     url = get_settings().database_url
     if not url:
         raise SystemExit("DATABASE_URL belum diisi.")
     engine = create_engine(url)
-    nilai = [{"nama": n, "url": u, "jenis": j, "negara": ng, "jadwal": jd, "aktif": a} for n, u, j, ng, jd, a in SUMBER_AWAL]
+    daftar = semua_sumber(kelompok)
+    if not daftar:
+        raise SystemExit("Tidak ada sumber untuk kelompok itu.")
+    nilai = [{"nama": n, "url": u, "jenis": j, "negara": ng, "jadwal": jd, "aktif": a} for n, u, j, ng, jd, a in daftar]
     stmt = insert(Sumber).values(nilai)
     if tambah_saja:
         stmt = stmt.on_conflict_do_nothing(index_elements=[Sumber.url]).returning(Sumber.url)
@@ -493,5 +529,14 @@ def main(tambah_saja: bool = False) -> None:
     print(f"{len(nilai)} sumber diperiksa atau diisi.")
 
 
+def _kelompok(argumen: list[str]) -> int | None:
+    if "--kelompok" not in argumen:
+        return None
+    try:
+        return int(argumen[argumen.index("--kelompok") + 1])
+    except (IndexError, ValueError):
+        raise SystemExit("Pakai --kelompok N, misalnya --kelompok 1.") from None
+
+
 if __name__ == "__main__":
-    main(tambah_saja="--tambah-saja" in sys.argv[1:])
+    main(tambah_saja="--tambah-saja" in sys.argv[1:], kelompok=_kelompok(sys.argv[1:]))

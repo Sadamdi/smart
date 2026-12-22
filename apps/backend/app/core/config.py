@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     ai_model: str = ""
     ai_model_gambar: str = ""  # model bila pesan memuat gambar; kosong memakai ai_model
     ai_batas_harian: int = 200
+    # Batas panggilan AI per hari untuk pemantau sumber, validasi, dan pelengkapan data (terpisah dari kuota obrolan).
+    # Bila habis, putaran berhenti dan dilanjutkan esok hari. 0 berarti tanpa batas.
+    ai_batas_harian_pemantau: int = 400
 
     # OpenAlex (data publikasi terbuka). Kunci opsional dan gratis; tanpa kunci kuota harian lebih kecil.
     openalex_api_key: str = ""
@@ -40,6 +43,8 @@ class Settings(BaseSettings):
 
     # pemicu terjadwal di dalam aplikasi: validasi AI berkala dan pemantauan harian (aktifkan di server)
     penjadwal_aktif: bool = False
+    # jumlah sumber yang dipantau per putaran; putaran berjalan tiap 20 menit pukul 00.00 sampai 06.59 WIB
+    pantau_batas_per_putaran: int = 12
 
     # model pemeringkat LightGBM; bila berkas tidak ada, urutan memakai skor gabungan aturan dan kemiripan
     model_peringkat_path: str = "data/model/peringkat.lgb"

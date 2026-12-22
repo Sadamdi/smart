@@ -8,6 +8,8 @@ dan nama beasiswa seperti "Digital Talent" bertemu pada kata yang sama. Determin
 import hashlib
 import math
 import re
+from array import array
+from functools import lru_cache
 from typing import Protocol
 
 DIMENSI = 384
@@ -108,21 +110,47 @@ class Pengemas(Protocol):
     def kemas(self, teks: str) -> list[float]: ...
 
 
+@lru_cache(maxsize=50_000)
+def _indeks_token(token: str) -> int:
+    return int(hashlib.sha1(token.encode()).hexdigest(), 16) % DIMENSI  # noqa: S324 - bukan untuk keamanan
+
+
+Jarang = tuple[array, array]  # (indeks 'H', nilai 'd'): ringkas, sekitar 10 byte per kata
+
+
+@lru_cache(maxsize=25_000)
+def kemas_jarang(teks: str) -> Jarang:
+    """Vektor hash ternormalisasi dalam bentuk jarang (indeks, nilai). Hasilnya sama dengan PengemasHash.kemas, tetapi
+    disimpan di cache agar teks beasiswa yang sama tidak dikemas ulang setiap kali rekomendasi dihitung. Bentuk jarang
+    berbasis array dipakai karena vektor penuh 384 angka untuk puluhan ribu beasiswa terlalu boros memori di server 2 GB."""
+    hitung: dict[int, float] = {}
+    for token in re.findall(r"[a-z0-9]+", perluas(teks).lower()):
+        if token in _STOP or len(token) < 3:
+            continue
+        i = _indeks_token(token)
+        hitung[i] = hitung.get(i, 0.0) + 1.0
+    norma = math.sqrt(sum(x * x for x in hitung.values()))
+    urut = sorted(hitung.items()) if norma else []
+    return array("H", (i for i, _ in urut)), array("d", (x / norma for _, x in urut))
+
+
 class PengemasHash:
     def kemas(self, teks: str) -> list[float]:
         vek = [0.0] * DIMENSI
-        for token in re.findall(r"[a-z0-9]+", perluas(teks).lower()):
-            if token in _STOP or len(token) < 3:
-                continue
-            h = int(hashlib.sha1(token.encode()).hexdigest(), 16)  # noqa: S324 - bukan untuk keamanan
-            vek[h % DIMENSI] += 1.0
-        norma = math.sqrt(sum(x * x for x in vek))
-        return [x / norma for x in vek] if norma else vek
+        indeks, nilai = kemas_jarang(teks)
+        for i, x in zip(indeks, nilai, strict=True):
+            vek[i] = x
+        return vek
 
 
 def kemiripan(a: list[float], b: list[float]) -> float:
     """Cosine untuk vektor ternormalisasi non-negatif; hasil antara 0 dan 1."""
     return max(0.0, min(1.0, sum(x * y for x, y in zip(a, b, strict=True))))
+
+
+def kemiripan_jarang(a: list[float], b: Jarang) -> float:
+    """kemiripan() untuk vektor penuh a dan vektor jarang b dari kemas_jarang."""
+    return max(0.0, min(1.0, sum(a[i] * x for i, x in zip(b[0], b[1], strict=True))))
 
 
 KATA_KONDISI = {

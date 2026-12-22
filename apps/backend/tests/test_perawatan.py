@@ -87,7 +87,9 @@ def test_lengkapi_dengan_ai_tenggat_wajib_berkutipan(monkeypatch):
         next(v for k, v in jawaban.items() if f"Beasiswa yang dimaksud: {k}\n" in prompt)))  # fmt: skip
     disimpan = []
     monkeypatch.setattr(p, "_simpan_syarat", lambda sesi, bs, syarat, berkas: disimpan.append((bs.nama, syarat)))
-    rencana = perawatan.lengkapi_dengan_ai(SesiPalsu(), Settings(), HARI, batas=5)
+    rencana = perawatan.lengkapi_dengan_ai(
+        SesiPalsu(), Settings(ai_base_url="http://x", ai_api_key="k", ai_model="m"), HARI, batas=5
+    )
     assert len(rencana) == 1
     x, ubah = rencana[0]
     assert x is satu and ubah["jenjang"] == ["S2", "S3"] and ubah["tenggat"] == "2027-05-31"

@@ -32,6 +32,8 @@ Setiap komponen punya `.env.example` yang masuk repo (tanpa nilai rahasia) dan `
 | ENCRYPTION_KEY | backend | Kunci enkripsi dokumen |
 | AI_BASE_URL, AI_API_KEY, AI_MODEL | backend, crawler | Layanan AI kompatibel OpenAI |
 | AI_BATAS_HARIAN | backend | Batas panggilan per hari untuk menjaga kuota |
+| AI_BATAS_HARIAN_PEMANTAU | backend | Batas panggilan AI per hari untuk pemantau, validasi, dan pelengkapan data (bawaan 400) |
+| PENJADWAL_AKTIF, PANTAU_BATAS_PER_PUTARAN | backend | Penjadwal di dalam aplikasi dan jumlah sumber per putaran pemantauan (bawaan 12) |
 | FCM_CREDENTIALS_PATH | backend | Berkas kredensial push; di luar repo |
 | SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_DARI | backend | Pengiriman surel |
 | CRAWLER_JEDA_DETIK | crawler | Jeda antarpermintaan bawaan |

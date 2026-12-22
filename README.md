@@ -447,6 +447,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 | `JWT_SECRET`, `JWT_ACCESS_MENIT`, `JWT_REFRESH_HARI` | Pengaturan token |
 | `ENCRYPTION_KEY` | Kunci enkripsi data sensitif |
 | `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `AI_MODEL_GAMBAR`, `AI_BATAS_HARIAN` | Layanan AI dan batas pemakaian harian |
+| `AI_BATAS_HARIAN_PEMANTAU`, `PENJADWAL_AKTIF`, `PANTAU_BATAS_PER_PUTARAN` | Batas AI pemantau dan pemantauan bertahap |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_DARI` | Surel notifikasi |
 | `FCM_CREDENTIALS_PATH` | Kredensial push notification |
 

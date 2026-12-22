@@ -1,8 +1,9 @@
 """Perawatan data beasiswa dan sumber yang dijalankan penjadwal atau skrip: menandai beasiswa lewat tenggat sebagai
-kedaluwarsa, mencatat kegagalan beruntun sumber, dan menebak jenjang dari nama program bila kolom jenjang kosong."""
+kedaluwarsa, mencatat kegagalan beruntun sumber (dan menonaktifkannya bila terlalu sering gagal), menentukan sumber yang
+jatuh tempo dipantau menurut jadwalnya, dan menebak jenjang dari nama program bila kolom jenjang kosong."""
 
 import re
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -32,10 +33,69 @@ def tandai_kedaluwarsa(sesi: Session, hari_ini: date) -> int:
     return len(baris)
 
 
-def catat_hasil_sumber(sumber: Sumber, berhasil: bool) -> None:
-    """Status perayapan terakhir dan jumlah gagal beruntun; berhasil sekali mengembalikan hitungan ke nol."""
+# Sumber yang gagal dibaca sebanyak ini berturut-turut dinonaktifkan otomatis. Dengan jadwal mingguan, itu berarti sekitar
+# lima minggu gagal, cukup panjang untuk melewati gangguan sementara (server sumber mati, IP diblokir sebentar).
+BATAS_GAGAL_BERUNTUN = 5
+
+
+def catat_hasil_sumber(sumber: Sumber, berhasil: bool, batas_gagal: int = BATAS_GAGAL_BERUNTUN) -> None:
+    """Status perayapan terakhir dan jumlah gagal beruntun; berhasil sekali mengembalikan hitungan ke nol. Sumber yang gagal
+    `batas_gagal` kali berturut-turut dinonaktifkan dan hanya diaktifkan lagi oleh admin."""
     sumber.status_terakhir = "berhasil" if berhasil else "gagal"
     sumber.gagal_beruntun = 0 if berhasil else (sumber.gagal_beruntun or 0) + 1
+    if not berhasil and batas_gagal > 0 and sumber.gagal_beruntun >= batas_gagal:
+        sumber.aktif = False
+
+
+# ---------- jadwal pemantauan per sumber ----------
+
+ZONA_JADWAL = "Asia/Jakarta"
+
+
+_HARI_CRON = {"0": "sun", "7": "sun", "1": "mon", "2": "tue", "3": "wed", "4": "thu", "5": "fri", "6": "sat"}
+
+
+def pemicu_cron(ekspresi: str):
+    """Pemicu APScheduler dari ekspresi cron lima kolom baku (hari 0 atau 7 = Minggu). CronTrigger.from_crontab pada
+    APScheduler 3 menghitung hari dari Senin = 0, jadi angka hari diubah ke nama hari lebih dulu."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    kolom = ekspresi.split()
+    if len(kolom) != 5:
+        raise ValueError("ekspresi cron harus lima kolom")
+    menit, jam, tanggal, bulan, hari = kolom
+    hari = re.sub(r"\d", lambda m: _HARI_CRON[m.group(0)], hari) if re.fullmatch(r"[0-7](,[0-7])*", hari) else hari
+    return CronTrigger(minute=menit, hour=jam, day=tanggal, month=bulan, day_of_week=hari, timezone=ZONA_JADWAL)
+
+
+def jatuh_tempo(sumber: Sumber, sekarang: datetime) -> bool:
+    """Apakah sumber sudah waktunya dipantau lagi menurut kolom jadwal (ekspresi cron, zona Asia/Jakarta).
+
+    Sumber yang belum pernah dipantau selalu jatuh tempo. Jadwal kosong atau tidak sah dianggap harian."""
+    terakhir = sumber.dipantau_pada
+    if terakhir is None:
+        return True
+    if terakhir.tzinfo is None:
+        terakhir = terakhir.replace(tzinfo=UTC)
+    if sumber.jadwal:
+        try:
+            pemicu = pemicu_cron(sumber.jadwal)
+            berikut = pemicu.get_next_fire_time(None, terakhir + timedelta(seconds=1))
+            return berikut is not None and berikut <= sekarang
+        except ValueError:
+            pass
+    return sekarang - terakhir >= timedelta(days=1)
+
+
+def sumber_jatuh_tempo(sesi: Session, sekarang: datetime, batas: int | None = None) -> list[Sumber]:
+    """Sumber pantau_otomatis aktif yang jatuh tempo, yang paling lama tidak dipantau lebih dulu, paling banyak `batas`."""
+    semua = sesi.scalars(
+        select(Sumber)
+        .where(Sumber.jenis == "pantau_otomatis", Sumber.aktif.is_(True))
+        .order_by(Sumber.dipantau_pada.asc().nulls_first(), Sumber.nama)
+    )
+    hasil = [s for s in semua if jatuh_tempo(s, sekarang)]
+    return hasil if batas is None else hasil[:batas]
 
 
 # Jenjang yang tertulis jelas pada nama program. Hanya dipakai untuk mengisi kolom jenjang yang kosong.
@@ -91,7 +151,7 @@ def lengkapi_dengan_ai(sesi: Session, settings: Settings, hari_ini: date, batas:
     atau tidak lagi menjelaskan program itu dilewati."""
     from app.core.errors import UpstreamUnavailable, ValidationFailed
     from app.models import Persyaratan
-    from app.services import laman, llm
+    from app.services import laman
     from app.services import pemantau_ai as p
 
     rencana: list[tuple[Beasiswa, dict]] = []
@@ -105,7 +165,8 @@ def lengkapi_dengan_ai(sesi: Session, settings: Settings, hari_ini: date, batas:
             continue
         try:
             data = p._json_dari(
-                llm.tanya(
+                p.tanya_ai(
+                    sesi,
                     settings,
                     p.SISTEM,
                     p.PROMPT_DETAIL.format(nama=b.nama, url=b.tautan_resmi, jenis=sorted(p._JENIS_SYARAT), teks=teks),

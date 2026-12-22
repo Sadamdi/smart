@@ -131,6 +131,25 @@ void main() {
       isTrue,
     );
     expect(samaProgram('AWS AI Academy', 'AWS AI Academy 2026'), isTrue);
+    expect(
+      samaProgram('Bolsas de Doctorado CONACYT', 'CONACYT Doctoral Scholarships'),
+      isTrue,
+    );
+    expect(
+      samaProgram('Beasiswa Pascadoktoral BRIN', 'BRIN Postdoctoral Scholarship'),
+      isTrue,
+    );
+    expect(
+      samaProgram(
+        "Vice-Chancellor's Excellence Scholarship",
+        'Vice Chancellors Excellence Scholarship',
+      ),
+      isTrue,
+    );
+    expect(
+      samaProgram('Eiffel Master Scholarship', 'Eiffel Doctoral Scholarship'),
+      isFalse,
+    );
   });
 
   test('dosen vokasi dan alasan jenjang tujuan', () {
