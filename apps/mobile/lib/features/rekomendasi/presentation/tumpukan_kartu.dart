@@ -122,7 +122,7 @@ class _TumpukanKartuState extends State<TumpukanKartu> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  height: 160,
+                  height: 104,
                   width: double.infinity,
                   color: Warna.container2,
                   padding: const EdgeInsets.all(8),

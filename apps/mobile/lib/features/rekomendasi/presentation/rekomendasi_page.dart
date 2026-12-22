@@ -99,7 +99,26 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            Text('Rekomendasi Beasiswa', style: t.headlineMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Rekomendasi Beasiswa', style: t.headlineMedium),
+                ),
+                IconButton(
+                  tooltip: tampilan == 'kartu'
+                      ? 'Tampilkan sebagai daftar'
+                      : 'Tampilkan sebagai kartu',
+                  icon: Icon(
+                    tampilan == 'kartu'
+                        ? Icons.view_agenda_outlined
+                        : Icons.style_outlined,
+                  ),
+                  onPressed: () => _c.tampilan.value = tampilan == 'kartu'
+                      ? 'daftar'
+                      : 'kartu',
+                ),
+              ],
+            ),
             const SizedBox(height: 4),
             Text(
               'Dihasilkan Mesin Rekomendasi dari profil akademikmu, lengkap dengan alasan.',
@@ -107,16 +126,6 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
             ),
             const SizedBox(height: 14),
             TabWilayah(nilai: _c.wilayah.value, onPilih: _c.pilihWilayah),
-            const SizedBox(height: 12),
-            TabSegmen<String>(
-              label: 'Tampilan rekomendasi',
-              nilai: _c.tampilan.value,
-              pilihan: const [
-                PilihanSegmen('kartu', 'Kartu'),
-                PilihanSegmen('daftar', 'Daftar'),
-              ],
-              onPilih: (v) => _c.tampilan.value = v,
-            ),
             const SizedBox(height: 12),
             TabSegmen<String>(
               label: 'Urutkan rekomendasi',
