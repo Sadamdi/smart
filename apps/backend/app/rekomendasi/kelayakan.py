@@ -166,6 +166,8 @@ def _pilihan(
 
 _TERBUKA = ("all countries", "semua negara", "seluruh negara", "international", "internasional", "mancanegara")
 _PENGECUALI = re.compile(r"\b(bukan|selain|kecuali|non|asing|foreign)\b")
+# Kawasan yang pasti mencakup Indonesia. Asia Selatan, Asia Tengah, dan Asia Barat tidak termasuk.
+_KAWASAN_INDONESIA = re.compile(r"\basean\b|asia tenggara|south[- ]?east(ern)? asia|^asia(n)?$|asia[- ]?pa(c|s)if")
 
 
 def _kanon_negara(teks: str) -> str:
@@ -233,6 +235,8 @@ def _warga(jenis: str, batas: dict | None, nilai: str | None) -> HasilSyarat | N
     if not nilai:
         return _tidak_diketahui(jenis, "kewarganegaraan")
     k = _kanon_negara(nilai)
+    if k == "indonesia" and any(_KAWASAN_INDONESIA.search(d.lower().strip()) for d in diminta):
+        return HasilSyarat(jenis, OK, 1.0, "Kawasan yang disyaratkan mencakup Indonesia")
     # Syarat berupa kalimat deskriptif (daftar negara di laman, "negara berkembang", dst.) tidak dapat dipastikan
     # dari satu kata; jangan menyilang, minta pengguna memeriksa laman resmi.
     deskriptif = [

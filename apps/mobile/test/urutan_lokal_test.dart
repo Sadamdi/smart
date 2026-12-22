@@ -62,6 +62,21 @@ void main() {
     );
   });
 
+  test('kawasan ASEAN dan Asia Tenggara mencakup WNI, Asia Selatan tidak', () {
+    String cek(Object nilai) => periksaSyarat(
+          tabel,
+          'kewarganegaraan',
+          {'nilai': nilai},
+          const ProfilKelayakan(kewarganegaraan: 'Indonesia'),
+          hari,
+        )!
+            .status;
+    expect(cek(['ASEAN']), 'terpenuhi');
+    expect(cek('Southeast Asia'), 'terpenuhi');
+    expect(cek(['Kolombia']), 'gagal');
+    expect(cek(['South Asia']), 'gagal');
+  });
+
   test('kelompok khusus dinilai dalam toleransi dan alasan tidak ganda', () {
     final h = periksaSyarat(
       tabel,
@@ -150,6 +165,55 @@ void main() {
       samaProgram('Eiffel Master Scholarship', 'Eiffel Doctoral Scholarship'),
       isFalse,
     );
+  });
+
+  test('nama beraksara non-Latin dibandingkan dengan kata aslinya', () {
+    expect(ciri('燕京奖学金').kata, {'燕京奖学金'});
+    expect(ciri('Стипендия Правительства России').kata, {
+      'стипендия',
+      'правительства',
+      'россии',
+    });
+    expect(ciri('Chinese Government Scholarship 中国政府奖学金').kata, {
+      'chinese',
+      'government',
+    });
+    expect(
+      samaProgram(
+        '燕京奖学金',
+        '燕京奖学金',
+        tautanA: 'https://a.edu.cn/x',
+        tautanB: 'https://a.edu.cn/y',
+      ),
+      isTrue,
+    );
+    expect(
+      samaProgram(
+        '燕京奖学金',
+        '燕京奖学金',
+        penyelenggaraA: '北京大学',
+        penyelenggaraB: '北京大学',
+      ),
+      isTrue,
+    );
+    expect(
+      samaProgram(
+        '燕京奖学金',
+        '燕京奖学金',
+        penyelenggaraA: '北京大学',
+        penyelenggaraB: '清华大学',
+      ),
+      isFalse,
+    );
+    expect(samaProgram('燕京奖学金', '中国政府奖学金'), isFalse);
+    expect(
+      samaProgram(
+        'Chinese Government Scholarship 中国政府奖学金',
+        'Chinese Government Scholarship',
+      ),
+      isTrue,
+    );
+    expect(ciri('Türkiye Bursları').kata, {'turkiye'});
   });
 
   test('dosen vokasi dan alasan jenjang tujuan', () {
