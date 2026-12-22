@@ -10,6 +10,7 @@ from app.db import get_session
 from app.models import Pengguna
 from app.schemas.beasiswa import BeasiswaRingkas, KelayakanKartu
 from app.schemas.common import Amplop
+from app.services import aktivitas
 from app.services import rekomendasi as layanan
 from app.services.kartu import peluang_untuk
 
@@ -81,8 +82,12 @@ def daftar(
     batas: Annotated[int | None, Query(ge=1, le=200, description="Ambil hanya sekian teratas (Beranda memakai 1)")] = None,
     urut: Annotated[Urut, Query(description="kecocokan, tenggat (sesuai lalu terdekat), peluang")] = "kecocokan",
     min_peluang: Annotated[int, Query(ge=0, le=90, description="Hanya yang estimasi peluangnya minimal sekian persen")] = 0,
+    tanpa_dilewati: Annotated[bool, Query(description="Buang yang sudah dilewati di kartu")] = False,
 ) -> Amplop[list[RekomendasiOut]]:
     baris = layanan.daftar(sesi, p, date.today(), kategori, wilayah=wilayah)
+    if tanpa_dilewati:
+        lewati = aktivitas.dilewati(sesi, p)
+        baris = [(r, b) for r, b in baris if b.id not in lewati]
     sesi.commit()
     item = [_item(r, b, p) for r, b in baris]
     if min_peluang:

@@ -222,7 +222,7 @@ class Rekomendasi(IdMixin, WaktuMixin, Base):
 class Interaksi(IdMixin, WaktuMixin, Base):
     __tablename__ = "interaksi"
     __table_args__ = (
-        CheckConstraint("aksi in ('klik','simpan','rencana_daftar')", name="aksi"),
+        CheckConstraint("aksi in ('klik','simpan','rencana_daftar','lewati')", name="aksi"),
         CheckConstraint(
             "status_rencana is null or status_rencana in ('akan_daftar','sudah_daftar','tidak_jadi')",
             name="status_rencana",
