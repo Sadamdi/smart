@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import '../../../core/lokal/model_ai.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/tombol_bulat.dart';
+import 'mode_luring.dart';
+import 'sumber_jawaban.dart';
 
 /// Pilih dan unduh model AI untuk chatbot luring: perangkat terdeteksi, daftar dari ringan ke berat, rekomendasi.
 class ModelAiPage extends StatefulWidget {
@@ -49,7 +51,13 @@ class _ModelAiPageState extends State<ModelAiPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             children: [
-              Text('Asisten luring', style: t.headlineMedium),
+              Text('Pengaturan Asisten', style: t.headlineMedium),
+              const SizedBox(height: 16),
+              const PilihanSumberJawaban(),
+              const SizedBox(height: 16),
+              const KartuModeLuring(),
+              const SizedBox(height: 24),
+              Text('Model di ponsel', style: t.titleMedium),
               const SizedBox(height: 6),
               Text(
                 'Unduh model bahasa kecil agar Asisten bisa menjawab tanpa jaringan. Model berjalan di ponsel, datamu tidak dikirim ke server. Unduhan besar, sebaiknya lewat Wi-Fi.',
