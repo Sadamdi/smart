@@ -22,6 +22,7 @@ from app.models import Beasiswa, BerkasWajib, Pengaturan, Persyaratan, Sumber
 from app.services import laman, llm
 from app.services.admin import periksa_boleh_terbit
 from app.services.normalisasi import rapikan_nama, rapikan_penyelenggara
+from app.services.perawatan import catat_hasil_sumber
 
 KUNCI_AUTO = "auto_validasi_ai"
 JEDA_DETIK = 2.0
@@ -455,7 +456,7 @@ def _pantau_sumber(sesi: Session, settings: Settings, sumber: Sumber, hari_ini: 
             )
             item_semua.extend((data.get("beasiswa") or [])[:BATAS_ITEM_LAMAN])
     except (laman.LamanGagal, ValidationFailed):
-        sumber.status_terakhir = "gagal"
+        catat_hasil_sumber(sumber, berhasil=False)
         sesi.flush()
         raise
     for item in item_semua:
@@ -487,7 +488,7 @@ def _pantau_sumber(sesi: Session, settings: Settings, sumber: Sumber, hari_ini: 
             )
         )
         ringkas["baru"] += 1
-    sumber.status_terakhir = "berhasil"
+    catat_hasil_sumber(sumber, berhasil=True)
     sesi.flush()
     return ringkas
 
@@ -511,7 +512,7 @@ def pantau_sitemap(sesi: Session, sumber: Sumber, batas: int = 150) -> dict[str,
     try:
         xml = laman.ambil_mentah(sumber.url)
     except laman.LamanGagal:
-        sumber.status_terakhir = "gagal"
+        catat_hasil_sumber(sumber, berhasil=False)
         sesi.flush()
         raise
     host = urlparse(sumber.url).netloc
@@ -543,7 +544,7 @@ def pantau_sitemap(sesi: Session, sumber: Sumber, batas: int = 150) -> dict[str,
             )
         )
         ringkas["baru"] += 1
-    sumber.status_terakhir = "berhasil"
+    catat_hasil_sumber(sumber, berhasil=True)
     sesi.flush()
     return ringkas
 

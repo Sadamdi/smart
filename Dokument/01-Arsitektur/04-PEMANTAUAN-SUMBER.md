@@ -47,6 +47,34 @@ Sebanyak 46 usulan sumber dari lampiran rencana rework, ditambah 3 sumber resmi 
 
 Untuk sumber yang `robots.txt`-nya belum terbaca, pemantau tetap memeriksa `robots.txt` setiap kali berjalan (aturan pengambilan butir 2) dan berhenti bila dilarang. Untuk agregator, data yang disarankan untuk diambil cukup judul, tautan, dan tenggat, lalu pengguna diarahkan ke situs penyelenggara. Konten situs Komisi Eropa berlisensi CC BY 4.0, sehingga sumber aslinya wajib disebut.
 
+## Perawatan data terbit (22 Desember 2026)
+
+### Beasiswa lewat tenggat
+
+Penyebab 19 beasiswa lewat tenggat yang masih berstatus terbit: status `kedaluwarsa` hanya diberikan saat validasi, dan tidak ada tugas terjadwal yang memeriksa ulang beasiswa yang sudah terbit. Perbaikannya:
+
+- `app/services/perawatan.py` berisi `tandai_kedaluwarsa`, yang mengubah status terbit dengan tenggat sebelum hari ini menjadi `kedaluwarsa`.
+- Penjadwal di `app/main.py` menjalankannya setiap hari pukul 00.10 dan di awal setiap putaran pemantau.
+- Penjadwal hanya aktif bila variabel lingkungan `PENJADWAL_AKTIF=true`. Nilai bawaannya `false`, jadi server produksi wajib memeriksa variabel ini.
+- Untuk membereskan data sekarang tanpa menunggu penjadwal: `uv run python -m scripts.tandai_kedaluwarsa` (uji kering), lalu `--terapkan`.
+
+### Gagal beruntun per sumber
+
+Kolom `sumber.gagal_beruntun` (migrasi 0016) menghitung perayapan gagal berturut-turut. Satu kali berhasil mengembalikannya ke 0. Semua titik yang menulis `status_terakhir` memakai `catat_hasil_sumber`, sehingga keduanya selalu sejalan. Saat migrasi, sumber yang status terakhirnya `gagal` diberi nilai 1. Kolom ini tampil di daftar sumber admin dan menjadi dasar keputusan menonaktifkan sumber secara manual. Sumber tidak dinonaktifkan otomatis.
+
+### Ekstraksi ulang untuk jenjang atau tenggat kosong
+
+Rancangan dua tahap, dijalankan lewat `scripts/lengkapi_kosong.py`. Tanpa `--terapkan`, semua perubahan dibatalkan dan hanya rencananya yang dicetak.
+
+1. Tahap aturan, tanpa AI: jenjang kosong diisi dari nama program bila nama menyebut jenjang dengan jelas, misalnya Magister dan Doktor menjadi S2 dan S3. Tenggat tidak pernah ditebak dari nama.
+2. Tahap AI (`--ai --batas N`): laman resmi dibaca ulang dengan alat pemantau yang sama. Jenjang kosong diisi dari hasil baca. Tenggat hanya diisi bila didukung kutipan dari laman, dan beasiswa langsung ditandai `kedaluwarsa` bila tenggat itu sudah lewat. Persyaratan hanya ditambahkan bila beasiswa belum punya persyaratan sama sekali.
+
+Data yang sudah terisi tidak pernah ditimpa. Laman yang gagal dibuka dicatat dan dilewati.
+
+### Sumber program dosen PTKI
+
+Beasiswa Unggulan Keagamaan Magister dan Doktor (BIB Kemenag) untuk dosen tetap PTKI didaftarkan melalui Beasiswa LPDP Terintegrasi, sesuai buklet resmi program di laman tersebut. Sumber Beasiswa LPDP Terintegrasi dan Beasiswa Kemenag sudah ada di `scripts/seed_sumber.py`. Portal beasiswa luar negeri Kemenag ditambahkan dalam keadaan nonaktif sebagai tautan keluar, karena alamat dan `robots.txt`-nya belum dapat diperiksa dari lingkungan pengembang.
+
 ## Alur pemantau
 
 ```mermaid

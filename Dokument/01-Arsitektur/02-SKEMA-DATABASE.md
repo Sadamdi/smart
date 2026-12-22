@@ -96,6 +96,7 @@ Batas unggah: PDF, DOCX, JPG, PNG, maksimal 5 MB.
 | negara | text | |
 | jadwal | text | ekspresi cron, kosong bila tidak dipantau |
 | status_terakhir | text | `berhasil`, `gagal`, `belum_pernah` |
+| gagal_beruntun | integer | Jumlah perayapan gagal berturut-turut, kembali ke 0 setelah satu kali berhasil (migrasi 0016) |
 | aktif | boolean | |
 
 ### beasiswa

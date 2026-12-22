@@ -93,6 +93,7 @@ class SumberOut(BaseModel):
     jadwal: str | None = None
     status_terakhir: str
     aktif: bool
+    gagal_beruntun: int = 0
 
 
 class SumberIn(BaseModel):
