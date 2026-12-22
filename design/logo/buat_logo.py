@@ -23,7 +23,7 @@ def nyala(rasa="senang", topi=NAVY):
         f"<path d='M78 138Q100 190 122 138Z' fill='{KUNING}'/>"
         f"<path d='M58 104C58 76 76 62 100 62S142 76 142 104C142 134 124 150 100 150S58 134 58 104Z' fill='{BIRU}'/>"
         f"{mata}"
-        f"<path d='M76 66V76Q100 66 124 76V66Z' fill='{topi}'/><path d='M100 34 148 54 100 72 52 54Z' fill='{topi}'/>"
+        f"<path d='M76 66V76Q100 66 124 76V66Z' fill='{topi}'/><path d='M100 34 148 54 100 72 52 54Z' fill='{topi}' stroke='#7ea2f0' stroke-width='3' stroke-linejoin='round'/>"
         f"<path d='M142 57V82' fill='none' stroke='{KUNING}' stroke-width='4' stroke-linecap='round'/><circle cx='142' cy='86' r='6' fill='{KUNING}'/>"
     )
 
