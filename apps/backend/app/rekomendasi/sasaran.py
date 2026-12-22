@@ -9,7 +9,7 @@ dianggap pembatasan. Bila tidak pasti, beasiswa diteruskan ke validasi, yang mem
 
 import re
 
-from app.rekomendasi.ganda import KATA_UMUM, ada_huruf_non_latin, ciri
+from app.rekomendasi.ganda import KATA_UMUM, SINONIM, _ascii, ada_huruf_non_latin, ciri
 
 # Sebutan warga negara atau kawasan yang tidak mencakup Indonesia. Indonesia, ASEAN, Asia, Asia Tenggara, negara
 # berkembang, dan internasional sengaja tidak ada di sini.
@@ -121,3 +121,52 @@ def nama_generik(nama: str | None) -> bool:
         return False
     kata = {k for k in c.kata if k not in KATA_UMUM}
     return all(k in KATA_NAMA_UMUM or len(k) <= 1 for k in kata)
+
+
+_AWAL_INDONESIA = ("beasiswa", "bantuan", "hibah", "program")
+
+
+def _inti_penyelenggara(penyelenggara: str | None) -> str | None:
+    """Nama penyelenggara tanpa keterangan tambahan: "The University of Tokyo, Graduate School" menjadi
+    "University of Tokyo"."""
+    p = re.split(r"[,;|]| - | dikelola ", (penyelenggara or "").strip(), maxsplit=1)[0].strip()
+    p = re.sub(r"^the\s+", "", re.sub(r"\s+", " ", p), flags=re.IGNORECASE).strip(" -:")
+    return p[:80].strip() if len(p) >= 3 else None
+
+
+def _kata_pembeda(teks: str) -> set[str]:
+    return {k for k in ciri(teks).kata if k not in KATA_UMUM and k not in KATA_NAMA_UMUM and len(k) > 1}
+
+
+def penyelenggara_tertulis(penyelenggara: str | None, teks: str | None) -> str | None:
+    """Nama penyelenggara hanya bila benar tertulis di laman (seluruh kata pembedanya ada), bukan tebakan AI."""
+    p = _inti_penyelenggara(penyelenggara)
+    if not p or not teks:
+        return None
+    kata = _kata_pembeda(p)
+    if not kata:
+        return None
+    if p.lower() in teks.lower():
+        return p
+    token = {SINONIM.get(t, t) for t in re.findall(r"[a-z0-9]+", _ascii(teks.lower()))}
+    return p if kata <= token else None
+
+
+def nama_dengan_penyelenggara(nama: str | None, penyelenggara: str | None) -> str | None:
+    """Nama generik dilengkapi nama penyelenggara: "Excellence Scholarship" dari Aalto University menjadi
+    "Aalto University Excellence Scholarship", "Beasiswa Prestasi" dari Universitas Diponegoro menjadi
+    "Beasiswa Prestasi Universitas Diponegoro". None bila penyelenggara tidak diketahui atau hasilnya tetap generik."""
+    p = _inti_penyelenggara(penyelenggara)
+    if not nama or not p:
+        return None
+    pembeda = _kata_pembeda(p)
+    if not pembeda:
+        return None  # penyelenggara sendiri tidak membedakan, misalnya "Graduate School"
+    if pembeda <= ciri(nama).kata:
+        baru = nama  # nama sudah memuat penyelenggara; jangan diulang
+    elif nama.strip().lower().startswith(_AWAL_INDONESIA):
+        baru = f"{nama.strip()} {p}"
+    else:
+        baru = f"{p} {nama.strip()}"
+    baru = re.sub(r"\s+", " ", baru).strip()[:300]
+    return None if nama_generik(baru) else baru

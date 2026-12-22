@@ -27,7 +27,13 @@ from app.core.errors import UpstreamUnavailable, ValidationFailed
 from app.models import Beasiswa, BerkasWajib, Pengaturan, Persyaratan, Sumber
 from app.rekomendasi.ganda import IndeksGanda
 from app.rekomendasi.kelayakan import GAGAL, ProfilKelayakan, periksa_syarat
-from app.rekomendasi.sasaran import TERMASUK_WNI, alasan_bukan_wni, nama_generik
+from app.rekomendasi.sasaran import (
+    TERMASUK_WNI,
+    alasan_bukan_wni,
+    nama_dengan_penyelenggara,
+    nama_generik,
+    penyelenggara_tertulis,
+)
 from app.rekomendasi.wilayah import negara_kanonik
 from app.services import laman, llm
 from app.services.admin import periksa_boleh_terbit
@@ -43,6 +49,7 @@ JENJANG = {"D3", "D4", "S1", "S2", "S3", "pascadoktoral"}
 POTONGAN = 12000  # ukuran teks per panggilan AI saat membaca laman daftar yang panjang
 POTONGAN_MAKS = 6
 ALASAN_SITEMAP = "Dari peta situs, menunggu validasi"
+ALASAN_GENERIK_VALIDASI = "Nama program terlalu umum dan penyelenggaranya tidak tertulis di laman. Tidak dimasukkan."
 TENGGAT_JAUH_HARI = 3 * 365
 
 SISTEM = (
@@ -420,6 +427,13 @@ def validasi_beasiswa(
             b.tautan_resmi = resmi  # tautan resmi penyelenggara menggantikan tautan artikel agregator
     if not b.penyelenggara and isinstance(data.get("penyelenggara"), str):
         b.penyelenggara = rapikan_penyelenggara(data["penyelenggara"].strip()[:200]) or None
+    if nama_generik(b.nama):
+        # Nama umum ("Excellence Scholarship") dilengkapi penyelenggara yang benar tertulis di laman; tanpa itu ditolak.
+        lengkap = nama_dengan_penyelenggara(b.nama, penyelenggara_tertulis(b.penyelenggara, teks))
+        if not lengkap:
+            b.status = "ditolak"
+            return _selesai(b, "ditolak", ALASAN_GENERIK_VALIDASI)
+        b.nama = lengkap
     if isinstance(data.get("negara"), str) and data["negara"].strip():
         baku = negara_kanonik(data["negara"])
         if not b.negara:
@@ -670,10 +684,19 @@ def _simpan_temuan(
         if alasan_bukan_wni(nama, sumber.negara):  # khusus warga negara atau kelompok lain: tidak disimpan
             ringkas["bukan_wni"] = ringkas.get("bukan_wni", 0) + 1
             continue
-        if nama_generik(nama):  # misalnya "Research Scholarship": tidak membedakan program mana pun
-            ringkas["generik"] = ringkas.get("generik", 0) + 1
-            continue
+        # Sidik dari nama seperti tertulis di laman, sebelum dilengkapi penyelenggara, supaya pemantauan berikutnya
+        # tetap mengenali temuan yang sama walau penyelenggaranya kali ini tidak terbaca.
         sidik = _sidik(nama, sumber.url)
+        if nama_generik(nama):  # misalnya "Excellence Scholarship": baru bermakna bila penyelenggaranya diketahui
+            lengkap = nama_dengan_penyelenggara(nama, penyelenggara_tertulis(penyelenggara, teks))
+            if lengkap:
+                nama = lengkap
+                ringkas["diberi_penyelenggara"] = ringkas.get("diberi_penyelenggara", 0) + 1
+            elif tautan == sumber.url:  # tanpa laman sendiri tidak ada tempat membaca penyelenggaranya
+                ringkas["generik"] = ringkas.get("generik", 0) + 1
+                continue
+            else:
+                ringkas["generik_ditunda"] = ringkas.get("generik_ditunda", 0) + 1  # dilengkapi saat validasi
         if sesi.scalar(select(Beasiswa.id).where(Beasiswa.sumber_id == sumber.id, Beasiswa.sidik_isi == sidik)):
             continue
         if indeks.cari(nama, penyelenggara, tautan) is not None:
