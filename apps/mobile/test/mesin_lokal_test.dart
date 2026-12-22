@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_mobile/core/api_client.dart';
 import 'package:smart_mobile/core/lokal/mesin_lokal.dart';
+import 'package:smart_mobile/core/lokal/model_ai.dart';
 import 'package:smart_mobile/core/token_storage.dart';
 
 import 'helpers.dart';
@@ -261,5 +262,115 @@ void main() {
     expect(dipanggil, 0);
     // Yang ada di ponsel tetap dilayani.
     expect((c.get('/rekomendasi/ringkasan')), completes);
+  });
+
+  group('profil dosen di ponsel', () {
+    Future<MesinLokal> siapDosen(
+      Directory tmp, {
+      Map<String, dynamic>? akademik,
+    }) async {
+      final m = MesinLokal(tmp, false);
+      await m.muat(
+        teksWilayah: File('assets/data/wilayah.json').readAsStringSync(),
+      );
+      await m.simpanSinkron(
+        beasiswa: [
+          _b('a', 'Beasiswa Doktor', [
+            [
+              'ipk_minimum',
+              {'nilai': 3.0},
+            ],
+          ]),
+        ],
+        profil: {
+          'nama': 'Rina Lestari',
+          'peran': 'dosen',
+          'kota_domisili': 'Malang',
+          'profil_dosen': akademik,
+        },
+        tersimpan: {},
+        berkas: {},
+      );
+      return m;
+    }
+
+    const akademik = {
+      'jenis_identitas': 'nidn',
+      'nomor_identitas': '0012345678',
+      'tanggal_lahir': '1990-05-17',
+      'bidang_ilmu': 'Informatika',
+      'minat_riset': ['NLP'],
+      'jenjang_target': 'S3',
+      'ipk_terakhir': '3.70',
+      'orcid': '0000-0002-1825-0097',
+      'publikasi': {'jumlah_karya': 12},
+    };
+
+    test('Asisten luring membaca profil akademik tanpa data pribadi', () async {
+      final tmp = Directory.systemTemp.createTempSync('dosen');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      final m = await siapDosen(tmp, akademik: akademik);
+      final k = m.konteksChat('beasiswa doktor');
+      for (final isi in [
+        'peran dosen',
+        'bidang ilmu Informatika',
+        'minat riset NLP',
+        'jenjang target S3',
+        'IPK 3.70',
+        'jumlah publikasi 12',
+        'kota Malang',
+      ]) {
+        expect(k, contains(isi));
+      }
+      expect(k, isNot(contains('semester')));
+      for (final pribadi in ['0012345678', 'Rina', '1990-05-17']) {
+        expect(k, isNot(contains(pribadi)));
+      }
+      final kosong = await siapDosen(tmp);
+      expect(kosong.konteksChat('halo'), contains('belum diisi'));
+      expect(
+        PengelolaModelAi.instruksiSistem(k),
+        contains('mahasiswa dan dosen'),
+      );
+    });
+
+    test('profil akademik dibuka dan diubah saat luring, lalu diantrekan', () async {
+      final tmp = Directory.systemTemp.createTempSync('dosen');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      final m = await siapDosen(tmp, akademik: akademik);
+      expect((m.layaniGet('/me/dosen', null)!.data as Map)['bidang_ilmu'], 'Informatika');
+
+      Map<String, dynamic> kirim(String bidang, {String? orcid}) => {
+        'jenis_identitas': 'nidn',
+        'nomor_identitas': '0012345678',
+        'bidang_ilmu': bidang,
+        'orcid': orcid ?? '0000-0002-1825-0097',
+      };
+      m.layaniTulis('PUT', '/me/dosen', kirim('Biologi'));
+      final r = m.layaniTulis('PUT', '/me/dosen', kirim('Fisika'))!.data as Map;
+      expect(r['bidang_ilmu'], 'Fisika');
+      expect(r['publikasi'], {'jumlah_karya': 12});
+      expect(m.antrean, hasLength(1));
+      expect(m.antrean.single['b']['bidang_ilmu'], 'Fisika');
+      expect((m.layaniGet('/me/dosen', null)!.data as Map)['bidang_ilmu'], 'Fisika');
+
+      final ganti = m.layaniTulis(
+        'PUT',
+        '/me/dosen',
+        kirim('Fisika', orcid: '0000-0002-1694-233X'),
+      )!.data as Map;
+      expect(ganti['publikasi'], isNull);
+    });
+
+    test('mahasiswa tidak dilayani profil dosen', () async {
+      final tmp = Directory.systemTemp.createTempSync('mhs');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      final m = await _siap(tmp);
+      expect(m.layaniGet('/me/dosen', null), isNull);
+      expect(m.layaniTulis('PUT', '/me/dosen', {'bidang_ilmu': 'X'}), isNull);
+      expect(m.konteksChat('halo'), contains('peran mahasiswa, jenjang S1, semester 5, IPK 3.50'));
+      m.perbaruiProfil({'ipk': '3.95'});
+      expect(m.konteksChat('halo'), contains('IPK 3.95'));
+    });
   });
 }

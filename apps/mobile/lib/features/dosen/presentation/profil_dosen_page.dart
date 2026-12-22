@@ -7,6 +7,7 @@ import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../profil/presentation/menu_akun.dart';
 import '../domain/profil_dosen.dart';
+import 'data_diri.dart';
 import 'dosen_controller.dart';
 import 'kartu_publikasi.dart';
 
@@ -45,9 +46,16 @@ class _ProfilDosenPageState extends State<ProfilDosenPage> {
           data: (p) => FormProfilDosen(
             awal: p,
             simpan: _c.simpan,
-            atas: p == null
-                ? null
-                : KartuPublikasi(profil: p, ambil: _c.ambilPublikasi),
+            atas: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const KartuDataDiri(),
+                if (p != null) ...[
+                  const SizedBox(height: 16),
+                  KartuPublikasi(profil: p, ambil: _c.ambilPublikasi),
+                ],
+              ],
+            ),
             bawah: const MenuAkun(dosen: true),
           ),
         ),
@@ -120,6 +128,26 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
   bool _sibuk = false;
   String? _galat;
   String? _berhasil;
+
+  /// IPK dan skor bahasa dapat terisi dari dokumen saat formulir ini masih terpasang di tab. Nilai baru dipakai hanya
+  /// bila kolomnya belum disentuh, supaya ketikan pengguna tidak hilang dan nilai baru tidak tertimpa kosong saat disimpan.
+  @override
+  void didUpdateWidget(FormProfilDosen lama) {
+    super.didUpdateWidget(lama);
+    if (identical(lama.awal, widget.awal)) return;
+    void selaraskan(
+      TextEditingController c,
+      Object? Function(ProfilDosen? p) nilai,
+    ) {
+      if (c.text == (nilai(lama.awal)?.toString() ?? '')) {
+        c.text = nilai(widget.awal)?.toString() ?? '';
+      }
+    }
+
+    selaraskan(_ipk, (p) => p?.ipkTerakhir);
+    selaraskan(_toefl, (p) => p?.skorBahasa['toefl']);
+    selaraskan(_ielts, (p) => p?.skorBahasa['ielts']);
+  }
 
   @override
   void dispose() {

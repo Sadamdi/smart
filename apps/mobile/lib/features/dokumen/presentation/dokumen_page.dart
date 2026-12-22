@@ -141,6 +141,17 @@ class _DokumenPageState extends State<DokumenPage> {
     }
   }
 
+  Future<void> _terapkan(Dokumen d) async {
+    final pesan = ScaffoldMessenger.of(context);
+    String teks;
+    try {
+      teks = await _c.terapkan(d.id);
+    } catch (e) {
+      teks = pesanGalat(e);
+    }
+    pesan.showSnackBar(SnackBar(content: Text(teks)));
+  }
+
   Future<void> _hapus(Dokumen d) async {
     final pesan = ScaffoldMessenger.of(context);
     final yakin = await showDialog<bool>(
@@ -283,6 +294,7 @@ class _DokumenPageState extends State<DokumenPage> {
                       jenis: _jenis[d.jenis] ?? d.jenis,
                       onHapus: () => _hapus(d),
                       onLihat: () => _lihat(d),
+                      onTerapkan: () => _terapkan(d),
                     ),
                 ],
               );
@@ -300,12 +312,14 @@ class _KartuDokumen extends StatelessWidget {
     required this.jenis,
     required this.onHapus,
     required this.onLihat,
+    required this.onTerapkan,
   });
 
   final Dokumen d;
   final String jenis;
   final VoidCallback onHapus;
   final VoidCallback onLihat;
+  final VoidCallback onTerapkan;
 
   @override
   Widget build(BuildContext context) {
@@ -380,6 +394,12 @@ class _KartuDokumen extends StatelessWidget {
                         latar: Warna.container4,
                         warna: Warna.navy,
                       ),
+                if (d.ringkasan.isNotEmpty)
+                  TextButton(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: onTerapkan,
+                    child: const Text('Terapkan ke profil'),
+                  ),
               ],
             ),
           ),

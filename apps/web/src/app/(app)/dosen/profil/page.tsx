@@ -1,13 +1,15 @@
 "use client";
 import { FormProfilDosen } from "@/components/FormProfilDosen";
+import { KartuDataDiri } from "@/components/KartuDataDiri";
 import { KartuPublikasi } from "@/components/KartuPublikasi";
 import { GalatState } from "@/components/state";
 import { MemuatHalaman } from "@/components/Ilustrasi";
 import { JudulHalaman } from "@/components/ui";
-import { aksiDosen, kunci, useAksi, useProfilDosen } from "@/lib/hooks";
+import { aksiDosen, kunci, useAksi, useProfilDosen, useSaya } from "@/lib/hooks";
 
 export default function ProfilAkademik() {
   const profil = useProfilDosen();
+  const saya = useSaya().data;
   // rekomendasi dihitung ulang dari profil akademik, jadi daftar dan ringkasannya dimuat ulang setelah menyimpan
   const simpan = useAksi(aksiDosen.simpan, kunci.dosen, ["rekomendasi"]);
   const ambilPublikasi = useAksi(aksiDosen.ambilPublikasi, kunci.dosen, ["rekomendasi"]);
@@ -24,6 +26,7 @@ export default function ProfilAkademik() {
         <MemuatHalaman />
       ) : (
         <div className="space-y-5">
+          {saya && <KartuDataDiri saya={saya} />}
           {profil.data && <KartuPublikasi profil={profil.data} ambil={() => ambilPublikasi.mutateAsync(undefined)} />}
           <FormProfilDosen profil={profil.data} simpan={(m) => simpan.mutateAsync(m)} />
         </div>

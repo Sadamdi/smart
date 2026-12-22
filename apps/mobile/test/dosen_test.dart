@@ -33,7 +33,10 @@ Map<String, dynamic> _dosenJson() => {
   'peran': 'dosen',
 };
 
-Map<String, Penangan> _rute({Map<String, dynamic>? profil}) => {
+Map<String, Penangan> _rute({
+  Map<String, dynamic>? profil,
+  Map<String, Penangan> tambahan = const {},
+}) => {
   'GET /me': (o) => Balasan.ok(_dosenJson()),
   'GET /me/dosen': (o) => Balasan.ok(profil),
   'POST /me/dosen/publikasi': (o) => Balasan.ok({
@@ -61,6 +64,7 @@ Map<String, Penangan> _rute({Map<String, dynamic>? profil}) => {
       Balasan.ok({'memenuhi': 0, 'hampir_memenuhi': 0, 'belum_memenuhi': 0}),
   'GET /rekomendasi': (o) => Balasan.ok([]),
   'GET /beasiswa': (o) => Balasan.ok([], meta: {'next_cursor': null}),
+  ...tambahan,
 };
 
 Map<String, dynamic> _badan(ServerPalsu s, String kunci) {
@@ -376,5 +380,101 @@ void main() {
     expect(find.text('12'), findsOneWidget);
     expect(find.text('Recommender Systems'), findsOneWidget);
     expect(find.text('Perbarui data'), findsOneWidget);
+  });
+
+  testWidgets('dosen mengisi data diri dan domisili dari tab Profil', (t) async {
+    _layarTinggi(t);
+    var akun = _dosenJson();
+    final s = ServerPalsu(
+      _rute(
+        tambahan: {
+          'GET /me': (o) => Balasan.ok(akun),
+          'PUT /me/profil': (o) {
+            akun = {
+              ...akun,
+              ...(o.data is String ? jsonDecode(o.data as String) : o.data)
+                  as Map<String, dynamic>,
+            };
+            return Balasan.ok(akun);
+          },
+        },
+      ),
+    );
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Profil'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ubah data diri'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('kampus')), 'Universitas Contoh');
+    await t.enterText(find.byKey(const Key('kewarganegaraan')), 'Indonesia');
+    await t.enterText(
+      find.widgetWithText(TextFormField, 'Kota atau kabupaten *'),
+      'Malang',
+    );
+    await t.tap(find.text('Simpan data diri'));
+    await t.pumpAndSettle();
+
+    expect(_badan(s, 'PUT /me/profil'), {
+      'nama': 'Rina Lestari',
+      'kampus': 'Universitas Contoh',
+      'kewarganegaraan': 'Indonesia',
+      'kota_domisili': 'Malang',
+      'negara_domisili': 'Indonesia',
+    });
+    expect(find.text('Profil Akademik'), findsOneWidget);
+    expect(find.text('Universitas Contoh'), findsOneWidget);
+    expect(find.text('Malang'), findsOneWidget);
+  });
+
+  testWidgets('dokumen diterapkan ke profil akademik yang sedang terbuka', (
+    t,
+  ) async {
+    _layarTinggi(t);
+    var profil = <String, dynamic>{
+      'jenis_identitas': 'nidn',
+      'nomor_identitas': '0012345678',
+    };
+    final s = ServerPalsu(
+      _rute(
+        tambahan: {
+          'GET /me/dosen': (o) => Balasan.ok(profil),
+          'GET /me/dokumen/penyimpanan': (o) => Balasan.ok({}),
+          'GET /me/dokumen': (o) => Balasan.ok([
+            {
+              'id': 'k1',
+              'jenis': 'cv',
+              'nama_berkas': 'cv.pdf',
+              'status_baca': 'selesai',
+              'hasil_baca': {'ipk': 3.8},
+            },
+          ]),
+          'POST /me/dokumen/k1/terapkan-ke-profil': (o) {
+            profil = {...profil, 'ipk_terakhir': '3.80'};
+            return Balasan.ok({
+              'kolom_terisi': ['ipk_terakhir'],
+              'catatan': null,
+            });
+          },
+        },
+      ),
+    );
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Profil'));
+    await t.pumpAndSettle();
+    String ipk() => t
+        .widget<TextFormField>(
+          find.byKey(const Key('ipk-terakhir'), skipOffstage: false),
+        )
+        .controller!
+        .text;
+    expect(ipk(), '');
+    await t.tap(find.text('Dokumen Saya'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Terapkan ke profil'));
+    await t.pumpAndSettle();
+    expect(find.text('Terisi di profil: IPK terakhir.'), findsOneWidget);
+    expect(ipk(), '3.8');
   });
 }

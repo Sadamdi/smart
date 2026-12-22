@@ -6,11 +6,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../auth/domain/pengguna.dart';
 import '../../auth/presentation/auth_controller.dart';
+import 'isian_profil.dart';
 import 'menu_akun.dart';
 import 'profil_controller.dart';
-
-/// Negara bawaan domisili; provinsi hanya berlaku bila negara ini.
-const _negaraAsal = 'Indonesia';
 
 const _labelKondisi = {
   'disabilitas': 'Penyandang disabilitas',
@@ -79,7 +77,7 @@ class _ProfilPageState extends State<ProfilPage> {
   Set<String> _kondisi = {};
   String? _jenisKampus;
   String? _jenjang;
-  String _negara = _negaraAsal;
+  String _negara = negaraAsal;
   String? _provinsi;
 
   String _awal = '';
@@ -189,7 +187,7 @@ class _ProfilPageState extends State<ProfilPage> {
     _jenisKampus = p.jenisKampus;
     _jenjang = p.jenjang;
     _negara = (p.negaraDomisili ?? '').isEmpty
-        ? _negaraAsal
+        ? negaraAsal
         : p.negaraDomisili!;
     _provinsi = (p.provinsiDomisili ?? '').isEmpty ? null : p.provinsiDomisili;
     _ctrl.bersihkanGalat();
@@ -226,7 +224,7 @@ class _ProfilPageState extends State<ProfilPage> {
         kotaDomisili: teks(_kota),
         negaraDomisili: _negara,
         // provinsi hanya berlaku untuk domisili di Indonesia
-        provinsiDomisili: _negara == _negaraAsal ? _provinsi : null,
+        provinsiDomisili: _negara == negaraAsal ? _provinsi : null,
         minat: minat.isEmpty ? null : minat,
         kondisiKhusus: _kondisi.toList(),
         catatanTambahan: _catatan.text.trim(),
@@ -253,92 +251,6 @@ class _ProfilPageState extends State<ProfilPage> {
     }
   }
 
-  Widget _dropdown({
-    required String label,
-    required String? nilai,
-    required List<String> pilihan,
-    required ValueChanged<String?> onChanged,
-  }) {
-    // Nilai yang tidak ada di daftar (mis. daftar gagal dimuat) tetap ditampilkan agar tidak hilang diam-diam.
-    final daftar = [
-      if (nilai != null && !pilihan.contains(nilai)) nilai,
-      ...pilihan,
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: DropdownButtonFormField<String>(
-        key: ValueKey('$label|${daftar.length}'),
-        initialValue: nilai,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: label),
-        items: [
-          for (final x in daftar)
-            DropdownMenuItem(
-              value: x,
-              child: Text(x, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: onChanged,
-      ),
-    );
-  }
-
-  Widget _blokDomisili() {
-    final status = _ctrl.wilayah.state.value;
-    final ref = status.data;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (status.memuat && ref == null)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: LinearProgressIndicator(),
-          ),
-        if (status.adaGalat)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Daftar negara dan provinsi belum termuat.',
-                    style: TextStyle(color: Warna.error),
-                  ),
-                ),
-                TextButton(
-                  onPressed: _ctrl.wilayah.muat,
-                  child: const Text('Coba lagi'),
-                ),
-              ],
-            ),
-          ),
-        _dropdown(
-          label: 'Negara domisili *',
-          nilai: _negara,
-          pilihan: ref?.negara ?? const [],
-          onChanged: (v) => setState(() {
-            _negara = v ?? _negaraAsal;
-            if (_negara != _negaraAsal) _provinsi = null;
-          }),
-        ),
-        if (_negara == _negaraAsal)
-          _dropdown(
-            label: 'Provinsi (opsional)',
-            nilai: _provinsi,
-            pilihan: ref?.provinsi ?? const [],
-            onChanged: (v) => setState(() => _provinsi = v),
-          ),
-        _Kolom(
-          _kota,
-          'Kota atau kabupaten *',
-          validator: (v) => (v ?? '').trim().length > 120
-              ? 'Kota paling banyak 120 karakter.'
-              : null,
-        ),
-      ],
-    );
-  }
-
   Widget _formulir(TextTheme t) {
     return Form(
       key: _kunci,
@@ -354,14 +266,14 @@ class _ProfilPageState extends State<ProfilPage> {
             key: _jangkar['identitas'],
             keterangan: 'Nama dan tanggal lahir tidak dikirim ke layanan AI.',
             children: [
-              _Kolom(
+              KolomIsian(
                 _nama,
                 'Nama lengkap (wajib)',
                 validator: (v) => (v ?? '').trim().isEmpty
                     ? 'Nama tidak boleh kosong.'
                     : null,
               ),
-              _Kolom(
+              KolomIsian(
                 _lahir,
                 'Tanggal lahir (TTTT-BB-HH) *',
                 hint: '2004-08-17',
@@ -373,40 +285,40 @@ class _ProfilPageState extends State<ProfilPage> {
                       : null;
                 },
               ),
-              _Kolom(_warga, 'Kewarganegaraan *', hint: 'Indonesia'),
+              KolomIsian(_warga, 'Kewarganegaraan *', hint: 'Indonesia'),
             ],
           ),
           _Bagian(
             'Akademik',
             key: _jangkar['akademik'],
             children: [
-              _Kolom(_kampus, 'Kampus (opsional)'),
-              _dropdown(
+              KolomIsian(_kampus, 'Kampus (opsional)'),
+              PilihanIsian(
                 label: 'Jenis kampus *',
                 nilai: _jenisKampus,
                 pilihan: const ['negeri', 'swasta'],
                 onChanged: (v) => setState(() => _jenisKampus = v),
               ),
-              _Kolom(_prodi, 'Program studi (opsional)'),
-              _dropdown(
+              KolomIsian(_prodi, 'Program studi (opsional)'),
+              PilihanIsian(
                 label: 'Jenjang *',
                 nilai: _jenjang,
                 pilihan: const ['D3', 'D4', 'S1', 'S2', 'S3'],
                 onChanged: (v) => setState(() => _jenjang = v),
               ),
-              _Kolom(
+              KolomIsian(
                 _semester,
                 'Semester *',
                 angka: true,
                 validator: (v) => _wajibAngka(v, 1, 14, 'Semester'),
               ),
-              _Kolom(
+              KolomIsian(
                 _ipk,
                 'IPK *',
                 angka: true,
                 validator: (v) => _wajibAngka(v, 0, 4, 'IPK'),
               ),
-              _Kolom(
+              KolomIsian(
                 _ips,
                 'IPS terakhir (opsional)',
                 angka: true,
@@ -419,13 +331,13 @@ class _ProfilPageState extends State<ProfilPage> {
             key: _jangkar['bahasa'],
             keterangan: 'Opsional. Dipakai untuk beasiswa yang mensyaratkan sertifikat bahasa.',
             children: [
-              _Kolom(
+              KolomIsian(
                 _toefl,
                 'Skor TOEFL (opsional)',
                 angka: true,
                 validator: (v) => _wajibAngka(v, 0, 677, 'TOEFL'),
               ),
-              _Kolom(
+              KolomIsian(
                 _ielts,
                 'Skor IELTS (opsional)',
                 angka: true,
@@ -437,14 +349,24 @@ class _ProfilPageState extends State<ProfilPage> {
             'Domisili',
             key: _jangkar['domisili'],
             keterangan: 'Dipakai memeriksa syarat domisili beasiswa pada tingkat negara, provinsi, atau kota.',
-            children: [_blokDomisili()],
+            children: [
+              IsianDomisili(
+                negara: _negara,
+                provinsi: _provinsi,
+                kota: _kota,
+                onUbah: (negara, provinsi) => setState(() {
+                  _negara = negara;
+                  _provinsi = provinsi;
+                }),
+              ),
+            ],
           ),
           _Bagian(
             'Ekonomi dan kondisi khusus',
             key: _jangkar['ekonomi'],
             keterangan: 'Opsional. Tidak dikirim ke layanan AI dan tidak dipakai untuk menolak beasiswa.',
             children: [
-              _Kolom(
+              KolomIsian(
                 _penghasilan,
                 'Penghasilan orang tua per bulan, Rp (opsional)',
                 angka: true,
@@ -468,12 +390,12 @@ class _ProfilPageState extends State<ProfilPage> {
             key: _jangkar['minat'],
             keterangan: 'Opsional. Membantu mengurutkan beasiswa yang sesuai bidang Anda.',
             children: [
-              _Kolom(
+              KolomIsian(
                 _minat,
                 'Minat, pisahkan dengan koma (opsional)',
                 hint: 'teknologi, riset, kepemimpinan',
               ),
-              _Kolom(
+              KolomIsian(
                 _catatan,
                 'Catatan khusus (opsional)',
                 hint: 'Contoh: penerima KIP',
@@ -580,7 +502,7 @@ class _ProfilPageState extends State<ProfilPage> {
             ),
             const SizedBox(height: 16),
             if (!_ubah) ...[
-              _KartuData(
+              KartuDataProfil(
                 key: _jangkar['identitas'],
                 judul: 'Identitas',
                 baris: [
@@ -589,7 +511,7 @@ class _ProfilPageState extends State<ProfilPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              _KartuData(
+              KartuDataProfil(
                 key: _jangkar['akademik'],
                 judul: 'Akademik',
                 baris: [
@@ -603,7 +525,7 @@ class _ProfilPageState extends State<ProfilPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              _KartuData(
+              KartuDataProfil(
                 key: _jangkar['bahasa'],
                 judul: 'Bahasa',
                 baris: [
@@ -612,24 +534,24 @@ class _ProfilPageState extends State<ProfilPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              _KartuData(
+              KartuDataProfil(
                 key: _jangkar['domisili'],
                 judul: 'Domisili',
                 baris: [
                   (
                     'Negara',
                     (p.negaraDomisili ?? '').isEmpty
-                        ? _negaraAsal
+                        ? negaraAsal
                         : p.negaraDomisili,
                   ),
                   if ((p.negaraDomisili ?? '').isEmpty ||
-                      p.negaraDomisili == _negaraAsal)
+                      p.negaraDomisili == negaraAsal)
                     ('Provinsi', p.provinsiDomisili),
                   ('Kota', p.kotaDomisili),
                 ],
               ),
               const SizedBox(height: 12),
-              _KartuData(
+              KartuDataProfil(
                 key: _jangkar['ekonomi'],
                 judul: 'Ekonomi dan kondisi khusus',
                 baris: [
@@ -650,7 +572,7 @@ class _ProfilPageState extends State<ProfilPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              _KartuData(
+              KartuDataProfil(
                 key: _jangkar['minat'],
                 judul: 'Minat dan catatan',
                 baris: [
@@ -680,44 +602,6 @@ class _ProfilPageState extends State<ProfilPage> {
   }
 }
 
-/// Judul kartu dengan garis emas di kiri, seperti di web.
-class _JudulBagian extends StatelessWidget {
-  const _JudulBagian(this.judul);
-
-  final String judul;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        Container(
-          width: 4,
-          height: 20,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF5B73B),
-            borderRadius: BorderRadius.circular(Jari.bulat),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(judul, style: t.titleMedium),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-BoxDecoration _hiasanKartu() => BoxDecoration(
-  color: Warna.kartu,
-  borderRadius: BorderRadius.circular(20),
-  border: Border.all(color: Warna.container4),
-  boxShadow: bayanganKartu,
-);
-
 /// Satu bagian formulir dalam kartu.
 class _Bagian extends StatelessWidget {
   const _Bagian(
@@ -740,11 +624,11 @@ class _Bagian extends StatelessWidget {
         color: Colors.transparent,
         child: Ink(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-          decoration: _hiasanKartu(),
+          decoration: hiasanKartuProfil(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _JudulBagian(judul),
+              JudulBagianProfil(judul),
               if (keterangan != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -755,37 +639,6 @@ class _Bagian extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Kolom extends StatelessWidget {
-  const _Kolom(
-    this.c,
-    this.label, {
-    this.validator,
-    this.angka = false,
-    this.hint,
-  });
-
-  final TextEditingController c;
-  final String label;
-  final String? Function(String?)? validator;
-  final bool angka;
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: c,
-        validator: validator,
-        keyboardType: angka
-            ? const TextInputType.numberWithOptions(decimal: true)
-            : TextInputType.text,
-        decoration: InputDecoration(labelText: label, hintText: hint),
       ),
     );
   }
@@ -815,7 +668,7 @@ class _HeaderProfil extends StatelessWidget {
     final persen = total == 0 ? 0 : (terisi * 100 / total).round();
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: _hiasanKartu(),
+      decoration: hiasanKartuProfil(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -873,58 +726,6 @@ class _HeaderProfil extends StatelessWidget {
                 ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Satu kartu berisi beberapa pasang label dan nilai, dipisah garis tipis.
-class _KartuData extends StatelessWidget {
-  const _KartuData({super.key, required this.judul, required this.baris});
-
-  final String judul;
-  final List<(String, String?)> baris;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-      decoration: _hiasanKartu(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _JudulBagian(judul),
-          const SizedBox(height: 4),
-          for (final (i, b) in baris.indexed) ...[
-            if (i > 0) const Divider(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 4,
-                    child: Text(
-                      b.$1,
-                      style: t.bodySmall?.copyWith(fontSize: 13),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 6,
-                    child: Text(
-                      (b.$2 == null || b.$2!.isEmpty) ? 'Belum diisi' : b.$2!,
-                      textAlign: TextAlign.end,
-                      style: (b.$2 == null || b.$2!.isEmpty)
-                          ? t.bodySmall
-                          : t.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );

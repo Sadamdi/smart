@@ -199,6 +199,15 @@ class MesinLokal {
     await _simpanStatus();
   }
 
+  /// Menyimpan profil akun terbaru setelah tersimpan di server; profil akademik dosen dipertahankan.
+  void perbaruiProfil(Object? data) {
+    final p = _profil;
+    if (p == null || data is! Map) return;
+    _profil = {...p, ...Map<String, dynamic>.from(data)};
+    _hasil = null;
+    _tulis('profil.json', _profil);
+  }
+
   /// Menyimpan profil akademik dosen terbaru setelah tersimpan di server.
   void perbaruiProfilDosen(Object? data) {
     final p = _profil;
@@ -251,6 +260,9 @@ class MesinLokal {
         _simpanAntrean();
         return;
       }
+    } else if (jalur == '/me/dosen') {
+      // Profil akademik dikirim utuh, jadi hanya kiriman terakhir yang diperlukan.
+      _antrean.removeWhere((e) => e['j'] == jalur);
     } else if (jalur.contains('/interaksi')) {
       // Simpan lalu batal simpan pada beasiswa yang sama saling meniadakan.
       final id = jalur.split('/')[2];
@@ -452,6 +464,12 @@ class MesinLokal {
     switch (jalur) {
       case '/me':
         return Respons(_profil, null);
+      case '/me/dosen':
+        final p = _profil;
+        if (p?['peran'] != 'dosen' || !p!.containsKey('profil_dosen')) {
+          return null; // paket lama tanpa profil dosen: pakai salinan jawaban server
+        }
+        return Respons(p['profil_dosen'], null);
       case '/rekomendasi':
         var daftar = hitung()
             .where((x) => _wilayahSesuai(x, q['wilayah'] as String?))
@@ -671,6 +689,22 @@ class MesinLokal {
       _antre(metode, jalur, body);
       return Respons(_profil, null);
     }
+    if (metode == 'PUT' &&
+        jalur == '/me/dosen' &&
+        body is Map<String, dynamic> &&
+        _profil!['peran'] == 'dosen') {
+      final lama = (_profil!['profil_dosen'] as Map?)?.cast<String, dynamic>();
+      final baru = {...?lama, ...body};
+      if (lama?['orcid'] != body['orcid'] ||
+          lama?['openalex_id'] != body['openalex_id']) {
+        // ringkasan publikasi milik identitas lama tidak lagi berlaku, sama dengan server
+        baru['publikasi'] = null;
+        baru['publikasi_diperbarui'] = null;
+      }
+      perbaruiProfilDosen(baru);
+      _antre(metode, jalur, body);
+      return Respons(baru, null);
+    }
     final m = RegExp(r'^/beasiswa/([^/]+)/interaksi(/simpan)?$')
         .firstMatch(jalur);
     if (m != null) {
@@ -750,14 +784,48 @@ class MesinLokal {
     return buf.toString();
   }
 
+  /// Profil singkat untuk model AI, tanpa nama, tanggal lahir, dan nomor identitas. Dosen memakai profil akademiknya,
+  /// sama dengan Asisten di server.
+  String _profilUntukModel() {
+    final p = _profil ?? const {};
+    final d = (p['profil_dosen'] as Map?)?.cast<String, dynamic>();
+    final Map<String, dynamic> isi;
+    if (p['peran'] == 'dosen') {
+      isi = {
+        'peran': 'dosen',
+        if (d == null) 'catatan': 'profil akademik belum diisi',
+        'jabatan fungsional': d?['jabatan_fungsional'],
+        'status kepegawaian': d?['status_kepegawaian'],
+        'tahun mulai mengabdi': d?['tahun_mulai_mengabdi'],
+        'pendidikan terakhir': d?['pendidikan_terakhir'],
+        'IPK': d?['ipk_terakhir'],
+        'bidang ilmu': d?['bidang_ilmu'],
+        'minat riset': (d?['minat_riset'] as List?)?.join('; '),
+        'jenjang target': d?['jenjang_target'],
+        'tujuan studi': d?['tujuan_studi'],
+        'negara tujuan': (d?['negara_tujuan'] as List?)?.join('; '),
+        'jumlah publikasi': (d?['publikasi'] as Map?)?['jumlah_karya'],
+      };
+    } else {
+      isi = {
+        'peran': 'mahasiswa',
+        'jenjang': p['jenjang'],
+        'semester': p['semester'],
+        'IPK': p['ipk'],
+        'program studi': p['program_studi'],
+      };
+    }
+    return [
+      for (final e in {...isi, 'kota': p['kota_domisili']}.entries)
+        if (e.value != null && '${e.value}'.isNotEmpty) '${e.key} ${e.value}',
+    ].join(', ');
+  }
+
   /// Ringkasan data untuk model AI: profil singkat dan beasiswa yang relevan dengan [pesan].
   String konteksChat(String pesan) {
     final t = pesan.toLowerCase();
     final semua = hitung();
-    final p = _profil ?? const {};
-    final buf = StringBuffer(
-      'Profil: jenjang ${p['jenjang'] ?? '-'}, semester ${p['semester'] ?? '-'}, IPK ${p['ipk'] ?? '-'}, kota ${p['kota_domisili'] ?? '-'}.\n',
-    );
+    final buf = StringBuffer('Profil: ${_profilUntukModel()}.\n');
     final memori = chat.ringkasMemori();
     if (memori.isNotEmpty) {
       buf.writeln('Memori tentang pengguna:\n- ${memori.join('\n- ')}');

@@ -8,7 +8,10 @@ import { ChipFilter, JudulBagian, JudulHalaman, Kartu, Lencana, Metrik, Tombol }
 import { api, kirim, unduhBerkas } from "@/lib/api";
 import { kunci, useAksi, useDokumen } from "@/lib/hooks";
 import { tanggalIndo } from "@/lib/format";
+import { pesanTerapkan } from "@/lib/profil";
 import type { Dokumen } from "@/lib/types";
+
+type HasilTerapkan = { kolom_terisi: string[]; catatan?: string | null };
 
 const JENIS: Record<string, string> = { cv: "CV", sertifikat: "Sertifikat", pengalaman_organisasi: "Pengalaman organisasi" };
 const STATUS: Record<string, string> = { selesai: "Terbaca", gagal: "Gagal dibaca, isi manual", diproses: "Diproses" };
@@ -54,7 +57,7 @@ function BarisDokumen({ d }: { d: Dokumen }) {
   };
   const hapus = useAksi(() => kirim(`/me/dokumen/${d.id}`, "DELETE"), kunci.dokumen);
   const simpan = useAksi((hasil: Record<string, unknown>) => kirim(`/me/dokumen/${d.id}/hasil-baca`, "PUT", { hasil_baca: hasil }), kunci.dokumen);
-  const terapkan = useAksi(() => kirim<{ kolom_terisi: string[] }>(`/me/dokumen/${d.id}/terapkan-ke-profil`, "POST"), kunci.saya, ["rekomendasi"]);
+  const terapkan = useAksi(() => kirim<HasilTerapkan>(`/me/dokumen/${d.id}/terapkan-ke-profil`, "POST"), kunci.saya, kunci.dosen, ["rekomendasi"]);
   const ringkas = ringkasHasil(d.hasil_baca);
   const galat = hapus.error ?? simpan.error ?? terapkan.error;
 
@@ -113,8 +116,8 @@ function BarisDokumen({ d }: { d: Dokumen }) {
             onClick={() =>
               terapkan.mutate(undefined, {
                 onSuccess: (r) => {
-                  const k = (r as { data: { kolom_terisi: string[] } }).data.kolom_terisi;
-                  setInfo(k.length ? `Terisi di profil: ${k.join(", ")}.` : "Tidak ada kolom profil kosong yang bisa diisi. Data profil yang sudah ada tidak ditimpa.");
+                  const { kolom_terisi, catatan } = (r as { data: HasilTerapkan }).data;
+                  setInfo(pesanTerapkan(kolom_terisi, catatan));
                 },
               })
             }

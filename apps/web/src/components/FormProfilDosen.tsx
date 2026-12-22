@@ -35,7 +35,9 @@ export function FormProfilDosen({
 }) {
   const [galat, setGalat] = useState<string | null>(null);
   const [tersimpanPada, setTersimpanPada] = useState<string | null>(null);
-  const f = useForm<IsianProfilDosen>({ resolver: zodResolver(skemaProfilDosen), defaultValues: isianDariProfil(profil) });
+  // Profil dapat berubah saat formulir terbuka, misalnya IPK terisi dari dokumen: isian yang belum disentuh mengikuti
+  // data terbaru agar tidak tertimpa nilai lama saat disimpan.
+  const f = useForm<IsianProfilDosen>({ resolver: zodResolver(skemaProfilDosen), values: isianDariProfil(profil), resetOptions: { keepDirtyValues: true } });
   const e = f.formState.errors;
   const jenis = useWatch({ control: f.control, name: "jenis_identitas" });
   const minat = pecahMinat(useWatch({ control: f.control, name: "minat_riset" }) ?? "");
