@@ -60,7 +60,7 @@ Penyebab 19 beasiswa lewat tenggat yang masih berstatus terbit: status `kedaluwa
 
 ### Gagal beruntun per sumber
 
-Kolom `sumber.gagal_beruntun` (migrasi 0016) menghitung perayapan gagal berturut-turut. Satu kali berhasil mengembalikannya ke 0. Semua titik yang menulis `status_terakhir` memakai `catat_hasil_sumber`, sehingga keduanya selalu sejalan. Saat migrasi, sumber yang status terakhirnya `gagal` diberi nilai 1. Kolom ini tampil di daftar sumber admin dan menjadi dasar keputusan menonaktifkan sumber secara manual. Sumber tidak dinonaktifkan otomatis.
+Kolom `sumber.gagal_beruntun` (migrasi 0016) menghitung perayapan gagal berturut-turut. Satu kali berhasil mengembalikannya ke 0. Semua titik yang menulis `status_terakhir` memakai `catat_hasil_sumber`, sehingga keduanya selalu sejalan. Saat migrasi, sumber yang status terakhirnya `gagal` diberi nilai 1. Kolom ini tampil di daftar sumber admin. Sejak 22 Desember 2026 sumber yang gagal lima kali berturut-turut dinonaktifkan otomatis (lihat bagian Pemantauan berskala).
 
 ### Ekstraksi ulang untuk jenjang atau tenggat kosong
 
@@ -74,6 +74,69 @@ Data yang sudah terisi tidak pernah ditimpa. Laman yang gagal dibuka dicatat dan
 ### Sumber program dosen PTKI
 
 Beasiswa Unggulan Keagamaan Magister dan Doktor (BIB Kemenag) untuk dosen tetap PTKI didaftarkan melalui Beasiswa LPDP Terintegrasi, sesuai buklet resmi program di laman tersebut. Sumber Beasiswa LPDP Terintegrasi dan Beasiswa Kemenag sudah ada di `scripts/seed_sumber.py`. Portal beasiswa luar negeri Kemenag ditambahkan dalam keadaan nonaktif sebagai tautan keluar, karena alamat dan `robots.txt`-nya belum dapat diperiksa dari lingkungan pengembang.
+
+## Pemantauan berskala (22 Desember 2026)
+
+Target bertahap SMART adalah sekitar 300 sumber dan 1.500 beasiswa terbit, lalu 1.000 sumber. Server produksi memiliki memori 2 GB dan menjalankan satu proses, sehingga pemantauan diatur sebagai berikut.
+
+### Jadwal per sumber
+
+- Kolom `sumber.jadwal` (ekspresi cron lima kolom, zona Asia/Jakarta, hari 0 atau 7 berarti Minggu) kini benar-benar dipakai. Sebelumnya semua sumber dipantau sekaligus setiap hari pukul 05.30.
+- Kolom baru `sumber.dipantau_pada` (migrasi 0017) mencatat pemantauan terakhir, baik berhasil maupun gagal.
+- Penjadwal menjalankan satu putaran setiap 20 menit pukul 00.00 sampai 06.59 WIB. Setiap putaran memantau paling banyak `PANTAU_BATAS_PER_PUTARAN` sumber yang jatuh tempo (bawaan 12), yang paling lama tidak dipantau lebih dulu. Kapasitasnya sekitar 250 sumber per malam.
+- Sumber dari daftar riset memakai jadwal mingguan yang tersebar pada hari dan jam berbeda, sehingga 200 sumber baru menambah sekitar 30 sumber per malam.
+
+### Batas biaya AI per hari
+
+- `AI_BATAS_HARIAN_PEMANTAU` (bawaan 400) membatasi jumlah panggilan AI per hari untuk pembacaan laman daftar, validasi beasiswa, dan pelengkapan data. Kuota obrolan pengguna (`AI_BATAS_HARIAN`) terpisah.
+- Hitungan disimpan di tabel `pengaturan` dengan kunci `kuota_ai_pemantau` dan dimulai dari nol setiap hari. Bila batas tercapai, putaran berhenti dan sisanya dilanjutkan esok hari. Beasiswa yang belum sempat divalidasi tidak ditandai sudah diproses.
+
+### Ekstraksi aturan lebih dulu
+
+Urutan pembacaan sumber:
+
+1. Peta situs (`sitemap.xml`): alamat laman detail beasiswa diambil tanpa AI. Penyaringnya kini umum: alamat di host yang sama yang memuat segmen berkata kunci beasiswa (beasiswa, scholarship, fellowship, bursary, stipendium, bourse, beca, bolsa, burs) diikuti satu slug.
+2. Umpan RSS atau Atom (alamat berakhiran `.xml`, `.rss`, `.atom`, atau `/rss`, `/feed`): judul dan tautan butir diambil tanpa AI.
+3. Laman daftar HTML: tautan di situs penyelenggara yang teks jangkarnya menyebut program beasiswa diambil tanpa AI. Menu umum, berkas PDF, media sosial, dan situs lain dibuang.
+4. Hanya bila langkah 3 menemukan kurang dari tiga program, AI membaca laman daftar.
+
+Setiap temuan tetap berstatus `menunggu_validasi` dan divalidasi dari laman resminya. Tenggat hanya diisi bila didukung kutipan dari laman resmi; ekstraksi aturan tidak pernah mengisi tenggat.
+
+### Duplikat dicegah saat masuk
+
+- Sebelum temuan disimpan, namanya dibandingkan dengan semua beasiswa `menunggu_validasi` dan `terbit` dari semua sumber memakai aturan program sama di `app/rekomendasi/ganda.py`. Program yang sama tidak disimpan lagi dan dihitung sebagai `ganda` di ringkasan putaran.
+- Saat validasi, nama resmi dari laman dibandingkan sekali lagi dengan beasiswa terbit. Bila program yang sama sudah terbit, beasiswa baru ditolak dengan alasan yang menyebut beasiswa yang sudah ada.
+- Padanan lintas bahasa diperluas: kata beasiswa dalam bahasa Spanyol, Portugis, Italia, Belanda, Polandia, Skandinavia, Finlandia, dan Arab dibuang; doctorado, doutorado, dottorato, dan doctorat disamakan dengan doctoral; maestria, mestrado, dan magistrale dengan master; postdoc, pascadoktoral, dan posdoktoral dengan postdoctoral; kata sambung seperti de, la, der, dan und diabaikan; bentuk kepemilikan seperti Chancellor's disamakan dengan Chancellors. Mesin luring Flutter memakai aturan yang sama.
+- Pencarian memakai indeks per kata penting, sehingga pemeriksaan satu nama di antara 20.000 beasiswa sekitar 1 milidetik.
+
+### Sumber yang gagal beruntun dan jeda robots.txt
+
+- Sumber yang gagal dibaca lima kali berturut-turut dinonaktifkan otomatis (`perawatan.BATAS_GAGAL_BERUNTUN`). Dengan jadwal mingguan, itu berarti sekitar lima minggu gagal. Admin dapat mengaktifkannya kembali.
+- `Crawl-delay` di `robots.txt` dipatuhi per host sampai 60 detik.
+
+### Daftar riset sumber
+
+- Daftar lengkap ada di `apps/backend/scripts/data/sumber_beasiswa.tsv`: nama, penyelenggara, negara, jenjang, sasaran, tautan resmi, cara ambil, status `robots.txt`, status laman, tanggal diperiksa, jenis, aktif, jadwal, keputusan masuk, dan catatan. Negara memakai penulisan baku `app/rekomendasi/wilayah.py`, ditambah Internasional dan Uni Eropa.
+- Daftar dimasukkan per kelompok 50 sumber lewat `scripts/seed_sumber.py --tambah-saja --kelompok N`.
+- Aturan keputusan masuk:
+  - laman terbuka dan `robots.txt` mengizinkan atau tidak ada: `pantau_otomatis`, aktif;
+  - laman terbuka tetapi `robots.txt` belum terbaca dari lingkungan pengembang: `pantau_otomatis`, nonaktif, menunggu `scripts/periksa_robots.py` dari server;
+  - laman belum dapat dibuka: `tautan_keluar`, nonaktif (belum terverifikasi);
+  - laman dirender JavaScript, berupa gambar, atau `robots.txt` melarang bot AI secara khusus: `tautan_keluar`, aktif;
+  - kelayakan WNI belum jelas: `tautan_keluar`, nonaktif.
+- Situs agregator hanya dipakai untuk menemukan program. Google Scholar dan SINTA tidak disentuh. Tidak ada sumber yang melewati login, CAPTCHA, atau larangan `robots.txt`.
+- `scripts/periksa_robots.py` memeriksa dari server sumber yang masuk nonaktif karena `robots.txt` belum terbaca. Uji kering bawaan; dengan `--terapkan`, sumber yang diizinkan dan lamannya terbaca diaktifkan, dan sumber yang dilarang diubah menjadi tautan keluar.
+
+### Waktu rekomendasi
+
+Diukur dengan `scripts/ukur_skala.py` (data tiruan, tanpa basis data, prosesor Xeon 2,1 GHz):
+
+| Jumlah beasiswa | Hitungan pertama | Mahasiswa | Dosen | Memori hitungan |
+| --- | --- | --- | --- | --- |
+| 5.000 | 0,4 detik | 0,1 detik | 0,1 detik | 4 MB |
+| 20.000 | 2,0 detik | 0,6 detik | 0,5 detik | 16 MB |
+
+Sebelum perbaikan, hitungan 20.000 beasiswa memakan sekitar 3 detik setiap kali. Perbaikannya tanpa mengubah hasil: vektor teks beasiswa disimpan di cache dalam bentuk jarang (sekitar 17 MB untuk 20.000 beasiswa), dan ciri nama program disimpan di cache untuk pemeriksaan ganda. Waktu memuat beasiswa dari basis data dan menyisipkan hasil ke tabel `rekomendasi` tidak termasuk; ukur di server dengan `scripts/ukur_latensi.py`.
 
 ## Alur pemantau
 

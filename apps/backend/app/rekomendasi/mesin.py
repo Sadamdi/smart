@@ -4,7 +4,15 @@ import uuid
 from dataclasses import dataclass
 from datetime import date
 
-from app.rekomendasi.embedding import Pengemas, PengemasHash, kemiripan, teks_beasiswa, teks_profil
+from app.rekomendasi.embedding import (
+    Pengemas,
+    PengemasHash,
+    kemas_jarang,
+    kemiripan,
+    kemiripan_jarang,
+    teks_beasiswa,
+    teks_profil,
+)
 from app.rekomendasi.ganda import ciri, sama_program
 from app.rekomendasi.kelayakan import (
     BELUM,
@@ -137,13 +145,19 @@ def susun(
     catatan: str | None = None,
 ) -> list[HasilRekomendasi]:
     pengemas = pengemas or PengemasHash()
+    hash_saja = type(pengemas) is PengemasHash  # jalur cepat: vektor jarang dari cache, hasil sama dengan kemas()
     vek_profil = pengemas.kemas(teks_profil(minat, program_studi, profil.jenjang, kondisi_khusus, catatan))
     hasil: list[HasilRekomendasi] = []
     for b in beasiswa:
         if b.tenggat is not None and b.tenggat < hari_ini:
             continue
         kel: HasilKelayakan = nilai_kelayakan(b.syarat, profil, hari_ini)
-        mirip = kemiripan(vek_profil, pengemas.kemas(teks_beasiswa(b.nama, b.penyelenggara, b.manfaat)))
+        teks_b = teks_beasiswa(b.nama, b.penyelenggara, b.manfaat)
+        mirip = (
+            kemiripan_jarang(vek_profil, kemas_jarang(teks_b))
+            if hash_saja
+            else kemiripan(vek_profil, pengemas.kemas(teks_b))
+        )
         alasan = list(kel.alasan)
         if mirip >= 0.15:
             alasan.append("Minat dan program studi mirip dengan fokus beasiswa")

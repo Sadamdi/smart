@@ -70,7 +70,9 @@ async def _siklus(_: FastAPI):
 
         penjadwal = BackgroundScheduler(timezone="Asia/Jakarta")
         penjadwal.add_job(_tugas_validasi, "interval", minutes=10, max_instances=1, coalesce=True)
-        penjadwal.add_job(_tugas_pantau, "cron", hour=5, minute=30, max_instances=1)
+        # Pemantauan bertahap: tiap 20 menit pukul 00.00 sampai 06.59, beberapa sumber yang jatuh tempo per putaran,
+        # agar server satu proses tidak menjalankan ratusan sumber sekaligus.
+        penjadwal.add_job(_tugas_pantau, "cron", hour="0-6", minute="*/20", max_instances=1, coalesce=True)
         penjadwal.add_job(_tugas_kedaluwarsa, "cron", hour=0, minute=10, max_instances=1, coalesce=True)
         penjadwal.start()
     yield

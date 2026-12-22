@@ -126,6 +126,8 @@ class Sumber(IdMixin, WaktuMixin, Base):
     aktif: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     # jumlah perayapan gagal berturut-turut; kembali nol setelah berhasil, untuk melacak sumber bermasalah
     gagal_beruntun: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    # waktu pemantauan terakhir (berhasil atau gagal); bersama kolom jadwal menentukan kapan sumber dipantau lagi
+    dipantau_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Beasiswa(IdMixin, WaktuMixin, Base):

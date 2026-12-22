@@ -177,7 +177,7 @@ def test_pantau_sitemap_mendaftarkan_alamat_baru_saja(sesi, monkeypatch):  # noq
     )
     sesi.flush()
     r = pemantau_ai.pantau_sumber(sesi, S, s, HARI)
-    assert r == {"ditemukan": 2, "baru": 1}  # alfa sudah ada (kunci ab12); hanya beta baru
+    assert (r["ditemukan"], r["baru"]) == (2, 1)  # alfa sudah ada (kunci ab12); hanya beta baru
     baru = sesi.query(Beasiswa).filter_by(sumber_id=s.id, status="menunggu_validasi").one()
     assert baru.nama == "Beasiswa Beta" and baru.alasan_ditandai.startswith("Dari peta situs")
 
