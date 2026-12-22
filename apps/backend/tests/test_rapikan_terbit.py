@@ -57,8 +57,9 @@ def test_satu_program_beda_penulisan_tetap_duplikat():
     assert sama_program("AWS AI Academy", "AWS AI Academy 2026")
     assert sama_program("Beasiswa Sobat Bumi Kalimantan", "Beasiswa Sobat Bumi Kalimantan 2026")
     assert sama_program("YTB-IsDB Joint Scholarship Program 2025", "YTB–IsDB Joint Scholarship Program")
-    # nama pendek: dianggap sama karena penyelenggaranya sama
-    assert sama_program("Türkiye Scholarships (Graduate)", "Türkiye Scholarships: Graduate", "YTB", "YTB")
+    assert sama_program("Türkiye Scholarships (Graduate)", "Türkiye Scholarships: Graduate")
+    assert sama_program("Australia Awards", "Australia Awards 2026")
+    assert not sama_program("Beasiswa Prestasi Akademik", "Beasiswa Prestasi Akademik", "Univ A", "Univ B")
 
 
 def test_ciri_dan_tahun():

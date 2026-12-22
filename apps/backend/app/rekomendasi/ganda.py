@@ -5,8 +5,9 @@ Dua nama dianggap program yang sama hanya bila tidak ada pembeda di antara kedua
 - nomor angkatan romawi harus sama, misalnya Batch III dan Batch IV berbeda;
 - kata jalur, jenjang, atau bidang (master, doctoral, research, art, short course, dan sejenisnya) harus sama;
 - bila keduanya menyebut tahun, tahunnya harus sama. Nama bertahun dan nama tanpa tahun boleh dianggap satu program;
-- nama generik pendek (kurang dari tiga kata penting) hanya dianggap sama bila penyelenggara atau domain tautan resminya
-  sama, karena banyak kampus memakai nama seperti Beasiswa Prestasi.
+- nama generik pendek (satu kata penting, atau dua kata dengan kata deskriptif umum seperti prestasi) hanya dianggap sama
+  bila penyelenggara atau domain tautan resminya sama, karena banyak kampus memakai nama seperti Beasiswa Prestasi;
+- penulisan lintas bahasa disamakan lebih dulu (Bursları dan Scholarships, Doktora dan Doctoral, Lisans dan Undergraduate).
 """
 
 import re
@@ -28,8 +29,22 @@ ROMAWI = {
     "xviii", "xix", "xx",
 }  # fmt: skip
 _TAHUN = re.compile(r"^(19|20)\d{2}$")
-# kata generik: kurang dari tiga kata penting setelah kata umum, tahun, dan angka dibuang
-MINIMUM_KATA_KHAS = 3
+# Padanan lintas bahasa dan ejaan: None berarti kata umum yang dibuang (beasiswa dalam bahasa lain), selain itu kata baku.
+SINONIM: dict[str, str | None] = {
+    "burslari": None, "bursu": None, "burs": None, "beca": None, "becas": None, "bourse": None, "bourses": None,
+    "stipendium": None, "stipendien": None, "stipendi": None,
+    "doktora": "doctoral", "doktoral": "doctoral", "doktor": "doctoral", "phd": "doctoral",
+    "arastirma": "research", "riset": "research", "penelitian": "research",
+    "magister": "master", "masters": "master", "lisans": "undergraduate", "sarjana": "undergraduate",
+    "seni": "art", "arts": "art", "courses": "course",
+}  # fmt: skip
+# Kata deskriptif yang dipakai banyak kampus dan lembaga. Nama yang hanya satu kata penting, atau dua kata dengan salah
+# satunya kata ini (Beasiswa Prestasi, Beasiswa Prestasi Akademik), dianggap generik.
+GENERIK_UMUM = {
+    "prestasi", "berprestasi", "akademik", "nonakademik", "unggulan", "reguler", "mahasiswa", "kuliah", "pendidikan",
+    "bantuan", "kurang", "mampu", "yatim", "piatu", "daerah", "kampus", "internal", "eksternal", "khusus", "umum",
+    "mandiri", "penuh", "parsial", "tahfidz", "hafidz", "santri", "atlet", "afirmasi", "biaya", "studi",
+}  # fmt: skip
 AMBANG_MIRIP = 0.8
 
 
@@ -42,11 +57,12 @@ class Ciri:
 
     @property
     def generik(self) -> bool:
-        return len(self.kata) < MINIMUM_KATA_KHAS
+        return len(self.kata) < 2 or (len(self.kata) == 2 and bool(self.kata & GENERIK_UMUM))
 
 
 def _ascii(teks: str) -> str:
     """Huruf beraksen menjadi huruf dasar (Türkiye menjadi turkiye) agar penulisan berbeda tetap terbaca sama."""
+    teks = teks.replace("ı", "i").replace("ş", "s").replace("ğ", "g")  # huruf Turki tanpa bentuk terurai
     return "".join(c for c in unicodedata.normalize("NFKD", teks) if not unicodedata.combining(c))
 
 
@@ -56,7 +72,22 @@ def ciri(nama: str) -> Ciri:
     angka: set[str] = set()
     romawi: set[str] = set()
     tahun: set[str] = set()
-    for t in re.findall(r"[a-z0-9]+", teks):
+    token = re.findall(r"[a-z0-9]+", teks)
+    baku: list[str] = []
+    i = 0
+    while i < len(token):
+        t, lanjut = token[i], token[i + 1] if i + 1 < len(token) else ""
+        if (t, lanjut) in (("under", "graduate"), ("yuksek", "lisans")):
+            baku.append("undergraduate" if t == "under" else "master")
+            i += 2
+            continue
+        if t in SINONIM:
+            if SINONIM[t] is not None:
+                baku.append(SINONIM[t])
+        else:
+            baku.append(t)
+        i += 1
+    for t in baku:
         if _TAHUN.match(t):
             tahun.add(t)
         elif t.isdigit():
