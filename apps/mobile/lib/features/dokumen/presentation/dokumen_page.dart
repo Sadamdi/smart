@@ -204,7 +204,7 @@ class _DokumenPageState extends State<DokumenPage> {
           Text('Dokumen Saya', style: t.headlineMedium),
           const SizedBox(height: 6),
           Text(
-            'Unggah transkrip, CV, atau sertifikat agar IPK dan skor bahasa terisi otomatis.',
+            'Unggah transkrip, CV, atau sertifikat, lalu terapkan IPK dan skor bahasanya ke profil.',
             style: t.bodyMedium,
           ),
           const SizedBox(height: 4),
