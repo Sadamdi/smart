@@ -349,6 +349,10 @@ const _terbuka = [
   'mancanegara',
 ];
 final _pengecuali = RegExp(r'\b(bukan|selain|kecuali|non|asing|foreign)\b');
+// Kawasan yang pasti mencakup Indonesia. Asia Selatan, Asia Tengah, dan Asia Barat tidak termasuk.
+final _kawasanIndonesia = RegExp(
+  r'\basean\b|asia tenggara|south[- ]?east(ern)? asia|^asia(n)?$|asia[- ]?pa(c|s)if',
+);
 
 String _kanonNegara(String teks) {
   final t = teks.toLowerCase().trim();
@@ -466,6 +470,15 @@ HasilSyarat? _warga(String jenis, Map<String, dynamic>? batas, String? nilai) {
     return _tidakDiketahui(jenis, 'kewarganegaraan');
   }
   final k = _kanonNegara(nilai);
+  if (k == 'indonesia' &&
+      diminta.any((d) => _kawasanIndonesia.hasMatch(d.toLowerCase().trim()))) {
+    return HasilSyarat(
+      jenis,
+      _ok,
+      1.0,
+      alasan: 'Kawasan yang disyaratkan mencakup Indonesia',
+    );
+  }
   final deskriptif = [
     for (final d in diminta)
       if (!_pengecuali.hasMatch(d.toLowerCase()) &&

@@ -27,6 +27,8 @@ from app.core.config import Settings
 from app.core.errors import UpstreamUnavailable, ValidationFailed
 from app.models import Beasiswa, BerkasWajib, Pengaturan, Persyaratan, Sumber
 from app.rekomendasi.ganda import IndeksGanda
+from app.rekomendasi.kelayakan import GAGAL, ProfilKelayakan, periksa_syarat
+from app.rekomendasi.sasaran import TERMASUK_WNI, alasan_bukan_wni, nama_generik
 from app.rekomendasi.wilayah import negara_kanonik
 from app.services import laman, llm
 from app.services.admin import periksa_boleh_terbit
@@ -69,11 +71,17 @@ Keluarkan JSON dengan bentuk:
   "tenggat": "YYYY-MM-DD" atau null (batas akhir pendaftaran yang tertulis),
   "kutipan_tenggat": kutipan persis dari teks yang memuat tenggat, atau null,
   "persyaratan": [{{"jenis": salah satu dari {jenis}, "nilai": nilai sesuai jenis, "kutipan": kutipan persis}}],
-  "berkas": [nama berkas yang diminta, maksimal 15]
+  "berkas": [nama berkas yang diminta, maksimal 15],
+  "terbuka_untuk_wni": true bila laman menyatakan pelamar dari Indonesia, Asia, ASEAN, negara berkembang, atau semua
+    negara boleh mendaftar; false bila laman membatasi pelamar pada kewarganegaraan, negara asal, atau kelompok
+    masyarakat lain yang tidak mencakup warga negara Indonesia; null bila laman tidak menyebutnya,
+  "kutipan_kewarganegaraan": kutipan persis kalimat syarat kewarganegaraan atau negara asal pelamar, atau null
 }}
+WAJIB: bila laman menyebut syarat kewarganegaraan atau negara asal pelamar, masukkan juga sebagai persyaratan berjenis
+"kewarganegaraan" dengan nilai daftar negara atau kelompok yang disebut (misalnya ["Kolombia"] atau ["semua negara"]).
 Format "nilai" menurut jenis: ipk_minimum angka 0 sampai 4; semester_minimum dan semester_maksimum bilangan bulat;
 jenjang daftar kode jenjang; jenis_kampus "negeri" atau "swasta"; domisili daftar nama daerah; usia_maksimum,
-penghasilan_maksimum bilangan bulat (rupiah per bulan); kewarganegaraan teks; sertifikat_bahasa objek
+penghasilan_maksimum bilangan bulat (rupiah per bulan); kewarganegaraan teks atau daftar teks; sertifikat_bahasa objek
 {{"jenis":"toefl" atau "ielts","nilai":angka}}; lainnya teks syarat.
 
 TEKS LAMAN:
@@ -239,6 +247,9 @@ def syarat_valid(item: object, teks: str) -> tuple[str, dict] | None:
         sah = [str(x).strip() for x in (nilai if isinstance(nilai, list) else []) if str(x).strip()]
         return (jenis, {"nilai": sah[:20]}) if sah else None
     if jenis == "kewarganegaraan":
+        if isinstance(nilai, list):
+            sah = [str(x).strip()[:80] for x in nilai if str(x).strip()]
+            return (jenis, {"nilai": sah[:30]}) if sah else None
         return (jenis, {"nilai": str(nilai).strip()[:80]}) if isinstance(nilai, str) and nilai.strip() else None
     if jenis == "sertifikat_bahasa" and isinstance(nilai, dict):
         nama = str(nilai.get("jenis", "")).lower()
@@ -430,6 +441,10 @@ def validasi_beasiswa(
     masalah = masalah_tautan_atau_jenjang(b.tautan_resmi, b.nama)
     if masalah:
         return _selesai(b, "menunggu", f"Validasi: {masalah}. Perlu diperiksa admin.")
+    bukan_wni = alasan_tidak_terbuka_wni(b.nama, data, syarat, teks, b.negara)
+    if bukan_wni:
+        b.status = "ditolak"
+        return _selesai(b, "ditolak", f"Tidak terbuka untuk WNI: {bukan_wni}. Tidak dimasukkan.")
     if indeks is not None:
         sama = indeks.cari(b.nama, b.penyelenggara, b.tautan_resmi)
         if sama is not None and sama != b.id:
@@ -481,6 +496,30 @@ _JENIS_SYARAT = {
 _PORTAL_AGREGATOR = ("indbeasiswa.com", "infobeasiswa.id", "beasiswa.id")
 _NON_KULIAH = re.compile(r"\b(SMA|SMP|SD|SMK)\b|pelajar kelas|\bsiswa\b", re.IGNORECASE)
 _KULIAH = re.compile(r"mahasiswa|\b(D3|D4|S1|S2|S3)\b|kuliah|sarjana|magister|doktor", re.IGNORECASE)
+
+
+def alasan_tidak_terbuka_wni(
+    nama: str, data: dict, syarat: list[tuple[str, dict]], teks: str, negara: str | None = None
+) -> str | None:
+    """Alasan menolak beasiswa saat validasi karena tidak terbuka untuk WNI, atau None.
+
+    Tiga bukti, semuanya harus tegas: nama resmi menyebut kelompok atau warga negara lain (aturan yang sama dengan saat
+    masuk), AI menyatakan tidak terbuka untuk WNI dengan kutipan yang benar ada di laman dan tidak menyebut Indonesia
+    atau kawasan yang mencakupnya, atau syarat kewarganegaraan terukur gagal untuk warga negara Indonesia (aturan
+    kelayakan yang sama dengan rekomendasi; syarat yang berupa kalimat deskriptif tidak dianggap gagal)."""
+    alasan = alasan_bukan_wni(nama, negara)
+    if alasan:
+        return alasan
+    kutipan = data.get("kutipan_kewarganegaraan")
+    if data.get("terbuka_untuk_wni") is False and ada_kutipan(kutipan, teks) and not TERMASUK_WNI.search(str(kutipan)):
+        return f"laman menyebut {str(kutipan).strip()[:160]}"
+    wni = ProfilKelayakan(kewarganegaraan="Indonesia")
+    for jenis, batas in syarat:
+        hasil = periksa_syarat(jenis, batas, wni, date.today()) if jenis == "kewarganegaraan" else None
+        if hasil is not None and hasil.status == GAGAL:
+            daftar = batas.get("nilai")
+            return "untuk warga negara " + (", ".join(daftar) if isinstance(daftar, list) else str(daftar))[:160]
+    return None
 
 
 def masalah_tautan_atau_jenjang(url: str, nama: str) -> str | None:
@@ -633,6 +672,12 @@ def _simpan_temuan(
             rapikan_penyelenggara(item.get("penyelenggara") or None) if isinstance(item.get("penyelenggara"), str) else None
         )
         ringkas["ditemukan"] += 1
+        if alasan_bukan_wni(nama, sumber.negara):  # khusus warga negara atau kelompok lain: tidak disimpan
+            ringkas["bukan_wni"] = ringkas.get("bukan_wni", 0) + 1
+            continue
+        if nama_generik(nama):  # misalnya "Research Scholarship": tidak membedakan program mana pun
+            ringkas["generik"] = ringkas.get("generik", 0) + 1
+            continue
         sidik = _sidik(nama, sumber.url)
         if sesi.scalar(select(Beasiswa.id).where(Beasiswa.sumber_id == sumber.id, Beasiswa.sidik_isi == sidik)):
             continue

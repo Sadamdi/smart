@@ -97,6 +97,27 @@ String _dasar(String teks) {
   return b.toString();
 }
 
+final _hurufAtauTanda = RegExp(r'[\p{L}\p{M}]', unicode: true);
+final _deretKata = RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true);
+
+/// Sama dengan _bukan_latin() di backend: huruf di luar aksara Latin (Tionghoa, Jepang, Korea, Arab, Sirilik).
+bool _bukanLatin(int o) {
+  if (o < 0x0370 ||
+      (o >= 0x1E00 && o <= 0x1EFF) ||
+      (o >= 0x2C60 && o <= 0x2C7F) ||
+      (o >= 0xA720 && o <= 0xA7FF) ||
+      (o >= 0xFF21 && o <= 0xFF5A)) {
+    return false;
+  }
+  return _hurufAtauTanda.hasMatch(String.fromCharCode(o));
+}
+
+/// Sama dengan _kata_non_latin() di backend.
+List<String> _kataNonLatin(String teks) => [
+  for (final m in _deretKata.allMatches(teks))
+    if (m.group(0)!.runes.any(_bukanLatin)) m.group(0)!,
+];
+
 /// Sama dengan ciri() di backend: kata penting setelah padanan lintas bahasa, angka, nomor angkatan, dan tahun.
 Ciri ciri(String nama) {
   final teks = _dasar(nama.toLowerCase())
@@ -141,6 +162,8 @@ Ciri ciri(String nama) {
       kata.add(t);
     }
   }
+  // Nama tanpa kata Latin sama sekali (燕京奖学金): kata beraksara asli menjadi ciri, sama dengan backend.
+  if (kata.isEmpty) kata.addAll(_kataNonLatin(nama.toLowerCase()));
   return Ciri(kata, angka, romawi, tahun);
 }
 
@@ -149,8 +172,11 @@ String _domain(String? tautan) {
   return host.startsWith('www.') ? host.substring(4) : host;
 }
 
-String _ringkas(String? s) =>
-    (s ?? '').toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+String _ringkas(String? s) {
+  final t = (s ?? '').toLowerCase();
+  final latin = t.replaceAll(RegExp(r'[^a-z0-9]'), '');
+  return latin.isNotEmpty ? latin : _kataNonLatin(t).join();
+}
 
 bool _samaHimpunan(Set<String> a, Set<String> b) =>
     a.length == b.length && a.containsAll(b);

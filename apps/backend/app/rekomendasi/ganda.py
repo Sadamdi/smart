@@ -78,6 +78,33 @@ def _ascii(teks: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", teks) if not unicodedata.combining(c))
 
 
+def _bukan_latin(c: str) -> bool:
+    """Huruf di luar aksara Latin (Tionghoa, Jepang, Korea, Arab, Sirilik, Yunani, dan lainnya). Huruf Latin beraksen
+    (Türkiye, Universität) dan huruf Latin lebar penuh tetap dihitung Latin. Batasnya titik kode agar sama dengan Dart."""
+    o = ord(c)
+    if o < 0x0370 or 0x1E00 <= o <= 0x1EFF or 0x2C60 <= o <= 0x2C7F or 0xA720 <= o <= 0xA7FF or 0xFF21 <= o <= 0xFF5A:
+        return False
+    return unicodedata.category(c)[0] in "LM"
+
+
+def ada_huruf_non_latin(teks: str | None) -> bool:
+    return any(_bukan_latin(c) for c in teks or "")
+
+
+def _kata_non_latin(teks: str) -> list[str]:
+    """Kata (deret huruf, tanda, dan angka) yang memuat huruf non-Latin, misalnya 燕京奖学金 atau стипендия."""
+    hasil: list[str] = []
+    kini: list[str] = []
+    for c in teks + " ":
+        if unicodedata.category(c)[0] in "LMN":
+            kini.append(c)
+            continue
+        if kini and any(_bukan_latin(x) for x in kini):
+            hasil.append("".join(kini))
+        kini = []
+    return hasil
+
+
 @lru_cache(maxsize=25_000)
 def ciri(nama: str) -> Ciri:
     """Ciri pembanding nama program (murni, jadi hasilnya disimpan di cache untuk nama yang sering dibandingkan)."""
@@ -110,6 +137,10 @@ def ciri(nama: str) -> Ciri:
             romawi.add(t)
         elif t not in KATA_UMUM and t != "persen":
             kata.add(t)
+    if not kata:
+        # Nama tanpa kata Latin sama sekali (燕京奖学金): kata beraksara asli menjadi ciri, supaya nama yang sama tetap
+        # dikenali sama. Nama campuran tetap memakai kata Latinnya saja agar perbandingan lama tidak berubah.
+        kata.update(_kata_non_latin(nama.lower()))
     return Ciri(frozenset(kata), frozenset(angka), frozenset(romawi), frozenset(tahun))
 
 
@@ -118,9 +149,15 @@ def domain(tautan: str | None) -> str:
     return host.removeprefix("www.")
 
 
+def _ringkas(teks: str | None) -> str:
+    """Huruf dan angka Latin saja; bila tidak ada (nama penyelenggara beraksara non-Latin), kata non-Latinnya."""
+    t = (teks or "").lower()
+    return re.sub(r"[^a-z0-9]", "", t) or "".join(_kata_non_latin(t))
+
+
 def _sama_teks(a: str | None, b: str | None) -> bool:
-    x = re.sub(r"[^a-z0-9]", "", (a or "").lower())
-    return bool(x) and x == re.sub(r"[^a-z0-9]", "", (b or "").lower())
+    x = _ringkas(a)
+    return bool(x) and x == _ringkas(b)
 
 
 def sama_ciri(
