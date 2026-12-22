@@ -449,6 +449,18 @@ SUMBER_AWAL = [
     ("Crossref Funder Registry API", "https://api.crossref.org/funders", "rujukan", "Internasional", None, True),
     ("OpenAlex Funders API", "https://api.openalex.org/funders", "rujukan", "Internasional", None, True),
     ("Simpler Grants.gov", "https://simpler.grants.gov/", "rujukan", "Amerika Serikat", None, True),
+    # Tambahan 22 Desember 2026, program dosen PTKI/UIN. Beasiswa Unggulan Keagamaan Magister dan Doktor (BIB Kemenag)
+    # didaftarkan lewat Beasiswa LPDP Terintegrasi dan Beasiswa Kemenag, keduanya sudah ada di atas. Portal beasiswa
+    # luar negeri Kemenag belum dapat diperiksa dari lingkungan pengembang, jadi dimasukkan nonaktif sebagai tautan keluar
+    # dan baru diaktifkan admin setelah alamat dan robots.txt-nya diperiksa.
+    (
+        "Beasiswa Kemenag Luar Negeri (MORA Scholarship)",
+        "https://scholarship.kemenag.go.id/",
+        "tautan_keluar",
+        "Indonesia",
+        None,
+        False,
+    ),
 ]
 
 

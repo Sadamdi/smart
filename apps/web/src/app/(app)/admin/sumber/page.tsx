@@ -101,6 +101,9 @@ export default function KelolaSumber() {
                       <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-bold", s.status_terakhir === "gagal" ? "bg-danger-soft text-danger-ink" : s.status_terakhir === "berhasil" ? "bg-ok-soft text-ok" : "bg-c2 text-navy")}>
                         {STATUS[s.status_terakhir] ?? s.status_terakhir}
                       </span>
+                      {(s.gagal_beruntun ?? 0) > 1 && (
+                        <span className="ml-2 text-xs text-muted">{s.gagal_beruntun} kali berturut-turut</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <SaklarAktif id={s.id} aktif={s.aktif} />

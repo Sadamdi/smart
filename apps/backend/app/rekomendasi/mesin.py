@@ -1,11 +1,11 @@
 """Menggabungkan kelayakan dan kemiripan menjadi daftar rekomendasi terurut. Murni, tanpa basis data."""
 
-import re
 import uuid
 from dataclasses import dataclass
 from datetime import date
 
 from app.rekomendasi.embedding import Pengemas, PengemasHash, kemiripan, teks_beasiswa, teks_profil
+from app.rekomendasi.ganda import ciri, sama_program
 from app.rekomendasi.kelayakan import (
     BELUM,
     HAMPIR,
@@ -28,6 +28,7 @@ class MasukanBeasiswa:
     tenggat: date | None
     syarat: list[tuple[str, dict | None]]
     negara: str | None = None
+    tautan: str | None = None
 
 
 # Pengurang skor bila wilayah beasiswa berbeda dari tujuan studi yang dipilih dosen. Tidak mengubah kategori kelayakan,
@@ -57,58 +58,60 @@ def kepercayaan(jumlah_terukur: int) -> float:
     return 0.5 + 0.5 * min(max(jumlah_terukur, 0), TERUKUR_PENUH) / TERUKUR_PENUH
 
 
-_KATA_UMUM = {"beasiswa", "scholarship", "scholarships", "program", "programme", "the", "of", "for", "dan", "and"}
-_TAHUN = re.compile(r"\b(19|20)\d{2}(/\d{2,4})?\b")
-
-
-def kunci_nama(nama: str) -> tuple[str, ...]:
-    """Kata penting nama program tanpa tahun, tanda baca, dan kata umum, untuk mengenali program yang tercatat ganda."""
-    teks = _TAHUN.sub(" ", nama.lower())
-    kata = re.findall(r"[a-z0-9]+", teks)
-    return tuple(sorted({k for k in kata if k not in _KATA_UMUM}))
-
-
-# Kata yang membedakan jalur atau jenjang: dua nama yang hanya berbeda pada kata ini adalah program yang berbeda.
-_PEMBEDA = {
-    "graduate", "under", "undergraduate", "master", "masters", "magister", "sarjana", "doctoral", "doktor", "doktoral",
-    "phd", "postdoctoral", "postdoc", "research", "short", "course", "courses", "diploma", "s1", "s2", "s3", "d3", "d4",
-}  # fmt: skip
-
-
-def _mirip_nama(a: tuple[str, ...], b: tuple[str, ...]) -> bool:
-    if not a or not b:
-        return False
-    sa, sb = set(a), set(b)
-    if (sa ^ sb) & _PEMBEDA:
-        return False
-    kecil = min(len(sa), len(sb))
-    # nama pendek harus persis; nama panjang boleh berbeda satu atau dua kata (mis. nama gelombang atau singkatan)
-    if kecil < 3:
-        return sa == sb
-    return len(sa & sb) / len(sa | sb) >= 0.8
-
-
-# Program ganda dicari secara longgar hanya di bagian atas daftar agar biaya tetap kecil; sisanya cukup kunci persis.
+# Program ganda dicari secara longgar hanya di bagian atas daftar agar biaya tetap kecil; sisanya per kelompok kata.
 BATAS_GANDA_LONGGAR = 200
 
 
-def buang_ganda(hasil: list["HasilRekomendasi"], nama: dict[uuid.UUID, str]) -> list["HasilRekomendasi"]:
-    """Mempertahankan satu baris per program, yaitu yang urutannya paling atas, untuk daftar yang sudah terurut."""
+def kunci_nama(nama: str) -> tuple[str, ...]:
+    """Kata penting nama program (setelah padanan lintas bahasa), tanpa tahun, untuk mengelompokkan calon program ganda."""
+    c = ciri(nama)
+    return tuple(sorted(c.kata | {f"#{x}" for x in c.angka} | {f"~{x}" for x in c.romawi}))
+
+
+def buang_ganda(hasil: list["HasilRekomendasi"], beasiswa: dict[uuid.UUID, "MasukanBeasiswa"]) -> list["HasilRekomendasi"]:
+    """Mempertahankan satu baris per program, yaitu yang urutannya paling atas, untuk daftar yang sudah terurut.
+    Aturan program sama ada di app/rekomendasi/ganda.py (pembeda angka, angkatan, jalur, tahun, dan nama generik)."""
     tersimpan: list[HasilRekomendasi] = []
-    kunci_ada: set[tuple[str, ...]] = set()
-    atas: list[tuple[str, ...]] = []
+    per_kunci: dict[tuple[str, ...], list[MasukanBeasiswa]] = {}
+    atas: list[MasukanBeasiswa] = []
+
+    def sama(x: MasukanBeasiswa, y: MasukanBeasiswa) -> bool:
+        return sama_program(x.nama, y.nama, x.penyelenggara, y.penyelenggara, x.tautan, y.tautan)
+
     for r in hasil:
-        k = kunci_nama(nama.get(r.beasiswa_id, ""))
-        if k and k in kunci_ada:
+        b = beasiswa.get(r.beasiswa_id)
+        if b is None:
+            tersimpan.append(r)
             continue
-        if k and len(atas) < BATAS_GANDA_LONGGAR and any(_mirip_nama(k, x) for x in atas):
+        k = kunci_nama(b.nama)
+        if any(sama(b, x) for x in per_kunci.get(k, [])):
             continue
-        if k:
-            kunci_ada.add(k)
-            if len(atas) < BATAS_GANDA_LONGGAR:
-                atas.append(k)
+        if len(atas) < BATAS_GANDA_LONGGAR and any(sama(b, x) for x in atas):
+            continue
+        per_kunci.setdefault(k, []).append(b)
+        if len(atas) < BATAS_GANDA_LONGGAR:
+            atas.append(b)
         tersimpan.append(r)
     return tersimpan
+
+
+def _jenjang_program(syarat: list[tuple[str, dict | None]]) -> set[str]:
+    hasil: set[str] = set()
+    for j, b in syarat:
+        if j == "jenjang":
+            nilai = (b or {}).get("nilai")
+            hasil |= {str(x) for x in (nilai if isinstance(nilai, list) else [nilai] if nilai else [])}
+    return hasil
+
+
+def _catatan_target(profil: ProfilKelayakan, syarat: list[tuple[str, dict | None]]) -> str | None:
+    """Dosen boleh mengambil program sejenjang pendidikan terakhirnya, tetapi program yang sesuai target didahulukan."""
+    if profil.peran != "dosen" or not profil.jenjang_tuju:
+        return None
+    jenjang = _jenjang_program(syarat)
+    if not jenjang or jenjang & set(profil.jenjang_tuju):
+        return None
+    return f"Program jenjang {', '.join(sorted(jenjang))}, sedangkan target Anda {', '.join(profil.jenjang_tuju)}"
 
 
 @dataclass
@@ -150,6 +153,10 @@ def susun(
         if beda_tujuan:
             skor *= PENGALI_BEDA_TUJUAN
             kurang.append(beda_tujuan)
+        beda_target = _catatan_target(profil, b.syarat)
+        if beda_target:
+            skor *= PENGALI_BEDA_TUJUAN
+            kurang.append(beda_target)
         hasil.append(
             HasilRekomendasi(
                 b.id,
@@ -163,4 +170,4 @@ def susun(
             )
         )
     hasil.sort(key=lambda r: (URUTAN_KATEGORI[r.kategori], -r.skor, r.tenggat or date.max))
-    return buang_ganda(hasil, {b.id: b.nama for b in beasiswa})
+    return buang_ganda(hasil, {b.id: b for b in beasiswa})

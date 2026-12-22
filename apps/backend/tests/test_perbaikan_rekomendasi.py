@@ -99,8 +99,8 @@ def test_postdoc_berjenjang_pascadoktoral():
 def test_alasan_tidak_berulang():
     dosen = ProfilKelayakan(jenjang="S2", jenjang_tuju=["S3"], peran="dosen", status_kepegawaian="tetap_pns")
     syarat = [
-        ("lainnya", {"teks": "Dosen tetap perguruan tinggi vokasi"}),
-        ("lainnya", {"teks": "Diperuntukkan bagi dosen pada perguruan tinggi vokasi"}),
+        ("lainnya", {"teks": "Dosen tetap perguruan tinggi negeri"}),
+        ("lainnya", {"teks": "Diperuntukkan bagi dosen pada perguruan tinggi"}),
         ("jenjang", {"nilai": ["S3"]}),
     ]
     k = nilai_kelayakan(syarat, dosen, HARI)

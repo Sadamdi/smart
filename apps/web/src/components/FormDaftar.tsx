@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ApiError } from "@/lib/api";
 import { daftar, type PeranDaftar } from "@/lib/auth";
@@ -29,7 +29,7 @@ export function FormDaftar() {
   const router = useRouter();
   const [galat, setGalat] = useState<string | null>(null);
   const f = useForm<Nilai>({ resolver: zodResolver(skemaDaftar), defaultValues: { peran: "mahasiswa" } });
-  const peran = f.watch("peran");
+  const peran = useWatch({ control: f.control, name: "peran" });
   const e = f.formState.errors;
 
   async function kirimForm(v: Nilai) {

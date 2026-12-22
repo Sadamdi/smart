@@ -315,6 +315,7 @@ class MesinLokal {
       tahunMulaiMengabdi: (d['tahun_mulai_mengabdi'] as num?)?.toInt(),
       jumlahPublikasi:
           ((d['publikasi'] as Map?)?['jumlah_karya'] as num?)?.toInt(),
+      kampus: p['kampus'] as String?,
     );
   }
 
@@ -410,7 +411,10 @@ class MesinLokal {
     }
     const urutan = {memenuhi: 0, hampir: 1, belum: 2};
     // skor urutan memakai faktor kepercayaan seperti backend; kategori dan skor yang ditampilkan tidak berubah
-    double skorUrut(HasilLokal x) => x.h.skor * kepercayaan(x.h.jumlahTerukur);
+    double skorUrut(HasilLokal x) =>
+        x.h.skor *
+        kepercayaan(x.h.jumlahTerukur) *
+        (bedaTarget(profil, x.b['syarat'] as List?) ? pengaliBedaTujuan : 1.0);
     hasil.sort((a, b) {
       final k = urutan[a.h.kategori]!.compareTo(urutan[b.h.kategori]!);
       if (k != 0) return k;
@@ -421,7 +425,14 @@ class MesinLokal {
       );
     });
     _hari = hari;
-    return _hasil = buangGanda(hasil, (x) => '${x.b['nama'] ?? ''}');
+    return _hasil = buangGanda(
+      hasil,
+      (x) => (
+        nama: '${x.b['nama'] ?? ''}',
+        penyelenggara: x.b['penyelenggara'] as String?,
+        tautan: x.b['tautan_resmi'] as String?,
+      ),
+    );
   }
 
   bool _wilayahSesuai(HasilLokal x, String? wilayah) {

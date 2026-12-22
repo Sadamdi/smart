@@ -124,6 +124,8 @@ class Sumber(IdMixin, WaktuMixin, Base):
     jadwal: Mapped[str | None] = mapped_column(Text)  # ekspresi cron, kosong bila tidak dipantau
     status_terakhir: Mapped[str] = mapped_column(Text, nullable=False, server_default="belum_pernah")
     aktif: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    # jumlah perayapan gagal berturut-turut; kembali nol setelah berhasil, untuk melacak sumber bermasalah
+    gagal_beruntun: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
 
 
 class Beasiswa(IdMixin, WaktuMixin, Base):
