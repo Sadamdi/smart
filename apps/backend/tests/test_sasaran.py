@@ -34,6 +34,11 @@ S = Settings(ai_base_url="http://x", ai_api_key="k", ai_model="auto")
         "Mastercard Foundation Scholars Program for young Africans",
         "First Nations Graduate Award",
         "Vice-Chancellor Scholarship for Indian students",
+        "Canada Graduate Research Scholarships for Canadian citizens and permanent residents",
+        "Postgraduate Research Scholarship for UK nationals only",
+        "King Abdullah Scholarship Program for Saudi students",
+        "American Indian College Fund Scholarship",
+        "Adelaide Research Scholarship for domestic students",
     ],
 )
 def test_program_khusus_warga_atau_kelompok_lain(nama):
@@ -59,6 +64,25 @@ def test_program_khusus_warga_atau_kelompok_lain(nama):
         "American University of Sharjah Merit Scholarship",
         "Indigenous Knowledge Research Award",
         "Scholarship for Indonesian students",
+        # Laporan pemeriksa kedua (22 Desember 2026): kebangsaan yang merujuk bahasa, bidang, atau pemerintah penyelenggara.
+        "Chinese Government Scholarship for Chinese Language Students",
+        "Scholarship for Japanese Language Students",
+        "Taiwan Scholarship for Chinese Language Students",
+        "Japanese Studies Students Scholarship",
+        "MEXT Japanese Government Research Students",
+        "Turkish Government Scholarship Applicants",
+        "British Chevening Scholars",
+        "Arabic Language Scholarship for Non-Arab Students",
+        # Kata sifat tunggal dan pengecualian.
+        "Estonian National Scholarships (Harno)",
+        "Slovak National Scholarship Programme",
+        "Chinese Graduate School Scholarship",
+        "Korean Student Scholarship",
+        "Fellowship for women who are not U.S. citizens",
+        "Russian Language Students Scholarship",
+        "Latin American Studies Graduate Fellowship",
+        "English Language Teaching Students Grant",
+        "Global Korea Scholarship for Korean War veterans' descendants",
     ],
 )
 def test_program_terbuka_untuk_wni_tidak_ditolak(nama):
@@ -184,3 +208,17 @@ def test_skrip_saring_sasaran_memakai_aturan_yang_sama():
     assert alasan_tolak("research scholarship", "Hasil pemantauan, menunggu validasi").startswith("Nama program")
     assert alasan_tolak("Research Scholarship", pemantau_ai.ALASAN_SITEMAP) is None  # nama sementara peta situs
     assert alasan_tolak("Aalto Excellence Scholarship", None) is None
+
+
+def test_domestic_students_di_penyelenggara_indonesia_tidak_ditolak():
+    assert alasan_bukan_wni("Domestic Student Scholarship", "Indonesia") is None
+    assert alasan_bukan_wni("Domestic Student Scholarship", "Australia")
+    assert alasan_bukan_wni("Scholarship for Mexican students", "Indonesia")  # kebangsaan lain tetap ditolak
+
+
+def test_nama_sumber_terdaftar_tidak_ada_yang_ditolak():
+    """Semua sumber dipilih karena terbuka untuk WNI, jadi namanya tidak boleh terkena aturan sasaran."""
+    from scripts.seed_sumber import semua_sumber
+
+    ditolak = [n for n, _u, _j, negara, _jd, _a in semua_sumber() if alasan_bukan_wni(n, negara)]
+    assert not ditolak

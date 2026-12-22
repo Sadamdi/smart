@@ -17,7 +17,7 @@ _WARGA_LAIN = (
     r"colombian|mexican|chilean|peruvian|brazilian|argentin(e|ian)|ecuadorian|bolivian|venezuelan|uruguayan|paraguayan|"
     r"cuban|guatemalan|honduran|salvadoran|nicaraguan|costa rican|panamanian|dominican|puerto rican|jamaican|haitian|"
     r"latin american|latino|latina|latinx|hispanic|caribbean|"
-    r"canadian|american|u\.?s\.?|australian|new zealand(er)?|kiwi|british|uk|english|scottish|welsh|irish|"
+    r"canadian|american|u\.?s\.?|australian|new zealand(er)?|kiwi|british|uk|scottish|welsh|irish|"
     r"eu|eea|european|nordic|swiss|german|french|dutch|belgian|austrian|italian|spanish|portuguese|swedish|norwegian|"
     r"danish|finnish|icelandic|polish|czech|slovak|hungarian|romanian|bulgarian|greek|croatian|serbian|ukrainian|"
     r"estonian|latvian|lithuanian|"
@@ -29,10 +29,19 @@ _WARGA_LAIN = (
     r"singaporean|malaysian|thai|vietnamese|filipino|cambodian|lao|burmese|myanmar|bruneian|timorese|"
     r"kazakh|uzbek|kyrgyz|tajik|turkmen|russian"
 )
-_ORANG = r"(students?|citizens?|nationals?|residents?|applicants?|graduates?|women|youth|scholars?|learners?|people)"
+# Kata orang hanya bentuk jamak. Bentuk tunggal sering kata sifat atau nama program ("Estonian National Scholarships",
+# "Chinese Graduate School", "Korean Student Scholarship"), jadi diserahkan ke validasi.
+_ORANG = r"(students|citizens|nationals|residents|applicants|graduates|women|youth)"
+# Di antara sebutan kebangsaan dan kata orang hanya boleh ada kata jenjang ("Colombian master's students"). Kata lain
+# (Language, Studies, Government, Research, nama program) berarti kebangsaan itu merujuk bahasa, bidang, atau
+# penyelenggara, bukan pelamar: "Chinese Language Students", "Japanese Government Research Students".
+_JENJANG_SISIP = (
+    r"(?:master['\u2019]?s|masters|master|doctoral|phd|undergraduate|graduate|postgraduate|bachelor['\u2019]?s|"
+    r"bachelors|bachelor|sarjana|magister|doktoral)"
+)
 # "Colombian master's students", "for Mexican students", "UK and EU students", "US citizens".
 _POLA_WARGA = re.compile(
-    rf"\b(?:{_WARGA_LAIN})(?:\s+(?:and|or|&|/)\s+(?:{_WARGA_LAIN}))*\s+(?:[\w'\u2019-]+\s+){{0,2}}?{_ORANG}\b",
+    rf"\b(?:{_WARGA_LAIN})(?:\s+(?:and|or|&|/)\s+(?:{_WARGA_LAIN}))*\s+(?:{_JENJANG_SISIP}\s+){{0,2}}{_ORANG}\b",
     re.IGNORECASE,
 )
 # "for young Africans", "for Canadians": sebutan jamak sesudah kata untuk.
@@ -47,7 +56,7 @@ _DALAM_NEGERI = re.compile(
 # Kelompok masyarakat adat atau etnis di negara lain.
 _KELOMPOK_LAIN = re.compile(
     r"\baboriginal\b|\btorres strait\b|\bm[aā]ori\b|\bpasifika\b|\bpacific islanders?\b|\bfirst nations\b|"
-    r"\bnative american\b|\balaska native\b|\bnative hawaiian\b|\bm[eé]tis\b|\binuit\b|\bs[aá]mi\b|"
+    r"\bnative american\b|\bamerican indians?\b|\balaska native\b|\bnative hawaiian\b|\bm[eé]tis\b|\binuit\b|\bs[aá]mi\b|"
     r"\bindigenous\s+(australians?|canadians?|students?|applicants?|peoples?\s+of\s+(australia|canada))\b|"
     r"\b(black|bame)\s+(british|students?|applicants?)\b",
     re.IGNORECASE,
@@ -62,18 +71,29 @@ TERMASUK_WNI = re.compile(
 )
 
 
-def alasan_bukan_wni(nama: str | None) -> str | None:
+# "Non-Arab Students", "women who are not U.S. citizens": sebutan itu justru dikecualikan, jadi bukan pembatasan.
+_NON_SEBELUM = re.compile(r"\b(non[-\s]?|not\s+|bukan\s+|selain\s+|except\s+)$", re.IGNORECASE)
+
+
+def alasan_bukan_wni(nama: str | None, negara: str | None = None) -> str | None:
     """Alasan singkat bila nama program menyatakan tegas bahwa program itu khusus warga negara atau kelompok lain
-    yang tidak mencakup WNI; None bila tidak ada pembatasan tegas pada nama."""
+    yang tidak mencakup WNI; None bila tidak ada pembatasan tegas pada nama.
+
+    `negara` adalah negara penyelenggara bila diketahui. Untuk penyelenggara Indonesia, "domestic students" atau
+    "home students" berarti mahasiswa Indonesia, jadi tidak ditolak."""
     teks = (nama or "").strip()
     if not teks or TERMASUK_WNI.search(teks):
         return None
     m = _KELOMPOK_LAIN.search(teks)
     if m:
         return f"khusus kelompok {m.group(0)}"
-    m = _POLA_WARGA.search(teks) or _POLA_UNTUK.search(teks) or _DALAM_NEGERI.search(teks)
-    if m:
-        return f"khusus {m.group(0)}"
+    pola_semua = (
+        (_POLA_WARGA, _POLA_UNTUK) if (negara or "").strip() == "Indonesia" else (_POLA_WARGA, _POLA_UNTUK, _DALAM_NEGERI)
+    )
+    for pola in pola_semua:
+        for m in pola.finditer(teks):
+            if not _NON_SEBELUM.search(teks[: m.start()]):  # "Non-Arab Students" justru membuka untuk yang lain
+                return f"khusus {m.group(0)}"
     return None
 
 

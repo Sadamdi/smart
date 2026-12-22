@@ -21,8 +21,8 @@ from app.rekomendasi.sasaran import alasan_bukan_wni, nama_generik
 from app.services.pemantau_ai import ALASAN_SITEMAP
 
 
-def alasan_tolak(nama: str, alasan_lama: str | None) -> str | None:
-    bukan = alasan_bukan_wni(nama)
+def alasan_tolak(nama: str, alasan_lama: str | None, negara: str | None = None) -> str | None:
+    bukan = alasan_bukan_wni(nama, negara)
     if bukan:
         return f"Tidak terbuka untuk WNI: {bukan}. Tidak dimasukkan."
     if (alasan_lama or "") != ALASAN_SITEMAP and nama_generik(nama):
@@ -44,7 +44,7 @@ def main(terapkan: bool = False, termasuk_terbit: bool = False) -> None:
             .order_by(Sumber.nama, Beasiswa.nama)
         ).all()
         for b, sumber in baris:
-            alasan = alasan_tolak(b.nama, b.alasan_ditandai)
+            alasan = alasan_tolak(b.nama, b.alasan_ditandai, b.negara)
             if not alasan:
                 continue
             jumlah["bukan_wni" if alasan.startswith("Tidak terbuka") else "generik"] += 1

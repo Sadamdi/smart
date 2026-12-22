@@ -437,7 +437,7 @@ def validasi_beasiswa(
     masalah = masalah_tautan_atau_jenjang(b.tautan_resmi, b.nama)
     if masalah:
         return _selesai(b, "menunggu", f"Validasi: {masalah}. Perlu diperiksa admin.")
-    bukan_wni = alasan_tidak_terbuka_wni(b.nama, data, syarat, teks)
+    bukan_wni = alasan_tidak_terbuka_wni(b.nama, data, syarat, teks, b.negara)
     if bukan_wni:
         b.status = "ditolak"
         return _selesai(b, "ditolak", f"Tidak terbuka untuk WNI: {bukan_wni}. Tidak dimasukkan.")
@@ -494,14 +494,16 @@ _NON_KULIAH = re.compile(r"\b(SMA|SMP|SD|SMK)\b|pelajar kelas|\bsiswa\b", re.IGN
 _KULIAH = re.compile(r"mahasiswa|\b(D3|D4|S1|S2|S3)\b|kuliah|sarjana|magister|doktor", re.IGNORECASE)
 
 
-def alasan_tidak_terbuka_wni(nama: str, data: dict, syarat: list[tuple[str, dict]], teks: str) -> str | None:
+def alasan_tidak_terbuka_wni(
+    nama: str, data: dict, syarat: list[tuple[str, dict]], teks: str, negara: str | None = None
+) -> str | None:
     """Alasan menolak beasiswa saat validasi karena tidak terbuka untuk WNI, atau None.
 
     Tiga bukti, semuanya harus tegas: nama resmi menyebut kelompok atau warga negara lain (aturan yang sama dengan saat
     masuk), AI menyatakan tidak terbuka untuk WNI dengan kutipan yang benar ada di laman dan tidak menyebut Indonesia
     atau kawasan yang mencakupnya, atau syarat kewarganegaraan terukur gagal untuk warga negara Indonesia (aturan
     kelayakan yang sama dengan rekomendasi; syarat yang berupa kalimat deskriptif tidak dianggap gagal)."""
-    alasan = alasan_bukan_wni(nama)
+    alasan = alasan_bukan_wni(nama, negara)
     if alasan:
         return alasan
     kutipan = data.get("kutipan_kewarganegaraan")
@@ -665,7 +667,7 @@ def _simpan_temuan(
             rapikan_penyelenggara(item.get("penyelenggara") or None) if isinstance(item.get("penyelenggara"), str) else None
         )
         ringkas["ditemukan"] += 1
-        if alasan_bukan_wni(nama):  # khusus warga negara atau kelompok lain: tidak disimpan
+        if alasan_bukan_wni(nama, sumber.negara):  # khusus warga negara atau kelompok lain: tidak disimpan
             ringkas["bukan_wni"] = ringkas.get("bukan_wni", 0) + 1
             continue
         if nama_generik(nama):  # misalnya "Research Scholarship": tidak membedakan program mana pun
