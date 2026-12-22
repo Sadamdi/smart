@@ -43,8 +43,9 @@ class _TersimpanPageState extends State<TersimpanPage> {
   @override
   void initState() {
     super.initState();
-    // Selalu muat ulang saat halaman dibuka agar daftar mengikuti perubahan terbaru.
-    _c.daftar.muat();
+    // Selalu muat ulang saat halaman dibuka agar daftar mengikuti perubahan terbaru. Setelah bingkai pertama, karena
+    // Beranda di bawahnya memakai daftar yang sama dan tidak boleh dibangun ulang saat halaman ini sedang dibangun.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _c.daftar.muat());
   }
 
   Future<void> _hapus(BuildContext context, BeasiswaRingkas b) async {
