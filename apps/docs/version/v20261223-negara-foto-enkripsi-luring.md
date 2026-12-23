@@ -10,7 +10,7 @@
 | **Tipe** | Feature / Migration |
 | **Module** | backend, web, mobile |
 | **Branch** | `adam/negara-foto-enkripsi` |
-| **PR / Commit** | Diisi saat pull request dibuat |
+| **PR / Commit** | https://github.com/Sadamdi/smart/pull/178 |
 | **Last Updated** | 2026-12-24 |
 
 ## 1. Tujuan
