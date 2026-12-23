@@ -7,9 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/samudra.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/tombol_bulat.dart';
 import '../data/instansi_repository.dart';
 import '../domain/instansi.dart';
 import 'dosen_instansi_page.dart';
@@ -107,14 +107,7 @@ class _UnggahDosenPageState extends State<UnggahDosenPage> {
     final t = Theme.of(context).textTheme;
     final h = _hasil;
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 56,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: TombolBulat.kembali(context),
-        ),
-        title: Text('Unggah data dosen', style: t.titleMedium),
-      ),
+      appBar: const KepalaHalaman('Unggah data dosen'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

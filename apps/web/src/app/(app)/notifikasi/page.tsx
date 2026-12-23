@@ -27,6 +27,7 @@ export default function Notifikasi() {
           </Tombol>
         }
       />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <Tampil kueri={kueri} kosong={<KosongState ilustrasi={<Gulungan />} ikon={BellOff} judul="Belum ada notifikasi" pesan="Pengingat muncul di sini saat tenggat beasiswa tersimpan mendekat. Simpan beasiswa agar kamu mendapat pengingatnya." aksi={<TautanTombol href="/jelajah">Jelajah beasiswa</TautanTombol>} />}>
         {(daftar) => (
           <ul className="space-y-3">
@@ -58,6 +59,14 @@ export default function Notifikasi() {
           </ul>
         )}
       </Tampil>
+      <aside aria-label="Pengaturan pengingat" className="rounded-kartu bg-card p-5 text-center shadow-kartu">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/nyala.svg" alt="" className="mx-auto h-24 w-24" />
+        <p className="mt-3 font-bold text-navy">Pengingat lewat surel</p>
+        <p className="mt-1 text-sm text-ink">Atur lewat kanal mana kamu ingin diingatkan.</p>
+        <TautanTombol href="/pengaturan" className="mt-3">Atur pengingat</TautanTombol>
+      </aside>
+      </div>
     </div>
   );
 }

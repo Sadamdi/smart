@@ -34,9 +34,9 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
           <img src="/nyala.svg" alt="" width={40} height={40} className="h-10 w-10" />
           <span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/tulisan.svg" alt="SMART" className="tulisan-terang h-6" />
+            <img src="/tulisan.svg" alt="SMART" className="tulisan-terang h-9" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/tulisan-putih.svg" alt="SMART" className="tulisan-gelap h-6" />
+            <img src="/tulisan-putih.svg" alt="SMART" className="tulisan-gelap h-9" />
             {mode !== "mahasiswa" && <span className="block text-xs text-muted">{NAMA_MODE[mode]}</span>}
           </span>
         </Link>

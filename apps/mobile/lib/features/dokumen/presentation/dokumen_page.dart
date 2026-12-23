@@ -223,15 +223,34 @@ class _DokumenPageState extends State<DokumenPage> {
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton(
-            onPressed: kirim ? null : _unggah,
-            child: kirim
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Unggah Dokumen'),
+          Material(
+            color: Warna.kartu,
+            borderRadius: BorderRadius.circular(Jari.kartu),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Jari.kartu),
+              onTap: kirim ? null : _unggah,
+              child: CustomPaint(
+                painter: _GarisPutus(Warna.primary),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 22),
+                  child: Center(
+                    child: kirim
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Column(
+                            children: [
+                              Icon(Icons.upload_rounded, color: Warna.primary),
+                              const SizedBox(height: 6),
+                              Text('Unggah Dokumen', style: t.titleSmall),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 20),
           nilai.when(
@@ -485,4 +504,34 @@ class _KartuRuang extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Bingkai putus-putus kotak unggah.
+class _GarisPutus extends CustomPainter {
+  const _GarisPutus(this.warna);
+
+  final Color warna;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final jalur = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(1),
+          const Radius.circular(Jari.kartu),
+        ),
+      );
+    final kuas = Paint()
+      ..color = warna
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final m in jalur.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 11) {
+        canvas.drawPath(m.extractPath(d, d + 6), kuas);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GarisPutus lama) => lama.warna != warna;
 }

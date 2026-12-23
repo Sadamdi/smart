@@ -67,8 +67,10 @@ export function TumpukanKartu({ daftar }: { daftar: Rekomendasi[] }) {
     );
 
   const b = r.beasiswa;
+  const berikutnya = antrean.slice(1, 5);
   return (
-    <div className="mx-auto max-w-md">
+    <div className={berikutnya.length ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]" : undefined}>
+    <div className="mx-auto w-full max-w-md lg:max-w-3xl">
       <div className="relative">
         {antrean.length > 2 && <span aria-hidden className="absolute inset-x-8 -bottom-4 h-8 rounded-b-[24px] bg-c3" />}
         {antrean.length > 1 && <span aria-hidden className="absolute inset-x-4 -bottom-2 h-8 rounded-b-[24px] bg-c4" />}
@@ -88,11 +90,11 @@ export function TumpukanKartu({ daftar }: { daftar: Rekomendasi[] }) {
             transform: `translateX(${geser}px) rotate(${Math.max(-8, Math.min(8, geser / 20))}deg)`,
             transition: diseret ? "none" : "transform 280ms cubic-bezier(.22,1,.36,1)",
           }}
-          className="halaman-masuk relative touch-pan-y select-none overflow-hidden rounded-[24px] border border-c4/60 bg-card shadow-kartu"
+          className="halaman-masuk relative touch-pan-y select-none overflow-hidden rounded-[24px] bg-card shadow-kartu lg:grid lg:grid-cols-[2fr_3fr]"
         >
-          <div className="flex h-40 items-center justify-center bg-c2">
+          <div className="flex h-40 items-center justify-center bg-c3 lg:h-full lg:min-h-80">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={gambarBeasiswa(b)} alt="" draggable={false} className="h-36" />
+            <img src={gambarBeasiswa(b)} alt="" draggable={false} className="h-36 lg:h-52" />
           </div>
           <div className="p-5">
             <h2 className="text-xl font-bold leading-snug text-navy">{b.nama}</h2>
@@ -133,6 +135,23 @@ export function TumpukanKartu({ daftar }: { daftar: Rekomendasi[] }) {
         <p className="text-sm text-muted">{antrean.length} kartu tersisa</p>
         {tombolUlang}
       </div>
+    </div>
+    {berikutnya.length > 0 && (
+      <aside aria-label="Berikutnya" className="rounded-kartu bg-card p-4 shadow-kartu">
+        <p className="mb-3 text-sm font-bold text-navy">Berikutnya</p>
+        <ul className="space-y-2">
+          {berikutnya.map((x) => (
+            <li key={x.beasiswa.id}>
+              <Link href={`/beasiswa/${x.beasiswa.id}`} className="flex items-center gap-3 rounded-[14px] bg-c1 p-2.5 hover:bg-c2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={gambarBeasiswa(x.beasiswa)} alt="" className="h-10 w-10 shrink-0 rounded-[10px] bg-c3 object-contain p-1" />
+                <span className="line-clamp-2 text-sm font-semibold text-navy">{x.beasiswa.nama}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    )}
     </div>
   );
 }

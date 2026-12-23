@@ -204,6 +204,7 @@ export default function Pengaturan() {
   return (
     <div className="halaman-masuk space-y-6">
       <JudulHalaman judul="Pengaturan" deskripsi="Tampilan, pengingat, keamanan akun, dan data pribadi Anda." />
+      <div className="gap-6 lg:columns-2 2xl:columns-3 [&>*]:mb-6 [&>*]:break-inside-avoid">
       <Tampilan />
       <Kartu>
         <h2 className="mb-1 text-lg font-bold text-navy">Preferensi pengingat</h2>
@@ -288,6 +289,7 @@ export default function Pengaturan() {
           </p>
         )}
       </Kartu>
+      </div>
     </div>
   );
 }

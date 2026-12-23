@@ -1,7 +1,7 @@
 ﻿name: smart_mobile
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.21.0+34
+version: 1.22.0+35
 
 environment:
   sdk: ^3.13.7
@@ -46,6 +46,8 @@ flutter:
     - assets/nyala.svg
     - assets/nyala-girang.svg
     - assets/tulisan.svg
+    - assets/tulisan-putih.svg
+    - assets/merek/
     - assets/gambar/
     - assets/google_fonts/
     - assets/data/

@@ -47,14 +47,15 @@ class _SmartAppState extends State<SmartApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _router = buatRouter(_segarkan);
+    _router = buatRouter(_segarkan, mulai: widget.pembuka);
     _pantau = ever(Get.find<AuthController>().state, (_) => _segarkan.ping());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Aplikasi dibuka kembali: unggah berkas yang diantrekan saat luring, tanpa menunggu pengguna mengobrol.
-    if (state == AppLifecycleState.resumed && Get.isRegistered<DokumenRepository>()) {
+    if (state == AppLifecycleState.resumed &&
+        Get.isRegistered<DokumenRepository>()) {
       unawaited(Get.find<DokumenRepository>().kirimTertunda());
     }
   }

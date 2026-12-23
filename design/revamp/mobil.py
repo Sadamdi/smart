@@ -177,9 +177,24 @@ def notifikasi():
     return atas("Notifikasi", "cek") + "<h3>Hari ini</h3>" + d
 
 
+BUTIR = [("alat", "Keahlian", "Python dan analisis data", "Dari dokumen", True), ("orang", "Organisasi", "Pengurus himpunan mahasiswa", "Ditulis sendiri", True), ("bintang", "Prestasi", "Finalis lomba tingkat nasional", "Dari percakapan", True), ("obrol", "Kepribadian", "Suka memimpin tim kecil", "Dari percakapan", False)]
+
+
+def kartu_memori(n, k, j, asal, on):
+    return f"<div class='mini memo {'' if on else 'mati'}'>{bulatik(n)}<div class=isi><small>{k}</small><b>{j}</b><small>{asal}</small></div>{saklar(on)}</div>"
+
+
+def ringkas_memori():
+    return f"<div class=hero><div><b>Pakai memori</b><p>Jawaban lebih personal, sedikit lebih lambat.</p>{saklar(True)}</div>{art('tunas', 110)}</div><div class=prog><i style='width:75%'></i></div><small>3 dari 4 dipakai, sekitar 42 token per pertanyaan</small>"
+
+
 def memori():
-    d = "".join(f"<div class=mini><div class=isi><small>{k}</small><b>{j}</b></div>{saklar(o)}</div>" for k, j, o in [("Keahlian", "Python, analisis data", True), ("Organisasi", "Pengurus himpunan", True), ("Prestasi", "Finalis lomba tingkat nasional", True), ("Minat", "Kecerdasan buatan", True), ("Kepribadian", "Suka memimpin tim kecil", False)])
-    return atas("Memori Pintar", "tambah") + f"<div class=hero><div><b>Pakai memori</b><p>Jawaban lebih personal, sedikit lebih lambat.</p>{saklar(True)}</div>{art('tunas', 110)}</div><div style='height:12px'></div>" + d
+    return atas("Memori Pintar", "tambah") + ringkas_memori() + chips(["Semua 4", "Keahlian 1", "Prestasi 1", "Organisasi 1"]) + "".join(kartu_memori(*x) for x in BUTIR) + "<small class=tgh>Terenkripsi, hanya kamu yang bisa melihat.</small>"
+
+
+def memori_rinci():
+    data = "".join(f"<div class=sy><div class=isi><small>{k}</small><b>{v}</b></div></div>" for k, v in [("Jenis", "keahlian"), ("Sumber", "dokumen"), ("Dibuat", "23 Desember 2026"), ("Status", "dipakai")])
+    return atas("Memori Pintar", "tambah") + ringkas_memori() + f"<div class=lembar><div class=memo-kepala>{bulatik('alat')}<div class=isi><small>Keahlian</small><b>Python dan analisis data</b></div></div>{data}<div class=mentah>Data asli: jenis, isi, sumber, aktif, dibuat_pada</div>{tbl('Sunting', None, '', True)}<div style='height:8px'></div>{tbl('Hapus', None, 'bahaya', True)}</div>"
 
 
 def pengaturan():
@@ -237,15 +252,16 @@ LAYAR = [
     ("Masuk", "Pembuka", pembuka), ("Masuk", "Masuk", masuk), ("Masuk", "Daftar: peran", daftar), ("Masuk", "Daftar: akun", daftar2), ("Masuk", "Wajib perbarui", perbarui),
     (M, "Beranda", beranda), (M, "Rekomendasi, kartu", rekomendasi), (M, "Rekomendasi, habis", rekomendasi_habis), (M, "Jelajah", jelajah), (M, "Jelajah luar negeri", jelajah_ln), (M, "Detail", detail),
     (M, "Tersimpan", tersimpan), (M, "Persiapan pendaftaran", persiapan), (M, "Kalender", kalender), (M, "Kalender sebulan", kalender_bulan), (M, "Asisten", chat), (M, "Menu titik tiga", chat_menu), (M, "Pengaturan Asisten", asisten_atur),
-    (M, "Akun", akun), (M, "Profil akademik", profil), (M, "Dokumen", dokumen), (M, "Notifikasi", notifikasi), (M, "Memori Pintar", memori), (M, "Pengaturan", pengaturan), (M, "Keadaan layar", keadaan),
+    (M, "Akun", akun), (M, "Profil akademik", profil), (M, "Dokumen", dokumen), (M, "Notifikasi", notifikasi), (M, "Memori Pintar", memori), (M, "Memori Pintar, rincian", memori_rinci), (M, "Pengaturan", pengaturan), (M, "Keadaan layar", keadaan),
     ("Dosen", "Beranda dosen", beranda_dosen), ("Dosen", "Profil dosen", profil_dosen),
     ("Admin", "Admin instansi", instansi), ("Admin", "Data dosen", data_dosen), ("Admin", "Admin sistem", admin), ("Admin", "Periksa data", admin_periksa),
 ]
 # layar dengan kepala berwarna menggambar bilah status sendiri
 TANPA_STATUS = {"Kalender", "Kalender sebulan"}
-GELAP = ["Beranda", "Rekomendasi, kartu", "Jelajah luar negeri", "Detail", "Persiapan pendaftaran", "Kalender", "Kalender sebulan", "Asisten", "Akun", "Masuk", "Beranda dosen", "Admin sistem"]
+GELAP = ["Memori Pintar", "Memori Pintar, rincian", "Beranda", "Rekomendasi, kartu", "Jelajah luar negeri", "Detail", "Persiapan pendaftaran", "Kalender", "Kalender sebulan", "Asisten", "Akun", "Masuk", "Beranda dosen", "Admin sistem"]
 
 CSS = """
+.memo.mati{opacity:.55}.memo small+b{margin:1px 0}.memo-kepala{display:flex;gap:12px;align-items:center;margin-bottom:6px}.lembar{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:28px 28px 0 0;padding:22px 20px 26px;box-shadow:0 -10px 40px rgba(3,10,30,.35)}.mentah{font-size:12px;color:var(--sub);background:var(--bg);border-radius:14px;padding:12px;margin:12px 0}
 .merk{display:flex;justify-content:center;margin:0 0 18px}
 .langitm{display:flex;align-items:center;background:var(--a4);color:#fff;margin:-44px -20px 0;padding:60px 14px 46px 24px;height:264px}.langitm h1{font-size:28px;margin:18px 0 6px}.langitm p{color:#c6d6f8;font-size:13px}
 .lembar2{background:var(--bg);margin:-28px -20px 0;border-radius:30px 30px 0 0;padding:26px 24px;position:relative}
