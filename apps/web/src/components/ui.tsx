@@ -65,7 +65,7 @@ export function Medan({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+      <span className="mb-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
         {label}
         {wajib === true && (
           <span className="rounded-full bg-c3 px-2 py-0.5 text-[10px] normal-case tracking-normal text-primary">Wajib untuk rekomendasi</span>
@@ -118,7 +118,7 @@ export function Pilihan({ className, children, ...p }: SelectHTMLAttributes<HTML
 }
 
 export function Kartu({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cx("rounded-kartu border border-c4/60 bg-card p-5 shadow-kartu sm:p-6", className)}>{children}</section>;
+  return <section className={cx("rounded-kartu bg-card p-5 shadow-kartu sm:p-6", className)}>{children}</section>;
 }
 
 export function JudulHalaman({ judul, deskripsi, aksi }: { judul: string; deskripsi?: string; aksi?: ReactNode }) {
@@ -217,8 +217,8 @@ export function ChipStatus({ kategori, teks }: { kategori: string; teks?: string
 
 export function Metrik({ label, nilai, catatan, memuat, nada }: { label: string; nilai: ReactNode; catatan?: ReactNode; memuat?: boolean; nada?: "utama" | "bahaya" }) {
   return (
-    <div className="rounded-kartu border border-c4/60 bg-card p-5 shadow-kartu">
-      <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{label}</p>
+    <div className="rounded-[18px] bg-card p-4 shadow-kartu">
+      <p className="text-xs font-semibold text-muted">{label}</p>
       {memuat ? (
         <>
           <span className="sr-only" role="status">Memuat</span>

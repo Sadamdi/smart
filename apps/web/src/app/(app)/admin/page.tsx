@@ -36,6 +36,17 @@ export default function AdminDashboard() {
           const tindakan = daftarTindakan(l);
           return (
             <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Link href="/admin/antrean" className="block rounded-kartu focus-visible:outline-2">
+                  <Metrik label="Menunggu validasi" nilai={l.beasiswa_per_status.menunggu_validasi ?? 0} catatan="Buka antrean" nada={(l.beasiswa_per_status.menunggu_validasi ?? 0) > 0 ? "utama" : undefined} />
+                </Link>
+                <Metrik label="Beasiswa terbit" nilai={l.beasiswa_per_status.terbit ?? 0} catatan="Tampil ke mahasiswa" />
+                <Link href="/admin/sumber" className="block rounded-kartu focus-visible:outline-2">
+                  <Metrik label="Sumber terpantau" nilai={l.jumlah_sumber} catatan={`${l.sumber_per_status.gagal ?? 0} gagal pada pemeriksaan terakhir`} nada={(l.sumber_per_status.gagal ?? 0) > 0 ? "bahaya" : undefined} />
+                </Link>
+                <Metrik label="Mahasiswa terdaftar" nilai={l.jumlah_mahasiswa} />
+              </div>
+              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <Kartu>
                 <h2 className="mb-3 text-lg font-bold text-navy">Perlu tindakan</h2>
                 {tindakan.length === 0 ? (
@@ -57,15 +68,22 @@ export default function AdminDashboard() {
                   </ul>
                 )}
               </Kartu>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Link href="/admin/antrean" className="block rounded-kartu focus-visible:outline-2">
-                  <Metrik label="Menunggu validasi" nilai={l.beasiswa_per_status.menunggu_validasi ?? 0} catatan="Buka antrean" nada={(l.beasiswa_per_status.menunggu_validasi ?? 0) > 0 ? "utama" : undefined} />
-                </Link>
-                <Metrik label="Beasiswa terbit" nilai={l.beasiswa_per_status.terbit ?? 0} catatan="Tampil ke mahasiswa" />
-                <Link href="/admin/sumber" className="block rounded-kartu focus-visible:outline-2">
-                  <Metrik label="Sumber terpantau" nilai={l.jumlah_sumber} catatan={`${l.sumber_per_status.gagal ?? 0} gagal pada pemeriksaan terakhir`} nada={(l.sumber_per_status.gagal ?? 0) > 0 ? "bahaya" : undefined} />
-                </Link>
-                <Metrik label="Mahasiswa terdaftar" nilai={l.jumlah_mahasiswa} />
+                <Kartu>
+                  <h2 className="mb-3 text-lg font-bold text-navy">Beasiswa per status</h2>
+                  <ul className="space-y-3">
+                    {Object.entries(l.beasiswa_per_status).map(([nama, jumlah]) => {
+                      const total = Object.values(l.beasiswa_per_status).reduce<number>((t, n) => t + (n ?? 0), 0);
+                      return (
+                        <li key={nama} className="text-sm text-ink">
+                          <span className="capitalize">{nama.replaceAll("_", " ")}</span>, {jumlah}
+                          <div aria-hidden className="mt-1 h-2 overflow-hidden rounded-full bg-c4">
+                            <div className="h-full rounded-full bg-fill" style={{ width: `${total ? ((jumlah ?? 0) / total) * 100 : 0}%` }} />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Kartu>
               </div>
             </div>
           );

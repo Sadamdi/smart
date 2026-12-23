@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'theme/app_theme.dart';
@@ -13,6 +14,7 @@ import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/auth_pages.dart';
 import '../features/beasiswa/presentation/detail_page.dart';
 import '../features/beasiswa/presentation/jelajah_page.dart';
+import '../features/beasiswa/presentation/persiapan_page.dart';
 import '../features/beasiswa/presentation/tersimpan_page.dart';
 import '../features/beranda/presentation/beranda_page.dart';
 import '../features/chat/presentation/chat_page.dart';
@@ -80,6 +82,10 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
       GoRoute(path: '/daftar', builder: (_, _) => const DaftarPage()),
       GoRoute(path: '/notifikasi', builder: (_, _) => const NotifikasiPage()),
       GoRoute(path: '/tersimpan', builder: (_, _) => const TersimpanPage()),
+      GoRoute(
+        path: '/persiapan/:id',
+        builder: (_, s) => PersiapanPage(id: s.pathParameters['id']!),
+      ),
       GoRoute(path: '/dokumen', builder: (_, _) => const DokumenPage()),
       GoRoute(path: '/memori', builder: (_, _) => const MemoriPage()),
       GoRoute(path: '/chat/sesi', builder: (_, _) => const SesiPage()),
@@ -293,7 +299,6 @@ class _Cangkang extends StatelessWidget {
     );
   }
 }
-
 
 /// Pemberitahuan "mode luring": muncul sebentar saat jaringan putus (atau mode luring dipilih), lalu menghilang sendiri
 /// agar tidak menutupi isi halaman. Muncul lagi bila status berubah.

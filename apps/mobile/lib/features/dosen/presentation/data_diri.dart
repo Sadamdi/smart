@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/samudra.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../auth/domain/pengguna.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -99,9 +101,8 @@ class _UbahDataDiriPageState extends State<UbahDataDiriPage> {
       ),
     );
     if (!ok || !mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Data diri disimpan.')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Data diri disimpan.')));
     Navigator.of(context).pop();
   }
 
@@ -109,7 +110,7 @@ class _UbahDataDiriPageState extends State<UbahDataDiriPage> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Data diri')),
+      appBar: const KepalaHalaman('Data diri'),
       body: Form(
         key: _kunci,
         child: ListView(

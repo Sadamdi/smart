@@ -58,4 +58,15 @@ class TersimpanController extends GetxController {
     }
     _segarkan();
   }
+
+  final rencana = <String, String>{}.obs;
+
+  /// Gagal memuat status tidak menghalangi daftar: semua dianggap baru disimpan.
+  Future<void> muatRencana() async {
+    try {
+      rencana.assignAll(
+        await Get.find<BeasiswaRepository>().rencanaTersimpan(),
+      );
+    } catch (_) {}
+  }
 }

@@ -8,7 +8,7 @@ import '../../../core/lokal/ekstrak_teks.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/state_widgets.dart';
-import '../../../core/widgets/tombol_bulat.dart';
+import '../../../core/widgets/samudra.dart';
 import '../data/dokumen_repository.dart';
 import '../domain/dokumen.dart';
 import '../../chat/presentation/chat_controller.dart';
@@ -191,18 +191,10 @@ class _DokumenPageState extends State<DokumenPage> {
     final pilihanJenis = _c.jenis.value;
     final kirim = _c.mengirim.value;
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 56,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: TombolBulat.kembali(context),
-        ),
-      ),
+      appBar: const KepalaHalaman('Dokumen Saya'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
-          Text('Dokumen Saya', style: t.headlineMedium),
-          const SizedBox(height: 6),
           Text(
             'Unggah transkrip, CV, atau sertifikat, lalu terapkan IPK dan skor bahasanya ke profil.',
             style: t.bodyMedium,
@@ -249,8 +241,7 @@ class _DokumenPageState extends State<DokumenPage> {
               if (daftar.isEmpty) {
                 return const KosongState(
                   judul: 'Belum ada dokumen',
-                  pesan:
-                      'Pilih jenis dokumen, lalu unggah CV atau sertifikat. Nilai pentingnya dibaca untuk mengisi profil lebih cepat.',
+                  pesan: 'Pilih jenis dokumen, lalu unggah CV atau sertifikat. Nilai pentingnya dibaca untuk mengisi profil lebih cepat.',
                   ikon: Icons.description_outlined,
                 );
               }
@@ -419,7 +410,6 @@ class _KartuDokumen extends StatelessWidget {
   }
 }
 
-
 /// Pemakaian ruang dokumen di server beserta tombol bersihkan manual.
 class _KartuRuang extends StatelessWidget {
   const _KartuRuang(this.data, this.onBersihkan);
@@ -439,8 +429,11 @@ class _KartuRuang extends StatelessWidget {
     String mb(int b) {
       if (b < 1024 * 1024) return '${(b / 1024).round()} KB';
       final v = b / (1024 * 1024);
-      return v == v.roundToDouble() ? '${v.round()} MB' : '${v.toStringAsFixed(1)} MB';
+      return v == v.roundToDouble()
+          ? '${v.round()} MB'
+          : '${v.toStringAsFixed(1)} MB';
     }
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

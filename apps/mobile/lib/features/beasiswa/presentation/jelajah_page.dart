@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/cincin_skor.dart';
-import '../../../core/widgets/kartu_beasiswa.dart';
+import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
 import 'jelajah_controller.dart';
@@ -48,11 +49,6 @@ class _JelajahPageState extends State<JelajahPage> {
     _tunda = Timer(const Duration(milliseconds: 400), () => _c.cari(v));
   }
 
-  OutlineInputBorder _bulat(Color c, [double w = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(24),
-    borderSide: BorderSide(color: c, width: w),
-  );
-
   @override
   Widget build(BuildContext context) => Obx(() => _bangun(context));
 
@@ -60,36 +56,41 @@ class _JelajahPageState extends State<JelajahPage> {
     final s = _c.state.value;
     final c = _c;
     final tersimpan = _simpan.ids;
-    final t = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: const SmartAppBar(),
+      appBar: const SmartAppBar(judul: 'Jelajah'),
       body: RefreshIndicator(
         onRefresh: c.muat,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            Text('Jelajah Beasiswa', style: t.headlineMedium),
-            const SizedBox(height: 4),
-            Text(
-              'Beasiswa terbit yang tenggatnya belum lewat.',
-              style: t.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _cari,
-              onChanged: _onCari,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Cari nama beasiswa atau penyelenggara',
-                prefixIcon: const Icon(Icons.search),
-                border: _bulat(Warna.outline),
-                enabledBorder: _bulat(Warna.outline),
-                focusedBorder: _bulat(Warna.primary, 2),
-              ),
+            KotakCari(
+              petunjuk: 'Cari nama atau penyelenggara',
+              pengendali: _cari,
+              onUbah: _onCari,
             ),
             const SizedBox(height: 12),
             TabWilayah(nilai: s.wilayah, onPilih: c.pilihWilayah),
+            if (s.wilayah == 'luar') ...[
+              const SizedBox(height: 8),
+              ExcludeSemantics(
+                child: SvgPicture.asset('assets/gambar/globe.svg', height: 120),
+              ),
+              if (s.daftarNegara.isNotEmpty)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final n in <String?>[null, ...s.daftarNegara])
+                        _Negara(
+                          nama: n,
+                          terpilih: s.negara == n,
+                          onTap: () => c.pilihNegara(n),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
             const SizedBox(height: 12),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -153,7 +154,7 @@ class _JelajahPageState extends State<JelajahPage> {
               ),
               const SizedBox(height: 4),
               for (final b in s.items) ...[
-                KartuBeasiswa(
+                BarisBeasiswa(
                   key: ValueKey(b.id),
                   beasiswa: b,
                   tersimpan: tersimpan.contains(b.id),
@@ -164,7 +165,6 @@ class _JelajahPageState extends State<JelajahPage> {
                   ),
                   onBuka: () => context.push('/beasiswa/${b.id}'),
                 ),
-                const SizedBox(height: 12),
               ],
               if (s.galatLagi != null)
                 Padding(
@@ -191,6 +191,70 @@ class _JelajahPageState extends State<JelajahPage> {
                 ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bulatan negara tujuan; null berarti semua negara.
+class _Negara extends StatelessWidget {
+  const _Negara({
+    required this.nama,
+    required this.terpilih,
+    required this.onTap,
+  });
+
+  final String? nama;
+  final bool terpilih;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = nama ?? 'Semua';
+    return Semantics(
+      button: true,
+      selected: terpilih,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: SizedBox(
+          width: 72,
+          child: Column(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF0B2A66),
+                  border: Border.all(
+                    color: terpilih
+                        ? const Color(0xFFFFB627)
+                        : Colors.transparent,
+                    width: 3,
+                  ),
+                ),
+                child: Text(
+                  label.substring(0, label.length < 2 ? 1 : 2).toUpperCase(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 4),
+            ],
+          ),
         ),
       ),
     );

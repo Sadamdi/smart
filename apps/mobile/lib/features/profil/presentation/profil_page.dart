@@ -186,9 +186,7 @@ class _ProfilPageState extends State<ProfilPage> {
     _kondisi = p.kondisiKhusus.toSet();
     _jenisKampus = p.jenisKampus;
     _jenjang = p.jenjang;
-    _negara = (p.negaraDomisili ?? '').isEmpty
-        ? negaraAsal
-        : p.negaraDomisili!;
+    _negara = (p.negaraDomisili ?? '').isEmpty ? negaraAsal : p.negaraDomisili!;
     _provinsi = (p.provinsiDomisili ?? '').isEmpty ? null : p.provinsiDomisili;
     _ctrl.bersihkanGalat();
   }
@@ -478,7 +476,7 @@ class _ProfilPageState extends State<ProfilPage> {
         if (!didPop) _tutupFormulir();
       },
       child: Scaffold(
-        appBar: const SmartAppBar(),
+        appBar: const SmartAppBar(judul: 'Akun'),
         bottomSheet: _ubah ? _barisSimpan() : null,
         body: ListView(
           // Semua kolom form tetap terpasang agar validasi mencakup kolom yang di luar layar.
@@ -486,12 +484,6 @@ class _ProfilPageState extends State<ProfilPage> {
           cacheExtent: 6000,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            Text('Profil Saya', style: t.headlineMedium),
-            Text(
-              'Data ini dipakai Mesin Rekomendasi untuk menilai syarat beasiswa.',
-              style: t.bodySmall,
-            ),
-            const SizedBox(height: 14),
             _HeaderProfil(
               nama: p.nama,
               email: p.email,
@@ -501,6 +493,7 @@ class _ProfilPageState extends State<ProfilPage> {
               onBagian: _lompat,
             ),
             const SizedBox(height: 16),
+            if (!_ubah) ...[const MenuAkun(), const SizedBox(height: 16)],
             if (!_ubah) ...[
               KartuDataProfil(
                 key: _jangkar['identitas'],
@@ -593,8 +586,6 @@ class _ProfilPageState extends State<ProfilPage> {
               ),
             ] else
               _formulir(t),
-            const SizedBox(height: 16),
-            const MenuAkun(),
           ],
         ),
       ),

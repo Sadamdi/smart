@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { keluar } from "@/lib/auth";
 import { inisial } from "@/lib/format";
 import { useNotifikasi } from "@/lib/hooks";
-import { aktifKah, BERANDA, GRUP_PER_MODE, judulHalaman, MODE_PANEL, NAMA_MODE, PROFIL, type Mode } from "@/lib/navigasi";
+import { aktifKah, BERANDA, GRUP_PER_MODE, MODE_PANEL, NAMA_MODE, PROFIL, type Mode } from "@/lib/navigasi";
 import type { Pengguna } from "@/lib/types";
 import { cx } from "./ui";
 import { useTema } from "./Tema";
@@ -31,10 +31,13 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
       <div className="mb-8 flex items-center justify-between px-2">
         <Link href={BERANDA[mode]} className="flex items-center gap-3" onClick={tutup}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={40} height={40} className="h-10 w-10 rounded-[12px]" />
+          <img src="/nyala.svg" alt="" width={40} height={40} className="h-10 w-10" />
           <span>
-            <span className="block text-lg font-extrabold leading-none text-navy">SMART</span>
-            <span className="text-xs text-muted">{mode === "mahasiswa" ? "Scholarship Assistant" : NAMA_MODE[mode]}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/tulisan.svg" alt="SMART" className="tulisan-terang h-6" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/tulisan-putih.svg" alt="SMART" className="tulisan-gelap h-6" />
+            {mode !== "mahasiswa" && <span className="block text-xs text-muted">{NAMA_MODE[mode]}</span>}
           </span>
         </Link>
         {tutup && (
@@ -44,12 +47,9 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
         )}
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto">
+      <div className="flex-1 space-y-1 overflow-y-auto">
         {grup.map((g) => (
           <div key={g.judul} role="group" aria-label={g.judul}>
-            <p aria-hidden className="mb-1 px-3 text-[11px] font-bold uppercase tracking-wide text-muted">
-              {g.judul}
-            </p>
             <ul className="space-y-1">
               {g.butir.map((m) => {
                 const aktif = aktifKah(path, m.href);
@@ -61,10 +61,9 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
                       aria-current={aktif ? "page" : undefined}
                       className={cx(
                         "relative flex min-h-11 items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm transition-colors duration-150",
-                        aktif ? "bg-c3 font-bold text-primary" : "font-medium text-ink hover:bg-c1",
+                        aktif ? "bg-c4 font-bold text-navy" : "font-medium text-muted hover:bg-c1 hover:text-navy",
                       )}
                     >
-                      {aktif && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-gold" />}
                       <m.ikon className="h-5 w-5 shrink-0" />
                       {m.label}
                     </Link>
@@ -145,7 +144,6 @@ function TombolTema() {
 function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; bukaMenu: () => void }) {
   const panel = MODE_PANEL.has(mode);
   const router = useRouter();
-  const judul = judulHalaman(usePathname(), mode);
   const kolom = useRef<HTMLInputElement>(null);
   const notif = useNotifikasi();
   const belumBaca = notif.data?.filter((n) => !n.dibaca).length ?? 0;
@@ -162,30 +160,15 @@ function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; 
   }, []);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-1.5 border-b border-c4/60 bg-card/95 px-3 backdrop-blur sm:gap-3 sm:px-4 md:px-8">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-1.5 bg-surface/95 px-3 backdrop-blur sm:gap-3 sm:px-4 md:px-8">
       <button type="button" aria-label="Buka menu" onClick={bukaMenu} className="flex h-11 w-11 items-center justify-center rounded-full text-navy hover:bg-c2 lg:hidden">
         <Menu className="h-5 w-5" aria-hidden />
       </button>
       <Link href={BERANDA[mode]} aria-label="SMART, ke beranda" className="flex h-11 items-center lg:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8" />
+        <img src="/nyala.svg" alt="" width={32} height={32} className="h-8 w-8" />
       </Link>
-      <nav aria-label="Jejak navigasi" className="hidden text-sm text-muted md:block">
-        {NAMA_MODE[mode]}
-        {judul && (
-          <>
-            {" "}
-            <span aria-hidden>/</span> <span aria-current="page" className="font-bold text-navy">{judul}</span>
-          </>
-        )}
-      </nav>
       <div className="flex-1" />
-      {mode === "mahasiswa" && (pengguna.semester || pengguna.ipk) && (
-        <div className="hidden items-center gap-2 xl:flex">
-          {pengguna.semester ? <span className="rounded-full bg-c2 px-3 py-1 text-xs font-bold text-navy">Semester {pengguna.semester}</span> : null}
-          {pengguna.ipk ? <span className="rounded-full bg-c2 px-3 py-1 text-xs font-bold text-navy">IPK {pengguna.ipk}</span> : null}
-        </div>
-      )}
       {!panel && (
         <form
           role="search"
@@ -201,7 +184,7 @@ function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; 
             ref={kolom}
             aria-label="Cari beasiswa"
             placeholder="Cari beasiswa"
-            className="min-h-11 w-full rounded-full border border-c4 bg-c1 py-2 pl-10 pr-16 text-sm text-navy placeholder:text-muted focus:border-primary"
+            className="min-h-11 w-full rounded-full border border-transparent bg-card shadow-kartu py-2 pl-10 pr-16 text-sm text-navy placeholder:text-muted focus:border-primary"
           />
           <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded bg-c3 px-1.5 text-[11px] text-muted md:block">Ctrl K</kbd>
         </form>

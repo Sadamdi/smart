@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,7 +9,10 @@ import 'tombol_bulat.dart';
 
 /// Kepala halaman tab: logo SMART dan lonceng notifikasi dalam lingkaran.
 class SmartAppBar extends StatefulWidget implements PreferredSizeWidget {
-  const SmartAppBar({super.key});
+  const SmartAppBar({super.key, this.judul});
+
+  /// Judul layar tab; null menampilkan logo.
+  final String? judul;
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
@@ -36,20 +40,19 @@ class _SmartAppBarState extends State<SmartAppBar> {
     return AppBar(
       toolbarHeight: 64,
       titleSpacing: 16,
-      title: Row(
-        children: [
-          const LogoSmart(ukuran: 32),
-          const SizedBox(width: 10),
-          Text(
-            'SMART',
-            style: t.titleLarge?.copyWith(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
+      title: widget.judul != null
+          ? Text(widget.judul!, style: t.titleLarge?.copyWith(fontSize: 22))
+          : Row(
+              children: [
+                const LogoSmart(ukuran: 32),
+                const SizedBox(width: 10),
+                SvgPicture.asset(
+                  'assets/tulisan.svg',
+                  height: 24,
+                  semanticsLabel: 'SMART',
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
       actions: [
         TombolBulat(
           ikon: Icons.person_outline,
