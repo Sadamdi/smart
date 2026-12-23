@@ -1,5 +1,6 @@
 """Layar pelengkap dan urutan per alur. Data di layar adalah contoh."""
 
+import interaksi
 import mobil
 import web
 from dasar import B, art, bulatik, chips, ik, kolom, kosong, lg, maskot, mini, saklar, tbl, tulisan
@@ -139,7 +140,8 @@ W = [
 CSS = ".ajak{text-align:center;font-size:13px;margin-top:16px}.galat{display:flex;gap:8px;align-items:center;background:var(--errs);color:var(--err);border-radius:14px;padding:12px;margin-top:12px;margin-bottom:8px}"
 
 mobil.LAYAR = [("Masuk", "Mulai" if n == "Pembuka" else n, f) for g, n, f in mobil.LAYAR if g == "Masuk"] + [x for x in mobil.LAYAR if x[0] != "Masuk"] + HP
-web.LAYAR = web.LAYAR + W
+web.LAYAR = interaksi.pasang(web.LAYAR + W, interaksi.GANTI_WEB, interaksi.W)
+mobil.LAYAR = interaksi.pasang(mobil.LAYAR, interaksi.GANTI_HP, interaksi.HP)
 
 # ---------- Alur: (judul, keterangan, langkah HP, langkah web); langkah = (nama layar, tindakan) ----------
 
@@ -169,3 +171,6 @@ ALUR = [
      [("Keadaan layar", "Memuat, kosong, galat"), ("Wajib perbarui", "Tekan Perbarui sekarang")],
      [("Keadaan layar", "Memuat, kosong, galat")]),
 ]
+
+ALUR = ALUR[:-1] + interaksi.ALUR + ALUR[-1:]
+CSS += interaksi.CSS
