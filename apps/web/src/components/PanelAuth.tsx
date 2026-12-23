@@ -37,7 +37,8 @@ export function PanelAuth({ judul, deskripsi, children }: { judul: string; deskr
         </div>
         <p className="relative text-sm text-white/90">Sistem tidak pernah menyatakan pasti diterima atau ditolak. Keputusan akhir ada pada penyelenggara.</p>
       </aside>
-      <main className="flex items-center justify-center px-4 py-10 sm:px-6 sm:py-12">
+      {/* Rata atas supaya judul tidak bergeser saat pindah antara Masuk dan Daftar. */}
+      <main className="flex items-start justify-center px-4 py-10 sm:px-6 sm:pt-[12vh]">
         <div className="halaman-masuk w-full max-w-md rounded-[24px] border border-c4/60 bg-card p-6 shadow-kartu sm:p-8">
           <div className="mb-6 flex items-center gap-3 lg:hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
