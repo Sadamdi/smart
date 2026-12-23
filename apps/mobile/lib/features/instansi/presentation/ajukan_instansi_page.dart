@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/samudra.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_widgets.dart';
-import '../../../core/widgets/tombol_bulat.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/instansi_repository.dart';
 import '../domain/instansi.dart';
@@ -32,16 +32,8 @@ class _AjukanInstansiPageState extends State<AjukanInstansiPage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 56,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: TombolBulat.kembali(context),
-        ),
-        title: Text('Ajukan admin instansi', style: t.titleMedium),
-      ),
+      appBar: const KepalaHalaman('Ajukan admin instansi'),
       body: Obx(
         () => _c.pengajuan.state.value.when(
           loading: () => const MemuatState(baris: 2),
@@ -94,9 +86,8 @@ class _StatusPengajuanState extends State<_StatusPengajuan> {
       if (mounted) context.go('/');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(pesanGalat(e))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(pesanGalat(e))));
       }
     } finally {
       if (mounted) setState(() => _membuka = false);
@@ -125,12 +116,9 @@ class _StatusPengajuanState extends State<_StatusPengajuan> {
           Text(p.instansi.nama, style: t.titleMedium),
           const SizedBox(height: 8),
           Text(switch (p.status) {
-            'disetujui' =>
-              'Akun Anda sekarang admin instansi. Buka Panel Instansi untuk mulai mengunggah data dosen.',
-            'ditolak' =>
-              'Pengajuan belum dapat disetujui. Anda dapat memperbaiki data lalu mengajukan lagi.',
-            _ =>
-              'Admin SMART sedang memeriksa pengajuan Anda. Kami dapat menghubungi Anda atau kontak resmi instansi untuk memastikan.',
+            'disetujui' => 'Akun Anda sekarang admin instansi. Buka Panel Instansi untuk mulai mengunggah data dosen.',
+            'ditolak' => 'Pengajuan belum dapat disetujui. Anda dapat memperbaiki data lalu mengajukan lagi.',
+            _ => 'Admin SMART sedang memeriksa pengajuan Anda. Kami dapat menghubungi Anda atau kontak resmi instansi untuk memastikan.',
           }, style: t.bodyMedium),
           if ((p.catatan ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -194,9 +182,8 @@ class _FormPengajuanInstansiState extends State<FormPengajuanInstansi> {
         ),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pengajuan terkirim.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Pengajuan terkirim.')));
       widget.onTerkirim(p);
     } catch (e) {
       if (mounted) setState(() => _galat = pesanGalat(e));
@@ -253,7 +240,8 @@ class _FormPengajuanInstansiState extends State<FormPengajuanInstansi> {
             decoration: const InputDecoration(
               labelText: 'Domain surel resmi (opsional)',
               hintText: 'uin-malang.ac.id',
-              helperText: 'Membantu admin memeriksa bahwa surel Anda milik instansi.',
+              helperText:
+                  'Membantu admin memeriksa bahwa surel Anda milik instansi.',
             ),
             validator: periksaDomainSurel,
           ),
@@ -266,7 +254,8 @@ class _FormPengajuanInstansiState extends State<FormPengajuanInstansi> {
             maxLength: 1000,
             decoration: const InputDecoration(
               labelText: 'Peran Anda di instansi',
-              hintText: 'Misalnya staf bagian kepegawaian yang mengelola data dosen',
+              hintText:
+                  'Misalnya staf bagian kepegawaian yang mengelola data dosen',
             ),
             validator: periksaAlasan,
           ),

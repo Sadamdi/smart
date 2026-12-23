@@ -3,7 +3,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/app_theme.dart';
 
-/// Animasi pembuka: Nyala, kunang-kunang bertoga, naik dari bawah, lalu tulisan smart terbuka dari kiri ke kanan.
+/// Animasi pembuka: Nyala, kunang-kunang bertoga, naik dari bawah, lalu huruf tulisan smart naik satu per satu,
+/// disusul jejak cahaya di bawahnya.
 /// Hanya visual, tidak menahan sentuhan.
 class LayarPembuka extends StatefulWidget {
   const LayarPembuka({super.key, required this.child, this.aktif = true});
@@ -83,7 +84,6 @@ class _IsiPembuka extends StatelessWidget {
   Widget build(BuildContext context) {
     final naik = _tahap(ms, 0, 700, Curves.easeOutBack);
     final muncul = _tahap(ms, 0, 300, Curves.easeOut);
-    final tulis = _tahap(ms, 800, 1800, Curves.easeOutCubic);
     final tag = _tahap(ms, 1800, 2400, Curves.easeOutCubic);
     return ColoredBox(
       color: Warna.surface,
@@ -103,16 +103,9 @@ class _IsiPembuka extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            ClipRect(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                widthFactor: tulis,
-                child: SvgPicture.asset(
-                  'assets/tulisan.svg',
-                  width: 180,
-                  semanticsLabel: 'SMART',
-                ),
-              ),
+            Semantics(
+              label: 'SMART',
+              child: _Tulisan(ms: ms),
             ),
             const SizedBox(height: 6),
             Opacity(
@@ -129,6 +122,52 @@ class _IsiPembuka extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Tulisan merek berlapis: tiap huruf dan jejak cahaya satu berkas pada kanvas yang sama.
+class _Tulisan extends StatelessWidget {
+  const _Tulisan({required this.ms});
+
+  final double ms;
+
+  @override
+  Widget build(BuildContext context) {
+    final putih = Warna.gelap ? '-putih' : '';
+    Widget lapis(String berkas) => SvgPicture.asset(
+      'assets/merek/$berkas.svg',
+      width: 220,
+      excludeFromSemantics: true,
+    );
+    return Stack(
+      children: [
+        ClipRect(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: _tahap(ms, 1500, 2100, Curves.easeInOut),
+            child: lapis('jejak'),
+          ),
+        ),
+        for (var i = 0; i < 5; i++)
+          Opacity(
+            opacity: _tahap(ms, 700 + i * 100, 900 + i * 100, Curves.easeOut),
+            child: Transform.translate(
+              offset: Offset(
+                0,
+                26 *
+                    (1 -
+                        _tahap(
+                          ms,
+                          700 + i * 100,
+                          1200 + i * 100,
+                          Curves.easeOutBack,
+                        )),
+              ),
+              child: lapis('huruf$putih-$i'),
+            ),
+          ),
+      ],
     );
   }
 }

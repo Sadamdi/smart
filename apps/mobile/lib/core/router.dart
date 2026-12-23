@@ -37,6 +37,7 @@ import '../features/profil/presentation/profil_controller.dart';
 import '../features/profil/presentation/profil_page.dart';
 import '../features/rekomendasi/presentation/rekomendasi_page.dart';
 import 'widgets/item_menu_bawah.dart';
+import '../features/auth/presentation/mulai_page.dart';
 import 'widgets/banner_perbarui.dart';
 import 'widgets/ilustrasi_gerak.dart';
 
@@ -46,8 +47,10 @@ class SegarkanRouter extends ChangeNotifier {
 }
 
 /// Router mengikuti status masuk: belum masuk selalu ke layar masuk.
-GoRouter buatRouter(SegarkanRouter segarkan) {
+GoRouter buatRouter(SegarkanRouter segarkan, {bool mulai = false}) {
   final auth = Get.find<AuthController>();
+  // Layar Mulai hanya disodorkan sekali per jalannya aplikasi; setelah itu tujuan tanpa sesi adalah layar masuk.
+  var sambut = mulai;
   return GoRouter(
     navigatorKey: Get.find<NavigasiController>().kunci,
     initialLocation: '/',
@@ -55,11 +58,17 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
     redirect: (context, state) {
       final status = auth.status;
       final lokasi = state.matchedLocation;
-      final halamanAuth = lokasi == '/masuk' || lokasi == '/daftar';
+      final halamanAuth =
+          lokasi == '/masuk' || lokasi == '/daftar' || lokasi == '/mulai';
       if (status == StatusAuth.memeriksa) {
         return lokasi == '/memuat' ? null : '/memuat';
       }
-      if (status == StatusAuth.keluar) return halamanAuth ? null : '/masuk';
+      if (status == StatusAuth.keluar) {
+        if (!halamanAuth) return sambut ? '/mulai' : '/masuk';
+        sambut = false;
+        return null;
+      }
+      sambut = false;
       if (halamanAuth || lokasi == '/memuat') return '/';
       // Admin instansi mengelola data dosen; layar mahasiswa tidak dipakai, dan layar instansi hanya untuknya.
       final adminInstansi = auth.pengguna?.adminInstansi == true;
@@ -78,6 +87,7 @@ GoRouter buatRouter(SegarkanRouter segarkan) {
         path: '/memuat',
         builder: (_, _) => const Scaffold(body: MemuatHalaman()),
       ),
+      GoRoute(path: '/mulai', builder: (_, _) => const MulaiPage()),
       GoRoute(path: '/masuk', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/daftar', builder: (_, _) => const DaftarPage()),
       GoRoute(path: '/notifikasi', builder: (_, _) => const NotifikasiPage()),

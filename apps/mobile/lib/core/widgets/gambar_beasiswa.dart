@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../features/beasiswa/domain/beasiswa.dart';
 import '../theme/app_theme.dart';
+import 'logo.dart';
 
 /// Data beasiswa tidak menyimpan foto, jadi gambarnya ilustrasi SMART: menurut nama bila dikenali, selain itu tetap
 /// untuk beasiswa yang sama. Aturannya sama dengan versi web (lib/gambar.ts).
@@ -44,7 +45,29 @@ class GambarBeasiswa extends StatelessWidget {
         color: Warna.container2,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: SvgPicture.asset(gambarBeasiswa(beasiswa)),
+      child: _isi(),
     ),
   );
+
+  Widget _isi() {
+    final cadangan = SvgPicture.asset(gambarBeasiswa(beasiswa));
+    final url = urlLogo(beasiswa.tautanResmi);
+    if (url == null) return cadangan;
+    return Image.network(
+      url,
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => cadangan,
+      // Ilustrasi tetap tampil sampai logo selesai dimuat.
+      frameBuilder: (_, anak, frame, sinkron) => frame == null && !sinkron
+          ? cadangan
+          : Container(
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: anak,
+            ),
+    );
+  }
 }

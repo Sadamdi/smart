@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/samudra.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/state_widgets.dart';
-import '../../../core/widgets/tombol_bulat.dart';
 import '../../dosen/domain/profil_dosen.dart';
 import '../data/instansi_repository.dart';
 import '../domain/instansi.dart';
@@ -122,14 +122,9 @@ class _DosenInstansiPageState extends State<DosenInstansiPage> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 56,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: TombolBulat.kembali(context),
-        ),
-        title: Text('Data dosen', style: t.titleMedium),
-        actions: [
+      appBar: KepalaHalaman(
+        'Data dosen',
+        aksi: [
           IconButton(
             tooltip: 'Unggah data dosen',
             onPressed: () => context.push('/instansi/unggah'),
@@ -219,6 +214,8 @@ class KartuDosenInstansi extends StatelessWidget {
       anak: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Avatar(d.nama),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

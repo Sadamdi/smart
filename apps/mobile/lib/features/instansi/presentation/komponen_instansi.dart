@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/samudra.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/metrik_dan_progres.dart';
 import '../domain/instansi.dart';
@@ -37,40 +38,12 @@ class PintasanInstansi extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Material(
-      color: Warna.kartu,
-      borderRadius: BorderRadius.circular(Jari.kartu),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Jari.kartu),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: Warna.container2,
-                child: Icon(ikon, color: Warna.primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(judul, style: t.titleSmall),
-                    Text(keterangan, style: t.bodySmall),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: Warna.muted),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BarisKartu(
+    ikon: ikon,
+    judul: judul,
+    keterangan: keterangan,
+    onTap: onTap,
+  );
 }
 
 /// Sebaran satu kolom data dosen sebagai batang mendatar, lima nilai teratas.

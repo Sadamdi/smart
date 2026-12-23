@@ -1,4 +1,5 @@
 "use client";
+import { urlBendera } from "@/lib/logo";
 import { Globe, Search, SearchX, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -85,9 +86,14 @@ function Isi({ awal }: { awal: string }) {
                   onClick={() => setNegara(n)}
                   className={`flex min-h-12 w-full items-center gap-3 rounded-[18px] border-2 bg-card px-3 text-sm font-bold text-navy shadow-kartu ${negara === n ? "border-primary" : "border-transparent"}`}
                 >
-                  <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--hero-a)] text-[11px] font-extrabold text-white">
-                    {(n || "Semua").slice(0, 2).toUpperCase()}
-                  </span>
+                  {urlBendera(n) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={urlBendera(n)!} alt="" className="h-8 w-8 rounded-full object-cover ring-1 ring-c4" />
+                  ) : (
+                    <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--hero-a)] text-[11px] font-extrabold text-white">
+                      {(n || "Semua").slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
                   {n || "Semua negara"}
                 </button>
               </li>

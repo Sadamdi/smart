@@ -45,11 +45,23 @@ function BarisDokumen({ d }: { d: Dokumen }) {
   const lihatAsli = async () => {
     setMembuka(true);
     setGalatBuka(null);
+    // Jendela dibuka saat klik (sebelum menunggu unduhan) agar tidak diblokir peramban.
+    const bisaTampil = /\.(pdf|png|jpe?g|webp|gif|txt)$/i.test(d.nama_berkas);
+    const jendela = bisaTampil ? window.open("", "_blank") : null;
     try {
       const url = URL.createObjectURL(await unduhBerkas(`/me/dokumen/${d.id}/berkas`));
-      window.open(url, "_blank", "noopener");
+      if (jendela) {
+        jendela.opener = null;
+        jendela.location.href = url;
+      } else {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = d.nama_berkas;
+        a.click();
+      }
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) {
+      jendela?.close();
       setGalatBuka(e instanceof Error ? e.message : "Gagal membuka berkas.");
     } finally {
       setMembuka(false);
@@ -62,7 +74,7 @@ function BarisDokumen({ d }: { d: Dokumen }) {
   const galat = hapus.error ?? simpan.error ?? terapkan.error;
 
   return (
-    <li className="rounded-kartu border border-c4/60 bg-card p-5 shadow-kartu">
+    <li className="p-5">
       <div className="flex flex-wrap items-start gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-c2 text-primary">
           <FileText className="h-5 w-5" aria-hidden />
@@ -159,11 +171,6 @@ export default function DokumenSaya() {
   return (
     <div className="halaman-masuk space-y-6">
       <JudulHalaman judul="Dokumen Saya" deskripsi="Unggah CV atau sertifikat. Sistem membaca nilai penting, lalu Anda dapat memeriksa dan menerapkannya ke profil." />
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        <Metrik label="Total" nilai={kueri.data ? d.length : "-"} memuat={kueri.isPending} />
-        <Metrik label="Terbaca" nilai={kueri.data ? d.filter((x) => x.status_baca === "selesai").length : "-"} nada="utama" memuat={kueri.isPending} />
-        <Metrik label="Isi manual" nilai={kueri.data ? d.filter((x) => x.status_baca === "gagal").length : "-"} memuat={kueri.isPending} />
-      </div>
       <Kartu>
         <JudulBagian>Unggah dokumen</JudulBagian>
         <p id="label-jenis" className="mb-2 text-sm font-semibold text-navy">
@@ -183,6 +190,11 @@ export default function DokumenSaya() {
           </p>
         )}
       </Kartu>
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        <Metrik label="Total" nilai={kueri.data ? d.length : "-"} memuat={kueri.isPending} />
+        <Metrik label="Terbaca" nilai={kueri.data ? d.filter((x) => x.status_baca === "selesai").length : "-"} nada="utama" memuat={kueri.isPending} />
+        <Metrik label="Isi manual" nilai={kueri.data ? d.filter((x) => x.status_baca === "gagal").length : "-"} memuat={kueri.isPending} />
+      </div>
       <section>
         <JudulBagian>Berkas tersimpan</JudulBagian>
         {d.length > 0 && (
@@ -210,7 +222,7 @@ export default function DokumenSaya() {
           }
         >
           {(daftar) => (
-            <ul className="space-y-4">
+            <ul className="divide-y divide-c4 rounded-kartu bg-card shadow-kartu">
               {daftar
                 .filter((x) => saring === null || x.jenis === saring)
                 .map((x) => (

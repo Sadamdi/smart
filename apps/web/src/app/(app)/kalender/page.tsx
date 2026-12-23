@@ -112,7 +112,7 @@ export default function KalenderChecklist() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-3">
           <Kartu>
             <KalenderBulan tahun={tahun} bulan={bulan} acara={acara} dipilih={dipilih} onPilih={(d) => setDipilih(dipilih === d ? null : d)} onGeser={geser} />
             <ul aria-label="Keterangan warna" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink">
@@ -123,6 +123,54 @@ export default function KalenderChecklist() {
               ))}
             </ul>
           </Kartu>
+          <Kartu>
+            <JudulBagian>Checklist berkas</JudulBagian>
+            <Tampil
+              kueri={checklist}
+              baris={2}
+              kosong={
+                <KosongState
+                  ikon={ClipboardCheck}
+                  judul="Belum ada berkas yang dilacak"
+                  pesan="Simpan beasiswa untuk melihat daftar berkas wajibnya di sini."
+                  aksi={<TautanTombol href="/jelajah">Jelajah beasiswa</TautanTombol>}
+                />
+              }
+            >
+              {(daftar) => (
+                <div className="space-y-4">
+                  {daftar.map((c) => {
+                    const siap = c.berkas.filter((b) => b.selesai).length;
+                    return (
+                      <section key={c.beasiswa.id} className="rounded-[14px] border border-c4/60 p-4">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <Link href={`/beasiswa/${c.beasiswa.id}`} className="min-w-0 truncate text-sm font-bold text-navy hover:underline">
+                            {c.beasiswa.nama}
+                          </Link>
+                          <span className="shrink-0 text-xs font-semibold text-ink">
+                            {siap} dari {c.berkas.length} siap
+                          </span>
+                        </div>
+                        <div className="mt-2">
+                          <BarProgres nilai={c.berkas.length ? (siap / c.berkas.length) * 100 : 0} label={`Berkas siap ${c.beasiswa.nama}`} />
+                        </div>
+                        <div className="mt-2">
+                          <DaftarChecklist
+                            butir={c.berkas.map((b) => ({ id: b.id, label: b.nama_berkas, selesai: b.selesai }))}
+                            onUbah={(id, selesai) => centang.mutate({ id, selesai })}
+                            sibuk={centang.isPending}
+                          />
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              )}
+            </Tampil>
+          </Kartu>
+        </div>
+
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Kartu>
             <JudulBagian
               aksi={
@@ -187,59 +235,11 @@ export default function KalenderChecklist() {
               }
             </Tampil>
           </Kartu>
-        </div>
-
-        <div className="space-y-6 lg:col-span-3">
-          <Kartu>
-            <JudulBagian>Checklist berkas</JudulBagian>
-            <Tampil
-              kueri={checklist}
-              baris={2}
-              kosong={
-                <KosongState
-                  ikon={ClipboardCheck}
-                  judul="Belum ada berkas yang dilacak"
-                  pesan="Simpan beasiswa untuk melihat daftar berkas wajibnya di sini."
-                  aksi={<TautanTombol href="/jelajah">Jelajah beasiswa</TautanTombol>}
-                />
-              }
-            >
-              {(daftar) => (
-                <div className="space-y-4">
-                  {daftar.map((c) => {
-                    const siap = c.berkas.filter((b) => b.selesai).length;
-                    return (
-                      <section key={c.beasiswa.id} className="rounded-[14px] border border-c4/60 p-4">
-                        <div className="flex items-baseline justify-between gap-3">
-                          <Link href={`/beasiswa/${c.beasiswa.id}`} className="min-w-0 truncate text-sm font-bold text-navy hover:underline">
-                            {c.beasiswa.nama}
-                          </Link>
-                          <span className="shrink-0 text-xs font-semibold text-ink">
-                            {siap} dari {c.berkas.length} siap
-                          </span>
-                        </div>
-                        <div className="mt-2">
-                          <BarProgres nilai={c.berkas.length ? (siap / c.berkas.length) * 100 : 0} label={`Berkas siap ${c.beasiswa.nama}`} />
-                        </div>
-                        <div className="mt-2">
-                          <DaftarChecklist
-                            butir={c.berkas.map((b) => ({ id: b.id, label: b.nama_berkas, selesai: b.selesai }))}
-                            onUbah={(id, selesai) => centang.mutate({ id, selesai })}
-                            sibuk={centang.isPending}
-                          />
-                        </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              )}
-            </Tampil>
-          </Kartu>
 
           <Kartu>
             <JudulBagian>Tugas pribadi</JudulBagian>
             <form
-              className="flex flex-col gap-3 sm:flex-row"
+              className="flex flex-col gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!judul.trim() || !tanggal) return;
@@ -247,7 +247,7 @@ export default function KalenderChecklist() {
               }}
             >
               <Masukan aria-label="Judul tugas" placeholder="Contoh: minta surat rekomendasi" value={judul} onChange={(e) => setJudul(e.target.value)} maxLength={200} />
-              <Masukan aria-label="Tanggal tugas" type="date" className="sm:w-44" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+              <Masukan aria-label="Tanggal tugas" type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
               <Tombol type="submit" disabled={buat.isPending || !judul.trim() || !tanggal}>
                 <CalendarPlus className="h-4 w-4" aria-hidden /> Tambah
               </Tombol>

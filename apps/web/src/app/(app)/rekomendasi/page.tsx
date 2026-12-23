@@ -89,7 +89,7 @@ export default function Rekomendasi() {
           ]}
         />
       </div>
-      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-6 flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
         <TabSegmen
           label="Kategori"
           nilai={kategori}

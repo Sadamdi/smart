@@ -28,19 +28,54 @@ def nyala(rasa="senang", topi=NAVY):
     )
 
 
+# huruf tebal pejal gambar sendiri, satu warna. Ciri SMART: toga miring di atas "a" dan kunang-kunang yang terbang
+# meninggalkan jejak titik menuju atas "t".
+HURUF = [
+    ("M58 37 48 56C38 50 25 49 25 55C25 62 63 57 63 81C63 97 49 106 31 106C19 106 8 103 0 98L10 79C20 85 38 88 38 82C38 75 1 80 1 56C1 41 15 32 33 32C43 32 51 33 58 37Z", 63),
+    ("M0 104V34H26V39C31 34 37 32 44 32C53 32 60 36 64 43C69 36 77 32 86 32C103 32 114 44 114 62V104H87V66C87 54 70 54 70 66V104H44V66C44 54 26 54 26 66V104Z", 114),
+    ("M37 32C58 32 76 48 76 69V104H53L51 99C46 103 41 106 34 106C14 106 0 90 0 69S16 32 37 32Z", 76),
+    ("M0 104V34H27V43C32 35 41 31 53 33V59C39 56 27 61 27 76V104Z", 53),
+    ("M9 14H36V34H55V58H36V76C36 83 43 85 55 81V102C31 111 9 103 9 79V58H0V34H9Z", 55),
+]
+CELAH = 6
+AWAL = 10
+
+
+def posisi():
+    x, hasil = AWAL, []
+    for _, lebar in HURUF:
+        hasil.append(x)
+        x += lebar + CELAH
+    return hasil
+
+
+def bagian(i, warna, titik=KUNING):
+    """Satu huruf pada kanvas 430 x 130, agar bisa dianimasikan sendiri-sendiri."""
+    x = posisi()[i]
+    isi = f"<path transform='translate({x} 0)' d='{HURUF[i][0]}' fill='{warna}'/>"
+    if i == 2:
+        # lubang huruf "a" (warna latar lewat masker tidak didukung semua perender, jadi digambar putih atau navy)
+        dalam = NAVY if warna == PUTIH else PUTIH
+        isi += (f"<circle cx='{x + 37}' cy='69' r='12' fill='{dalam}'/>"
+                f"<g transform='rotate(-11 {x + 36} 22)'><path d='M{x + 22} 24V33Q{x + 37} 27 {x + 52} 33V24Z' fill='{warna}'/>"
+                f"<path d='M{x + 37} 5 {x + 68} 18 {x + 37} 30 {x + 6} 18Z' fill='{warna}'/>"
+                f"<path d='M{x + 12} 20V37' fill='none' stroke='{titik}' stroke-width='4' stroke-linecap='round'/><circle cx='{x + 12}' cy='41' r='5.5' fill='{titik}'/></g>")
+    return isi
+
+
+def jejak(titik=KUNING):
+    """Jejak titik dari atas "r" menuju kunang-kunang di atas "t"."""
+    r, t = posisi()[3], posisi()[4]
+    k = t + 62
+    return (f"<path d='M{r + 30} 24C{r + 34} 6 {r + 58} 2 {r + 62} 14S{t + 48} 30 {k - 6} 20' fill='none' stroke='{titik}' stroke-width='5' stroke-linecap='round' stroke-dasharray='0.1 12'/>"
+            f"<circle cx='{k + 4}' cy='18' r='17' fill='{titik}' opacity='.25'/>"
+            f"<path d='M{k + 2} 12C{k - 8} -4 {k - 20} 6 {k - 4} 17ZM{k + 6} 12C{k + 16} -4 {k + 28} 6 {k + 12} 17Z' fill='#7ea2f0'/>"
+            f"<circle cx='{k + 4}' cy='18' r='9' fill='{titik}'/>")
+
+
 def huruf(warna, titik=KUNING):
-    """Tulisan 'smart' dari garis membulat, tinggi huruf 80, kanvas 430 x 130."""
-    g = f"fill='none' stroke='{warna}' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'"
-    return (
-        f"<g {g}>"
-        "<path d='M68 46C58 34 20 34 20 54C20 74 68 66 68 88C68 108 28 108 14 96'/>"
-        "<path d='M104 104V44M104 62C108 40 144 38 146 66V104M146 62C150 40 188 38 188 66V104'/>"
-        "<path d='M270 74C270 34 214 34 214 74S270 114 270 74M270 44V104'/>"
-        "<path d='M306 104V44M306 70C308 50 326 40 344 46'/>"
-        "<path d='M376 22V86C376 104 390 108 406 102M360 46H402'/>"
-        "</g>"
-        f"<circle cx='406' cy='22' r='11' fill='{titik}'/><circle cx='406' cy='22' r='20' fill='{titik}' opacity='.28'/>"
-    )
+    """Tulisan 'smart', kanvas 430 x 130."""
+    return jejak(titik) + "".join(bagian(i, warna, titik) for i in range(len(HURUF)))
 
 
 def svg(isi, w, h, latar=None, r=0):
@@ -54,6 +89,10 @@ BERKAS = {
     "nyala-bingung.svg": svg(nyala("bingung"), 200, 200),
     "ikon.svg": svg(f"<g transform='translate(-12 -14) scale(1.12)'>{nyala()}</g>", 200, 200, MUDA, 46),
     "tulisan.svg": svg(huruf(NAVY), 430, 130),
+    "tulisan-putih.svg": svg(huruf(PUTIH), 430, 130),
+    **{f"huruf-{i}.svg": svg(bagian(i, NAVY), 430, 130) for i in range(len(HURUF))},
+    **{f"huruf-putih-{i}.svg": svg(bagian(i, PUTIH), 430, 130) for i in range(len(HURUF))},
+    "jejak.svg": svg(jejak(), 430, 130),
     "logo.svg": svg(f"<g transform='translate(0 0) scale(.75)'>{nyala()}</g><g transform='translate(162 22)'>{huruf(NAVY)}</g>", 600, 160),
     "logo-gelap.svg": svg(f"<g transform='scale(.75)'>{nyala(topi='#a9c3ff')}</g><g transform='translate(162 22)'>{huruf(PUTIH)}</g>", 600, 160),
 }
@@ -67,14 +106,14 @@ def animasi():
            ".sinar{animation:sinar 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes sinar{50%{transform:scale(1.35);opacity:.55}}"
            ".badan{animation:layang 2.4s ease-in-out infinite}@keyframes layang{50%{transform:translateY(-6px)}}"
            ".mata{animation:kedip 4s infinite;transform-box:fill-box;transform-origin:center}@keyframes kedip{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}"
-           ".tulis path{stroke-dasharray:420;stroke-dashoffset:420;animation:tulis 1.1s cubic-bezier(.22,1,.36,1) forwards}@keyframes tulis{to{stroke-dashoffset:0}}"
-           "@media (prefers-reduced-motion:reduce){*{animation:none!important}.tulis path{stroke-dashoffset:0}}</style>")
+           ".tulis{animation:naik .6s cubic-bezier(.34,1.56,.64,1) both}@keyframes naik{from{transform:translateY(34px);opacity:0}}"
+           "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
     n = nyala()
     n = n.replace("<circle cx='100' cy='164'", "<circle class='sinar' cx='100' cy='164'", 1)
     n = n.replace("<path d='M70 98", "<path class='sayap' d='M70 98", 1).replace("<path d='M130 98", "<path class='sayap kanan' d='M130 98", 1)
     mata = n[n.index("<circle cx='82'"):n.index("<path d='M90 122")]
     n = n.replace(mata, f"<g class='mata'>{mata}</g>")
-    t = huruf(NAVY).replace("<g ", "<g class='tulis' ", 1)
+    t = jejak() + "".join(f"<g class='tulis' style='animation-delay:{.2 + i * .09:.2f}s'>{bagian(i, NAVY)}</g>" for i in range(len(HURUF)))
     return svg(css + f"<g transform='scale(.75)'><g class='badan'>{n}</g></g><g transform='translate(162 22)'>{t}</g>", 600, 160)
 
 
