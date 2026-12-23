@@ -23,8 +23,8 @@ IKON.update({
     "luring": ("M7 3.500h10v17H7Z", "M10.500 17.500h3"),
 })
 
-VAR_TERANG = dict(bg="#f5f8ff", fg="#0b1f44", sub="#5b6b8c", card="#ffffff", pri="#1f5fd1", onpri="#ffffff", a1="#2f6fe0", a2="#ffb627", a3="#cfdfff", a4="#0b2a66", line="#dbe4f5", ok="#178a55", oks="#d8f3e5", err="#d13b3b", errs="#fde3e3")
-VAR_GELAP = dict(VAR_TERANG, bg="#0b1428", fg="#e9efff", sub="#96a6c8", card="#14203b", pri="#5b8ff0", onpri="#061230", a1="#6e9cf5", a3="#1f3260", a4="#081a45", line="#263657", ok="#5fd39a", oks="#123527", err="#ff8b84", errs="#3d1d24")
+VAR_TERANG = dict(logo="#0b2a66", topi="#0b2a66", bg="#f5f8ff", fg="#0b1f44", sub="#5b6b8c", card="#ffffff", pri="#1f5fd1", onpri="#ffffff", a1="#2f6fe0", a2="#ffb627", a3="#cfdfff", a4="#0b2a66", line="#dbe4f5", ok="#178a55", oks="#d8f3e5", err="#d13b3b", errs="#fde3e3")
+VAR_GELAP = dict(VAR_TERANG, logo="#ffffff", topi="#a9c3ff", bg="#0b1428", fg="#e9efff", sub="#96a6c8", card="#14203b", pri="#5b8ff0", onpri="#061230", a1="#6e9cf5", a3="#1f3260", a4="#081a45", line="#263657", ok="#5fd39a", oks="#123527", err="#ff8b84", errs="#3d1d24")
 
 
 def ik(n, s=22, kelas=""):
@@ -38,12 +38,13 @@ def art(n, w=None):
     return a.replace("<svg class=art", f"<svg class=art width={w} height={round(w * .75)}") if w else a
 
 
-def maskot(w=120, rasa="senang", topi="#0b2a66"):
-    return f"<svg width={w} height={w} viewBox='0 0 200 200'>{nyala(rasa, topi)}</svg>"
+def maskot(w=120, rasa="senang", topi=None):
+    # tanpa warna khusus, topi mengikuti mode terang atau gelap
+    return f"<svg width={w} height={w} viewBox='0 0 200 200' style='color:var(--topi)'>{nyala(rasa, topi or 'currentColor')}</svg>"
 
 
-def tulisan(w=120, warna="#0b2a66"):
-    return f"<svg width={w} height={round(w * 130 / 430)} viewBox='0 0 430 130'>{huruf(warna)}</svg>"
+def tulisan(w=120, warna=None):
+    return f"<svg width={w} height={round(w * 130 / 430)} viewBox='0 0 430 130' style='color:var(--logo)'>{huruf(warna or 'currentColor')}</svg>"
 
 
 LOGO = maskot(40)

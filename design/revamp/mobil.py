@@ -45,10 +45,13 @@ def langit(judul, ket, rasa="senang"):
     return f"<div class=langitm><div class=isi>{tulisan(96, '#ffffff')}<h1>{judul}</h1><p>{ket}</p></div>{maskot(118, rasa, '#a9c3ff')}</div>"
 
 
+def ajakan(tanya, aksi):
+    return f"<p class=tgh style='margin-top:20px;font-size:13px'>{tanya} <u class=tautan>{aksi}</u></p>"
+
+
 def masuk():
-    return (langit("Halo lagi!", "Ada tenggat yang menunggumu.") + "<div class=lembar2>" + kolom("Email", "nama@kampus.ac.id", "orang", True) + kolom("Kata sandi", "Kata sandimu", "perisai", True)
-            + "<p class=tautan style='text-align:right'>Lupa kata sandi?</p><div style='height:18px'></div>" + tbl("Masuk", "panah", "", True)
-            + "<p class=tautan style='text-align:center;margin-top:20px'>Belum punya akun? Daftar</p></div>")
+    return (langit("Halo lagi!", "Masuk untuk melihat tenggat dan rekomendasimu.") + "<div class=lembar2>" + kolom("Email", "nama@kampus.ac.id", "kirim", True) + kolom("Kata sandi", "Kata sandimu", "perisai", True)
+            + "<div style='height:18px'></div>" + tbl("Masuk", "panah", "", True) + ajakan("Belum punya akun?", "Daftar Akun Baru") + "</div>")
 
 
 def peran(n, j, k, on=False):
@@ -57,12 +60,12 @@ def peran(n, j, k, on=False):
 
 def daftar():
     return (langit("Kenalan dulu", "Langkah 1 dari 2: siapa kamu?", "girang") + "<div class=lembar2><div class=duaperan>" + peran("toga", "Mahasiswa atau umum", "Beasiswa S1 sampai S3", True) + peran("gedung", "Dosen", "Studi lanjut dan riset")
-            + "</div><div class=langkahd><i class=on></i><i></i></div>" + tbl("Lanjut", "panah", "", True) + "<p class=tautan style='text-align:center;margin-top:20px'>Sudah punya akun? Masuk</p></div>")
+            + "</div><div class=langkahd><i class=on></i><i></i></div>" + tbl("Lanjut", "panah", "", True) + "" + ajakan("Sudah punya akun?", "Masuk") + "</div>")
 
 
 def daftar2():
     return (langit("Hampir selesai", "Langkah 2 dari 2: buat akunmu.") + "<div class=lembar2>" + kolom("Nama lengkap", "Sesuai KTP atau KTM", "orang", True) + kolom("Email", "nama@kampus.ac.id", "kirim", True)
-            + kolom("Kata sandi", "Minimal 8 karakter", "perisai", True) + "<div class=langkahd><i class=on></i><i class=on></i></div>" + tbl("Buat akun", "cek", "", True) + "</div>")
+            + kolom("Kata sandi", "Minimal 8 karakter", "perisai", True) + "<div class=langkahd><i class=on></i><i class=on></i></div>" + tbl("Buat akun", "cek", "", True) + ajakan("Sudah punya akun?", "Masuk") + "</div>")
 
 
 def beranda():

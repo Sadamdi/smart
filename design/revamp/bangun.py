@@ -11,6 +11,7 @@ import tempfile
 
 import mobil
 import web
+import alur
 from dasar import CSS, VAR_GELAP, VAR_TERANG
 
 SINI = pathlib.Path(__file__).resolve().parent
@@ -73,17 +74,13 @@ def halaman():
     for gelap, var in ((0, VAR_TERANG), (1, VAR_GELAP)):
         gaya = ";".join(f"--{k}:{v}" for k, v in var.items())
         for grup, nama, fn in mobil.LAYAR:
-            if gelap and nama not in mobil.GELAP:
-                continue
             status = "" if nama in mobil.TANPA_STATUS else mobil.status()
             bagian.append(f"<div class='layar hp' data-jenis=mobile data-grup='{grup}' data-nama='{nama}' data-gelap={gelap} style='{gaya}'>{status}{fn()}</div>")
         for grup, nama, fn in web.LAYAR:
-            if gelap and nama not in web.GELAP:
-                continue
             bagian.append(f"<div class='layar web' data-jenis=web data-grup='{grup}' data-nama='{nama}' data-gelap={gelap} style='{gaya}'>{fn()}</div>")
     return ("<!doctype html><html lang=id><meta charset=utf-8><title>Revamp SMART (data contoh)</title>"
             "<link rel=stylesheet href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'>"
-            f"<style>{CSS}{mobil.CSS}{web.CSS}</style><body>{''.join(bagian)}<script type='application/json' id=hasil></script><script>{UKUR}</script>")
+            f"<style>{CSS}{mobil.CSS}{web.CSS}{alur.CSS}</style><body>{''.join(bagian)}<script type='application/json' id=hasil></script><script>{UKUR}</script>")
 
 
 def ukur(html):
@@ -146,35 +143,60 @@ def gambar(parent, e):
         {"parent": parent, "x": e["x"], "y": e["y"], "width": e["w"], "height": e["h"], "name": "Lingkaran" if e["t"] == "o" else "Kotak", "props": props_dari(e)})
 
 
+def teks_papan(induk, x, y, isi, ukuran, warna="#0b1f44", tebal="SemiBold"):
+    p = {"x": x, "y": y, "text": isi, "name": isi[:24], "props": {"fill": warna, "fontFamily": "Inter", "fontStyle": tebal, "fontSize": ukuran}}
+    if induk is not None:
+        p["parent"] = induk
+    add("text.create", p)
+
+
+def panah(induk, x, y, panjang):
+    add("shape.rectangle", {"parent": induk, "x": x, "y": y - 2, "width": panjang - 14, "height": 4, "name": "Garis alur", "props": {"fill": "#1F5FD1"}})
+    add("vector.create", {"parent": induk, "path": "M0 0L16 11L0 22Z", "x": x + panjang - 16, "y": y - 11, "width": 16, "height": 22, "name": "Ujung panah", "props": {"fill": "#1F5FD1"}})
+
+
 def susun(layar):
-    urut = ["Masuk", "Mahasiswa", "Dosen", "Admin"]
+    indeks = {(s["jenis"], s["gelap"], s["nama"]): s for s in layar}
+    dipakai = set()
+    bagian = []
+    for no, (judul, ket, hp, web_) in enumerate(alur.ALUR, 1):
+        bagian.append((no, judul, ket, {"mobile": hp, "web": web_}))
     y = 0
-    for jenis, gelap, per_baris, jarak in (("mobile", 0, 8, 60), ("mobile", 1, 10, 60), ("web", 0, 4, 80), ("web", 1, 4, 80)):
-        judul = f"{'Mobile' if jenis == 'mobile' else 'Web'}, mode {'gelap' if gelap else 'terang'}"
-        add("text.create", {"x": 0, "y": y, "text": judul, "name": judul, "props": {"fill": "#0B1F44", "fontFamily": "Inter", "fontStyle": "Bold", "fontSize": 48}})
-        y += 100
-        for grup in urut:
-            pilih = [s for s in layar if s["jenis"] == jenis and s["gelap"] == gelap and s["grup"] == grup]
-            if not pilih:
-                continue
-            add("text.create", {"x": 0, "y": y, "text": grup, "name": grup, "props": {"fill": "#1F5FD1", "fontFamily": "Inter", "fontStyle": "Bold", "fontSize": 28}})
-            y += 60
-            for i, s in enumerate(pilih):
-                x = (i % per_baris) * (s["w"] + jarak)
-                yy = y + (i // per_baris) * (s["h"] + 90)
-                label = f"{s['grup']}: {s['nama']}" + (" (gelap)" if gelap else "")
-                add("text.create", {"x": x, "y": yy, "text": label, "name": label, "props": {"fill": "#0B1F44", "fontFamily": "Inter", "fontStyle": "SemiBold", "fontSize": 18}})
-                f = add("frame.create", {"x": x, "y": yy + 34, "width": s["w"], "height": s["h"], "name": f"{'M' if jenis == 'mobile' else 'W'} {label}",
-                                         "props": {"fill": s["fill"], "clip": True, "cornerRadius": 28 if jenis == "mobile" else 0}})
-                for e in s["isi"]:
-                    gambar(f, e)
-            y += ((len(pilih) - 1) // per_baris + 1) * (pilih[0]["h"] + 90) + 40
+    teks_papan(None, 0, y, "SMART: desain per alur", 72, tebal="Bold")
+    y += 140
+    for no, judul, ket, jalur in bagian:
+        for jenis, lebar, tinggi, jarak in (("mobile", 390, 844, 130), ("web", 1280, 800, 170)):
+            langkah = jalur[jenis]
+            for nama, _ in langkah:
+                dipakai.add((jenis, nama))
+            w = 80 + len(langkah) * lebar + (len(langkah) - 1) * jarak
+            h = 190 + 2 * (tinggi + 60) + 40
+            nama_papan = f"Alur {no} {'HP' if jenis == 'mobile' else 'Web'}"
+            f = add("frame.create", {"x": 0, "y": y, "width": w, "height": h, "name": nama_papan, "props": {"fill": "#E9EEF8", "clip": True}})
+            teks_papan(f, 40, 30, f"Alur {no}: {judul} ({'HP' if jenis == 'mobile' else 'web'})", 44, tebal="Bold")
+            teks_papan(f, 40, 96, ket + ". Baris atas mode terang, baris bawah mode gelap.", 22, "#5b6b8c", "Medium")
+            for gelap in (0, 1):
+                yy = 190 + gelap * (tinggi + 60)
+                for i, (nama, aksi) in enumerate(langkah):
+                    s = indeks[(jenis, gelap, nama)]
+                    x = 40 + i * (lebar + jarak)
+                    if not gelap:
+                        teks_papan(f, x, 144, f"{i + 1}. {aksi}", 20 if jenis == "web" else 18, "#1F5FD1", "Bold")
+                    g = add("frame.create", {"parent": f, "x": x, "y": yy, "width": lebar, "height": tinggi, "name": f"{i + 1}. {nama}{' (gelap)' if gelap else ''}",
+                                             "props": {"fill": s["fill"], "clip": True, "cornerRadius": 28 if jenis == "mobile" else 12}})
+                    for e in s["isi"]:
+                        gambar(g, e)
+                    if i + 1 < len(langkah):
+                        panah(f, x + lebar + 16, yy + tinggi / 2, jarak - 32)
+            y += h + 100
         y += 120
+    return sorted({(s["jenis"], s["nama"]) for s in layar} - dipakai)
 
 
 def main():
     layar = ukur(halaman())
-    susun(layar)
+    sisa = susun(layar)
+    print("layar di luar alur:", sisa)
     naskah = DESAIN / "out" / "smart-ui.script.json"
     naskah.write_text(json.dumps(steps), encoding="utf-8")
     hasil = DESAIN / "smart-ui.figcraft"
@@ -186,7 +208,9 @@ def main():
     if r.returncode:
         print(r.stderr[-600:])
     keluar = DESAIN / "render"
-    e = subprocess.run([FC, "export", str(hasil), "--out", str(keluar), "--format", "png"], capture_output=True, encoding="utf-8", errors="replace")
+    for lama in keluar.glob("*.png"):
+        lama.unlink()
+    e = subprocess.run([FC, "export", str(hasil), "--out", str(keluar), "--format", "png", "--scale", "0.35"], capture_output=True, encoding="utf-8", errors="replace")
     print("ekspor:", (e.stderr or e.stdout)[-300:].strip())
 
 

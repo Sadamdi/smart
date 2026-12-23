@@ -57,9 +57,9 @@ def masuk(daftar=False):
     kiri = (f"<div class=panel>{tulisan(150, '#ffffff')}<h1>{'Kenalan dulu, biar rekomendasinya pas.' if daftar else 'Halo lagi! Ada tenggat yang menunggumu.'}</h1><p>Dipantau dari laman resmi, dengan alasan di setiap rekomendasi.</p>"
             f"<div class=mk>{maskot(280, 'girang' if daftar else 'senang', '#a9c3ff')}</div><small>Rekomendasi membantu memilih, bukan jaminan diterima.</small></div>")
     if daftar:
-        form = ("<h1>Buat akun</h1><small>Pilih peranmu lebih dulu.</small>" + chips(["Mahasiswa atau umum", "Dosen"]) + kolom("Nama lengkap", "Sesuai KTP atau KTM", "orang", True) + kolom("Email", "nama@kampus.ac.id", "kirim", True) + kolom("Kata sandi", "Minimal 8 karakter", "perisai", True) + tbl("Buat akun", "cek", "", True) + "<p class=tautan>Sudah punya akun? Masuk</p>")
+        form = ("<h1>Buat akun</h1><small>Pilih peranmu lebih dulu.</small>" + chips(["Mahasiswa atau umum", "Dosen"]) + kolom("Nama lengkap", "Sesuai KTP atau KTM", "orang", True) + kolom("Email", "nama@kampus.ac.id", "kirim", True) + kolom("Kata sandi", "Minimal 8 karakter", "perisai", True) + tbl("Buat akun", "cek", "", True) + "<p class=ajak>Sudah punya akun? <u class=tautan>Masuk</u></p>")
     else:
-        form = ("<h1>Masuk</h1><small>Gunakan email yang kamu daftarkan.</small><div style='height:22px'></div>" + kolom("Email", "nama@kampus.ac.id", "orang", True) + kolom("Kata sandi", "Kata sandimu", "perisai", True) + "<p class=tautan style='text-align:right;margin:0 0 14px'>Lupa kata sandi?</p>" + tbl("Masuk", "panah", "", True) + "<p class=tautan>Belum punya akun? Daftar</p>")
+        form = ("<h1>Masuk</h1><small>Gunakan email yang kamu daftarkan.</small><div style='height:22px'></div>" + kolom("Email", "nama@kampus.ac.id", "orang", True) + kolom("Kata sandi", "Kata sandimu", "perisai", True) + tbl("Masuk", "panah", "", True) + "<p class=ajak>Belum punya akun? <u class=tautan>Daftar</u></p>")
     return kiri + f"<div class=form>{form}</div>"
 
 
