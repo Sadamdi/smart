@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/ilustrasi_gerak.dart';
 
 import 'package:get/get.dart';
@@ -44,9 +45,9 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Notifikasi'),
-        actions: [
+      appBar: KepalaHalaman(
+        'Notifikasi',
+        aksi: [
           if (nilai.value?.any((n) => !n.dibaca) ?? false)
             TextButton(
               onPressed: () => aksi(_c.bacaSemua),
@@ -68,40 +69,20 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
           }
           return RefreshIndicator(
             onRefresh: _c.daftar.muat,
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: daftar.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (_, i) {
-                final n = daftar[i];
-                final tenggat = n.jenis == 'tenggat';
-                return Material(
-                  color: n.dibaca ? Warna.kartu : Warna.container2,
-                  borderRadius: BorderRadius.circular(Jari.kartu),
-                  child: ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Jari.kartu),
-                    ),
-                    leading: CircleAvatar(
-                      backgroundColor: tenggat
-                          ? Warna.errorSoft
-                          : Warna.container3,
-                      child: Icon(
-                        tenggat
-                            ? Icons.timer_outlined
-                            : Icons.new_releases_outlined,
-                        color: tenggat ? Warna.error : Warna.primary,
-                      ),
-                    ),
-                    title: Text(
-                      n.judul,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    subtitle: Text(
-                      '${n.pesan}\n${formatTanggal(n.tanggalAcuan)}',
-                    ),
-                    isThreeLine: true,
-                    trailing: n.dibaca
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                for (final n in daftar)
+                  BarisKartu(
+                    ikon: n.jenis == 'tenggat'
+                        ? Icons.schedule_rounded
+                        : Icons.star_border_rounded,
+                    warnaIkon: n.jenis == 'tenggat' ? Warna.error : null,
+                    latarIkon: n.jenis == 'tenggat' ? Warna.errorSoft : null,
+                    judul: n.judul,
+                    keterangan: '${n.pesan}\n${formatTanggal(n.tanggalAcuan)}',
+                    tepi: n.dibaca ? null : Warna.primary,
+                    ekor: n.dibaca
                         ? null
                         : Icon(Icons.circle, size: 10, color: Warna.primary),
                     onTap: () async {
@@ -110,8 +91,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                       router.push('/beasiswa/${n.beasiswaId}');
                     },
                   ),
-                );
-              },
+              ],
             ),
           );
         },

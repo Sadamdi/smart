@@ -136,8 +136,7 @@ class _Isi extends StatelessWidget {
         if (r.totalDosen == 0)
           KosongState(
             judul: 'Belum ada data dosen',
-            pesan:
-                'Unggah berkas CSV atau XLSX berisi data dosen untuk melihat ringkasan di sini.',
+            pesan: 'Unggah berkas CSV atau XLSX berisi data dosen untuk melihat ringkasan di sini.',
             ikon: Icons.groups_2_outlined,
             labelAksi: 'Unggah sekarang',
             aksi: () => context.push('/instansi/unggah'),

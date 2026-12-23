@@ -164,6 +164,16 @@ class _ChatPageState extends State<ChatPage> {
                 ),
               if (teks.trim().isNotEmpty) const SizedBox(height: 2),
             ],
+            if (!saya) ...[
+              Text(
+                'Asisten SMART',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Warna.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
             if (saya)
               Text(
                 teks,

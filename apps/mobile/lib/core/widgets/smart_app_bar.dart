@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
+import '../theme/app_theme.dart';
 import '../../features/notifikasi/presentation/notifikasi_controller.dart';
 import 'logo_smart.dart';
 import 'tombol_bulat.dart';
@@ -47,7 +48,9 @@ class _SmartAppBarState extends State<SmartAppBar> {
                 const LogoSmart(ukuran: 32),
                 const SizedBox(width: 10),
                 SvgPicture.asset(
-                  'assets/tulisan.svg',
+                  Warna.gelap
+                      ? 'assets/tulisan-putih.svg'
+                      : 'assets/tulisan.svg',
                   height: 24,
                   semanticsLabel: 'SMART',
                 ),

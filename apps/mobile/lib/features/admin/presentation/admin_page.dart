@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/samudra.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ilustrasi_gerak.dart';
@@ -168,7 +169,8 @@ class _AdminPageState extends State<AdminPage>
         if (daftar.isEmpty)
           const KosongState(
             judul: 'Tidak ada pengajuan',
-            pesan: 'Pengajuan admin instansi yang menunggu akan tampil di sini.',
+            pesan:
+                'Pengajuan admin instansi yang menunggu akan tampil di sini.',
             ikon: Icons.verified_user_outlined,
           ),
         for (final p in daftar)
@@ -291,31 +293,6 @@ class _AdminPageState extends State<AdminPage>
     ),
   );
 
-  Widget _angka(String label, int nilai, {Color? warna}) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Warna.kartu,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Warna.container4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$nilai',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: warna ?? Warna.navy,
-            ),
-          ),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ],
-      ),
-    ),
-  );
-
   Widget _ringkasan(TextTheme t) {
     final l = _laporan;
     if (l == null) return const SizedBox.shrink();
@@ -328,23 +305,15 @@ class _AdminPageState extends State<AdminPage>
           '2. Di tab Antrean, terbitkan atau tolak beasiswa yang masuk.',
           '3. Hanya beasiswa terbit yang tampil ke mahasiswa. Laman yang menolak robot (403) otomatis ditolak dan tidak dicoba lagi.',
         ]),
-        Row(
-          children: [
-            _angka(
-              'Menunggu',
-              l.menunggu,
-              warna: l.menunggu > 0 ? Warna.primary : null,
-            ),
-            const SizedBox(width: 10),
-            _angka('Terbit', l.terbit),
-            const SizedBox(width: 10),
-            _angka(
-              'Sumber gagal',
-              l.sumberGagal,
-              warna: l.sumberGagal > 0 ? Warna.error : null,
-            ),
-          ],
-        ),
+        DeretAngka([
+          UbinAngka(Icons.schedule_rounded, '${l.menunggu}', 'Menunggu'),
+          UbinAngka(Icons.check_rounded, '${l.terbit}', 'Terbit'),
+          UbinAngka(
+            Icons.public_off_rounded,
+            '${l.sumberGagal}',
+            'Sumber gagal',
+          ),
+        ]),
         const SizedBox(height: 18),
         Text('Perlu tindakan', style: t.titleMedium),
         const SizedBox(height: 8),
@@ -355,13 +324,12 @@ class _AdminPageState extends State<AdminPage>
           )
         else
           for (final x in tindakan)
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                title: Text(x.teks),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _tab.animateTo(x.tab == 'antrean' ? 1 : 2),
-              ),
+            BarisKartu(
+              ikon: x.tab == 'antrean'
+                  ? Icons.check_rounded
+                  : Icons.public_rounded,
+              judul: x.teks,
+              onTap: () => _tab.animateTo(x.tab == 'antrean' ? 1 : 2),
             ),
         const SizedBox(height: 12),
         Text(

@@ -42,12 +42,8 @@ class _Kerangka extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SvgPicture.asset(
-                          'assets/tulisan.svg',
-                          height: 26,
-                          colorFilter: const ColorFilter.mode(
-                            Colors.white,
-                            BlendMode.srcIn,
-                          ),
+                          'assets/tulisan-putih.svg',
+                          height: 30,
                           semanticsLabel: 'SMART',
                         ),
                         const SizedBox(height: 14),
