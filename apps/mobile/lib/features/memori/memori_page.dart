@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
 import '../../core/widgets/samudra.dart';
@@ -47,6 +49,21 @@ class ButirMemori {
   );
 }
 
+/// Seluruh memori sebagai satu dokumen markdown, dikelompokkan per jenis; yang dimatikan diberi tanda.
+String dokumenMemori(List<ButirMemori> daftar) {
+  final buf = StringBuffer('# Memori Pintar\n');
+  for (final jenis in {for (final b in daftar) b.jenis}) {
+    buf.write('\n## ${_judulJenis(jenis)}\n\n');
+    for (final b in daftar.where((b) => b.jenis == jenis)) {
+      final mati = b.aktif ? '' : ', tidak dipakai';
+      buf.writeln('- ${b.isi} (${b.asal}$mati)');
+    }
+  }
+  return buf.toString();
+}
+
+String _judulJenis(String j) => '${j[0].toUpperCase()}${j.substring(1)}';
+
 /// Halaman Memori AI: apa yang dipelajari asisten dari dokumen dan percakapan. Setiap butir dapat dinyalakan atau
 /// dimatikan, disunting, atau dihapus; ada saklar utama dan perkiraan beban (token) yang ditambahkan ke tiap pertanyaan.
 class MemoriPage extends StatefulWidget {
@@ -61,6 +78,9 @@ class _MemoriPageState extends State<MemoriPage> {
   List<ButirMemori>? _daftar;
   Map<String, dynamic> _stat = const {};
   String? _galat;
+
+  /// Jenis yang sedang disaring; null berarti semua.
+  String? _saring;
 
   @override
   void initState() {
@@ -252,30 +272,192 @@ class _MemoriPageState extends State<MemoriPage> {
     _ => Icons.sticky_note_2_outlined,
   };
 
-  Future<void> _rinci(ButirMemori b) => showDialog<void>(
+  Future<void> _rinci(ButirMemori b) => showModalBottomSheet<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Rincian memori'),
-      content: SingleChildScrollView(
-        child: SelectableText(
-          const JsonEncoder.withIndent('  ').convert(b.mentah),
-          style: Theme.of(ctx).textTheme.bodySmall,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) {
+      final t = Theme.of(ctx).textTheme;
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(_judulJenis(b.jenis), style: t.bodySmall),
+              Text(b.isi, style: t.titleMedium),
+              const SizedBox(height: 8),
+              Text(
+                'Sumber: ${b.asal}. ${b.aktif ? 'Dipakai saat menjawab.' : 'Tidak dipakai.'}',
+                style: t.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              Text('Data asli yang disimpan', style: t.titleSmall),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Warna.surface,
+                  borderRadius: BorderRadius.circular(Jari.kartu),
+                ),
+                child: SelectableText(
+                  const JsonEncoder.withIndent('  ').convert(b.mentah),
+                  style: t.bodySmall,
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _sunting(b);
+                },
+                child: const Text('Sunting'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: Warna.error),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _jalankan(() => _api.delete('/me/memori/${b.id}'));
+                },
+                child: const Text('Hapus'),
+              ),
+            ],
+          ),
         ),
+      );
+    },
+  );
+
+  Future<void> _dokumen(List<ButirMemori> d) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) {
+      final teks = dokumenMemori(d);
+      return SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * .75,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: SelectableText(
+                    teks,
+                    style: Theme.of(ctx).textTheme.bodyMedium,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: teks));
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  icon: const Icon(Icons.copy_rounded),
+                  label: const Text('Salin markdown'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  Widget _kartu(ButirMemori b, bool utama) {
+    return Opacity(
+      key: ValueKey('memori-${b.id}'),
+      opacity: utama && b.aktif ? 1 : 0.55,
+      child: BarisKartu(
+        judul: b.isi,
+        keterangan: '${_judulJenis(b.jenis)}, ${b.asal}',
+        depan: UbinIkon(_ikon(b.jenis)),
+        ekor: Switch(value: b.aktif, onChanged: (v) => _ubahAktif(b, v)),
+        onTap: () => _rinci(b),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('Tutup'),
+    );
+  }
+
+  Widget _ringkasan(bool utama) {
+    final t = Theme.of(context).textTheme;
+    final jumlah = (_stat['jumlah'] ?? 0) as int;
+    final dipakai = (_stat['jumlah_dipakai'] ?? 0) as int;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          decoration: BoxDecoration(
+            color: Warna.container4,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pakai memori',
+                      style: t.titleLarge?.copyWith(fontSize: 19),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      utama
+                          ? 'Jawaban lebih personal, sedikit lebih lambat.'
+                          : 'Mati: jawaban umum dan lebih cepat.',
+                      style: t.bodySmall,
+                    ),
+                    Switch(
+                      value: utama,
+                      onChanged: (v) => _jalankan(
+                        () => _api.put(
+                          '/me/memori/pengaturan',
+                          body: {'aktif': v},
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SvgPicture.asset('assets/gambar/tunas.svg', width: 104),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        LinearProgressIndicator(
+          value: jumlah == 0 ? 0 : dipakai / jumlah,
+          minHeight: 8,
+          borderRadius: BorderRadius.circular(4),
+          backgroundColor: Warna.container4,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '$dipakai dari $jumlah dipakai, sekitar ${_stat['perkiraan_token'] ?? 0} token per pertanyaan.',
+          style: t.bodySmall,
         ),
       ],
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final d = _daftar;
     final utama = (_stat['memori_aktif'] ?? true) as bool;
+    final jenisAda = {for (final b in d ?? <ButirMemori>[]) b.jenis}.toList();
+    final saring = jenisAda.contains(_saring) ? _saring : null;
+    final tampil = [
+      for (final b in d ?? <ButirMemori>[])
+        if (saring == null || b.jenis == saring) b,
+    ];
     return Scaffold(
       appBar: KepalaHalaman(
         'Memori Pintar',
@@ -286,9 +468,16 @@ class _MemoriPageState extends State<MemoriPage> {
             icon: const Icon(Icons.add_rounded),
           ),
           if (d != null && d.isNotEmpty)
-            TextButton(
-              onPressed: _hapusSemua,
-              child: const Text('Hapus semua'),
+            PopupMenuButton<String>(
+              tooltip: 'Menu memori',
+              onSelected: (v) => v == 'dokumen' ? _dokumen(d) : _hapusSemua(),
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'dokumen',
+                  child: Text('Lihat sebagai dokumen'),
+                ),
+                PopupMenuItem(value: 'hapus', child: Text('Hapus semua')),
+              ],
             ),
         ],
       ),
@@ -297,116 +486,46 @@ class _MemoriPageState extends State<MemoriPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
-            Text(
-              'Hal-hal yang dipelajari asisten dari dokumen yang kamu unggah (CV, sertifikat, penghargaan) dan percakapan. '
-              'Asisten mencatat sendiri hal penting yang kamu ceritakan (siapa kamu, beasiswa yang dicari, prestasi) dan merapikannya bila menumpuk, jadi semua percakapan saling mengenal. Dipakai untuk menilai kecocokan dan kekurangan profilmu. Disimpan terenkripsi di server, disalin ke ponsel agar model di ponsel ikut mengenalmu, dan hanya kamu yang bisa melihatnya.',
-              style: t.bodySmall,
-            ),
+            _ringkasan(utama),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Warna.container4,
-                borderRadius: BorderRadius.circular(Jari.kartu),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            if (jenisAda.length > 1) ...[
+              Wrap(
+                spacing: 8,
                 children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      'Pakai memori saat menjawab',
-                      style: t.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                  ChoiceChip(
+                    label: Text('Semua ${d!.length}'),
+                    selected: saring == null,
+                    onSelected: (_) => setState(() => _saring = null),
+                  ),
+                  for (final j in jenisAda)
+                    ChoiceChip(
+                      label: Text(
+                        '${_judulJenis(j)} ${d.where((b) => b.jenis == j).length}',
                       ),
+                      selected: saring == j,
+                      onSelected: (_) => setState(() => _saring = j),
                     ),
-                    subtitle: Text(
-                      'Hidup: jawaban lebih personal dan pintar, tetapi sedikit lebih lambat dan lebih berat. Mati: jawaban umum, lebih cepat.',
-                      style: t.bodySmall,
-                    ),
-                    value: utama,
-                    onChanged: (v) => _jalankan(
-                      () =>
-                          _api.put('/me/memori/pengaturan', body: {'aktif': v}),
-                    ),
-                  ),
-                  const Divider(),
-                  Text(
-                    'Dipakai ${_stat['jumlah_dipakai'] ?? 0} dari ${_stat['jumlah'] ?? 0} butir, '
-                    'menambah sekitar ${_stat['perkiraan_token'] ?? 0} token pada tiap pertanyaan.',
-                    style: t.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 12),
+            ],
             if (_galat != null)
               Text(_galat!, style: t.bodyMedium?.copyWith(color: Warna.error))
             else if (d == null)
               const Center(child: CircularProgressIndicator())
             else if (d.isEmpty)
               Text(
-                'Belum ada memori. Lampirkan CV atau sertifikat di Asisten, atau unggah di Dokumen Saya.',
+                'Belum ada memori. Ceritakan dirimu di Asisten, lampirkan CV atau sertifikat, atau tekan tambah.',
                 style: t.bodyMedium,
               )
             else
-              for (final b in d)
-                Opacity(
-                  opacity: utama && b.aktif ? 1 : 0.5,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-                    decoration: BoxDecoration(
-                      color: Warna.kartu,
-                      borderRadius: BorderRadius.circular(Jari.kartu),
-                      border: Border.all(color: Warna.container4),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(_ikon(b.jenis), color: Warna.primary, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => _sunting(b),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${b.jenis} · ${b.asal}',
-                                  style: t.labelSmall?.copyWith(
-                                    color: Warna.muted,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(b.isi, style: t.bodyMedium),
-                              ],
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Rincian',
-                          onPressed: () => _rinci(b),
-                          icon: Icon(
-                            Icons.info_outline_rounded,
-                            color: Warna.muted,
-                          ),
-                        ),
-                        Switch(
-                          value: b.aktif,
-                          onChanged: (v) => _ubahAktif(b, v),
-                        ),
-                        IconButton(
-                          tooltip: 'Hapus',
-                          onPressed: () => _jalankan(
-                            () => _api.delete('/me/memori/${b.id}'),
-                          ),
-                          icon: Icon(Icons.close_rounded, color: Warna.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              for (final b in tampil) _kartu(b, utama),
+            const SizedBox(height: 8),
+            Text(
+              'Diisi dari percakapan dan dokumenmu. Dipakai asisten di server maupun model di ponsel. Terenkripsi di server, hanya kamu yang bisa melihat.',
+              textAlign: TextAlign.center,
+              style: t.bodySmall,
+            ),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { LayarPembuka } from "@/components/LayarPembuka";
 import { Providers } from "@/components/Providers";
 import { SKRIP_TEMA } from "@/lib/tema";
 
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full">
+        <LayarPembuka />
         <Providers>{children}</Providers>
       </body>
     </html>

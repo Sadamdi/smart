@@ -46,6 +46,8 @@ flutter:
     - assets/nyala.svg
     - assets/nyala-girang.svg
     - assets/tulisan.svg
+    - assets/tulisan-putih.svg
+    - assets/merek/
     - assets/gambar/
     - assets/google_fonts/
     - assets/data/

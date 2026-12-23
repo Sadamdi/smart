@@ -150,3 +150,23 @@ body {
   :root:not([data-theme]) .tulisan-gelap { display: block; }
   :root:not([data-theme]) .tulisan-terang { display: none; }
 }
+
+/* Layar pembuka (components/LayarPembuka.tsx): memudar sendiri lalu tak terlihat, tanpa JavaScript tambahan. */
+.pembuka { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; background: var(--color-surface); pointer-events: none; animation: pembuka-hilang 0.35s ease-in 1.9s forwards; }
+:root[data-pembuka="sudah"] .pembuka { display: none; }
+.pembuka-nyala { width: 9rem; height: 9rem; animation: pembuka-naik 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.pembuka-tulisan { width: 15rem; }
+.pembuka-lapis { position: relative; aspect-ratio: 43 / 13; }
+.pembuka-lapis img { position: absolute; inset: 0; width: 100%; }
+.pembuka-huruf { animation: pembuka-naik 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.pembuka-jejak { animation: pembuka-jejak 0.6s ease-in-out 0.95s both; }
+@keyframes pembuka-naik { from { opacity: 0; transform: translateY(2rem); } }
+@keyframes pembuka-jejak { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes pembuka-hilang { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .pembuka { display: none; } }
+
+/* Saklar: kotak centang berperan switch digambar sebagai geser, sama dengan aplikasi HP. */
+input[type="checkbox"][role="switch"] { appearance: none; flex: none; width: 2.75rem; height: 1.625rem; padding: 3px; border-radius: 999px; background: var(--outline, #8b96ad); cursor: pointer; }
+input[type="checkbox"][role="switch"]::before { content: ""; display: block; width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fff; transition: transform 0.15s ease; }
+input[type="checkbox"][role="switch"]:checked { background: var(--color-fill); }
+input[type="checkbox"][role="switch"]:checked::before { transform: translateX(1.125rem); }

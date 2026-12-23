@@ -239,7 +239,7 @@ export default function KalenderChecklist() {
           <Kartu>
             <JudulBagian>Tugas pribadi</JudulBagian>
             <form
-              className="flex flex-col gap-3 sm:flex-row"
+              className="flex flex-col gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!judul.trim() || !tanggal) return;
@@ -247,7 +247,7 @@ export default function KalenderChecklist() {
               }}
             >
               <Masukan aria-label="Judul tugas" placeholder="Contoh: minta surat rekomendasi" value={judul} onChange={(e) => setJudul(e.target.value)} maxLength={200} />
-              <Masukan aria-label="Tanggal tugas" type="date" className="sm:w-44" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+              <Masukan aria-label="Tanggal tugas" type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
               <Tombol type="submit" disabled={buat.isPending || !judul.trim() || !tanggal}>
                 <CalendarPlus className="h-4 w-4" aria-hidden /> Tambah
               </Tombol>

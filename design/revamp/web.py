@@ -1,5 +1,6 @@
 """Layar web 1280 x 800. Setiap butir: (kelompok, nama, menu aktif, isi)."""
 
+import mobil
 from dasar import B, LOGO, thumb, maskot, tulisan, art, baris, bulatik, chips, ik, jd, kolom, kosong, lg, mini, saklar, syarat, tbl
 
 MENU = {
@@ -140,8 +141,9 @@ def notifikasi():
 
 
 def memori():
-    d = "".join(f"<div class=mini><div class=isi><small>{k}</small><b>{j}</b></div>{saklar(o)}</div>" for k, j, o in [("Keahlian", "Python, analisis data", True), ("Organisasi", "Pengurus himpunan", True), ("Prestasi", "Finalis lomba nasional", True), ("Minat", "Kecerdasan buatan", True), ("Kepribadian", "Suka memimpin tim kecil", False)])
-    return kop("Memori Pintar", "Yang dipelajari asisten tentang kamu", tbl("Tambah", "tambah")) + kol(d, hero("Pakai memori", "Jawaban lebih personal, sedikit lebih lambat.", "Ekspor", "tunas"), lebar=[2, 1])
+    d = "".join(f"<div class='mini {'' if o else 'mati'}'>{bulatik(n)}<div class=isi><small>{k}</small><b>{j}</b><small>{asal}</small></div>{ik('panah', 18)}{saklar(o)}</div>" for n, k, j, asal, o in mobil.BUTIR)
+    rail = f"<div class=hero><div><b>Pakai memori</b><p>Jawaban lebih personal, sedikit lebih lambat.</p>{saklar(True)}</div>{art('tunas', 110)}</div>" + "<div style='height:12px'></div>" + kartu("<b>3 dari 4 dipakai</b><div class=prog><i style='width:75%'></i></div><small>Sekitar 42 token per pertanyaan. Terenkripsi, hanya kamu yang bisa melihat.</small>", "")
+    return kop("Memori Pintar", "Yang diingat asisten tentang kamu", tbl("Tambah", "tambah")) + chips(["Semua 4", "Keahlian 1", "Prestasi 1", "Organisasi 1"]) + kol(d, rail, lebar=[2, 1])
 
 
 def pengaturan():
@@ -258,9 +260,10 @@ LAYAR = [
     ("Admin", "Ajukan admin instansi", lambda: kerangka("umum", "Pengaturan", ajukan())),
     A("Dashboard admin", "Dashboard", admin), A("Antrean validasi", "Antrean validasi", antrean), A("Periksa beasiswa", "Antrean validasi", antrean_detail), A("Sumber", "Sumber", sumber), A("Tambah sumber", "Sumber", sumber_form), A("Pengajuan peran", "Pengajuan peran", pengajuan), A("Laporan", "Laporan", laporan),
 ]
-GELAP = ["Beranda", "Rekomendasi", "Kalender", "Dashboard admin"]
+GELAP = ["Memori Pintar", "Beranda", "Rekomendasi", "Kalender", "Dashboard admin"]
 
 CSS = """
+.mini.mati{opacity:.55}
 .web{width:1280px;height:800px}
 .sisi{position:absolute;left:0;top:0;bottom:0;width:224px;background:var(--card);padding:20px 14px}.merek{display:flex;gap:10px;align-items:center;margin-bottom:20px;font-size:18px}
 .sisi>div:not(.merek):not(.siapa){display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;color:var(--sub);margin-bottom:3px}.sisi>div.on{background:var(--a3);color:var(--pri);font-weight:700}
