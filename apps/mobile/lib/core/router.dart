@@ -87,9 +87,18 @@ GoRouter buatRouter(SegarkanRouter segarkan, {bool mulai = false}) {
         path: '/memuat',
         builder: (_, _) => const Scaffold(body: MemuatHalaman()),
       ),
-      GoRoute(path: '/mulai', builder: (_, _) => const MulaiPage()),
-      GoRoute(path: '/masuk', builder: (_, _) => const LoginPage()),
-      GoRoute(path: '/daftar', builder: (_, _) => const DaftarPage()),
+      GoRoute(
+        path: '/mulai',
+        pageBuilder: (_, s) => _pudar(s, const MulaiPage()),
+      ),
+      GoRoute(
+        path: '/masuk',
+        pageBuilder: (_, s) => _pudar(s, const LoginPage()),
+      ),
+      GoRoute(
+        path: '/daftar',
+        pageBuilder: (_, s) => _pudar(s, const DaftarPage()),
+      ),
       GoRoute(path: '/notifikasi', builder: (_, _) => const NotifikasiPage()),
       GoRoute(path: '/tersimpan', builder: (_, _) => const TersimpanPage()),
       GoRoute(
@@ -373,3 +382,12 @@ class _SpandukLuringState extends State<_SpandukLuring> {
     );
   }
 }
+
+/// Antarhalaman masuk hanya memudar, sehingga kepala yang sama tampak diam.
+Page<void> _pudar(GoRouterState s, Widget anak) => CustomTransitionPage<void>(
+  key: s.pageKey,
+  child: anak,
+  transitionDuration: const Duration(milliseconds: 220),
+  transitionsBuilder: (_, a, _, child) =>
+      FadeTransition(opacity: a, child: child),
+);
