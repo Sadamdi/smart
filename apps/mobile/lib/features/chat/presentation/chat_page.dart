@@ -388,7 +388,7 @@ class _ChatPageState extends State<ChatPage> {
         0; // papan ketik terbuka: sembunyikan hiasan
 
     return Scaffold(
-      appBar: const SmartAppBar(),
+      appBar: const SmartAppBar(judul: 'Asisten'),
       body: Column(
         children: [
           _barisSesi(t),

@@ -79,7 +79,9 @@ Map<String, Penangan> _rute({
 
 Map<String, dynamic> _badan(ServerPalsu s, String kunci) {
   final d = s.terakhir(kunci).data;
-  return Map<String, dynamic>.from(d is String ? jsonDecode(d) as Map : d as Map);
+  return Map<String, dynamic>.from(
+    d is String ? jsonDecode(d) as Map : d as Map,
+  );
 }
 
 void _layarTinggi(WidgetTester t) {
@@ -96,7 +98,10 @@ void main() {
       expect(periksaNomorIdentitas('nidn', '0012345678'), isNull);
       expect(periksaNomorIdentitas('nidn', '12345678'), contains('10 digit'));
       expect(periksaNomorIdentitas('nuptk', '1234 5678 9012 3456'), isNull);
-      expect(periksaNomorIdentitas('nuptk', ''), 'Nomor identitas wajib diisi.');
+      expect(
+        periksaNomorIdentitas('nuptk', ''),
+        'Nomor identitas wajib diisi.',
+      );
       expect(orcidSah('0000-0002-1825-0097'), isTrue);
       expect(orcidSah('0000-0002-1825-0098'), isFalse);
       expect(orcidSah('0000-0002-1694-233x'), isTrue);
@@ -161,8 +166,10 @@ void main() {
         periksaTautan('scholar', 'https://scholar.google.com.evil.example/x'),
         isNotNull,
       );
-      expect(periksaTautan('sinta', 'http://sinta.kemdiktisaintek.go.id/x'),
-          isNotNull);
+      expect(
+        periksaTautan('sinta', 'http://sinta.kemdiktisaintek.go.id/x'),
+        isNotNull,
+      );
       const p = ProfilDosen(
         jenisIdentitas: 'nidn',
         nomorIdentitas: '0012345678',
@@ -261,6 +268,9 @@ void main() {
     await t.tap(find.text('Daftar Akun Baru'));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('peran-dosen')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Lanjut'));
+    await t.pumpAndSettle();
     await t.enterText(
       find.widgetWithText(TextFormField, 'Nama lengkap'),
       'Rina Lestari',
@@ -299,7 +309,10 @@ void main() {
     await t.enterText(find.byKey(const Key('nomor-identitas')), '12345');
     await t.tap(find.text('Simpan profil'));
     await t.pumpAndSettle();
-    expect(find.text('NIDN harus terdiri dari 10 digit angka.'), findsOneWidget);
+    expect(
+      find.text('NIDN harus terdiri dari 10 digit angka.'),
+      findsOneWidget,
+    );
     expect(s.hitung('PUT /me/dosen'), 0);
 
     await t.enterText(find.byKey(const Key('nomor-identitas')), '0012345678');
@@ -420,7 +433,7 @@ void main() {
         peran == 'dosen' ? findsOneWidget : findsNothing,
       );
 
-      await t.tap(find.text('Tenggat, tugas, dan checklist berkas.'));
+      await t.tap(find.text('Tenggat'));
       // ilustrasi checklist kosong bergerak terus, jadi cukup beberapa bingkai
       await t.pump();
       await t.pump(const Duration(seconds: 1));
@@ -455,7 +468,9 @@ void main() {
     expect(find.text('Perbarui data'), findsOneWidget);
   });
 
-  testWidgets('dosen mengisi data diri dan domisili dari tab Profil', (t) async {
+  testWidgets('dosen mengisi data diri dan domisili dari tab Profil', (
+    t,
+  ) async {
     _layarTinggi(t);
     var akun = _dosenJson();
     final s = ServerPalsu(

@@ -1,24 +1,30 @@
 "use client";
-import { KartuBeasiswa } from "@/components/KartuBeasiswa";
+import { BarisBeasiswa } from "@/components/BarisBeasiswa";
 import { Bookmark } from "lucide-react";
 import { KosongState, MemuatKisi, Tampil } from "@/components/state";
-import { JudulBagian, JudulHalaman, TautanTombol } from "@/components/ui";
-import { useTersimpan } from "@/lib/hooks";
+import { JudulHalaman, TautanTombol } from "@/components/ui";
+import { useChecklist, useTersimpan } from "@/lib/hooks";
 
 const RENCANA: Record<string, string> = { akan_daftar: "Akan mendaftar", sudah_daftar: "Sudah mendaftar", tidak_jadi: "Tidak jadi" };
 
 const TAHAP = [
   { judul: "Disimpan", petunjuk: "Buka detailnya lalu tandai akan mendaftar." },
-  { judul: "Disiapkan", petunjuk: "Lengkapi berkas di Kalender dan Checklist, lalu daftar di laman resmi." },
+  { judul: "Akan daftar", petunjuk: "Mulai kumpulkan berkas wajibnya." },
+  { judul: "Siapkan berkas", petunjuk: "Sebagian berkas sudah dicentang." },
   { judul: "Selesai", petunjuk: "Sudah mendaftar atau diputuskan tidak jadi." },
 ];
-const tahapDari = (status?: string | null) => (status === "akan_daftar" ? 1 : status ? 2 : 0);
 
 export default function Tersimpan() {
   const kueri = useTersimpan();
+  const checklist = useChecklist();
+  const tahapDari = (id: string, status?: string | null) => {
+    if (status === "sudah_daftar" || status === "tidak_jadi") return 3;
+    if (status !== "akan_daftar") return 0;
+    return checklist.data?.find((c) => c.beasiswa.id === id)?.berkas.some((b) => b.selesai) ? 2 : 1;
+  };
   return (
     <div className="halaman-masuk">
-      <JudulHalaman judul="Beasiswa Tersimpan" deskripsi="Beasiswa yang Anda simpan untuk dipantau tenggat dan berkasnya." />
+      <JudulHalaman judul="Beasiswa Tersimpan" deskripsi="Persiapan pendaftaran: dari disimpan sampai mendaftar di laman resmi." />
       <Tampil
         kueri={kueri}
         memuat={<MemuatKisi jumlah={3} />}
@@ -27,35 +33,27 @@ export default function Tersimpan() {
         }
       >
         {(daftar) => (
-          <div className="space-y-8">
-            <ol className="grid grid-cols-3 gap-2" aria-label="Persiapan pendaftaran">
-              {TAHAP.map((t, i) => (
-                <li key={t.judul} className="rounded-kartu border border-c4/60 bg-card p-4">
-                  <p className="text-2xl font-extrabold text-primary">{daftar.filter((x) => tahapDari(x.status_rencana) === i).length}</p>
-                  <p className="text-sm font-bold text-navy">{t.judul}</p>
-                </li>
-              ))}
-            </ol>
+          <ol className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Persiapan pendaftaran">
             {TAHAP.map((tahap, i) => {
-              const isi = daftar.filter((x) => tahapDari(x.status_rencana) === i);
-              if (isi.length === 0) return null;
+              const isi = daftar.filter((x) => tahapDari(x.beasiswa.id, x.status_rencana) === i);
               return (
-                <section key={tahap.judul}>
-                  <JudulBagian>{tahap.judul}</JudulBagian>
-                  <p className="-mt-2 mb-3 text-sm text-muted">{tahap.petunjuk}</p>
-                  <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <li key={tahap.judul} className="rounded-kartu bg-c4 p-3">
+                  <h2 className="px-1 text-sm font-bold text-navy">
+                    {i + 1}. {tahap.judul} ({isi.length})
+                  </h2>
+                  <p className="mb-3 px-1 text-xs text-navy">{tahap.petunjuk}</p>
+                  <ul className="space-y-2.5">
                     {isi.map((t) => (
                       <li key={t.beasiswa.id}>
-                        <KartuBeasiswa beasiswa={t.beasiswa}>
-                          <p className="text-sm text-ink">{t.status_rencana ? RENCANA[t.status_rencana] : "Rencana mendaftar belum ditentukan"}</p>
-                        </KartuBeasiswa>
+                        <BarisBeasiswa beasiswa={t.beasiswa} />
+                        {t.status_rencana && <p className="mt-1 px-1 text-xs font-semibold text-navy">{RENCANA[t.status_rencana]}</p>}
                       </li>
                     ))}
                   </ul>
-                </section>
+                </li>
               );
             })}
-          </div>
+          </ol>
         )}
       </Tampil>
     </div>

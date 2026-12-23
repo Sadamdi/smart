@@ -31,7 +31,7 @@ class _ProfilDosenPageState extends State<ProfilDosenPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const SmartAppBar(),
+      appBar: const SmartAppBar(judul: 'Akun'),
       body: Obx(
         () => _c.profil.state.value.when(
           loading: () => const MemuatState(),

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/samudra.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/dialog_isian.dart';
 import '../../auth/domain/pengguna.dart';
@@ -389,7 +391,7 @@ class _ProfilLanjutanPageState extends State<ProfilLanjutanPage> {
     }
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil Lanjutan')),
+      appBar: const KepalaHalaman('Profil Lanjutan'),
       // Tombol simpan menempel di bawah dan memakai area aman: tidak tertimpa tombol navigasi Android.
       bottomNavigationBar: SafeArea(
         child: Container(

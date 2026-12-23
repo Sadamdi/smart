@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_mobile/core/format.dart';
 import 'package:smart_mobile/core/theme/app_theme.dart';
+import 'package:smart_mobile/core/widgets/cincin_skor.dart';
 import 'package:smart_mobile/core/widgets/kartu_beasiswa.dart';
 import 'package:smart_mobile/features/beasiswa/domain/beasiswa.dart';
 import 'package:smart_mobile/features/rekomendasi/domain/rekomendasi.dart';
@@ -121,7 +122,7 @@ void main() {
     testWidgets('validasi form sebelum mengirim', (t) async {
       final s = ServerPalsu(_rutePokok());
       await _pasang(t, s, masuk: false);
-      expect(find.text('Masuk ke Akun SMART'), findsOneWidget);
+      expect(find.text('Halo lagi!'), findsOneWidget);
       await t.tap(find.widgetWithText(FilledButton, 'Masuk'));
       await t.pump();
       expect(find.text('Masukkan alamat email yang valid.'), findsOneWidget);
@@ -210,8 +211,7 @@ void main() {
       );
       await _pasang(t, s);
       expect(find.text('Halo, Nabila'), findsOneWidget);
-      // 'Memenuhi' muncul dua kali: label angka di hero dan lencana kategori pada kartu.
-      expect(find.text('Memenuhi'), findsNWidgets(2));
+      expect(find.text('Memenuhi'), findsOneWidget);
       expect(find.text('Hampir memenuhi'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
       await t.scrollUntilVisible(
@@ -220,7 +220,6 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Beasiswa Unggulan'), findsWidgets);
-      expect(find.text('IPK memenuhi batas minimum'), findsOneWidget);
       for (final w in t.widgetList<Text>(find.byType(Text))) {
         expect(w.data ?? '', isNot(matches(_larangan)));
       }
@@ -465,7 +464,12 @@ void main() {
       (t) async {
         final s = ServerPalsu(_rutePokok());
         await _pasang(t, s);
-        await t.tap(find.text('Luar negeri'));
+        await t.tap(
+          find.descendant(
+            of: find.byType(TabWilayah),
+            matching: find.text('Luar negeri'),
+          ),
+        );
         await t.pumpAndSettle();
         final minta = s.permintaan.where(
           (o) => o.path.endsWith('/rekomendasi') && o.method == 'GET',

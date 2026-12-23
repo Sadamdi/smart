@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
 import '../../../core/dependensi.dart';
-import '../../../core/widgets/kartu_beasiswa.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/chips.dart';
+import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../domain/beasiswa.dart';
 import 'tersimpan_controller.dart';
@@ -40,12 +42,18 @@ class TersimpanPage extends StatefulWidget {
 class _TersimpanPageState extends State<TersimpanPage> {
   final _c = Get.find<TersimpanController>();
 
+  /// Tahap yang ditampilkan; null berarti semua.
+  int? _tahap;
+
   @override
   void initState() {
     super.initState();
     // Selalu muat ulang saat halaman dibuka agar daftar mengikuti perubahan terbaru. Setelah bingkai pertama, karena
     // Beranda di bawahnya memakai daftar yang sama dan tidak boleh dibangun ulang saat halaman ini sedang dibangun.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _c.daftar.muat());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _c.daftar.muat();
+      _c.muatRencana();
+    });
   }
 
   Future<void> _hapus(BuildContext context, BeasiswaRingkas b) async {
@@ -73,13 +81,20 @@ class _TersimpanPageState extends State<TersimpanPage> {
     }
   }
 
+  int _kelompok(BeasiswaRingkas b) => switch (_c.rencana[b.id]) {
+    null => 0,
+    'akan_daftar' => 1,
+    _ => 2,
+  };
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    Future<void> muatUlang() => _c.daftar.muat();
+    Future<void> muatUlang() =>
+        Future.wait([_c.daftar.muat(), _c.muatRencana()]);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Beasiswa Tersimpan')),
+      appBar: const KepalaHalaman('Beasiswa Tersimpan'),
       body: Obx(
         () => AsyncIsi<List<BeasiswaRingkas>>(
           nilai: _c.daftar.state.value,
@@ -128,16 +143,51 @@ class _TersimpanPageState extends State<TersimpanPage> {
                         : '${urut.length} beasiswa. Diurutkan dari tenggat terdekat.',
                     style: t.bodyMedium,
                   ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final (i, label) in [
+                          (null, 'Semua'),
+                          (0, 'Disimpan'),
+                          (1, 'Disiapkan'),
+                          (2, 'Selesai'),
+                        ]) ...[
+                          ChipFilter(
+                            label: i == null
+                                ? label
+                                : '$label ${urut.where((b) => _kelompok(b) == i).length}',
+                            terpilih: _tahap == i,
+                            onTap: () => setState(() => _tahap = i),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  for (final b in urut) ...[
-                    KartuBeasiswa(
+                  for (final b in urut.where(
+                    (b) => _tahap == null || _kelompok(b) == _tahap,
+                  )) ...[
+                    BarisBeasiswa(
                       key: ValueKey(b.id),
                       beasiswa: b,
                       tersimpan: true,
                       onSimpan: () => _hapus(context, b),
                       onBuka: () => context.push('/beasiswa/${b.id}'),
                     ),
-                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () => context.push('/persiapan/${b.id}'),
+                        icon: const Icon(Icons.checklist_rounded, size: 18),
+                        label: const Text('Persiapan'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Warna.primary,
+                        ),
+                      ),
+                    ),
                   ],
                 ],
               ),

@@ -91,7 +91,7 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
     }
 
     return Scaffold(
-      appBar: const SmartAppBar(),
+      appBar: const SmartAppBar(judul: 'Untukmu'),
       body: RefreshIndicator(
         onRefresh: () async {
           await _c.muatSemua();
@@ -102,7 +102,10 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
             Row(
               children: [
                 Expanded(
-                  child: Text('Rekomendasi Beasiswa', style: t.headlineMedium),
+                  child: Text(
+                    'Dipilih dari profil akademikmu, lengkap dengan alasan.',
+                    style: t.bodyMedium,
+                  ),
                 ),
                 IconButton(
                   tooltip: tampilan == 'kartu'
@@ -118,11 +121,6 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
                       : 'kartu',
                 ),
               ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Dihasilkan Mesin Rekomendasi dari profil akademikmu, lengkap dengan alasan.',
-              style: t.bodyMedium,
             ),
             const SizedBox(height: 14),
             TabWilayah(nilai: _c.wilayah.value, onPilih: _c.pilihWilayah),

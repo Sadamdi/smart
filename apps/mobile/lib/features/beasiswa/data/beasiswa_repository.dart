@@ -10,6 +10,7 @@ class BeasiswaRepository {
     String? q,
     String? jenjang,
     String? wilayah,
+    String? negara,
     String? kursor,
     int batas = 10,
   }) async {
@@ -19,6 +20,7 @@ class BeasiswaRepository {
         'q': q,
         'jenjang': jenjang,
         'wilayah': wilayah,
+        'negara': negara,
         'kursor': kursor,
         'batas': batas,
       },
@@ -54,6 +56,16 @@ class BeasiswaRepository {
       for (final x in r.data as List)
         ((x as Map<String, dynamic>)['beasiswa'] as Map<String, dynamic>)['id']
             as String,
+    };
+  }
+
+  /// Status rencana daftar per beasiswa tersimpan.
+  Future<Map<String, String>> rencanaTersimpan() async {
+    final r = await _api.get('/me/tersimpan');
+    return {
+      for (final x in r.data as List)
+        if ((x as Map<String, dynamic>)['status_rencana'] case final String s)
+          (x['beasiswa'] as Map<String, dynamic>)['id'] as String: s,
     };
   }
 

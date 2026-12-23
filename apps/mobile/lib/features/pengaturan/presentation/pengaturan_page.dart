@@ -6,7 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/tema_controller.dart';
 import '../../../core/update/app_update_checker.dart';
 import '../../../core/update/versi_aplikasi.dart';
-import '../../../core/widgets/tombol_bulat.dart';
+import '../../../core/widgets/samudra.dart';
 import '../../auth/presentation/auth_controller.dart';
 import 'pengaturan_controller.dart';
 
@@ -43,20 +43,12 @@ class _PengaturanPageState extends State<PengaturanPage> {
 
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 56,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: TombolBulat.kembali(context),
-        ),
-      ),
+      appBar: const KepalaHalaman('Pengaturan'),
       body: p == null
           ? const SizedBox.shrink()
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
               children: [
-                Text('Pengaturan', style: t.headlineMedium),
-                const SizedBox(height: 16),
                 _Grup(
                   judul: 'Tampilan',
                   anak: _Segmen(nilai: tema.mode.value, onPilih: tema.atur),
@@ -103,6 +95,9 @@ class _PengaturanPageState extends State<PengaturanPage> {
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                         ),
+                        leading: const UbinIkon(
+                          Icons.admin_panel_settings_outlined,
+                        ),
                         title: Text('Panel admin', style: _judulBaris(t)),
                         subtitle: Text(
                           'Antrean validasi, sumber, dan ringkasan',
@@ -121,6 +116,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                         ),
+                        leading: const UbinIkon(Icons.apartment_outlined),
                         title: Text(
                           'Ajukan admin instansi',
                           style: _judulBaris(t),
@@ -140,6 +136,9 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
+                      ),
+                      leading: const UbinIkon(
+                        Icons.chat_bubble_outline_rounded,
                       ),
                       title: Text('Pengaturan Asisten', style: _judulBaris(t)),
                       subtitle: Text(
@@ -162,6 +161,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                           ),
+                          leading: const UbinIkon(Icons.system_update_outlined),
                           title: Text(
                             'Periksa pembaruan',
                             style: _judulBaris(t),
@@ -179,6 +179,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                           ),
+                          leading: const UbinIkon(Icons.article_outlined),
                           title: Text('Catatan rilis', style: _judulBaris(t)),
                           onTap: () =>
                               AppUpdateChecker.tampilkanCatatan(context),

@@ -134,14 +134,12 @@ class _KalenderPageState extends State<KalenderPage> {
     final checklist = _c.checklist.state.value;
 
     return Scaffold(
-      appBar: const SmartAppBar(),
+      appBar: const SmartAppBar(judul: 'Kalender'),
       body: RefreshIndicator(
         onRefresh: _c.muatSemua,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
-            Text('Kalender', style: t.headlineMedium),
-            const SizedBox(height: 14),
             _RingkasanKalender(
               ringkasan: RingkasanKalender.hitung(
                 kalender.value ?? const [],

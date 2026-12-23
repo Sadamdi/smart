@@ -202,10 +202,7 @@ class TabWilayah extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: aktif ? Warna.navy : Warna.kartu,
-                border: aktif
-                    ? null
-                    : Border.all(color: Warna.container4, width: 1.5),
+                color: aktif ? Warna.kartu : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -213,7 +210,7 @@ class TabWilayah extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: aktif ? Warna.surface : Warna.primary,
+                  color: aktif ? Warna.primary : Warna.navy,
                 ),
               ),
             ),
@@ -222,12 +219,18 @@ class TabWilayah extends StatelessWidget {
       );
     }
 
-    return Row(
-      children: [
-        pil('dalam', 'Dalam negeri', jumlahDalam),
-        const SizedBox(width: 10),
-        pil('luar', 'Luar negeri', jumlahLuar),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: Warna.container4,
+        borderRadius: BorderRadius.circular(23),
+      ),
+      child: Row(
+        children: [
+          pil('dalam', 'Dalam negeri', jumlahDalam),
+          pil('luar', 'Luar negeri', jumlahLuar),
+        ],
+      ),
     );
   }
 }

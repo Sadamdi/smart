@@ -141,3 +141,12 @@ body {
 /* Nyala melayang pelan di halaman masuk. */
 @keyframes layang{50%{transform:translateY(-8px)}}
 .layang{animation:layang 3s ease-in-out infinite}
+
+/* Tulisan merek mengikuti tema: data-theme dipasang skrip pra-render, prefers-color-scheme sebagai cadangan. */
+.tulisan-gelap { display: none; }
+:root[data-theme="dark"] .tulisan-gelap { display: block; }
+:root[data-theme="dark"] .tulisan-terang { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .tulisan-gelap { display: block; }
+  :root:not([data-theme]) .tulisan-terang { display: none; }
+}
