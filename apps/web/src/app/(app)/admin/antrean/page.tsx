@@ -144,9 +144,9 @@ export default function Antrean() {
                   Pilih semua yang tampil
                 </button>
               </div>
-              <ul className="space-y-3">
+              <ul className="divide-y divide-c4 rounded-kartu bg-card shadow-kartu">
                 {tampil.map((a) => (
-                  <li key={a.id} className="rounded-kartu border border-c4/60 bg-card p-5 shadow-kartu">
+                  <li key={a.id} className="p-4 sm:px-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <label className="flex min-w-0 flex-1 items-start gap-3">
                         <input type="checkbox" aria-label={`Pilih ${a.nama}`} checked={pilih.has(a.id)} onChange={(e) => ubahPilih(a.id, e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-primary" />
@@ -160,7 +160,7 @@ export default function Antrean() {
                           <span className="block text-xs text-muted">Tenggat {tanggalIndo(a.tenggat)}</span>
                         </span>
                       </label>
-                      <TautanTombol href={`/admin/antrean/${a.id}`}>Periksa</TautanTombol>
+                      <TautanTombol href={`/admin/antrean/${a.id}`} varian="sekunder">Periksa</TautanTombol>
                     </div>
                     {a.alasan_ditandai && (
                       <p className="mt-3 flex items-start gap-2 rounded-[14px] bg-danger-soft px-3 py-2 text-sm text-danger-ink">

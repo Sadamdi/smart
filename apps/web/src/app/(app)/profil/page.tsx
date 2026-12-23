@@ -72,15 +72,15 @@ function Formulir({ saya }: { saya: Pengguna }) {
   const berubah = f.formState.isDirty;
 
   return (
-    <form onSubmit={f.handleSubmit(simpan)} noValidate className="space-y-6 pb-4">
-      <Kartu>
-        <div className="grid gap-5 md:grid-cols-3 md:items-center">
-          <div className="md:col-span-1">
+    <form onSubmit={f.handleSubmit(simpan)} noValidate className="grid items-start gap-6 pb-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <Kartu className="lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1">
+        <div className="space-y-4">
+          <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">Profil</p>
             <p className="mt-1 text-lg font-bold text-navy">{saya.nama}</p>
             <p className="text-sm text-muted">{saya.email}</p>
           </div>
-          <div className="md:col-span-2">
+          <div>
             <div className="mb-1 flex items-baseline justify-between">
               <h2 className="text-sm font-bold text-navy">Kelengkapan untuk rekomendasi</h2>
               <span className="text-sm font-semibold text-ink">{kel.nilai}%</span>
@@ -114,6 +114,7 @@ function Formulir({ saya }: { saya: Pengguna }) {
         </nav>
       </Kartu>
 
+      <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
       <Bagian id="identitas" judul="Identitas" deskripsi="Nama dan tanggal lahir tidak dikirim ke layanan AI.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Medan label="Nama lengkap" galat={pesan("nama")}>
@@ -215,8 +216,9 @@ function Formulir({ saya }: { saya: Pengguna }) {
           </Medan>
         </div>
       </Bagian>
+      </div>
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-3 rounded-kartu border border-c4/60 bg-card/95 px-4 py-3 shadow-kartu backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-1 lg:col-span-2 flex flex-wrap items-center gap-3 rounded-kartu border border-c4/60 bg-card/95 px-4 py-3 shadow-kartu backdrop-blur">
         <Tombol type="submit" disabled={f.formState.isSubmitting}>
           {f.formState.isSubmitting ? "Menyimpan" : "Simpan profil"}
         </Tombol>
@@ -243,7 +245,7 @@ function Formulir({ saya }: { saya: Pengguna }) {
 export default function ProfilSaya() {
   const saya = useSaya().data;
   return (
-    <div className="halaman-masuk max-w-4xl">
+    <div className="halaman-masuk max-w-6xl">
       <JudulHalaman judul="Profil Saya" deskripsi="Data ini dipakai Mesin Rekomendasi untuk menilai syarat beasiswa." />
       {saya && <Formulir saya={saya} />}
       {saya && (

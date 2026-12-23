@@ -309,18 +309,12 @@ export default function Asisten() {
           )}
         </Kartu>
       )}
-      <div role="status" className="mb-4 inline-flex items-center gap-2 rounded-full bg-c2 px-3 py-1.5 text-sm">
-        <span className={`h-2.5 w-2.5 rounded-full ${status.isPending ? "bg-line" : tersedia ? "bg-ok" : "bg-danger"}`} aria-hidden />
-        <span className="text-ink">
-          {status.isPending ? "Memeriksa layanan AI" : status.isError ? "Status layanan AI tidak diketahui" : tersedia ? "Layanan AI tersedia" : "Layanan AI sedang tidak tersedia"}
-        </span>
-      </div>
       {tersedia === false && (
         <p className="mb-4 rounded-[14px] bg-danger-soft px-4 py-3 text-sm text-danger-ink">
           Asisten belum dapat menjawab saat ini. Anda tetap dapat menelusuri beasiswa, melihat rekomendasi, dan mengisi profil secara manual.
         </p>
       )}
-      <div className="grid gap-4 md:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="grid gap-4 md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_15rem]">
       <aside aria-label="Daftar percakapan" className="h-fit rounded-kartu border border-c4/60 bg-card p-3 shadow-kartu">
         <Tombol type="button" onClick={sesiBaru} disabled={!!menunggu} className="w-full">
           <Plus className="h-4 w-4" aria-hidden /> Percakapan baru
@@ -389,9 +383,10 @@ export default function Asisten() {
               {c.jawaban && (
                 <GelembungChat dari="asisten">
                   <TeksMarkdown teks={c.jawaban} />
+                  <span className="mt-2 block text-xs text-muted">Dijawab layanan AI server</span>
                   {c.rujukan.length > 0 && (
                     <span className="mt-2 block border-t border-c4 pt-2 text-xs">
-                      Rujukan:{" "}
+                      Sumber data beasiswa SMART:{" "}
                       {c.rujukan.map((r, i) => (
                         <span key={r.id}>
                           {i > 0 && ", "}
@@ -474,6 +469,19 @@ export default function Asisten() {
           )}
         </form>
       </Kartu>
+      <aside aria-label="Pengaturan Asisten" className="h-fit space-y-3 rounded-kartu bg-card p-4 shadow-kartu md:col-span-2 xl:col-span-1">
+        <p className="text-sm font-bold text-navy">Pengaturan Asisten</p>
+        <div role="status" className="inline-flex items-center gap-2 rounded-full bg-c2 px-3 py-1.5 text-sm">
+          <span className={`h-2.5 w-2.5 rounded-full ${status.isPending ? "bg-line" : tersedia ? "bg-ok" : "bg-danger"}`} aria-hidden />
+          <span className="text-ink">
+            {status.isPending ? "Memeriksa layanan AI" : status.isError ? "Status layanan AI tidak diketahui" : tersedia ? "Layanan AI tersedia" : "Layanan AI sedang tidak tersedia"}
+          </span>
+        </div>
+        <Link href="/memori" className="block rounded-[14px] bg-c1 p-3 text-sm hover:bg-c2">
+          <span className="block font-bold text-navy">Memori Pintar</span>
+          <span className="block text-xs text-muted">Atur hal yang diingat asisten.</span>
+        </Link>
+      </aside>
       </div>
       <p className="mt-3 text-xs text-muted">Nama, surel, telepon, dan nomor identitas disamarkan sebelum dikirim ke layanan AI. Berkas yang bisa dilampirkan: PDF, Word (.docx), teks, dan gambar PNG atau JPG; audio dan video belum didukung. Asisten mencatat sendiri hal penting dari percakapan ke Memori Pintar (atur di menu Memori Pintar). Jawaban asisten bukan jaminan diterima pada beasiswa mana pun.</p>
     </div>

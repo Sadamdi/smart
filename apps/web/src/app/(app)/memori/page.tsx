@@ -1,9 +1,10 @@
 "use client";
-import { Plus, Trash2 } from "lucide-react";
+import { Info, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { GalatState, MemuatState } from "@/components/state";
 import { JudulHalaman, Kartu, Masukan, Pilihan, Tombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
+import { tanggalIndo } from "@/lib/format";
 import { useAksi, useMemori, useStatistikMemori } from "@/lib/hooks";
 import type { ButirMemori } from "@/lib/types";
 
@@ -13,6 +14,7 @@ const KUNCI = [["memori"]] as const;
 function Butir({ b, utama }: { b: ButirMemori; utama: boolean }) {
   const [sunting, setSunting] = useState(false);
   const [isi, setIsi] = useState(b.isi);
+  const [rinci, setRinci] = useState(false);
   const ubah = useAksi((v: { isi?: string; aktif?: boolean }) => kirim(`/me/memori/${b.id}`, "PATCH", v), ...KUNCI);
   const hapus = useAksi(() => kirim(`/me/memori/${b.id}`, "DELETE"), ...KUNCI);
   return (
@@ -42,10 +44,19 @@ function Butir({ b, utama }: { b: ButirMemori; utama: boolean }) {
           <input type="checkbox" role="switch" checked={b.aktif} onChange={(e) => ubah.mutate({ aktif: e.target.checked })} aria-label={`Pakai memori: ${b.isi}`} />
           Pakai
         </label>
+        <button type="button" aria-label="Rincian memori" aria-expanded={rinci} onClick={() => setRinci((v) => !v)} className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-c2">
+          <Info className="h-4 w-4" aria-hidden />
+        </button>
         <button type="button" aria-label="Hapus memori" onClick={() => hapus.mutate()} className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-c2">
           <Trash2 className="h-4 w-4" aria-hidden />
         </button>
       </div>
+      {rinci && (
+        <div className="mt-3 rounded-[14px] bg-c1 p-3 text-xs">
+          <p className="text-muted">Dibuat {tanggalIndo(b.dibuat_pada)}. Data asli yang disimpan:</p>
+          <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words text-navy">{JSON.stringify(b, null, 2)}</pre>
+        </div>
+      )}
     </li>
   );
 }
@@ -73,7 +84,8 @@ export default function MemoriAI() {
           ) : undefined
         }
       />
-      <Kartu className="mb-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <Kartu className="!bg-c3 lg:col-start-2 lg:row-start-1">
         <label className="flex items-start gap-3">
           <input type="checkbox" role="switch" className="mt-1" checked={utama} onChange={(e) => saklar.mutate(e.target.checked)} aria-label="Pakai memori saat menjawab" />
           <span>
@@ -82,11 +94,12 @@ export default function MemoriAI() {
           </span>
         </label>
         {stat.data && (
-          <p className="mt-3 border-t border-c4 pt-3 text-sm font-semibold text-ink">
+          <p className="mt-3 border-t border-primary/30 pt-3 text-sm font-semibold text-ink">
             Dipakai {stat.data.jumlah_dipakai} dari {stat.data.jumlah} butir, menambah sekitar {stat.data.perkiraan_token} token pada tiap pertanyaan.
           </p>
         )}
       </Kartu>
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1">
       <form
         className="mb-4 flex flex-wrap gap-2"
         onSubmit={(e) => {
@@ -121,6 +134,8 @@ export default function MemoriAI() {
           ))}
         </ul>
       )}
+      </div>
+      </div>
     </div>
   );
 }

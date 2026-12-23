@@ -1,11 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../core/widgets/samudra.dart';
 import '../../core/api_client.dart';
 import '../../core/dependensi.dart';
 import '../../core/lokal/mesin_lokal.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/tombol_bulat.dart';
 
 class ButirMemori {
   const ButirMemori({
@@ -14,6 +16,7 @@ class ButirMemori {
     required this.isi,
     required this.aktif,
     this.sumber,
+    this.mentah = const {},
   });
 
   final String id;
@@ -21,6 +24,9 @@ class ButirMemori {
   final String isi;
   final bool aktif;
   final String? sumber;
+
+  /// Data asli dari server, ditampilkan di rincian.
+  final Map<String, dynamic> mentah;
 
   /// Asal butir: dibuat otomatis oleh AI dari percakapan atau dokumen, atau ditulis sendiri.
   String get asal => switch (sumber) {
@@ -37,6 +43,7 @@ class ButirMemori {
     isi: j['isi'] as String,
     aktif: (j['aktif'] ?? true) as bool,
     sumber: j['sumber'] as String?,
+    mentah: j,
   );
 }
 
@@ -245,19 +252,34 @@ class _MemoriPageState extends State<MemoriPage> {
     _ => Icons.sticky_note_2_outlined,
   };
 
+  Future<void> _rinci(ButirMemori b) => showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Rincian memori'),
+      content: SingleChildScrollView(
+        child: SelectableText(
+          const JsonEncoder.withIndent('  ').convert(b.mentah),
+          style: Theme.of(ctx).textTheme.bodySmall,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Tutup'),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final d = _daftar;
     final utama = (_stat['memori_aktif'] ?? true) as bool;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: TombolBulat.kembali(context),
-        ),
-        actions: [
+      appBar: KepalaHalaman(
+        'Memori Pintar',
+        aksi: [
           IconButton(
             tooltip: 'Tambah memori',
             onPressed: _tambah,
@@ -268,7 +290,6 @@ class _MemoriPageState extends State<MemoriPage> {
               onPressed: _hapusSemua,
               child: const Text('Hapus semua'),
             ),
-          const SizedBox(width: 12),
         ],
       ),
       body: RefreshIndicator(
@@ -276,8 +297,6 @@ class _MemoriPageState extends State<MemoriPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
-            Text('Memori Pintar', style: t.headlineMedium),
-            const SizedBox(height: 6),
             Text(
               'Hal-hal yang dipelajari asisten dari dokumen yang kamu unggah (CV, sertifikat, penghargaan) dan percakapan. '
               'Asisten mencatat sendiri hal penting yang kamu ceritakan (siapa kamu, beasiswa yang dicari, prestasi) dan merapikannya bila menumpuk, jadi semua percakapan saling mengenal. Dipakai untuk menilai kecocokan dan kekurangan profilmu. Disimpan terenkripsi di server, disalin ke ponsel agar model di ponsel ikut mengenalmu, dan hanya kamu yang bisa melihatnya.',
@@ -287,9 +306,8 @@ class _MemoriPageState extends State<MemoriPage> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Warna.kartu,
+                color: Warna.container4,
                 borderRadius: BorderRadius.circular(Jari.kartu),
-                border: Border.all(color: Warna.container4),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,6 +382,14 @@ class _MemoriPageState extends State<MemoriPage> {
                                 Text(b.isi, style: t.bodyMedium),
                               ],
                             ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Rincian',
+                          onPressed: () => _rinci(b),
+                          icon: Icon(
+                            Icons.info_outline_rounded,
+                            color: Warna.muted,
                           ),
                         ),
                         Switch(

@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/logo.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/cincin_skor.dart';
 import '../../../core/widgets/samudra.dart';
@@ -236,14 +237,28 @@ class _Negara extends StatelessWidget {
                     width: 3,
                   ),
                 ),
-                child: Text(
-                  label.substring(0, label.length < 2 ? 1 : 2).toUpperCase(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                  ),
-                ),
+                clipBehavior: Clip.antiAlias,
+                child: nama == null || urlBendera(nama!) == null
+                    ? Text(
+                        label
+                            .substring(0, label.length < 2 ? 1 : 2)
+                            .toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      )
+                    : Image.network(
+                        urlBendera(nama!)!,
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.flag_outlined,
+                          color: Colors.white,
+                        ),
+                      ),
               ),
               const SizedBox(height: 4),
               Text(
