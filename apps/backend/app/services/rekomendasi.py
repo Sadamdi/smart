@@ -5,17 +5,17 @@ import uuid
 from collections import defaultdict
 from datetime import date
 
-from sqlalchemy import and_, case, delete, func, insert, or_, select, text
+from sqlalchemy import case, delete, func, insert, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models import Beasiswa, BerkasWajib, DokumenPengguna, Pengguna, Persyaratan, ProfilDosen, Rekomendasi
-from app.rekomendasi.embedding import PengemasHash, teks_profil
 from app.rekomendasi.kelayakan import ProfilKelayakan, dengan_jenjang_beasiswa
 from app.rekomendasi.konfigurasi import VERSI_MODEL
 from app.rekomendasi.mesin import HasilRekomendasi, MasukanBeasiswa, susun
 from app.rekomendasi.peringkat import muat, skor_tersimpan, urut_ulang
 from app.rekomendasi.wilayah import provinsi_kanonik
+from app.repositories.beasiswa import saring_wilayah
 from app.services.kartu import sesuai_wilayah
 from app.services.publikasi import teks_publikasi
 
@@ -230,7 +230,6 @@ def hitung(sesi: Session, p: Pengguna, hari_ini: date) -> list[HasilRekomendasi]
                 for h in hasil
             ],
         )
-    p.vektor_profil = PengemasHash().kemas(teks_profil(minat, prodi, profil.jenjang, kondisi, catatan))
     sesi.flush()
     return hasil
 
@@ -305,18 +304,6 @@ def daftar(
     return baris[:batas] if batas else baris
 
 
-def _filter_wilayah_sql(wilayah: str | None):
-    """Sama dengan kartu.luar_negeri: luar negeri bila negara tercatat dan bukan Indonesia."""
-    luar = and_(
-        func.length(func.trim(func.coalesce(Beasiswa.negara, ""))) > 0, ~func.lower(Beasiswa.negara).like("%indonesia%")
-    )
-    if wilayah == "luar":
-        return luar
-    if wilayah == "dalam":
-        return ~luar
-    return None
-
-
 def ringkasan(sesi: Session, p: Pengguna, hari_ini: date, wilayah: str | None = None) -> dict[str, int]:
     """Jumlah per kategori lewat satu kueri agregat. Sebelumnya memuat dan mengurutkan seluruh daftar (sekitar 1,5 detik)."""
     pastikan(sesi, p, hari_ini)
@@ -330,7 +317,7 @@ def ringkasan(sesi: Session, p: Pengguna, hari_ini: date, wilayah: str | None = 
         )
         .group_by(Rekomendasi.kategori)
     )
-    saring = _filter_wilayah_sql(wilayah)
+    saring = saring_wilayah(wilayah)
     if saring is not None:
         stmt = stmt.where(saring)
     hasil = {"memenuhi": 0, "hampir_memenuhi": 0, "belum_memenuhi": 0}
@@ -367,6 +354,7 @@ def sinkron(sesi: Session, hari_ini: date) -> list[dict]:
                 "jenjang": b.jenjang,
                 "tenggat": b.tenggat.isoformat() if b.tenggat else None,
                 "tautan_resmi": b.tautan_resmi,
+                "situs_penyelenggara": b.situs_penyelenggara,
                 "manfaat": b.manfaat,
                 "tanggal_diperiksa": b.tanggal_diperiksa.isoformat() if b.tanggal_diperiksa else None,
                 "berkas_wajib": berkas.get(b.id, []),

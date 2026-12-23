@@ -14,6 +14,13 @@ class BeasiswaRingkas(BaseModel):
     jenjang: list[str] | None = None
     tenggat: date | None = None
     tautan_resmi: str
+    situs_penyelenggara: str | None = None  # domain untuk logo bila tautan resmi mengarah ke portal informasi
+
+
+class NegaraOut(BaseModel):
+    negara: str
+    jumlah: int
+    luar_negeri: bool
 
 
 class StatistikSeleksi(BaseModel):

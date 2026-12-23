@@ -5,8 +5,8 @@ import '../../features/beasiswa/domain/beasiswa.dart';
 import '../theme/app_theme.dart';
 import 'logo.dart';
 
-/// Data beasiswa tidak menyimpan foto, jadi gambarnya ilustrasi SMART: menurut nama bila dikenali, selain itu tetap
-/// untuk beasiswa yang sama. Aturannya sama dengan versi web (lib/gambar.ts).
+/// Cadangan ketika logo penyelenggara tidak ada: ilustrasi SMART menurut nama bila dikenali, selain itu tetap untuk
+/// beasiswa yang sama. Aturannya sama dengan versi web (lib/gambar.ts).
 String gambarBeasiswa(BeasiswaRingkas b) {
   final angka = b.id.codeUnits.fold(0, (n, c) => n + c);
   const luar = ['pesawat', 'globe'];
@@ -28,7 +28,7 @@ String gambarBeasiswa(BeasiswaRingkas b) {
   return 'assets/gambar/${cadangan[angka % cadangan.length]}.svg';
 }
 
-/// Thumbnail kotak untuk kartu beasiswa. Hiasan saja; nama ada di teks sebelahnya.
+/// Thumbnail kotak berisi logo penyelenggara. Hiasan saja; nama ada di teks sebelahnya.
 class GambarBeasiswa extends StatelessWidget {
   const GambarBeasiswa(this.beasiswa, {super.key, this.ukuran = 52});
 
@@ -51,7 +51,10 @@ class GambarBeasiswa extends StatelessWidget {
 
   Widget _isi() {
     final cadangan = SvgPicture.asset(gambarBeasiswa(beasiswa));
-    final url = urlLogo(beasiswa.tautanResmi);
+    final url = urlLogoBeasiswa(
+      situs: beasiswa.situsPenyelenggara,
+      tautan: beasiswa.tautanResmi,
+    );
     if (url == null) return cadangan;
     return Image.network(
       url,
@@ -61,7 +64,9 @@ class GambarBeasiswa extends StatelessWidget {
       frameBuilder: (_, anak, frame, sinkron) => frame == null && !sinkron
           ? cadangan
           : Container(
-              padding: const EdgeInsets.all(5),
+              width: double.infinity,
+              height: double.infinity,
+              padding: EdgeInsets.all(ukuran * 0.1),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(11),

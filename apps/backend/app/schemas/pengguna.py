@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -241,6 +241,8 @@ class PenggunaOut(BaseModel):
     catatan_tambahan: str | None = None
     profil_lanjutan: dict | None = None
     preferensi_notifikasi: dict
+    # waktu foto profil terakhir diganti; kosong berarti belum ada foto. Gambarnya diambil lewat GET /me/foto
+    foto_pada: datetime | None = None
 
 
 class ReferensiWilayahOut(BaseModel):

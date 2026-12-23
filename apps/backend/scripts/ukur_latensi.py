@@ -7,6 +7,7 @@ from datetime import date
 
 from sqlalchemy import select, text
 
+from app.core.kolom import sidik
 from app.db import sesi_baru
 from app.models import Pengguna
 from app.services import rekomendasi as rek
@@ -23,7 +24,7 @@ def main(email: str) -> None:
     with sesi_baru() as sesi:
         waktu("ping basis data (select 1)", lambda: sesi.execute(text("select 1")).scalar())
         waktu("ping basis data lagi", lambda: sesi.execute(text("select 1")).scalar())
-        p = sesi.scalar(select(Pengguna).where(Pengguna.email == email))
+        p = sesi.scalar(select(Pengguna).where(Pengguna.email_sidik == sidik(email, "email")))
         if p is None:
             print("pengguna tidak ditemukan")
             return

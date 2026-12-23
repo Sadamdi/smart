@@ -1,4 +1,4 @@
-"""Data referensi wilayah (negara dan provinsi Indonesia) dan pencocokan syarat domisili.
+"""Data referensi wilayah (negara dan provinsi Indonesia) dan pemeriksaan syarat domisili.
 
 Syarat domisili beasiswa dapat berupa negara ("Indonesia", "Canada"), provinsi ("Jawa Timur"), atau kota
 ("Kota Malang"). Modul ini menormalkan nama (huruf kecil, tanpa awalan Kota/Kabupaten/Provinsi, sinonim umum) lalu
@@ -152,6 +152,7 @@ _SINONIM_NEGARA: dict[str, str] = {
     "uae": "Uni Emirat Arab",
     "turkey": "Turki",
     "turkiye": "Turki",
+    "türkiye": "Turki",
     "egypt": "Mesir",
     "morocco": "Maroko",
     "south africa": "Afrika Selatan",

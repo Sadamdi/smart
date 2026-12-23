@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useForm, type Resolver } from "react-hook-form";
+import { KepalaAkun } from "@/components/FotoProfil";
 import { IsianDomisili } from "@/components/IsianDomisili";
 import { ProfilLanjutanKartu } from "@/components/ProfilLanjutan";
 import { pesanGalat } from "@/components/state";
@@ -75,11 +76,7 @@ function Formulir({ saya }: { saya: Pengguna }) {
     <form onSubmit={f.handleSubmit(simpan)} noValidate className="grid items-start gap-6 pb-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <Kartu className="lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1">
         <div className="space-y-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Profil</p>
-            <p className="mt-1 text-lg font-bold text-navy">{saya.nama}</p>
-            <p className="text-sm text-muted">{saya.email}</p>
-          </div>
+          <KepalaAkun pengguna={saya} />
           <div>
             <div className="mb-1 flex items-baseline justify-between">
               <h2 className="text-sm font-bold text-navy">Kelengkapan untuk rekomendasi</h2>

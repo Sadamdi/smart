@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { CircleAlert, CircleCheck, CircleX, Eye, EyeOff } from "lucide-react";
-import { useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useState, type ButtonHTMLAttributes, type ComponentProps, type ComponentType, type ReactNode, type SelectHTMLAttributes } from "react";
 import { LABEL_KATEGORI } from "@/lib/format";
 
 export const cx = (...k: (string | false | null | undefined)[]) => k.filter(Boolean).join(" ");
@@ -162,7 +162,7 @@ export function TabSegmen<T extends string>({
 }: {
   label: string;
   nilai: T;
-  pilihan: readonly { nilai: T; label: string; jumlah?: number }[];
+  pilihan: readonly { nilai: T; label: string; jumlah?: number; ikon?: ComponentType<{ className?: string }> }[];
   onPilih: (v: T) => void;
   className?: string;
 }) {
@@ -181,6 +181,7 @@ export function TabSegmen<T extends string>({
               aktif ? "bg-card text-navy shadow-kartu" : "text-muted hover:text-navy",
             )}
           >
+            {p.ikon && <p.ikon className="h-4 w-4" aria-hidden />}
             {p.label}
             {p.jumlah !== undefined && (
               <span className={cx("rounded-full px-1.5 text-xs tabular-nums", aktif ? "bg-c2 text-navy" : "bg-card/70")}>{p.jumlah}</span>
@@ -222,8 +223,8 @@ export function Metrik({ label, nilai, catatan, memuat, nada }: { label: string;
       {memuat ? (
         <>
           <span className="sr-only" role="status">Memuat</span>
-          <div aria-hidden className="skeleton mt-2 h-8 w-16" />
-          <div aria-hidden className="skeleton mt-2 h-3 w-24" />
+          <div aria-hidden className="skeleton mt-2 h-8 w-16 max-w-full" />
+          <div aria-hidden className="skeleton mt-2 h-3 w-24 max-w-full" />
         </>
       ) : (
         <>

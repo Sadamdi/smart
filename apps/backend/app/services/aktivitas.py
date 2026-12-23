@@ -65,8 +65,11 @@ def dilewati(sesi: Session, p: Pengguna) -> set[uuid.UUID]:
     return set(sesi.scalars(select(Interaksi.beasiswa_id).where(Interaksi.pengguna_id == p.id, Interaksi.aksi == "lewati")))
 
 
-def batal_lewati(sesi: Session, p: Pengguna) -> None:
-    sesi.execute(delete(Interaksi).where(Interaksi.pengguna_id == p.id, Interaksi.aksi == "lewati"))
+def batal_lewati(sesi: Session, p: Pengguna, beasiswa_id: uuid.UUID | None = None) -> None:
+    stmt = delete(Interaksi).where(Interaksi.pengguna_id == p.id, Interaksi.aksi == "lewati")
+    if beasiswa_id is not None:
+        stmt = stmt.where(Interaksi.beasiswa_id == beasiswa_id)
+    sesi.execute(stmt)
 
 
 def tersimpan(sesi: Session, p: Pengguna, hari_ini: date) -> list[tuple[Beasiswa, str | None]]:

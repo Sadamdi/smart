@@ -66,7 +66,7 @@ export function BerandaBeasiswa({
         <p className="mt-1 max-w-2xl text-sm text-muted">{deskripsi}</p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <section className="flex items-center gap-4 rounded-hero bg-c4 p-6">
             <div className="min-w-0 flex-1">
@@ -228,7 +228,7 @@ export function BerandaBeasiswa({
             </Tampil>
           </Kartu>
 
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <TautanTombol href="/kalender" varian="sekunder" className="w-full">
               <CalendarCheck className="h-4 w-4" aria-hidden /> Buka Kalender
             </TautanTombol>

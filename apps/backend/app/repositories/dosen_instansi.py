@@ -1,7 +1,7 @@
 import uuid
 from typing import Protocol
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models import DosenInstansi, Instansi, LogAudit
@@ -38,22 +38,13 @@ class DosenInstansiRepoSql:
         return list(self.sesi.scalars(select(DosenInstansi).where(DosenInstansi.instansi_id == instansi_id)))
 
     def halaman(self, instansi_id: uuid.UUID, cari: str | None, offset: int, batas: int) -> Halaman:
-        syarat = [DosenInstansi.instansi_id == instansi_id]
+        # kolomnya terenkripsi, jadi penyaringan dan pengurutan dikerjakan setelah dibuka; jumlahnya terbatas per instansi
+        butir = self.semua(instansi_id)
         if cari:
-            pola = f"%{cari.replace('%', '').replace('_', '')}%"
-            syarat.append(
-                or_(
-                    DosenInstansi.nama.ilike(pola),
-                    DosenInstansi.nomor_identitas.ilike(pola),
-                    DosenInstansi.email.ilike(pola),
-                    DosenInstansi.program_studi.ilike(pola),
-                )
-            )
-        total = self.sesi.scalar(select(func.count()).select_from(DosenInstansi).where(*syarat)) or 0
-        butir = self.sesi.scalars(
-            select(DosenInstansi).where(*syarat).order_by(DosenInstansi.nama.asc()).offset(offset).limit(batas)
-        )
-        return list(butir), total
+            c = cari.lower()
+            butir = [d for d in butir if c in f"{d.nama}\n{d.nomor_identitas}\n{d.email}\n{d.program_studi}".lower()]
+        butir.sort(key=lambda d: d.nama.lower())
+        return butir[offset : offset + batas], len(butir)
 
     def satu(self, instansi_id: uuid.UUID, dosen_id: uuid.UUID) -> DosenInstansi | None:
         return self.sesi.scalar(

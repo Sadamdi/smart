@@ -14,6 +14,7 @@ from app.services import dokumen as layanan_dokumen
 from app.services import internet, llm
 from app.services import memori as layanan_memori
 from app.services import rekomendasi as layanan_rekomendasi
+from app.services.cari_chat import khusus, urutkan
 from app.services.privasi import samarkan
 
 PESAN_MAKS = 2000
@@ -32,10 +33,24 @@ SISTEM = (
     "sebutkan kekuatan, kekurangan yang konkret (mis. IPK, bahasa, pengalaman, berkas), dan langkah "
     "perbaikan yang realistis. "
     "Jika data tidak memuat jawabannya, katakan datanya belum ada dan sarankan memeriksa tautan resmi. "
-    "Akhiri dengan baris 'Sumber:' yang menyebut data yang dipakai (data SMART, nama dokumen, atau laman resmi). "
+    "Jangan menulis daftar sumber atau baris 'Sumber:'; aplikasi sudah menampilkan sumbernya sendiri di bawah jawaban. "
     "Jangan pernah menyatakan pengguna pasti diterima atau ditolak; estimasi peluang hanya perkiraan. "
     "Jangan mengarang tenggat, syarat, atau nominal."
 )
+# Blok "Sumber: ..." di akhir jawaban (beserta butir daftarnya). Aplikasi menampilkan sumber sebagai tombol, jadi teks ini
+# hanya mengulang. Penanda "(Dijawab model AI di ponsel ...)" sesudahnya dipertahankan.
+_BLOK_SUMBER = re.compile(
+    r"(?:^|\n)[ \t>*_#-]*Sumber(?:[ \t]+data)?[ \t]*[*_]*[ \t]*:[^\n]*"
+    r"(?:\n[ \t]*(?:(?:[-*\u2022]|\d+[.)]|https?://|\[)[^\n]*)?)*(?=\n?\(Dijawab|\s*\Z)",
+    re.IGNORECASE,
+)
+
+
+def tanpa_blok_sumber(jawaban: str) -> str:
+    bersih = re.sub(r"\s*(\(Dijawab model AI di ponsel)", r"\n\n\1", _BLOK_SUMBER.sub("", jawaban)).strip()
+    return bersih or jawaban
+
+
 DOKUMEN_MAKS = 3
 TEKS_DOKUMEN_MAKS = 6000
 
@@ -78,16 +93,12 @@ def _baris_profil(isi: dict[str, object]) -> str:
     return ", ".join(f"{k}={v}" for k, v in isi.items())
 
 
-def _kata_kunci(pesan: str) -> list[str]:
-    return [k for k in re.findall(r"[a-zA-Z0-9]{4,}", pesan.lower())][:6]
-
-
 def cari_beasiswa(sesi: Session, pesan: str, hari_ini: date) -> list[Beasiswa]:
-    kunci = _kata_kunci(pesan)
-    stmt = select(Beasiswa).where(Beasiswa.status == "terbit", or_(Beasiswa.tenggat.is_(None), Beasiswa.tenggat >= hari_ini))
-    if kunci:
-        stmt = stmt.where(or_(*[Beasiswa.nama.ilike(f"%{k}%") | Beasiswa.penyelenggara.ilike(f"%{k}%") for k in kunci]))
-    return list(sesi.scalars(stmt.order_by(func.coalesce(Beasiswa.tenggat, date.max)).limit(KONTEKS_MAKS)))
+    terlihat = Beasiswa.status == "terbit", or_(Beasiswa.tenggat.is_(None), Beasiswa.tenggat >= hari_ini)
+    kolom = (Beasiswa.id, Beasiswa.nama, Beasiswa.penyelenggara, Beasiswa.negara, Beasiswa.jenjang, Beasiswa.tenggat)
+    pilihan = [c.id for c in urutkan(pesan, sesi.execute(select(*kolom).where(*terlihat)), KONTEKS_MAKS)]
+    baris = {b.id: b for b in sesi.scalars(select(Beasiswa).where(Beasiswa.id.in_(pilihan)))} if pilihan else {}
+    return [baris[i] for i in pilihan if i in baris]
 
 
 def susun_data(
@@ -119,17 +130,20 @@ def susun_data(
         baris.append(f"Dokumen terlampir ({nama}):\n{samarkan(teks, p.nama)[:TEKS_DOKUMEN_MAKS]}")
         sumber.append(f"dokumen {nama}")
     rujukan: list[uuid.UUID] = []
-    rekom = layanan_rekomendasi.daftar(sesi, p, hari_ini, None)[:KONTEKS_MAKS]
+    cocok = cari_beasiswa(sesi, pesan, hari_ini)
+    # Pertanyaan tentang program tertentu cukup dijawab dari program itu; rekomendasi lain hanya mengaburkan sumbernya.
+    fokus = bool(cocok) and khusus(pesan)
+    rekom = [] if fokus else layanan_rekomendasi.daftar(sesi, p, hari_ini, None)[:KONTEKS_MAKS]
     for r, b in rekom:
         baris.append(
             f"Rekomendasi: {b.nama} oleh {b.penyelenggara}, kategori {r.kategori}, tenggat {b.tenggat}, "
             f"kekurangan {r.catatan_kekurangan or 'tidak ada'}"
         )
         rujukan.append(b.id)
-    cocok = cari_beasiswa(sesi, pesan, hari_ini)
     for b in cocok:
         baris.append(
-            f"Beasiswa: {b.nama} oleh {b.penyelenggara}, tenggat {b.tenggat or 'belum diumumkan'}, "
+            f"Beasiswa: {b.nama} oleh {b.penyelenggara}, negara {b.negara or 'belum tercatat'}, "
+            f"jenjang {', '.join(b.jenjang or []) or 'belum tercatat'}, tenggat {b.tenggat or 'belum diumumkan'}, "
             f"manfaat {b.manfaat}, tautan {b.tautan_resmi}"
         )
         if b.id not in rujukan:
@@ -325,7 +339,13 @@ def simpan(
     rujukan: list[uuid.UUID],
     sesi_id: uuid.UUID | None = None,
 ) -> Percakapan:
-    c = Percakapan(pengguna_id=p.id, pesan=pesan, jawaban=jawaban, rujukan_beasiswa_id=rujukan, sesi_id=sesi_id)
+    c = Percakapan(
+        pengguna_id=p.id,
+        pesan=pesan,
+        jawaban=tanpa_blok_sumber(jawaban),
+        rujukan_beasiswa_id=rujukan,
+        sesi_id=sesi_id,
+    )
     sesi.add(c)
     if sesi_id is not None:
         sesi.execute(update(SesiChat).where(SesiChat.id == sesi_id).values(diubah_pada=func.now()))

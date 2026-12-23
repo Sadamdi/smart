@@ -1,62 +1,94 @@
 "use client";
-import { urlBendera } from "@/lib/logo";
-import { Globe, Search, SearchX, X } from "lucide-react";
+import { ChevronDown, Search, SearchX, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BarisBeasiswa } from "@/components/BarisBeasiswa";
+import { Bendera } from "@/components/Bendera";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { GalatState, KosongState, MemuatKisi } from "@/components/state";
 import { JudulHalaman, Masukan, TabSegmen, Tombol, TautanTombol } from "@/components/ui";
-import { useJelajah } from "@/lib/hooks";
+import { labelSisa, sisaHari } from "@/lib/format";
+import { useJelajah, useNegara } from "@/lib/hooks";
+import type { NegaraTujuan } from "@/lib/types";
 
 const JENJANG = ["D3", "D4", "S1", "S2", "S3"];
+/** Ubin negara yang tampil sebelum "Semua negara" ditekan. */
+const UBIN_AWAL = 11;
 
-function Isi({ awal }: { awal: string }) {
-  const [teks, setTeks] = useState(awal);
-  const [q, setQ] = useState(awal);
-  const [jenjang, setJenjang] = useState("");
-  const [wilayah, setWilayah] = useState<Wilayah>("dalam");
-  const [negara, setNegara] = useState("");
-  const [negaraTerapan, setNegaraTerapan] = useState("");
+function UbinNegara({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih: (n: string) => void }) {
+  const [semua, setSemua] = useState(false);
+  const tampil = semua ? daftar : daftar.slice(0, UBIN_AWAL);
+  return (
+    <section aria-labelledby="judul-negara" className="mb-6">
+      <h2 id="judul-negara" className="mb-3 text-lg font-bold text-navy">
+        Mau ke negara mana?
+      </h2>
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+        {tampil.map((n) => (
+          <li key={n.negara}>
+            <button type="button" onClick={() => onPilih(n.negara)} className="flex min-h-16 w-full items-center gap-3 rounded-[18px] bg-card px-3 py-2 text-left shadow-kartu transition-shadow hover:shadow-md">
+              <Bendera negara={n.negara} className="w-10" />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold text-navy">{n.negara}</span>
+                <span className="block text-xs text-muted">{n.jumlah} beasiswa</span>
+              </span>
+            </button>
+          </li>
+        ))}
+        {!semua && daftar.length > UBIN_AWAL && (
+          <li>
+            <button type="button" onClick={() => setSemua(true)} className="flex min-h-16 w-full items-center justify-center gap-2 rounded-[18px] bg-c2 px-3 text-sm font-bold text-primary hover:bg-c3">
+              Semua negara ({daftar.length}) <ChevronDown className="h-4 w-4" aria-hidden />
+            </button>
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}
+
+function Isi({ awal }: { awal: { q: string; negara: string; jenjang: string } }) {
+  const [teks, setTeks] = useState(awal.q);
+  const [q, setQ] = useState(awal.q);
+  const [jenjang, setJenjang] = useState(awal.jenjang);
+  const [wilayah, setWilayah] = useState<Wilayah>(awal.negara ? "luar" : "dalam");
+  const [negara, setNegara] = useState(awal.negara);
+  const daftarNegara = useNegara().data?.filter((n) => n.luar_negeri) ?? [];
 
   useEffect(() => {
     const t = setTimeout(() => setQ(teks.trim()), 350);
     return () => clearTimeout(t);
   }, [teks]);
-  useEffect(() => {
-    const t = setTimeout(() => setNegaraTerapan(negara.trim()), 350);
-    return () => clearTimeout(t);
-  }, [negara]);
 
-  const adaFilter = teks.trim() !== "" || negara.trim() !== "" || jenjang !== "";
+  const adaFilter = teks.trim() !== "" || negara !== "" || jenjang !== "";
   const hapusFilter = () => {
     setTeks("");
     setNegara("");
     setJenjang("");
   };
-
-  const kueri = useJelajah({ q, jenjang, negara: negaraTerapan, wilayah });
+  // Kata kunci mencari di semua wilayah; hasilnya tidak boleh hilang hanya karena tab yang sedang terbuka.
+  const kueri = useJelajah({ q, jenjang, negara, wilayah: q ? undefined : wilayah });
   const item = kueri.data?.pages.flatMap((p) => p.item) ?? [];
-  // Daftar negara diambil dari hasil luar negeri yang belum disaring negaranya.
-  const [daftarNegara, setDaftarNegara] = useState<string[]>([]);
-  const terkumpul = wilayah === "luar" && !negaraTerapan ? [...new Set(item.map((b) => b.negara).filter((n): n is string => !!n))].sort() : null;
-  if (terkumpul && terkumpul.join("|") !== daftarNegara.join("|") && terkumpul.length > 0) setDaftarNegara(terkumpul);
+  const terpilih = daftarNegara.find((n) => n.negara === negara);
+  const terdekat = item.map((b) => b.tenggat).filter((t): t is string => !!t && (sisaHari(t) ?? -1) >= 0).sort()[0];
 
   return (
-    <div>
+    <div className="halaman-masuk">
       <JudulHalaman judul="Jelajah Beasiswa" deskripsi="Telusuri beasiswa yang sedang dibuka dari sumber resmi." />
       <div className="mb-5 space-y-3">
-        <TabWilayah nilai={wilayah} onPilih={setWilayah} />
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Masukan aria-label="Cari nama atau penyelenggara" placeholder="Cari nama atau penyelenggara" className="pl-10" value={teks} onChange={(e) => setTeks(e.target.value)} />
-          </div>
-          <div className="relative sm:w-56">
-            <Globe className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Masukan aria-label="Negara tujuan" placeholder="Negara" className="pl-10" value={negara} onChange={(e) => setNegara(e.target.value)} />
-          </div>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Masukan aria-label="Cari nama, kampus, atau negara" placeholder="Cari nama, kampus, atau negara" className="pl-10" value={teks} onChange={(e) => setTeks(e.target.value)} />
         </div>
+        {!q && (
+          <TabWilayah
+            nilai={wilayah}
+            onPilih={(w) => {
+              setWilayah(w);
+              setNegara("");
+            }}
+          />
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabSegmen
             label="Filter jenjang"
@@ -72,36 +104,24 @@ function Isi({ awal }: { awal: string }) {
         </div>
       </div>
 
-      <div className={wilayah === "luar" ? "grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]" : ""}>
-      {wilayah === "luar" && (
-        <aside aria-label="Negara tujuan" className="space-y-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/gambar/globe.svg" alt="" className="mx-auto hidden w-40 lg:block" />
-          <ul className="flex gap-2 overflow-x-auto lg:block lg:space-y-2">
-            {["", ...daftarNegara].map((n) => (
-              <li key={n || "semua"} className="shrink-0">
-                <button
-                  type="button"
-                  aria-pressed={negara === n}
-                  onClick={() => setNegara(n)}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-[18px] border-2 bg-card px-3 text-sm font-bold text-navy shadow-kartu ${negara === n ? "border-primary" : "border-transparent"}`}
-                >
-                  {urlBendera(n) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={urlBendera(n)!} alt="" className="h-8 w-8 rounded-full object-cover ring-1 ring-c4" />
-                  ) : (
-                    <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--hero-a)] text-[11px] font-extrabold text-white">
-                      {(n || "Semua").slice(0, 2).toUpperCase()}
-                    </span>
-                  )}
-                  {n || "Semua negara"}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </aside>
+      {negara ? (
+        <div className="mb-6 flex items-center gap-4 rounded-kartu bg-card p-4 shadow-kartu">
+          <Bendera negara={negara} className="w-16" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-bold text-navy">{negara}</h2>
+            <p className="text-sm text-muted">
+              {terpilih ? `${terpilih.jumlah} beasiswa` : ""}
+              {terdekat ? `${terpilih ? ", " : ""}tenggat terdekat ${labelSisa(terdekat).toLowerCase()}` : ""}
+            </p>
+          </div>
+          <button type="button" aria-label={`Tutup ${negara}, tampilkan semua negara`} onClick={() => setNegara("")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-navy hover:bg-c2">
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+      ) : (
+        wilayah === "luar" && !q && daftarNegara.length > 0 && <UbinNegara daftar={daftarNegara} onPilih={setNegara} />
       )}
-      <div className="min-w-0">
+
       {kueri.isPending ? (
         <MemuatKisi />
       ) : kueri.isError ? (
@@ -122,7 +142,7 @@ function Isi({ awal }: { awal: string }) {
           <p className="mb-3 text-sm text-muted" aria-live="polite">
             {item.length} beasiswa ditampilkan{kueri.hasNextPage ? ", masih ada yang lain" : ""}
           </p>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {item.map((b) => (
               <li key={b.id}>
                 <BarisBeasiswa beasiswa={b} />
@@ -138,8 +158,6 @@ function Isi({ awal }: { awal: string }) {
           )}
         </>
       )}
-      </div>
-      </div>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-kartu border border-c4/60 bg-c2 p-5 sm:p-6">
         <p className="max-w-md text-sm font-medium text-navy">Bingung memilih? Tanyakan ke Asisten tentang syarat dan tenggat beasiswa yang tercatat.</p>
         <TautanTombol href="/chat">Buka Asisten</TautanTombol>
@@ -149,8 +167,9 @@ function Isi({ awal }: { awal: string }) {
 }
 
 function DariParam() {
-  const q = useSearchParams().get("q") ?? "";
-  return <Isi key={q} awal={q} />;
+  const p = useSearchParams();
+  const awal = { q: p.get("q") ?? "", negara: p.get("negara") ?? "", jenjang: p.get("jenjang") ?? "" };
+  return <Isi key={p.toString()} awal={awal} />;
 }
 
 export default function Jelajah() {

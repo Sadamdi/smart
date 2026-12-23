@@ -72,7 +72,7 @@ def _sigmoid(x: float) -> float:
 
 
 def hapus(sesi: Session) -> int:
-    ids = list(sesi.scalars(select(Pengguna.id).where(Pengguna.email.like(f"%@{DOMAIN}"))))
+    ids = [p.id for p in sesi.scalars(select(Pengguna)) if p.email.endswith(f"@{DOMAIN}")]
     if ids:
         sesi.execute(delete(Interaksi).where(Interaksi.pengguna_id.in_(ids)))
         sesi.execute(delete(Rekomendasi).where(Rekomendasi.pengguna_id.in_(ids)))

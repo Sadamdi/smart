@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -25,14 +26,18 @@ import '../features/kalender/data/kalender_repository.dart';
 import '../features/kalender/presentation/kalender_controller.dart';
 import '../features/notifikasi/data/notifikasi_repository.dart';
 import '../features/notifikasi/presentation/notifikasi_controller.dart';
+import '../features/profil/presentation/foto_controller.dart';
 import '../features/profil/presentation/profil_controller.dart';
 import '../features/rekomendasi/data/rekomendasi_repository.dart';
 import '../features/rekomendasi/presentation/rekomendasi_controller.dart';
 import 'api_client.dart';
 import 'terowongan.dart';
 import 'cache_lokal.dart';
+import 'lokal/kotak_sandi.dart';
 import 'lokal/mesin_lokal.dart';
 import 'lokal/model_ai.dart';
+import 'preferensi.dart';
+import 'sinkron_controller.dart';
 import 'tema_controller.dart';
 import 'token_storage.dart';
 
@@ -58,11 +63,18 @@ void pasangDependensi({
   Future<bool> Function(Uri)? bukaTautan,
   CacheLokal? cache,
   MesinLokal? mesin,
+  PreferensiLokal? preferensi,
 }) {
+  // Satu kunci perangkat untuk semua data pengguna yang tersimpan di ponsel.
+  final kotak = KotakSandi();
   Get.put<TokenStorage>(storage ?? SecureTokenStorage(), permanent: true);
   Get.put<Dio>(dio ?? buatDio(), permanent: true);
-  Get.put<CacheLokal>(cache ?? CacheLokal(), permanent: true);
-  Get.put<MesinLokal>(mesin ?? MesinLokal(), permanent: true);
+  Get.put<CacheLokal>(cache ?? CacheLokal(null, kotak), permanent: true);
+  Get.put<MesinLokal>(mesin ?? MesinLokal(null, true, kotak), permanent: true);
+  Get.put<PreferensiLokal>(
+    preferensi ?? PreferensiLokal(kotak: kotak),
+    permanent: true,
+  );
   Get.put<PengelolaModelAi>(PengelolaModelAi(), permanent: true);
   Get.find<MesinLokal>().adaModelAi = Get.find<PengelolaModelAi>().siapDipakai;
   Get.put<ApiClient>(
@@ -103,6 +115,8 @@ void pasangDependensi({
 
   Get.put(TemaController(), permanent: true);
   Get.put(AuthController(), permanent: true);
+  Get.put(SinkronController(), permanent: true);
+  Get.put(FotoController(kotak: kotak), permanent: true);
   Get.put(RekomendasiController(), permanent: true);
   Get.put(KalenderController(), permanent: true);
   Get.put(TersimpanController(), permanent: true);
@@ -126,7 +140,38 @@ String pesanGalat(Object e) {
 void bersihkanDataSesi() {
   if (Get.isRegistered<CacheLokal>()) Get.find<CacheLokal>().bersihkan();
   if (Get.isRegistered<MesinLokal>()) Get.find<MesinLokal>().bersihkan();
+  if (Get.isRegistered<PreferensiLokal>()) {
+    Get.find<PreferensiLokal>().bersihkanSesi();
+  }
+  if (Get.isRegistered<FotoController>()) {
+    Get.find<FotoController>().bersihkan();
+  }
   segarkanTampilan();
+}
+
+/// Sesudah sinkron: muat ulang data di layar tanpa menutup formulir profil yang sedang diisi.
+void segarkanSesudahSinkron() {
+  if (Get.isRegistered<ProfilController>() &&
+      Get.find<ProfilController>().sedangDiubah.value) {
+    return;
+  }
+  void lalu<T extends GetxController>(Future<void> Function(T c) aksi) {
+    if (Get.isRegistered<T>()) unawaited(aksi(Get.find<T>()));
+  }
+
+  lalu<AuthController>((c) => c.muatUlangPengguna().catchError((_) {}));
+  lalu<RekomendasiController>((c) => c.segarkan());
+  lalu<KalenderController>(
+    (c) => Future.wait([c.acara.segarkan(), c.checklist.segarkan()]),
+  );
+  lalu<TersimpanController>(
+    (c) => Future.wait([c.idTersimpan.segarkan(), c.daftar.segarkan()]),
+  );
+  lalu<NotifikasiController>((c) => c.daftar.segarkan());
+  lalu<DosenController>((c) => c.profil.segarkan());
+  // Lazy: hanya bila layarnya pernah dibuka, supaya tidak membuat pengendali baru.
+  if (Get.isPrepared<JelajahController>()) return;
+  lalu<JelajahController>((c) => c.segarkan());
 }
 
 /// Mengosongkan data di layar supaya dimuat ulang dari sumber terbaru (server atau mesin luring).

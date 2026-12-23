@@ -10,6 +10,8 @@ import '../../../core/widgets/metrik_dan_progres.dart';
 import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../../core/widgets/tombol_bulat.dart';
+import '../../beasiswa/presentation/cari_page.dart';
+import '../../profil/presentation/foto_profil.dart';
 import '../../beasiswa/presentation/jelajah_controller.dart';
 import '../../notifikasi/presentation/notifikasi_controller.dart';
 import '../../kalender/domain/kalender.dart';
@@ -93,10 +95,11 @@ class _IsiBerandaState extends State<IsiBeranda> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            KotakCari(
-              petunjuk: 'Cari beasiswa',
-              onTap: () => context.go('/jelajah'),
-              onSaring: () => context.go('/jelajah'),
+            HeroKotakCari(
+              child: KotakCari(
+                petunjuk: 'Cari nama, kampus, atau negara',
+                onTap: () => context.push('/cari'),
+              ),
             ),
             const SizedBox(height: 14),
             if (kurang.isNotEmpty)
@@ -316,7 +319,7 @@ class _KepalaBeranda extends StatelessWidget implements PreferredSizeWidget {
             child: InkResponse(
               onTap: () => context.go('/profil'),
               radius: 28,
-              child: Avatar(nama),
+              child: AvatarSaya(nama),
             ),
           ),
           const SizedBox(width: 12),

@@ -14,7 +14,9 @@ import 'package:path_provider/path_provider.dart';
 
 import '../api_client.dart';
 import 'chat_lokal.dart';
+import 'gabung.dart';
 import 'kelayakan.dart';
+import 'kotak_sandi.dart';
 import 'peluang.dart';
 import 'urutan.dart';
 import 'wilayah.dart';
@@ -38,6 +40,7 @@ class HasilLokal {
     'jenjang': b['jenjang'],
     'tenggat': b['tenggat'],
     'tautan_resmi': b['tautan_resmi'],
+    'situs_penyelenggara': b['situs_penyelenggara'],
   };
 
   Map<String, dynamic> get kartu => {
@@ -51,7 +54,10 @@ class HasilLokal {
 }
 
 class MesinLokal {
-  MesinLokal([this._folder, this.otomatis = true]);
+  MesinLokal([this._folder, this.otomatis = true, this.kotak]);
+
+  /// Penyegel berkas milik pengguna; null pada tes. Daftar beasiswa adalah data publik sehingga tidak disegel.
+  final KotakSandi? kotak;
 
   /// Sinkron otomatis di latar belakang (dimatikan pada tes).
   final bool otomatis;
@@ -64,6 +70,9 @@ class MesinLokal {
   List<Map<String, dynamic>> _beasiswa = [];
   Map<String, dynamic>? _profil;
   Set<String> _tersimpan = {};
+
+  /// Kartu rekomendasi yang dilewati di ponsel ini.
+  Set<String> _dilewati = {};
   Set<String> _berkas = {};
   List<Map<String, dynamic>> _antrean = [];
   List<HasilLokal>? _hasil;
@@ -94,6 +103,15 @@ class MesinLokal {
   final terakhirSinkron = ValueNotifier<DateTime?>(null);
   final sedangSinkron = ValueNotifier<bool>(false);
 
+  /// Perubahan yang nilainya juga berubah di tempat lain; menunggu pilihan pengguna.
+  final bentrok = ValueNotifier<List<Map<String, dynamic>>>(const []);
+
+  /// Beasiswa yang baru masuk pada sinkron terakhir, untuk kabar singkat setelah tersambung.
+  int beasiswaBaru = 0;
+
+  /// Penanda versi paket beasiswa di server (ETag); dikirim balik agar paket yang sama tidak diunduh lagi.
+  String? etagBeasiswa;
+
   bool get siap => _tabel != null && _beasiswa.isNotEmpty && _profil != null;
   int get jumlahBeasiswa => _beasiswa.length;
 
@@ -108,26 +126,47 @@ class MesinLokal {
   Future<File> _berkas_(String nama) async =>
       File('${(await _dir()).path}/$nama');
 
-  Future<void> _tulis(String nama, Object? isi) async {
-    try {
-      await (await _berkas_(nama)).writeAsString(jsonEncode(isi));
-    } on Object {
-      // penyimpanan lokal hanya pelengkap
-    }
+  Future<void> _rantai = Future.value();
+
+  /// Penulisan diurutkan supaya dua perubahan beruntun pada berkas yang sama tidak saling menimpa terbalik.
+  Future<void> _tulis(String nama, Object? isi) {
+    final teks = jsonEncode(isi);
+    return _rantai = _rantai.then((_) async {
+      try {
+        final segel = nama == 'beasiswa.json' ? null : kotak;
+        await (await _berkas_(nama))
+            .writeAsString(segel == null ? teks : await segel.segel(teks));
+      } on Object {
+        // penyimpanan lokal hanya pelengkap
+      }
+    });
   }
 
   Future<Object?> _baca(String nama) async {
     try {
       final f = await _berkas_(nama);
       if (!f.existsSync()) return null;
-      return jsonDecode(await f.readAsString());
+      final teks = await f.readAsString();
+      final k = kotak;
+      if (k == null) return jsonDecode(teks);
+      final isi = jsonDecode(await k.buka(teks));
+      if (nama != 'beasiswa.json' && !KotakSandi.tersegel(teks)) {
+        await _tulis(nama, isi); // berkas dari versi lama: segel sekarang juga
+      }
+      return isi;
     } on Object {
       return null;
     }
   }
 
   /// Memuat tabel wilayah (aset) dan data yang sudah pernah disinkronkan.
-  Future<void> muat({String? teksWilayah}) async {
+  Future<void> muat({String? teksWilayah}) =>
+      pemuatan = _muat(teksWilayah: teksWilayah);
+
+  /// Pemuatan yang sedang atau sudah berjalan; null bila belum pernah diminta.
+  Future<void>? pemuatan;
+
+  Future<void> _muat({String? teksWilayah}) async {
     final w =
         teksWilayah ?? await rootBundle.loadString('assets/data/wilayah.json');
     _tabel = TabelWilayah.dariJson(jsonDecode(w) as Map<String, dynamic>);
@@ -139,6 +178,8 @@ class MesinLokal {
     if (p is Map) _profil = Map<String, dynamic>.from(p);
     final t = await _baca('tersimpan.json');
     if (t is List) _tersimpan = {for (final x in t) '$x'};
+    final dl = await _baca('dilewati.json');
+    if (dl is List) _dilewati = {for (final x in dl) '$x'};
     final d = await _baca('berkas.json');
     if (d is List) _berkas = {for (final x in d) '$x'};
     chat.muat(
@@ -150,6 +191,10 @@ class MesinLokal {
     if (a is List) {
       _antrean = [for (final x in a) Map<String, dynamic>.from(x as Map)];
     }
+    final bt = await _baca('bentrok.json');
+    if (bt is List) {
+      bentrok.value = [for (final x in bt) Map<String, dynamic>.from(x as Map)];
+    }
     final s = await _baca('status.json');
     if (s is Map) {
       aktif.value = (s['aktif'] ?? false) as bool;
@@ -158,6 +203,7 @@ class MesinLokal {
           ((s['ai_lokal'] ?? false) as bool ? 'ponsel' : 'otomatis');
       final ts = s['sinkron'] as String?;
       terakhirSinkron.value = ts == null ? null : DateTime.tryParse(ts);
+      if (_beasiswa.isNotEmpty) etagBeasiswa = s['etag'] as String?;
     }
     menunggu.value = _antrean.length;
     _hasil = null;
@@ -177,22 +223,32 @@ class MesinLokal {
     'aktif': aktif.value,
     'mode_ai': modeAi.value,
     'sinkron': terakhirSinkron.value?.toIso8601String(),
+    'etag': etagBeasiswa,
   });
 
-  /// Menyimpan paket hasil unduhan server.
+  /// Menyimpan paket hasil unduhan server. [beasiswa] null berarti paketnya tidak berubah sejak unduhan terakhir.
   Future<void> simpanSinkron({
-    required List<Map<String, dynamic>> beasiswa,
+    required List<Map<String, dynamic>>? beasiswa,
+    String? etag,
     required Map<String, dynamic> profil,
     required Set<String> tersimpan,
     required Set<String> berkas,
   }) async {
-    _beasiswa = beasiswa;
+    beasiswaBaru = 0;
+    if (beasiswa != null) {
+      final lama = {for (final b in _beasiswa) b['id']};
+      if (lama.isNotEmpty) {
+        beasiswaBaru = beasiswa.where((b) => !lama.contains(b['id'])).length;
+      }
+      _beasiswa = beasiswa;
+      etagBeasiswa = etag;
+    }
     _profil = profil;
     _tersimpan = tersimpan;
     _berkas = berkas;
     _hasil = null;
     terakhirSinkron.value = DateTime.now();
-    await _tulis('beasiswa.json', beasiswa);
+    if (beasiswa != null) await _tulis('beasiswa.json', beasiswa);
     await _tulis('profil.json', profil);
     await _tulis('tersimpan.json', tersimpan.toList());
     await _tulis('berkas.json', berkas.toList());
@@ -224,17 +280,23 @@ class MesinLokal {
     _beasiswa = [];
     _profil = null;
     _tersimpan = {};
+    _dilewati = {};
     _berkas = {};
     _antrean = [];
+    bentrok.value = const [];
+    etagBeasiswa = null;
     _hasil = null;
     chat.kosongkan();
-    try {
-      final d = await _dir();
-      if (d.existsSync()) d.deleteSync(recursive: true);
-      _folder = null;
-    } on Object {
-      // abaikan
-    }
+    // Sesudah penulisan yang masih berjalan, agar data akun lama tidak tertulis lagi setelah dihapus.
+    await (_rantai = _rantai.then((_) async {
+      try {
+        final d = await _dir();
+        if (d.existsSync()) d.deleteSync(recursive: true);
+        _folder = null;
+      } on Object {
+        // abaikan
+      }
+    }));
   }
 
   // ---------- antrean ----------
@@ -246,23 +308,32 @@ class MesinLokal {
     await _tulis('antrean.json', _antrean);
   }
 
-  void _antre(String metode, String jalur, Object? body) {
-    if (jalur == '/me/profil') {
-      // Beberapa perubahan profil berturut-turut digabung menjadi satu kiriman.
-      final i = _antrean.lastIndexWhere((e) => e['j'] == jalur);
+  /// Perubahan yang sedang dikirim; tidak boleh digabung dengan perubahan baru karena isinya sudah berangkat.
+  Map<String, dynamic>? _sedangKirim;
+  static int _urut = 0;
+
+  /// [dasar] adalah nilai kolom profil sebelum diubah, dipakai mengenali perubahan di tempat lain saat dikirim nanti.
+  void _antre(
+    String metode,
+    String jalur,
+    Object? body, {
+    Map<String, dynamic>? dasar,
+  }) {
+    if (jalur == '/me/profil' || jalur == '/me/dosen') {
+      // Beberapa perubahan profil berturut-turut digabung menjadi satu kiriman dengan nilai dasar yang paling awal.
+      final i = _antrean.lastIndexWhere(
+        (e) => e['j'] == jalur && !identical(e, _sedangKirim),
+      );
       if (i >= 0) {
-        final lama = Map<String, dynamic>.from(_antrean[i]['b'] as Map);
+        final lama = _antrean[i];
         _antrean[i] = {
-          'm': metode,
-          'j': jalur,
-          'b': {...lama, ...(body as Map<String, dynamic>)},
+          ...lama,
+          'b': {...lama['b'] as Map, ...body as Map<String, dynamic>},
+          'dasar': {...?dasar, ...?(lama['dasar'] as Map?)},
         };
         _simpanAntrean();
         return;
       }
-    } else if (jalur == '/me/dosen') {
-      // Profil akademik dikirim utuh, jadi hanya kiriman terakhir yang diperlukan.
-      _antrean.removeWhere((e) => e['j'] == jalur);
     } else if (jalur.contains('/interaksi')) {
       // Simpan lalu batal simpan pada beasiswa yang sama saling meniadakan.
       final id = jalur.split('/')[2];
@@ -270,25 +341,258 @@ class MesinLokal {
         (e) => (e['j'] as String).startsWith('/beasiswa/$id/interaksi'),
       );
     }
-    _antrean.add({'m': metode, 'j': jalur, 'b': body});
+    _antrean.add({
+      'id': '${DateTime.now().microsecondsSinceEpoch}-${_urut++}',
+      'm': metode,
+      'j': jalur,
+      'b': body,
+      'waktu': DateTime.now().toIso8601String(),
+      'dasar': ?dasar,
+    });
     _simpanAntrean();
   }
 
-  /// Mengirim antrean memakai [kirim]; berhenti bila jaringan putus, membuang yang ditolak server.
+  /// Penolakan yang tidak akan berubah bila dikirim ulang; selain ini perubahan tetap menunggu.
+  static bool _ditolakTetap(ApiException x) =>
+      x.status >= 400 &&
+      x.status < 500 &&
+      !const {401, 408, 425, 429}.contains(x.status);
+
+  /// Perubahan yang ditolak server pada pengiriman terakhir, untuk diberitahukan ke pengguna.
+  List<String> ditolak = [];
+
+  /// Mengirim antrean memakai [kirim]. Berhenti bila server tidak terjangkau. Perubahan profil dibandingkan dulu dengan
+  /// nilai di server lewat [baca]: kolom yang juga berubah di tempat lain tidak ditimpa, melainkan masuk [bentrok].
   Future<void> kosongkanAntrean(
-    Future<void> Function(String metode, String jalur, Object? body) kirim,
-  ) async {
+    Future<void> Function(String metode, String jalur, Object? body) kirim, {
+    Future<Object?> Function(String jalur)? baca,
+  }) async {
+    ditolak = [];
     while (_antrean.isNotEmpty) {
       final e = _antrean.first;
+      _sedangKirim = e;
       try {
-        await kirim(e['m'] as String, e['j'] as String, e['b']);
+        final body = await _siapkanKiriman(e, baca);
+        if (body != _lewati) {
+          await kirim(e['m'] as String, e['j'] as String, body);
+        }
       } on ApiException catch (x) {
-        if (x.galatJaringan) return;
-        // ditolak server (mis. beasiswa sudah dihapus): lewati agar antrean tidak macet
+        if (!_ditolakTetap(x)) return;
+        // mis. beasiswa sudah dihapus: lewati agar antrean tidak macet, dan catat supaya pengguna tahu
+        ditolak.add(judulAntrean(e));
+      } finally {
+        _sedangKirim = null;
       }
-      _antrean.removeAt(0);
+      _antrean.remove(e);
       await _simpanAntrean();
     }
+  }
+
+  static const _lewati = Object();
+
+  Future<Object?> _siapkanKiriman(
+    Map<String, dynamic> e,
+    Future<Object?> Function(String jalur)? baca,
+  ) async {
+    final dasar = e['dasar'];
+    if (dasar is! Map || baca == null) return e['b'];
+    final jalur = e['j'] as String;
+    final milikku = Map<String, dynamic>.from(e['b'] as Map);
+    final kini = await baca(jalur == '/me/profil' ? '/me' : jalur);
+    final server = kini is Map
+        ? Map<String, dynamic>.from(kini)
+        : <String, dynamic>{};
+    final g = gabungTigaArah(
+      dasar: Map<String, dynamic>.from(dasar),
+      milikku: milikku,
+      server: server,
+    );
+    if (g.bentrok.isNotEmpty) {
+      final kolom = {for (final b in g.bentrok) b.jalur};
+      bentrok.value = [
+        for (final b in bentrok.value)
+          if (b['j'] != jalur || !kolom.contains(b['kolom'])) b,
+        for (final b in g.bentrok)
+          {
+            'j': jalur,
+            'kolom': b.jalur,
+            'milikku': b.milikku,
+            'server': b.server,
+            'waktu': e['waktu'],
+            'kunci': milikku.keys.toList(),
+          },
+      ];
+      await _tulis('bentrok.json', bentrok.value);
+    }
+    final berubah = g.hasil.entries.any(
+      (x) => !samaNilai(x.value, server[x.key]),
+    );
+    if (!berubah) return _lewati;
+    if (jalur == '/me/dosen') {
+      return g.hasil; // server mengganti seluruh profil akademik
+    }
+    return {
+      for (final x in g.hasil.entries)
+        if (!samaNilai(x.value, server[x.key])) x.key: x.value,
+    };
+  }
+
+  /// Menerapkan pilihan pengguna untuk satu kolom yang berbeda. Nilai server sudah dipakai sejak sinkron, jadi hanya
+  /// pilihan nilai ponsel yang perlu dikirim.
+  Future<void> putuskanBentrok(
+    Map<String, dynamic> b, {
+    required bool pakaiMilikku,
+  }) async {
+    bentrok.value = [
+      for (final x in bentrok.value)
+        if (!identical(x, b)) x,
+    ];
+    await _tulis('bentrok.json', bentrok.value);
+    final p = _profil;
+    if (!pakaiMilikku || p == null) return;
+    final jalur = b['j'] as String;
+    final kini = jalur == '/me/dosen'
+        ? Map<String, dynamic>.from((p['profil_dosen'] as Map?) ?? const {})
+        : p;
+    final bagian = (b['kolom'] as String).split('.');
+    final nilai = bagian.length == 1
+        ? b['milikku']
+        : {...?(kini[bagian.first] as Map?), bagian[1]: b['milikku']};
+    layaniTulis('PUT', jalur, <String, dynamic>{
+      if (jalur == '/me/dosen')
+        for (final k in b['kunci'] as List) '$k': kini[k],
+      bagian.first: nilai,
+    });
+  }
+
+  static const _labelKolom = {
+    'nama': 'nama',
+    'ipk': 'IPK',
+    'ips_terakhir': 'IPS terakhir',
+    'semester': 'semester',
+    'jenjang': 'jenjang',
+    'kampus': 'kampus',
+    'jenis_kampus': 'jenis kampus',
+    'program_studi': 'program studi',
+    'kota_domisili': 'kota domisili',
+    'provinsi_domisili': 'provinsi domisili',
+    'negara_domisili': 'negara domisili',
+    'tanggal_lahir': 'tanggal lahir',
+    'penghasilan_orang_tua': 'penghasilan orang tua',
+    'kewarganegaraan': 'kewarganegaraan',
+    'skor_bahasa': 'skor bahasa',
+    'kondisi_khusus': 'kondisi khusus',
+    'catatan_tambahan': 'catatan tambahan',
+    'ipk_terakhir': 'IPK terakhir',
+    'toefl': 'TOEFL',
+    'ielts': 'IELTS',
+    'orcid': 'ORCID',
+    'nidn': 'NIDN',
+  };
+
+  static String labelKolom(String kolom) {
+    final k = kolom.split('.').last;
+    return _labelKolom[k] ?? k.replaceAll('_', ' ');
+  }
+
+  String _namaBeasiswa(String id) {
+    for (final b in _beasiswa) {
+      if (b['id'] == id) return '${b['nama']}';
+    }
+    return 'beasiswa';
+  }
+
+  static bool _soalLewati(Map<String, dynamic> e) =>
+      (e['j'] as String).endsWith('/lewati') ||
+      ((e['b'] as Map?)?['aksi'] == 'lewati');
+
+  /// Kalimat pendek untuk satu perubahan di antrean.
+  String judulAntrean(Map<String, dynamic> e) {
+    final jalur = e['j'] as String;
+    final metode = e['m'] as String;
+    if (jalur.contains('/interaksi')) {
+      final nama = _namaBeasiswa(jalur.split('/')[2]);
+      if (_soalLewati(e)) {
+        return metode == 'DELETE' ? 'Munculkan lagi $nama' : 'Lewati $nama';
+      }
+      return metode == 'DELETE' ? 'Batal menyimpan $nama' : 'Simpan $nama';
+    }
+    if (jalur == '/me/profil' || jalur == '/me/dosen') {
+      final dasar = (e['dasar'] as Map?) ?? const {};
+      final kolom = [
+        for (final x in (e['b'] as Map).entries)
+          if (!samaNilai(x.value, dasar[x.key])) labelKolom('${x.key}'),
+      ];
+      if (kolom.isEmpty) return 'Ubah profil';
+      return 'Ubah ${kolom.take(3).join(', ')}${kolom.length > 3 ? ', dan lainnya' : ''}';
+    }
+    if (jalur == '/me/lewati') return 'Munculkan lagi kartu yang dilewati';
+    final apa = jalur.startsWith('/me/memori')
+        ? 'memori'
+        : jalur == '/chat/riwayat'
+        ? 'semua riwayat percakapan'
+        : 'percakapan';
+    return switch (metode) {
+      'POST' => 'Tambah $apa',
+      'DELETE' => 'Hapus $apa',
+      _ => 'Ubah $apa',
+    };
+  }
+
+  /// Hanya simpan beasiswa dan ubah profil yang dapat dikembalikan ke keadaan semula di ponsel.
+  bool bisaDibatalkan(Map<String, dynamic> e) =>
+      !identical(e, _sedangKirim) &&
+      ((e['j'] as String).contains('/interaksi') || e['dasar'] is Map);
+
+  /// Membatalkan perubahan yang belum terkirim dan memulihkan nilai sebelumnya.
+  Future<void> batalkan(Map<String, dynamic> e) async {
+    if (!bisaDibatalkan(e) || !_antrean.remove(e)) return;
+    final jalur = e['j'] as String;
+    if (jalur.contains('/interaksi')) {
+      final id = jalur.split('/')[2];
+      final lewat = _soalLewati(e);
+      final isi = lewat ? _dilewati : _tersimpan;
+      e['m'] == 'DELETE' ? isi.add(id) : isi.remove(id);
+      await _tulis(lewat ? 'dilewati.json' : 'tersimpan.json', isi.toList());
+    } else {
+      final dasar = Map<String, dynamic>.from(e['dasar'] as Map);
+      jalur == '/me/dosen'
+          ? perbaruiProfilDosen({
+              ...?(_profil?['profil_dosen'] as Map?),
+              ...dasar,
+            })
+          : perbaruiProfil(dasar);
+    }
+    await _simpanAntrean();
+  }
+
+  /// Simpan dan lewati yang sudah diterima server, agar daftarnya tetap benar saat luring.
+  void catatInteraksi(String metode, String jalur, Object? body) {
+    if (siap) _ubahInteraksi(metode, jalur, body);
+  }
+
+  /// Benar bila perubahan ini dikenal dan sudah diterapkan ke data di ponsel.
+  bool _ubahInteraksi(String metode, String jalur, Object? body) {
+    if (metode == 'DELETE' && jalur == '/me/lewati') {
+      _dilewati.clear();
+      _tulis('dilewati.json', const []);
+      return true;
+    }
+    final m = RegExp(r'^/beasiswa/([^/]+)/interaksi(?:/(simpan|lewati))?$')
+        .firstMatch(jalur);
+    if (m == null) return false;
+    final aksi = metode == 'DELETE'
+        ? m.group(2)
+        : body is Map
+        ? body['aksi']
+        : null;
+    if (aksi != 'simpan' && aksi != 'lewati') {
+      return false; // klik dan rencana daftar tidak dilayani lokal
+    }
+    final isi = aksi == 'simpan' ? _tersimpan : _dilewati;
+    metode == 'DELETE' ? isi.remove(m.group(1)) : isi.add(m.group(1)!);
+    _tulis(aksi == 'simpan' ? 'tersimpan.json' : 'dilewati.json', isi.toList());
+    return true;
   }
 
   // ---------- profil ----------
@@ -325,8 +629,8 @@ class MesinLokal {
       peran: 'dosen',
       statusKepegawaian: s('status_kepegawaian'),
       tahunMulaiMengabdi: (d['tahun_mulai_mengabdi'] as num?)?.toInt(),
-      jumlahPublikasi:
-          ((d['publikasi'] as Map?)?['jumlah_karya'] as num?)?.toInt(),
+      jumlahPublikasi: ((d['publikasi'] as Map?)?['jumlah_karya'] as num?)
+          ?.toInt(),
       kampus: p['kampus'] as String?,
     );
   }
@@ -371,15 +675,18 @@ class MesinLokal {
     String pendek(String n) => n.length > 32 ? '${n.substring(0, 30)}…' : n;
     final hasil = hitung();
     if (hasil.isEmpty) return const [];
-    final cocok = [...hasil]..sort((a, b) => (b.m.skor ?? 0).compareTo(a.m.skor ?? 0));
+    final cocok = [...hasil]
+      ..sort((a, b) => (b.m.skor ?? 0).compareTo(a.m.skor ?? 0));
     final sekarang = DateTime.now();
-    final dekat = hasil.where((x) => x.tenggat?.isAfter(sekarang) ?? false).toList()
-      ..sort((a, b) => a.tenggat!.compareTo(b.tenggat!));
+    final dekat =
+        hasil.where((x) => x.tenggat?.isAfter(sekarang) ?? false).toList()
+          ..sort((a, b) => a.tenggat!.compareTo(b.tenggat!));
     return [
       'Syarat lengkap ${pendek('${cocok.first.b['nama']}')}',
       if (dekat.isNotEmpty)
         'Kapan tenggat ${pendek('${dekat.first.b['nama']}')}?',
-      if (cocok.length > 1) 'Bandingkan ${pendek('${cocok[0].b['nama']}')} dan ${pendek('${cocok[1].b['nama']}')}',
+      if (cocok.length > 1)
+        'Bandingkan ${pendek('${cocok[0].b['nama']}')} dan ${pendek('${cocok[1].b['nama']}')}',
     ];
   }
 
@@ -474,6 +781,9 @@ class MesinLokal {
         var daftar = hitung()
             .where((x) => _wilayahSesuai(x, q['wilayah'] as String?))
             .toList();
+        if ('${q['tanpa_dilewati']}' == 'true') {
+          daftar = daftar.where((x) => !_dilewati.contains(x.b['id'])).toList();
+        }
         final kat = q['kategori'] as String?;
         if (kat != null && kat.isNotEmpty) {
           daftar = daftar.where((x) => x.h.kategori == kat).toList();
@@ -523,6 +833,8 @@ class MesinLokal {
         return Respons(hasil, null);
       case '/beasiswa':
         return _jelajah(q);
+      case '/beasiswa/negara':
+        return _negara();
       case '/me/tersimpan':
         return Respons([
           for (final x in hitung().where((x) => _tersimpan.contains(x.b['id'])))
@@ -636,17 +948,45 @@ class MesinLokal {
     return Respons(acara, null);
   }
 
+  /// Negara yang punya beasiswa beserta jumlahnya, terbanyak dahulu; bentuknya sama dengan server.
+  Respons _negara() {
+    final jumlah = <String, int>{};
+    final luar = <String, bool>{};
+    for (final x in hitung()) {
+      final n = '${x.b['negara'] ?? ''}'.trim();
+      if (n.isEmpty) continue;
+      jumlah[n] = (jumlah[n] ?? 0) + 1;
+      luar[n] = (x.b['luar_negeri'] ?? false) as bool;
+    }
+    final urut = jumlah.keys.toList()
+      ..sort((a, b) {
+        final j = jumlah[b]!.compareTo(jumlah[a]!);
+        return j != 0 ? j : a.compareTo(b);
+      });
+    return Respons([
+      for (final n in urut)
+        {'negara': n, 'jumlah': jumlah[n], 'luar_negeri': luar[n]},
+    ], null);
+  }
+
   Respons _jelajah(Map<String, dynamic> q) {
     var daftar = hitung()
         .where((x) => _wilayahSesuai(x, q['wilayah'] as String?))
         .toList();
+    final negara = '${q['negara'] ?? ''}'.toLowerCase();
+    if (negara.isNotEmpty) {
+      daftar = daftar
+          .where((x) => '${x.b['negara'] ?? ''}'.toLowerCase() == negara)
+          .toList();
+    }
     final kata = ('${q['q'] ?? ''}').toLowerCase().trim();
     if (kata.isNotEmpty) {
       daftar = daftar
           .where(
-            (x) => '${x.b['nama']} ${x.b['penyelenggara'] ?? ''}'
-                .toLowerCase()
-                .contains(kata),
+            (x) =>
+                '${x.b['nama']} ${x.b['penyelenggara'] ?? ''} ${x.b['negara'] ?? ''}'
+                    .toLowerCase()
+                    .contains(kata),
           )
           .toList();
     }
@@ -683,10 +1023,11 @@ class MesinLokal {
     if (metode == 'PUT' &&
         jalur == '/me/profil' &&
         body is Map<String, dynamic>) {
+      final dasar = {for (final k in body.keys) k: _profil![k]};
       _profil = {..._profil!, ...body};
       _hasil = null;
       _tulis('profil.json', _profil);
-      _antre(metode, jalur, body);
+      _antre(metode, jalur, body, dasar: dasar);
       return Respons(_profil, null);
     }
     if (metode == 'PUT' &&
@@ -702,21 +1043,15 @@ class MesinLokal {
         baru['publikasi_diperbarui'] = null;
       }
       perbaruiProfilDosen(baru);
-      _antre(metode, jalur, body);
+      _antre(
+        metode,
+        jalur,
+        body,
+        dasar: {for (final k in body.keys) k: lama?[k]},
+      );
       return Respons(baru, null);
     }
-    final m = RegExp(r'^/beasiswa/([^/]+)/interaksi(/simpan)?$')
-        .firstMatch(jalur);
-    if (m != null) {
-      final id = m.group(1)!;
-      if (metode == 'POST' && body is Map && body['aksi'] == 'simpan') {
-        _tersimpan.add(id);
-      } else if (metode == 'DELETE' && m.group(2) != null) {
-        _tersimpan.remove(id);
-      } else {
-        return null; // klik dan rencana daftar tidak dilayani lokal
-      }
-      _tulis('tersimpan.json', _tersimpan.toList());
+    if (_ubahInteraksi(metode, jalur, body)) {
       _antre(metode, jalur, body);
       return Respons({}, null);
     }
@@ -821,6 +1156,23 @@ class MesinLokal {
     ].join(', ');
   }
 
+  /// Beasiswa di negara yang disebut [pesan], yang paling mungkin cocok lebih dulu; kosong bila tidak ada yang disebut.
+  List<HasilLokal> _diNegara(String pesan, List<HasilLokal> semua) {
+    final t = pesan.toLowerCase();
+    final disebut = <String, bool>{};
+    bool cocok(HasilLokal x) {
+      final n = '${x.b['negara'] ?? ''}'.trim().toLowerCase();
+      return n.isNotEmpty &&
+          disebut.putIfAbsent(
+            n,
+            () => RegExp('\\b${RegExp.escape(n)}\\b').hasMatch(t),
+          );
+    }
+
+    return semua.where(cocok).toList()
+      ..sort((a, b) => (b.estimasi ?? -1).compareTo(a.estimasi ?? -1));
+  }
+
   /// Ringkasan data untuk model AI: profil singkat dan beasiswa yang relevan dengan [pesan].
   String konteksChat(String pesan) {
     final t = pesan.toLowerCase();
@@ -846,7 +1198,10 @@ class MesinLokal {
         })
         .take(2)
         .toList();
-    final pilih = <HasilLokal>[...disebut];
+    final pilih = <HasilLokal>[
+      ...disebut,
+      ..._diNegara(pesan, semua).where((x) => !disebut.contains(x)).take(4),
+    ];
     final urut =
         semua.where((x) => x.h.kategori != belum && !pilih.contains(x)).toList()
           ..sort((a, b) => (b.estimasi ?? -1).compareTo(a.estimasi ?? -1));
@@ -873,7 +1228,7 @@ class MesinLokal {
           '${(s as List)[0]} ${jsonEncode(s[1])}',
       ];
       buf.writeln(
-        '- ${x.b['nama']} | ${x.b['penyelenggara'] ?? 'penyelenggara belum tercatat'} | tenggat ${_tgl(x.b['tenggat'] as String?)} | kategori ${x.h.kategori.replaceAll('_', ' ')} | estimasi peluang ${x.estimasi ?? 'belum ada'} persen (perkiraan) | syarat: ${syarat.join('; ')}',
+        '- ${x.b['nama']} | ${x.b['penyelenggara'] ?? 'penyelenggara belum tercatat'} | negara ${x.b['negara'] ?? 'belum tercatat'} | tenggat ${_tgl(x.b['tenggat'] as String?)} | kategori ${x.h.kategori.replaceAll('_', ' ')} | estimasi peluang ${x.estimasi ?? 'belum ada'} persen (perkiraan) | syarat: ${syarat.join('; ')}',
       );
     }
     sumberTerakhir = [
@@ -928,7 +1283,9 @@ class MesinLokal {
               .where(
                 (k) =>
                     k.length > 3 &&
-                    !{'beasiswa', 'program', 'untuk', 'tahun'}.contains(k),
+                    !{'beasiswa', 'program', 'untuk', 'tahun'}.contains(k) &&
+                    // nama negara saja menunjuk banyak program, bukan program ini
+                    k != '${x.b['negara'] ?? ''}'.toLowerCase(),
               )
               .toList();
           return t.contains(nama) ||
@@ -964,6 +1321,10 @@ class MesinLokal {
       jawab = dekat.isEmpty
           ? 'Belum ada beasiswa bertenggat yang sesuai di data lokal.'
           : 'Tenggat terdekat yang sesuai untukmu:\n${dekat.take(3).map(baris).join('\n')}';
+    } else if (_diNegara(pesan, semua) case final n when n.isNotEmpty) {
+      rujukan.addAll(n.take(3));
+      jawab =
+          'Beasiswa di ${n.first.b['negara']} yang tersimpan di ponsel:\n${n.take(3).map(baris).join('\n')}';
     } else if (RegExp(r'luar negeri|abroad|overseas').hasMatch(t)) {
       final l = semua
           .where(

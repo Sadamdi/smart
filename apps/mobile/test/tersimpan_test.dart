@@ -82,7 +82,7 @@ void main() {
     expect(find.text('Belum ada beasiswa tersimpan'), findsOneWidget);
     await t.tap(find.text('Jelajahi beasiswa'));
     await t.pumpAndSettle();
-    expect(find.text('Cari nama atau penyelenggara'), findsOneWidget);
+    expect(find.text('Cari nama, kampus, atau negara'), findsOneWidget);
   });
 
   testWidgets('galat menampilkan coba lagi', (t) async {

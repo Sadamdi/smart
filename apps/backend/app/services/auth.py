@@ -8,6 +8,7 @@ from app.core.security import AKSES, PENYEGAR, baca_klaim, buat_token, cek_sandi
 from app.models import Pengguna
 from app.repositories.pengguna import PenggunaRepo
 from app.schemas.pengguna import PERAN_DAFTAR, DaftarIn, GantiEmailIn, GantiSandiIn, MasukIn, TokenOut
+from app.services import foto
 
 # Lama sesi admin tetap dianggap lolos verifikasi dua langkah, termasuk lewat token penyegar.
 MFA_JAM = 12
@@ -106,7 +107,9 @@ def ganti_email(repo: PenggunaRepo, pengguna: Pengguna, data: GantiEmailIn, sett
     return _token(pengguna, settings)
 
 
-def hapus_akun(repo: PenggunaRepo, pengguna: Pengguna) -> None:
+def hapus_akun(repo: PenggunaRepo, pengguna: Pengguna, settings: Settings) -> None:
     if repo.by_id(pengguna.id) is None:
         raise NotFound("Akun tidak ditemukan")
+    pengguna_id = pengguna.id
     repo.hapus(pengguna)
+    foto.hapus_semua_berkas(settings, pengguna_id)

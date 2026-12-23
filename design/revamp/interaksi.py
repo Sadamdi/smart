@@ -200,6 +200,12 @@ def chat():
             + f"<div class=asal>{ik('dunia', 14)}<small>Dijawab server</small></div>" + f"<div class=tulis><span class=isi>Tanya soal beasiswa</span><i>{ik('kirim', 20)}</i></div>" + nav(4))
 
 
+def chat_mulai():
+    return (atas("Asisten", "titik", False) + "<div class=mulai>" + ke(tbl("Mulai bertanya", "obrol"), "Asisten", LARUT, "display:inline-block")
+            + "<small>Tanyakan syarat, tenggat, atau berkas beasiswa.</small>" + ke("<b>Lanjutkan: Beasiswa Jepang</b>", "Asisten", LARUT) + ke("<b>Lihat riwayat</b>", "Daftar percakapan") + "</div>"
+            + chips(["Beasiswa apa yang tenggatnya dekat?"], 9) + f"<div class=tulis><span class=isi>Tulis pertanyaanmu</span><i>{ik('kirim', 20)}</i></div>" + nav(4))
+
+
 def chat_sumber():
     return chat() + f"<div class=tirai></div><div class=lbr>{ke('<i class=gag></i>', 'Asisten', TURUN)}<h2>Sumber jawaban</h2><p class=ket style='margin:4px 0 12px'>Data yang dipakai untuk menjawab</p>" + ke(web_baris(B[0]), "Detail") + ke(web_baris(B[1]), "Detail") + mini("Profil akademikmu", "IPK, jenjang, bidang", bulatik("orang"), None) + "</div>"
 
@@ -267,7 +273,7 @@ def privasi():
 HP = [
     ("Mahasiswa", "Cari", cari_buka), ("Mahasiswa", "Cari: hasil", cari_hasil), ("Mahasiswa", "Pilih negara", pilih_negara), ("Mahasiswa", "Jelajah: Jepang", jelajah_jp),
     ("Mahasiswa", "Panduan 1", tutor1), ("Mahasiswa", "Panduan 2", tutor2), ("Mahasiswa", "Panduan 3", tutor3), ("Mahasiswa", "Kartu: digeser", kartu_geser), ("Mahasiswa", "Kartu: berikutnya", kartu_berikut),
-    ("Mahasiswa", "Rekomendasi, daftar", rek_daftar), ("Mahasiswa", "Asisten: sumber", chat_sumber), ("Mahasiswa", "Foto: pilih", foto_pilih), ("Mahasiswa", "Foto: atur", foto_atur),
+    ("Mahasiswa", "Rekomendasi, daftar", rek_daftar), ("Mahasiswa", "Asisten: mulai", chat_mulai), ("Mahasiswa", "Asisten: sumber", chat_sumber), ("Mahasiswa", "Foto: pilih", foto_pilih), ("Mahasiswa", "Foto: atur", foto_atur),
     ("Mahasiswa", "Akun, dengan foto", lambda: akun(True)), ("Luring", "Luring", luring), ("Luring", "Antrean perubahan", antrean), ("Luring", "Menyinkronkan", menyinkron), ("Luring", "Data berbeda", bentrok_b), ("Luring", "Dua versi", dua_versi),
     ("Luring", "Tersinkron", tersinkron), ("Luring", "Privasi", privasi),
 ]
@@ -349,6 +355,13 @@ def w_asisten():
     return web.asisten().replace("<small>Sumber: laman resmi penyelenggara</small>", ke(sumber(True), "Asisten: sumber", LARUT))
 
 
+def w_mulai():
+    sesi = kartu(tbl("Percakapan baru", "tambah", "", True) + "<div style='height:12px'></div>" + "".join(ke(mini(t, k, bulatik("obrol"), None), "Asisten", LARUT) for t, k in [("Beasiswa Jepang", "Hari ini"), ("Syarat IPK LPDP", "Kemarin"), ("Berkas KIP Kuliah", "Minggu lalu")]))
+    isi = kartu("<div class='mulai wmulai'>" + ke(tbl("Mulai bertanya", "obrol"), "Asisten", LARUT, "display:inline-block") + ke("<b>Lanjutkan: Beasiswa Jepang</b>", "Asisten", LARUT) + chips(["Tenggat paling dekat", "Berkas yang disiapkan"], 9)
+                + f"</div><div class=tulis><span class=isi>Tulis pertanyaan</span><i>{ik('kirim', 20)}</i></div>")
+    return kop("Asisten", "Jawaban dari data beasiswa di SMART") + kol(sesi, isi, lebar=[1, 3.3])
+
+
 def w_sumber():
     return web.kerangka("umum", "Asisten", w_asisten()) + "<div class=tirai></div><div class='kartu wpand'><h2>Sumber jawaban</h2><p style='margin:4px 0 14px;color:var(--sub)'>Data yang dipakai untuk menjawab</p>" + web_baris(B[0]) + web_baris(B[1]) + mini("Profil akademikmu", "IPK, jenjang, bidang", bulatik("orang"), None) + ke(tbl("Tutup", None, "dua"), "Asisten", LARUT, "display:inline-block;margin-top:6px") + "</div>"
 
@@ -382,7 +395,7 @@ def u(menu, fn):
 W = [
     ("Mahasiswa", "Cari", lambda: w_palet("")), ("Mahasiswa", "Cari: hasil", lambda: w_palet("jepang")), ("Mahasiswa", "Jelajah: Jepang", u("Jelajah", w_jelajah_jp)),
     ("Mahasiswa", "Panduan kartu", w_panduan), ("Mahasiswa", "Kartu: digeser", u("Rekomendasi", w_geser)), ("Mahasiswa", "Kartu: berikutnya", u("Rekomendasi", w_berikut)), ("Mahasiswa", "Rekomendasi, daftar", u("Rekomendasi", w_daftar)),
-    ("Mahasiswa", "Asisten: sumber", w_sumber), ("Mahasiswa", "Foto profil", w_foto), ("Luring", "Luring", u("Beranda", w_luring)), ("Luring", "Dua versi", w_versi), ("Luring", "Tersinkron", u("Beranda", w_sinkron)), ("Luring", "Privasi", u("Pengaturan", w_privasi)),
+    ("Mahasiswa", "Asisten: mulai", u("Asisten", w_mulai)), ("Mahasiswa", "Asisten: sumber", w_sumber), ("Mahasiswa", "Foto profil", w_foto), ("Luring", "Luring", u("Beranda", w_luring)), ("Luring", "Dua versi", w_versi), ("Luring", "Tersinkron", u("Beranda", w_sinkron)), ("Luring", "Privasi", u("Pengaturan", w_privasi)),
 ]
 GANTI_WEB = {"Beranda": u("Beranda", w_beranda), "Rekomendasi": u("Rekomendasi", w_rekomendasi), "Jelajah luar negeri": u("Jelajah", w_jelajah_ln), "Asisten": u("Asisten", w_asisten)}
 
@@ -406,6 +419,7 @@ CSS = """
 .rw{display:flex;gap:12px;align-items:center;height:42px;color:var(--sub)}.rw .isi{color:var(--fg)}
 .ngcs{display:flex;flex-wrap:wrap;gap:8px}.ngc{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:600;font-size:13px}
 .ketik{position:absolute;left:0;right:0;bottom:0;height:250px;background:var(--a3);padding:12px 4px}.ketik>div{display:flex;justify-content:center;gap:5px;margin-bottom:9px}.ketik i{width:33px;height:44px;border-radius:8px;background:var(--card);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:17px}.ketik i.cr{width:96px;background:var(--pri);color:var(--onpri);font-weight:700;font-size:14px}
+.mulai{height:430px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}.mulai b{color:var(--pri)}.wmulai{height:380px}
 .smb{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:12px;padding:9px 12px;margin-top:12px;color:var(--pri)}.asal{display:flex;gap:6px;color:var(--sub);align-items:center;margin-left:4px}
 .kam{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:15px;background:var(--pri);color:var(--onpri);display:flex;align-items:center;justify-content:center;border:2px solid var(--card)}
 .foto{display:block;flex:none}.potong{display:flex;align-items:center;justify-content:center;background:var(--a4);border-radius:28px;height:350px;margin:6px 0 18px}
@@ -427,8 +441,8 @@ def pasang(daftar, ganti, tambahan):
 
 
 # titik tekan bersama: tab bawah HP dan menu samping web
-NAV_HP = {"Beranda": "Beranda", "Rekomendasi": "Panduan 1", "Jelajah": "Jelajah luar negeri", "Asisten": "Asisten"}
-NAV_WEB = {"Beranda": "Beranda", "Rekomendasi": "Panduan kartu", "Jelajah": "Jelajah luar negeri", "Asisten": "Asisten", "Profil": "Foto profil", "Pengaturan": "Privasi"}
+NAV_HP = {"Beranda": "Beranda", "Rekomendasi": "Panduan 1", "Jelajah": "Jelajah luar negeri", "Asisten": "Asisten: mulai"}
+NAV_WEB = {"Beranda": "Beranda", "Rekomendasi": "Panduan kartu", "Jelajah": "Jelajah luar negeri", "Asisten": "Asisten: mulai", "Profil": "Foto profil", "Pengaturan": "Privasi"}
 # berpindah sendiri sesudah sekian milidetik
 OTOMATIS = {("mobile", "Menyinkronkan"): ("Data berbeda", 1800)}
 
@@ -442,6 +456,9 @@ ALUR = [
     ("Kartu yang bisa digeser", "Kartu tampak bertumpuk. Panduan muncul sekali saat pertama dibuka dan bisa dibuka lagi dari menu",
      [("Panduan 1", "Jari bergerak ke kanan dua kali"), ("Panduan 2", "Jari bergerak ke kiri"), ("Panduan 3", "Tombol tampilan disorot"), ("Rekomendasi, kartu", "Seret kartu"), ("Kartu: digeser", "Miring mengikuti jari, cap Simpan muncul"), ("Kartu: berikutnya", "Kartu di belakang naik, bisa diurungkan"), ("Rekomendasi, daftar", "Tekan Daftar")],
      [("Panduan kartu", "Muncul sekali"), ("Rekomendasi", "Seret atau pakai papan ketik"), ("Kartu: digeser", "Miring mengikuti tetikus"), ("Kartu: berikutnya", "Kartu di belakang naik"), ("Rekomendasi, daftar", "Tekan Daftar")]),
+    ("Mulai bertanya", "Selalu mulai kosong dan polos, walau ada riwayat",
+     [("Asisten: mulai", "Ketuk Mulai bertanya, kolom ketik aktif"), ("Asisten", "Pesan pertama mengisi layar"), ("Daftar percakapan", "Atau buka riwayat")],
+     [("Asisten: mulai", "Klik Mulai bertanya atau pilih riwayat di kiri"), ("Asisten", "Pesan pertama mengisi layar")]),
     ("Sumber jawaban asisten", "Sumber hanya tampil di satu tempat",
      [("Asisten", "Ketuk 2 sumber"), ("Asisten: sumber", "Lembar naik, ketuk untuk membuka")],
      [("Asisten", "Klik 2 sumber"), ("Asisten: sumber", "Klik untuk membuka")]),

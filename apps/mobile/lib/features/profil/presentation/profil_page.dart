@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../auth/domain/pengguna.dart';
 import '../../auth/presentation/auth_controller.dart';
+import 'foto_profil.dart';
 import 'isian_profil.dart';
 import 'menu_akun.dart';
 import 'profil_controller.dart';
@@ -485,8 +486,7 @@ class _ProfilPageState extends State<ProfilPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             _HeaderProfil(
-              nama: p.nama,
-              email: p.email,
+              pengguna: p,
               terisi: kel.terisi,
               total: kel.total,
               kosong: p.dataKosong,
@@ -638,16 +638,14 @@ class _Bagian extends StatelessWidget {
 /// Kartu atas seperti web: identitas akun, kelengkapan, dan pintasan ke tiap bagian.
 class _HeaderProfil extends StatelessWidget {
   const _HeaderProfil({
-    required this.nama,
-    required this.email,
+    required this.pengguna,
     required this.terisi,
     required this.total,
     required this.kosong,
     required this.onBagian,
   });
 
-  final String nama;
-  final String email;
+  final Pengguna pengguna;
   final int terisi;
   final int total;
   final List<String> kosong;
@@ -663,10 +661,7 @@ class _HeaderProfil extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('PROFIL', style: t.labelSmall),
-          const SizedBox(height: 4),
-          Text(nama, style: t.titleMedium),
-          Text(email, style: t.bodySmall?.copyWith(fontSize: 13)),
+          KepalaAkun(pengguna),
           const SizedBox(height: 14),
           Row(
             children: [

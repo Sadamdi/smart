@@ -1,5 +1,6 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { AppShell } from "./AppShell";
 import { GerbangDuaLangkah } from "./DuaLangkah";
@@ -8,6 +9,8 @@ import { GalatState } from "./state";
 import { TautanTombol } from "./ui";
 import { ApiError } from "@/lib/api";
 import { useSaya } from "@/lib/hooks";
+import { siapkanKerangka } from "@/lib/kerangka";
+import { mulaiLuring, saatTersinkron } from "@/lib/luring";
 import { BERANDA, modeTampilan } from "@/lib/navigasi";
 import { tokenStore } from "@/lib/token";
 
@@ -30,6 +33,19 @@ export function Gerbang({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!tokenStore.ada()) router.replace("/masuk");
   }, [router]);
+
+  const qc = useQueryClient();
+  const sudahMasuk = Boolean(saya.data);
+  useEffect(() => {
+    if (!sudahMasuk) return;
+    saatTersinkron(() => void qc.invalidateQueries());
+    const selesai = mulaiLuring();
+    siapkanKerangka();
+    return () => {
+      saatTersinkron(null);
+      void selesai.then((f) => f());
+    };
+  }, [sudahMasuk, qc]);
 
   useEffect(() => {
     if (alihkan) router.replace(alihkan);

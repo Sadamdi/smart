@@ -7,12 +7,13 @@ import uuid
 from datetime import date, timedelta
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.core import totp
 from app.core.config import Settings, get_settings
 from app.core.errors import UpstreamUnavailable
-from app.models import Beasiswa, BerkasWajib, Pengguna, Persyaratan, Sumber
+from app.core.kolom import sidik
+from app.models import Beasiswa, BerkasWajib, Interaksi, Pengguna, Persyaratan, Sumber
 from tests.conftest import SETTINGS_UJI, kepala
 from tests.test_integrasi_db import B, _daftar, klien_db, sesi  # noqa: F401 (fixture)
 
@@ -32,7 +33,7 @@ def _akun(klien, awalan="m"):
 def _admin(klien, sesi):
     email = f"admin-{uuid.uuid4().hex[:8]}@example.com"
     _daftar(klien, email)
-    sesi.execute(update(Pengguna).where(Pengguna.email == email).values(peran="admin"))
+    sesi.execute(update(Pengguna).where(Pengguna.email_sidik == sidik(email, "email")).values(peran="admin"))
     sesi.flush()
     token = klien.post(f"{B}/auth/login", json={"email": email, "kata_sandi": "kata-sandi-panjang"}).json()["data"]
     # Endpoint admin mewajibkan verifikasi dua langkah: aktifkan dengan kode dari rahasia yang baru dibuat.
@@ -352,6 +353,22 @@ def test_unggah_menolak_tipe_ukuran_dan_isolasi_pengguna(klien_db, tmp_path):
 # ---------- interaksi, checklist, kalender, notifikasi ----------
 
 
+def test_urungkan_satu_kartu_yang_dilewati(klien_db, sesi):
+    h, lain = _akun(klien_db), _akun(klien_db, "n")
+    satu, dua = (_beasiswa(sesi, _sumber(sesi), f"Beasiswa Lewat {n}", HARI + timedelta(days=40)) for n in ("Satu", "Dua"))
+    for kepala_, b in ((h, satu), (h, dua), (lain, satu)):
+        assert klien_db.post(f"{B}/beasiswa/{b.id}/interaksi", headers=kepala_, json={"aksi": "lewati"}).status_code == 201
+    assert klien_db.delete(f"{B}/beasiswa/{satu.id}/interaksi/lewati", headers=h).status_code == 200
+    sisa = sesi.execute(
+        select(Interaksi.pengguna_id, Interaksi.beasiswa_id).where(
+            Interaksi.aksi == "lewati", Interaksi.beasiswa_id.in_([satu.id, dua.id])
+        )
+    ).all()
+    # hanya kartu itu milik pengguna itu yang muncul lagi
+    assert sorted(str(b) for _, b in sisa) == sorted([str(satu.id), str(dua.id)])
+    assert len({p for p, _ in sisa}) == 2
+
+
 def test_simpan_checklist_kalender_tugas_dan_notifikasi(klien_db, sesi):
     h = _akun(klien_db)
     b = _beasiswa(sesi, _sumber(sesi), "Beasiswa Simpan Uji", HARI + timedelta(days=5), berkas=["KTP", "Transkrip"])
@@ -464,7 +481,13 @@ def test_sinkron_paket_beasiswa_untuk_mode_luring(klien_db, sesi):
     b = _beasiswa(sesi, s, "Beasiswa Paket Luring", HARI + timedelta(days=30), syarat=[("ipk_minimum", {"nilai": 3.0})])
     tunda = _beasiswa(sesi, s, "Tidak Terbit", HARI + timedelta(days=30), status="menunggu_validasi")
     assert klien_db.get(f"{B}/beasiswa/sinkron").status_code == 401
-    paket = {x["id"]: x for x in klien_db.get(f"{B}/beasiswa/sinkron", headers=h).json()["data"]}
+    r = klien_db.get(f"{B}/beasiswa/sinkron", headers=h)
+    paket = {x["id"]: x for x in r.json()["data"]}
+    etag = r.headers["etag"]
+    for tanda in (etag, f"W/{etag}"):  # tidak berubah: tanpa unduhan ulang
+        sama = klien_db.get(f"{B}/beasiswa/sinkron", headers={**h, "If-None-Match": tanda})
+        assert sama.status_code == 304 and not sama.content
+    assert klien_db.get(f"{B}/beasiswa/sinkron", headers={**h, "If-None-Match": '"lama"'}).status_code == 200
     assert str(tunda.id) not in paket
     item = paket[str(b.id)]
     jenis = [j for j, _ in item["syarat"]]

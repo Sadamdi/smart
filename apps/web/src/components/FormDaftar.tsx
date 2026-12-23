@@ -7,6 +7,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ApiError } from "@/lib/api";
 import { daftar, type PeranDaftar } from "@/lib/auth";
+import { useSiap } from "@/lib/siap";
 import { cx, Medan, Masukan, MasukanSandi, Tombol } from "./ui";
 
 const PILIHAN_PERAN: { nilai: PeranDaftar; label: string; keterangan: string }[] = [
@@ -27,6 +28,7 @@ type Nilai = z.infer<typeof skemaDaftar>;
 
 export function FormDaftar() {
   const router = useRouter();
+  const siap = useSiap();
   const [galat, setGalat] = useState<string | null>(null);
   const f = useForm<Nilai>({ resolver: zodResolver(skemaDaftar), defaultValues: { peran: "mahasiswa" } });
   const peran = useWatch({ control: f.control, name: "peran" });
@@ -43,7 +45,7 @@ export function FormDaftar() {
   }
 
   return (
-    <form onSubmit={f.handleSubmit(kirimForm)} className="space-y-5" noValidate>
+    <form method="post" onSubmit={f.handleSubmit(kirimForm)} className="space-y-5" noValidate>
       <fieldset>
         <legend className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">Daftar sebagai</legend>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -81,7 +83,7 @@ export function FormDaftar() {
           {galat}
         </p>
       )}
-      <Tombol type="submit" className="w-full" disabled={f.formState.isSubmitting}>
+      <Tombol type="submit" className="w-full" disabled={!siap || f.formState.isSubmitting}>
         {f.formState.isSubmitting ? "Memproses" : "Buat akun"}
       </Tombol>
       <p className="text-center text-sm text-ink">

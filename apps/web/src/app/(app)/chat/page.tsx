@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GelembungChat } from "@/components/GelembungChat";
 import { PratinjauLampiran } from "@/components/PratinjauLampiran";
+import { SumberJawaban } from "@/components/SumberJawaban";
 import { TeksMarkdown } from "@/components/TeksMarkdown";
 import { GalatState, MemuatState, pesanGalat } from "@/components/state";
 import { JudulHalaman, Kartu, Masukan, Tombol } from "@/components/ui";
 import { ApiError, alirSse, api, kirim } from "@/lib/api";
 import { useAksi, useRiwayatChat, useSaranChat, useSaya, useSesiChat, useStatistikChat, useStatusChat } from "@/lib/hooks";
+import { pisahJawaban } from "@/lib/sumber";
 import type { Chat, SesiChat } from "@/lib/types";
 
 const PESAN_MAKS = 2000;
@@ -31,15 +33,15 @@ export default function Asisten() {
   const status = useStatusChat();
   const saya = useSaya().data;
   const sesi = useSesiChat();
-  /** Pilihan pengguna: undefined = belum memilih (sesi terbaru dibuka), null = percakapan baru, selain itu id sesi. */
-  const [pilihan, setPilihan] = useState<string | null | undefined>(undefined);
+  /** Pilihan pengguna: null = percakapan baru (bawaan, walau ada riwayat), selain itu id sesi yang dibuka dari daftar. */
+  const [pilihan, setPilihan] = useState<string | null>(null);
   const [pesan, setPesan] = useState("");
   const [menunggu, setMenunggu] = useState<string | null>(null);
   const daftarSesi: SesiChat[] = sesi.data ?? [];
   // Sesi yang dibuka diturunkan dari pilihan dan daftar (tanpa efek): sesi yang sudah dihapus tidak boleh tetap menjadi
   // tujuan pesan. Daftar dianggap basi selama masih dimuat ulang.
-  const sesiHilang = pilihan != null && !menunggu && sesi.isSuccess && !sesi.isFetching && !daftarSesi.some((x) => x.id === pilihan);
-  const sesiId: string | null = pilihan === undefined ? (daftarSesi[0]?.id ?? null) : sesiHilang ? null : pilihan;
+  const sesiHilang = pilihan !== null && !menunggu && sesi.isSuccess && !sesi.isFetching && !daftarSesi.some((x) => x.id === pilihan);
+  const sesiId: string | null = sesiHilang ? null : pilihan;
   const riwayat = useRiwayatChat(sesiId);
   const [galat, setGalat] = useState<unknown>(null);
   const [sementara, setSementara] = useState("");
@@ -53,6 +55,7 @@ export default function Asisten() {
   const [cadangan, setCadangan] = useState<unknown[] | null>(null);
   const [info, setInfo] = useState("");
   const berkasRef = useRef<HTMLInputElement>(null);
+  const pesanRef = useRef<HTMLInputElement>(null);
   const pulihRef = useRef<HTMLInputElement>(null);
   const segar = ["chat"];
   const hapus = useAksi(async () => {
@@ -207,13 +210,13 @@ export default function Asisten() {
             <Tombol varian="hantu" onClick={() => setLihatStat((v) => !v)} aria-expanded={lihatStat}>
               <BarChart3 className="h-4 w-4" aria-hidden /> Statistik
             </Tombol>
-            <Tombol varian="hantu" onClick={unduhCadangan} disabled={daftar.length === 0}>
+            <Tombol varian="hantu" onClick={unduhCadangan} disabled={daftarSesi.length === 0}>
               <Download className="h-4 w-4" aria-hidden /> Cadangkan
             </Tombol>
             <Tombol varian="hantu" onClick={() => pulihRef.current?.click()}>
               <Upload className="h-4 w-4" aria-hidden /> Pulihkan
             </Tombol>
-            {daftar.length > 0 && (
+            {daftarSesi.length > 0 && (
               <Tombol varian="hantu" onClick={() => hapus.mutate()} disabled={hapus.isPending}>
                 <Trash2 className="h-4 w-4" aria-hidden /> Hapus riwayat
               </Tombol>
@@ -344,13 +347,16 @@ export default function Asisten() {
           ) : riwayat.isError ? (
             <GalatState galat={riwayat.error} onCoba={() => riwayat.refetch()} />
           ) : daftar.length === 0 && !menunggu ? (
-            <div className="flex flex-col items-center py-8 text-center">
-              <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-c2 text-primary">
-                <MessageCircle className="h-7 w-7" aria-hidden />
-              </span>
-              <p className="text-base font-bold text-navy">Belum ada percakapan</p>
-              <p className="mt-1 max-w-sm text-sm text-ink">Mulai dengan bertanya. Pilih salah satu saran di bawah atau tulis pertanyaan sendiri.</p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <div className="flex min-h-[18rem] flex-col items-center justify-center text-center">
+              <Tombol type="button" disabled={tersedia === false} onClick={() => pesanRef.current?.focus()}>
+                <MessageCircle className="h-4 w-4" aria-hidden /> Mulai bertanya
+              </Tombol>
+              {daftarSesi[0] && (
+                <button type="button" onClick={() => pilihSesi(daftarSesi[0].id)} className="mt-2 min-h-11 max-w-full truncate px-3 text-sm font-semibold text-primary hover:underline">
+                  Lanjutkan: {daftarSesi[0].judul}
+                </button>
+              )}
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
                 {SARAN[saya?.peran === "dosen" ? "dosen" : "mahasiswa"].map((s) => (
                   <button
                     key={s}
@@ -382,21 +388,8 @@ export default function Asisten() {
               </button>
               {c.jawaban && (
                 <GelembungChat dari="asisten">
-                  <TeksMarkdown teks={c.jawaban} />
-                  <span className="mt-2 block text-xs text-muted">Dijawab layanan AI server</span>
-                  {c.rujukan.length > 0 && (
-                    <span className="mt-2 block border-t border-c4 pt-2 text-xs">
-                      Sumber data beasiswa SMART:{" "}
-                      {c.rujukan.map((r, i) => (
-                        <span key={r.id}>
-                          {i > 0 && ", "}
-                          <Link href={`/beasiswa/${r.id}`} className="font-semibold text-primary underline">
-                            {r.nama}
-                          </Link>
-                        </span>
-                      ))}
-                    </span>
-                  )}
+                  <TeksMarkdown teks={pisahJawaban(c.jawaban).teks} />
+                  <SumberJawaban dari={pisahJawaban(c.jawaban).dari} rujukan={c.rujukan} />
                 </GelembungChat>
               )}
             </div>
@@ -404,7 +397,7 @@ export default function Asisten() {
           {menunggu && (
             <div className="space-y-2">
               <GelembungChat dari="pengguna">{menunggu}</GelembungChat>
-              <GelembungChat dari="asisten">{sementara ? <TeksMarkdown teks={sementara} /> : "Menyusun jawaban..."}</GelembungChat>
+              <GelembungChat dari="asisten">{sementara ? <TeksMarkdown teks={pisahJawaban(sementara).teks} /> : "Menyusun jawaban..."}</GelembungChat>
             </div>
           )}
           <div ref={dasar} />
@@ -457,7 +450,7 @@ export default function Asisten() {
           <Tombol type="button" varian="hantu" aria-label="Lampirkan berkas" disabled={mengunggah || lampiran.length >= 3 || tersedia === false} onClick={() => berkasRef.current?.click()}>
             <Paperclip className="h-4 w-4" aria-hidden />
           </Tombol>
-          <Masukan aria-label="Pesan" placeholder="Tulis pertanyaan" maxLength={PESAN_MAKS} value={pesan} onChange={(e) => setPesan(e.target.value)} disabled={tersedia === false} />
+          <Masukan ref={pesanRef} aria-label="Pesan" placeholder="Tulis pertanyaan" maxLength={PESAN_MAKS} value={pesan} onChange={(e) => setPesan(e.target.value)} disabled={tersedia === false} />
           {menunggu ? (
             <Tombol type="button" aria-label="Hentikan" onClick={hentikan}>
               <Square className="h-4 w-4" aria-hidden />

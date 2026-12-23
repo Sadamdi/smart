@@ -28,6 +28,7 @@ from app.core.errors import UpstreamUnavailable, ValidationFailed
 from app.models import Beasiswa, BerkasWajib, Pengaturan, Persyaratan, Sumber
 from app.rekomendasi.ganda import IndeksGanda
 from app.rekomendasi.kelayakan import GAGAL, ProfilKelayakan, periksa_syarat
+from app.rekomendasi.penyelenggara import KAWASAN, portal, situs_penyelenggara, tebak_negara
 from app.rekomendasi.sasaran import (
     TERMASUK_WNI,
     alasan_bukan_wni,
@@ -425,6 +426,7 @@ def validasi_beasiswa(
         and len(data["nama"].strip()) >= 4
     ):
         b.nama = rapikan_nama(data["nama"].strip()[:300])  # nama resmi menggantikan nama sementara dari alamat
+    tautan_awal = b.tautan_resmi
     resmi = data.get("tautan_penyelenggara")
     if isinstance(resmi, str) and resmi.startswith(("http://", "https://")) and f"[{resmi}]" in teks:
         if urlparse(resmi).netloc != urlparse(b.tautan_resmi).netloc and not _media_sosial(resmi):
@@ -442,8 +444,10 @@ def validasi_beasiswa(
         baku = negara_kanonik(data["negara"])
         if not b.negara:
             b.negara = baku or data["negara"].strip()[:80]
-        elif b.negara == "Internasional" and baku:
-            b.negara = baku  # sumber lintas negara: negara program yang tertulis di laman lebih tepat
+        elif baku and (b.negara in KAWASAN or portal(tautan_awal)):
+            b.negara = baku  # sumber lintas negara atau portal: negara program yang tertulis di laman lebih tepat
+    b.negara = tebak_negara(b.nama, b.penyelenggara, tautan_awal, b.negara)
+    b.situs_penyelenggara = situs_penyelenggara(b.nama, b.penyelenggara, b.tautan_resmi)
     if not b.manfaat and isinstance(data.get("manfaat"), str):
         b.manfaat = data["manfaat"].strip()[:2000] or None
     if not b.jenjang:
@@ -711,7 +715,8 @@ def _simpan_temuan(
             sumber_id=sumber.id,
             nama=nama,
             penyelenggara=penyelenggara,
-            negara=sumber.negara,
+            negara=tebak_negara(nama, penyelenggara, tautan, sumber.negara),
+            situs_penyelenggara=situs_penyelenggara(nama, penyelenggara, tautan),
             jenjang=_jenjang_sah(item.get("jenjang")),
             tenggat=tenggat_terverifikasi(item.get("tenggat"), item.get("kutipan_tenggat"), teks),
             tautan_resmi=tautan,
@@ -822,7 +827,8 @@ def pantau_sitemap(sesi: Session, sumber: Sumber, batas: int = 150, indeks: Inde
             Beasiswa(
                 sumber_id=sumber.id,
                 nama=_nama_dari_slug(u),
-                negara=sumber.negara,
+                negara=tebak_negara(_nama_dari_slug(u), None, u, sumber.negara),
+                situs_penyelenggara=situs_penyelenggara(_nama_dari_slug(u), None, u),
                 tautan_resmi=u,
                 status="menunggu_validasi",
                 alasan_ditandai=ALASAN_SITEMAP,

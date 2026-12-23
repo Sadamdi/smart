@@ -8,7 +8,7 @@ import json
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -35,15 +35,8 @@ def tambah(sesi: Session, p: Pengguna, jenis: str, isi: str, sumber: str | None)
     isi = " ".join(isi.split())[:ISI_MAKS]
     if not isi or jenis not in JENIS:
         return False
-    ada = sesi.scalar(
-        select(func.count())
-        .select_from(MemoriPengguna)
-        .where(
-            MemoriPengguna.pengguna_id == p.id, func.lower(MemoriPengguna.isi) == isi.lower(), MemoriPengguna.jenis == jenis
-        )
-    )
-    jumlah = sesi.scalar(select(func.count()).select_from(MemoriPengguna).where(MemoriPengguna.pengguna_id == p.id)) or 0
-    if ada or jumlah >= MAKS_PER_PENGGUNA:
+    sekarang = daftar(sesi, p)
+    if len(sekarang) >= MAKS_PER_PENGGUNA or any(m.jenis == jenis and m.isi.lower() == isi.lower() for m in sekarang):
         return False
     sesi.add(MemoriPengguna(pengguna_id=p.id, jenis=jenis, isi=isi, sumber=sumber))
     sesi.flush()

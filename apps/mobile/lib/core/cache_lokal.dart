@@ -4,10 +4,14 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'lokal/kotak_sandi.dart';
+
 /// Cache respons GET di penyimpanan perangkat, supaya data terakhir tetap bisa dibaca saat tanpa jaringan.
-/// Berisi data milik pengguna sendiri; dikosongkan saat keluar.
+/// Berisi data milik pengguna sendiri: tersegel dengan kunci perangkat dan dikosongkan saat keluar.
 class CacheLokal {
-  CacheLokal([this._folder]);
+  CacheLokal([this._folder, this.kotak]);
+
+  final KotakSandi? kotak;
 
   Directory? _folder;
 
@@ -28,8 +32,9 @@ class CacheLokal {
 
   Future<void> simpan(String kunci, Object? data, Object? meta) async {
     try {
+      final teks = jsonEncode({'k': kunci, 'data': data, 'meta': meta});
       await (await _berkas(kunci))
-          .writeAsString(jsonEncode({'k': kunci, 'data': data, 'meta': meta}));
+          .writeAsString(await (kotak?.segel(teks) ?? Future.value(teks)));
     } on Object {
       // Cache hanya pelengkap; galat tulis diabaikan.
     }
@@ -40,7 +45,10 @@ class CacheLokal {
     try {
       final f = await _berkas(kunci);
       if (!f.existsSync()) return null;
-      final m = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final teks = await f.readAsString();
+      final m = jsonDecode(
+        await (kotak?.buka(teks) ?? Future.value(teks)),
+      ) as Map<String, dynamic>;
       return m['k'] == kunci ? m : null;
     } on Object {
       return null;

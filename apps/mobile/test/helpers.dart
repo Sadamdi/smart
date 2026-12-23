@@ -11,6 +11,7 @@ import 'package:smart_mobile/core/api_client.dart';
 import 'package:smart_mobile/core/cache_lokal.dart';
 import 'package:smart_mobile/core/dependensi.dart';
 import 'package:smart_mobile/core/lokal/mesin_lokal.dart';
+import 'package:smart_mobile/core/preferensi.dart';
 import 'package:smart_mobile/core/token_storage.dart';
 import 'package:smart_mobile/main.dart';
 
@@ -160,6 +161,7 @@ void pasangGetUji(
   ServerPalsu s, {
   TokenStorage? storage,
   Future<bool> Function(Uri)? bukaTautan,
+  bool panduan = false,
 }) {
   Get.testMode = true;
   Get.reset();
@@ -169,13 +171,38 @@ void pasangGetUji(
     dio: dioPalsu(s),
     storage: storage ?? MemoryTokenStorage(),
     bukaTautan: bukaTautan,
+    preferensi: PreferensiUji(panduan: panduan),
   );
 }
 
+/// Preferensi di memori; [panduan] benar bila panduan sekali tampil belum pernah dilihat.
+class PreferensiUji extends PreferensiLokal {
+  PreferensiUji({bool panduan = false}) {
+    siap.value = true;
+    panduanKartuSelesai.value = !panduan;
+  }
+
+  @override
+  Future<void> muat() async {}
+
+  @override
+  Future<void> aturTampilan(String nilai) async => tampilan.value = nilai;
+
+  @override
+  Future<void> selesaikanPanduanKartu() async =>
+      panduanKartuSelesai.value = true;
+}
+
 /// Aplikasi lengkap dengan server palsu dan token tersimpan.
-Widget aplikasi(ServerPalsu s, {bool sudahMasuk = true, bool pembuka = false}) {
+Widget aplikasi(
+  ServerPalsu s, {
+  bool sudahMasuk = true,
+  bool pembuka = false,
+  bool panduan = false,
+}) {
   pasangGetUji(
     s,
+    panduan: panduan,
     storage: MemoryTokenStorage(
       sudahMasuk ? const PasanganToken(akses: 'a', penyegar: 'p') : null,
     ),

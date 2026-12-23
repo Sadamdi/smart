@@ -102,7 +102,8 @@ def test_chat_memakai_lampiran_memori_dan_data_tersamarkan(klien_db, sesi, tmp_p
             "nabila.putri@contoh.id" not in prompt and "0812" not in prompt and "Nabila" not in prompt
         )  # data pribadi disamarkan
         assert "Memori tentang pengguna" in prompt and "Beasiswa Kepemimpinan Uji" in prompt
-        assert "markdown" in tertangkap["sistem"] and "Sumber:" in tertangkap["sistem"]
+        assert "markdown" in tertangkap["sistem"] and "Jangan menulis daftar sumber" in tertangkap["sistem"]
+        assert r.json()["data"]["jawaban"] == "**Kekuatan**: memimpin BEM."
         # dokumen milik orang lain tidak boleh dilampirkan
         lain = _akun(klien_db, "x")
         assert klien_db.post(f"{B}/chat", headers=lain, json={"pesan": "halo", "dokumen_ids": [d["id"]]}).status_code == 422

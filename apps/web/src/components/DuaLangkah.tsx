@@ -39,7 +39,7 @@ export function FormKode({ tombol, kirim }: { tombol: string; kirim: (kode: stri
   }
 
   return (
-    <form onSubmit={kirimForm} className="space-y-4" noValidate>
+    <form method="post" onSubmit={kirimForm} className="space-y-4" noValidate>
       <Medan label="Kode verifikasi" galat={galat ?? undefined}>
         <Masukan
           inputMode="numeric"

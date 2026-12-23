@@ -213,6 +213,15 @@ void main() {
     },
   );
 
+  test('Asisten di ponsel mendahulukan negara yang disebut', () async {
+    final m = await _siap(tmp);
+    final k = m.konteksChat('sebutkan beasiswa di Jepang').split('Beasiswa:\n').last;
+    expect(k, startsWith('- Beasiswa Jepang |'));
+    expect(k, contains('negara Jepang'));
+    final j = m.layaniTulis('POST', '/chat', {'pesan': 'ada beasiswa di jepang?'})!.data as Map;
+    expect(j['jawaban'], contains('Beasiswa di Jepang'));
+  });
+
   test('detail dan kalender dilayani dari paket lokal', () async {
     final m = await _siap(tmp);
     final d = m.layaniGet('/beasiswa/a', null)!.data as Map;

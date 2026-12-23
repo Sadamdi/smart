@@ -24,8 +24,11 @@ class Pengguna {
     this.profilLanjutan = const {},
     this.skorBahasa = const {},
     this.peran = 'mahasiswa',
+    this.fotoPada,
   });
 
+  /// Waktu foto profil terakhir diganti; null bila belum ada foto.
+  final String? fotoPada;
   final String id;
   final String peran;
   final String email;
@@ -110,6 +113,7 @@ class Pengguna {
     ),
     skorBahasa: Map<String, dynamic>.from(j['skor_bahasa'] as Map? ?? {}),
     peran: (j['peran'] as String?) ?? 'mahasiswa',
+    fotoPada: j['foto_pada'] as String?,
   );
 }
 

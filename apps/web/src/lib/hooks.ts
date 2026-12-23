@@ -16,6 +16,7 @@ import type { SesiChat,
   DetailAdmin,
   Dokumen,
   Laporan,
+  NegaraTujuan,
   Notifikasi,
   PengaturanAdmin,
   Pengguna,
@@ -85,8 +86,12 @@ export const useNotifikasi = () => useQuery({ queryKey: kunci.notif, queryFn: ()
 export const useDetail = (id: string) =>
   useQuery({ queryKey: ["beasiswa", id], queryFn: () => ambil<BeasiswaDetail>(`/beasiswa/${id}`) });
 
-export function useJelajah(filter: { q: string; jenjang: string; negara: string; wilayah?: string }) {
+export const useNegara = () =>
+  useQuery({ queryKey: ["jelajah", "negara"], queryFn: () => ambil<NegaraTujuan[]>("/beasiswa/negara"), staleTime: 5 * 60_000 });
+
+export function useJelajah(filter: { q: string; jenjang: string; negara: string; wilayah?: string }, aktif = true) {
   return useInfiniteQuery({
+    enabled: aktif,
     queryKey: ["jelajah", filter],
     initialPageParam: "",
     queryFn: async ({ pageParam }) => {

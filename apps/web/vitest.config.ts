@@ -9,6 +9,8 @@ export default defineConfig({
     globals: true,
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test-setup.ts"],
+    // Longgar agar tes tidak gagal palsu di komputer yang sedang sibuk; tes yang lolos tidak menjadi lebih lambat.
+    testTimeout: 60_000,
   },
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
 });

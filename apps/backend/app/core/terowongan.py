@@ -35,10 +35,10 @@ BATAS_AMPLOP = 16 * 1024 * 1024
 KEMIRINGAN_MS = 5 * 60 * 1000
 METODE_BOLEH = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 # Satu-satunya header yang boleh dibawa di dalam amplop.
-HEADER_DALAM = {"authorization", "content-type", "idempotency-key", "accept-language", "x-install-id"}
+HEADER_DALAM = {"authorization", "content-type", "idempotency-key", "accept-language", "x-install-id", "if-none-match"}
 # Header koneksi asli yang dibutuhkan kode di bawahnya (IP klien, protokol).
 HEADER_LUAR = {"host", "x-forwarded-for", "x-forwarded-proto", "x-real-ip", "user-agent"}
-HEADER_JAWABAN = {"content-type", "retry-after", "content-disposition", "cache-control"}
+HEADER_JAWABAN = {"content-type", "retry-after", "content-disposition", "cache-control", "etag"}
 
 
 def b64u_enc(data: bytes) -> str:

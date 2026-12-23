@@ -53,6 +53,21 @@ class Kelayakan {
   }
 }
 
+/// Negara yang punya beasiswa terbit beserta jumlahnya.
+class NegaraTujuan {
+  const NegaraTujuan(this.nama, this.jumlah, {this.luarNegeri = true});
+
+  final String nama;
+  final int jumlah;
+  final bool luarNegeri;
+
+  factory NegaraTujuan.fromJson(Map<String, dynamic> j) => NegaraTujuan(
+    j['negara'] as String,
+    (j['jumlah'] as num).toInt(),
+    luarNegeri: (j['luar_negeri'] ?? true) as bool,
+  );
+}
+
 class BeasiswaRingkas {
   const BeasiswaRingkas({
     required this.id,
@@ -62,6 +77,7 @@ class BeasiswaRingkas {
     this.jenjang,
     this.tenggat,
     required this.tautanResmi,
+    this.situsPenyelenggara,
     this.kelayakan,
   });
 
@@ -72,6 +88,9 @@ class BeasiswaRingkas {
   final String? jenjang;
   final DateTime? tenggat;
   final String tautanResmi;
+
+  /// Domain situs penyelenggara, asal logonya. Null bila tidak dikenal.
+  final String? situsPenyelenggara;
   final Kelayakan? kelayakan;
 
   factory BeasiswaRingkas.fromJson(Map<String, dynamic> j) => BeasiswaRingkas(
@@ -82,6 +101,7 @@ class BeasiswaRingkas {
     jenjang: teksJenjang(j['jenjang']),
     tenggat: urai(j['tenggat'] as String?),
     tautanResmi: (j['tautan_resmi'] ?? '') as String,
+    situsPenyelenggara: j['situs_penyelenggara'] as String?,
     kelayakan: Kelayakan.dari(j),
   );
 
@@ -93,6 +113,7 @@ class BeasiswaRingkas {
     'jenjang': jenjang?.split(', '),
     'tenggat': tenggat == null ? null : tanggalApi(tenggat!),
     'tautan_resmi': tautanResmi,
+    'situs_penyelenggara': ?situsPenyelenggara,
   };
 }
 

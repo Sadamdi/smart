@@ -11,6 +11,7 @@ import '../../../core/lokal/model_ai.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chips.dart';
+import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../data/chat_repository.dart';
 import 'lampiran_ui.dart';
@@ -63,10 +64,53 @@ class _ChatPageState extends State<ChatPage> {
   void dispose() {
     _gulir.dispose();
     _isi.dispose();
+    _fokus.dispose();
     super.dispose();
   }
 
   final _gulir = ScrollController();
+  final _fokus = FocusNode();
+
+  /// Percakapan yang masih kosong: ajakan bertanya di tengah, latar tetap polos.
+  Widget _mulai(TextTheme t) {
+    final lama = _c.daftarSesi.value ?? const <SesiChat>[];
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FilledButton.icon(
+              onPressed: _c.bisaMenjawab ? _fokus.requestFocus : null,
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              label: const Text('Mulai bertanya'),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Tanyakan syarat, tenggat, atau berkas beasiswa.',
+              textAlign: TextAlign.center,
+              style: t.bodySmall,
+            ),
+            if (lama.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: () => _c.pilihSesi(lama.first),
+                child: Text(
+                  'Lanjutkan: ${lama.first.judul}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.push('/chat/sesi'),
+                child: const Text('Lihat riwayat'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
   /// Gelembung jawaban yang sedang mengalir; kosong = model sedang menyiapkan jawaban.
   Widget _gelembungAlir(String teks) {
@@ -181,25 +225,27 @@ class _ChatPageState extends State<ChatPage> {
                     ?.copyWith(fontSize: 14, height: 1.45, color: Colors.white),
               )
             else
-              TeksMarkdown(teks),
-            if (!saya) ...[const SizedBox(height: 8), _LencanaSumber(sumber)],
-            if (rujukan.isNotEmpty) ...[
+              TeksMarkdown(tanpaBlokSumber(teks)),
+            if (!saya) ...[
               const SizedBox(height: 8),
-              Text(
-                'Sumber data beasiswa SMART',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 4),
               Wrap(
-                spacing: 6,
+                spacing: 10,
                 runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  for (final r in rujukan.take(3))
+                  if (rujukan.isNotEmpty)
                     ActionChip(
-                      label: Text(r.nama, overflow: TextOverflow.ellipsis),
+                      avatar: Icon(
+                        Icons.menu_book_outlined,
+                        size: 16,
+                        color: Warna.primary,
+                      ),
+                      label: Text('${rujukan.length} sumber'),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => context.push('/beasiswa/${r.id}'),
+                      tooltip: 'Lihat sumber jawaban',
+                      onPressed: () => _bukaSumber(rujukan),
                     ),
+                  _LencanaSumber(sumber),
                 ],
               ),
             ],
@@ -207,6 +253,37 @@ class _ChatPageState extends State<ChatPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _bukaSumber(List<({String id, String nama})> rujukan) async {
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Sumber jawaban', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              'Data beasiswa SMART yang dipakai. Tautan laman resmi ada di halaman detailnya.',
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            for (final r in rujukan)
+              BarisKartu(
+                ikon: Icons.school_outlined,
+                judul: r.nama,
+                onTap: () => Navigator.pop(ctx, r.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (id != null && mounted) context.push('/beasiswa/$id');
   }
 
   OutlineInputBorder _pil(Color c, [double w = 1]) => OutlineInputBorder(
@@ -416,36 +493,33 @@ class _ChatPageState extends State<ChatPage> {
             child: riwayat.when(
               loading: () => const MemuatState(),
               error: (e, _) => Center(child: Text(pesanGalat(e))),
-              data: (daftar) => ListView(
-                controller: _gulir,
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _gelembung(
-                    'Halo! Tanyakan syarat, tenggat, atau berkas beasiswa. Jawaban saya berdasarkan data di SMART.',
-                    saya: false,
-                    sumber: '',
-                    gaya: t.bodyMedium,
-                  ),
-                  for (final p in daftar) ...[
-                    _gelembung(p.pesan, saya: true, lampiran: p.lampiran),
-                    _gelembung(
-                      p.jawaban ?? 'Belum ada jawaban.',
-                      saya: false,
-                      gaya: t.bodyMedium,
-                      rujukan: p.rujukan,
-                      sumber: p.sumber,
+              data: (daftar) =>
+                  daftar.isEmpty && _c.pesanSementara.value == null
+                  ? _mulai(t)
+                  : ListView(
+                      controller: _gulir,
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        for (final p in daftar) ...[
+                          _gelembung(p.pesan, saya: true, lampiran: p.lampiran),
+                          _gelembung(
+                            p.jawaban ?? 'Belum ada jawaban.',
+                            saya: false,
+                            gaya: t.bodyMedium,
+                            rujukan: p.rujukan,
+                            sumber: p.sumber,
+                          ),
+                        ],
+                        if (_c.pesanSementara.value != null) ...[
+                          _gelembung(
+                            _c.pesanSementara.value!,
+                            saya: true,
+                            lampiran: _c.lampiranSementara.toList(),
+                          ),
+                          _gelembungAlir(_c.jawabanSementara.value),
+                        ],
+                      ],
                     ),
-                  ],
-                  if (_c.pesanSementara.value != null) ...[
-                    _gelembung(
-                      _c.pesanSementara.value!,
-                      saya: true,
-                      lampiran: _c.lampiranSementara.toList(),
-                    ),
-                    _gelembungAlir(_c.jawabanSementara.value),
-                  ],
-                ],
-              ),
             ),
           ),
           if (galat != null)
@@ -550,6 +624,7 @@ class _ChatPageState extends State<ChatPage> {
                   Expanded(
                     child: TextField(
                       controller: _isi,
+                      focusNode: _fokus,
                       minLines: 1,
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
@@ -623,7 +698,9 @@ class _LencanaSumber extends StatelessWidget {
       children: [
         Icon(ikon, size: 14, color: Warna.muted),
         const SizedBox(width: 4),
-        Text(teks, style: Theme.of(context).textTheme.labelSmall),
+        Flexible(
+          child: Text(teks, style: Theme.of(context).textTheme.labelSmall),
+        ),
       ],
     );
   }

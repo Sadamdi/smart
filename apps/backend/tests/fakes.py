@@ -1,6 +1,7 @@
 """Repositori palsu di memori untuk menguji layanan dan rute tanpa basis data."""
 
 import uuid
+from collections import Counter
 from datetime import date
 
 from app.core.errors import Conflict
@@ -22,6 +23,7 @@ from app.repositories.beasiswa import (
     baca_kursor,
     kodekan_kursor,
 )
+from app.services.kartu import sesuai_wilayah
 
 
 class PenggunaRepoPalsu:
@@ -197,6 +199,7 @@ class BeasiswaRepoPalsu:
             baris = [b for b in baris if filter_.jenjang in (b.jenjang or [])]
         if filter_.negara:
             baris = [b for b in baris if b.negara == filter_.negara]
+        baris = [b for b in baris if sesuai_wilayah(b.negara, filter_.wilayah)]
         if kursor:
             tgl, ident = baca_kursor(kursor)
             baris = [b for b in baris if (b.tenggat, str(b.id)) > (tgl, str(ident))]
@@ -205,6 +208,9 @@ class BeasiswaRepoPalsu:
             baris = baris[:batas]
             berikut = kodekan_kursor(baris[-1].tenggat, baris[-1].id)
         return HalamanBeasiswa(item=baris, kursor_berikut=berikut)
+
+    def per_negara(self, hari_ini: date) -> list[tuple[str, int]]:
+        return Counter(b.negara for b in self._terlihat(hari_ini) if b.negara).most_common()
 
     def detail(self, beasiswa_id: uuid.UUID, hari_ini: date):
         b = next((x for x in self._terlihat(hari_ini) if x.id == beasiswa_id), None)

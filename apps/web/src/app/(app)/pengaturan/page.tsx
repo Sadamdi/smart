@@ -2,7 +2,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -73,6 +72,7 @@ function GantiSandi() {
     <Kartu>
       <h2 className="mb-4 text-lg font-bold text-navy">Ganti kata sandi</h2>
       <form
+        method="post"
         className="max-w-md space-y-4"
         noValidate
         onSubmit={f.handleSubmit(async (v) => {
@@ -134,6 +134,7 @@ function GantiEmail() {
         Email saat ini: <strong className="text-navy">{saya?.email ?? "-"}</strong>
       </p>
       <form
+        method="post"
         className="max-w-md space-y-4"
         noValidate
         onSubmit={f.handleSubmit(async (v) => {
@@ -175,31 +176,11 @@ function GantiEmail() {
 }
 
 export default function Pengaturan() {
-  const router = useRouter();
-  const qc = useQueryClient();
   const saya = useSaya().data;
   const pref = useAksi((v: { email: boolean; push: boolean }) => kirim("/me/preferensi-notifikasi", "PUT", v), kunci.saya);
-  const [galatEkspor, setGalatEkspor] = useState<string | null>(null);
-  const [konfirmasi, setKonfirmasi] = useState("");
-  const hapus = useAksi(() => kirim("/me", "DELETE"));
 
   const email = saya?.preferensi_notifikasi.email ?? false;
   const push = saya?.preferensi_notifikasi.push ?? true;
-
-  async function ekspor() {
-    setGalatEkspor(null);
-    try {
-      const r = await kirim<unknown>("/me/ekspor", "GET");
-      const url = URL.createObjectURL(new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "data-smart-saya.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (x) {
-      setGalatEkspor(pesanGalat(x).pesan);
-    }
-  }
 
   return (
     <div className="halaman-masuk space-y-6">
@@ -250,44 +231,11 @@ export default function Pengaturan() {
       )}
 
       <Kartu>
-        <h2 className="mb-1 text-lg font-bold text-navy">Ekspor data</h2>
-        <p className="mb-4 text-sm text-ink">Unduh salinan data akun dan aktivitas Anda dalam format JSON.</p>
-        <Tombol varian="sekunder" onClick={ekspor}>
-          Unduh data saya
-        </Tombol>
-        {galatEkspor && (
-          <p role="alert" className="mt-2 text-sm text-danger">
-            {galatEkspor}
-          </p>
-        )}
-      </Kartu>
-
-      <Kartu className="border-danger-soft">
-        <h2 className="mb-1 text-lg font-bold text-danger">Hapus akun</h2>
-        <p className="mb-4 text-sm text-ink">Akun dan seluruh data pribadi dihapus dan tidak dapat dipulihkan. Ketik HAPUS untuk melanjutkan.</p>
-        <div className="flex max-w-md flex-col gap-3 sm:flex-row">
-          <Masukan aria-label="Ketik HAPUS" value={konfirmasi} onChange={(e) => setKonfirmasi(e.target.value)} />
-          <Tombol
-            varian="bahaya"
-            disabled={konfirmasi !== "HAPUS" || hapus.isPending}
-            onClick={() =>
-              hapus.mutate(undefined, {
-                onSuccess: () => {
-                  tokenStore.hapus();
-                  qc.clear();
-                  router.replace("/masuk");
-                },
-              })
-            }
-          >
-            Hapus akun
-          </Tombol>
-        </div>
-        {hapus.isError && (
-          <p role="alert" className="mt-2 text-sm text-danger">
-            {pesanGalat(hapus.error).pesan}
-          </p>
-        )}
+        <h2 className="mb-1 text-lg font-bold text-navy">Privasi dan keamanan</h2>
+        <p className="mb-4 text-sm text-ink">Lihat bagaimana datamu dikunci, unduh salinannya, atau hapus akun.</p>
+        <TautanTombol varian="sekunder" href="/privasi">
+          Buka privasi dan keamanan
+        </TautanTombol>
       </Kartu>
       </div>
     </div>

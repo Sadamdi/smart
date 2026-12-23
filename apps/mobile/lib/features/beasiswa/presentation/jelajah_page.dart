@@ -1,18 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/format.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/logo.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/cincin_skor.dart';
 import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
+import '../domain/beasiswa.dart';
 import 'jelajah_controller.dart';
+import 'pilih_negara.dart';
 import 'simpan_aksi.dart';
 import 'tersimpan_controller.dart';
 
@@ -45,6 +46,18 @@ class _JelajahPageState extends State<JelajahPage> {
     super.dispose();
   }
 
+  /// Kata kunci dapat dikosongkan dari luar (halaman Cari, memilih negara); isi kotaknya ikut.
+  void _samakanKotak(String q) {
+    if (_tunda?.isActive ?? false) return;
+    if (_cari.text.trim() != q) _cari.text = q;
+  }
+
+  DateTime? _terdekat(List<BeasiswaRingkas> items) => items
+      .map((b) => b.tenggat)
+      .nonNulls
+      .where((t) => sisaHari(t) >= 0)
+      .fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+
   void _onCari(String v) {
     _tunda?.cancel();
     _tunda = Timer(const Duration(milliseconds: 400), () => _c.cari(v));
@@ -57,6 +70,11 @@ class _JelajahPageState extends State<JelajahPage> {
     final s = _c.state.value;
     final c = _c;
     final tersimpan = _simpan.ids;
+    if (_cari.text.trim() != s.q) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _samakanKotak(_c.state.value.q);
+      });
+    }
 
     return Scaffold(
       appBar: const SmartAppBar(judul: 'Jelajah'),
@@ -66,30 +84,20 @@ class _JelajahPageState extends State<JelajahPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             KotakCari(
-              petunjuk: 'Cari nama atau penyelenggara',
+              petunjuk: 'Cari nama, kampus, atau negara',
               pengendali: _cari,
               onUbah: _onCari,
             ),
             const SizedBox(height: 12),
             TabWilayah(nilai: s.wilayah, onPilih: c.pilihWilayah),
             if (s.wilayah == 'luar') ...[
-              const SizedBox(height: 8),
-              ExcludeSemantics(
-                child: SvgPicture.asset('assets/gambar/globe.svg', height: 120),
-              ),
-              if (s.daftarNegara.isNotEmpty)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final n in <String?>[null, ...s.daftarNegara])
-                        _Negara(
-                          nama: n,
-                          terpilih: s.negara == n,
-                          onTap: () => c.pilihNegara(n),
-                        ),
-                    ],
-                  ),
+              const SizedBox(height: 12),
+              if (s.daftarNegara.isNotEmpty || s.negara != null)
+                NegaraTujuanStrip(
+                  daftar: s.daftarNegara,
+                  terpilih: s.negara,
+                  terdekat: s.memuat ? null : _terdekat(s.items),
+                  onPilih: c.pilihNegara,
                 ),
             ],
             const SizedBox(height: 12),
@@ -192,84 +200,6 @@ class _JelajahPageState extends State<JelajahPage> {
                 ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bulatan negara tujuan; null berarti semua negara.
-class _Negara extends StatelessWidget {
-  const _Negara({
-    required this.nama,
-    required this.terpilih,
-    required this.onTap,
-  });
-
-  final String? nama;
-  final bool terpilih;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = nama ?? 'Semua';
-    return Semantics(
-      button: true,
-      selected: terpilih,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: SizedBox(
-          width: 72,
-          child: Column(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF0B2A66),
-                  border: Border.all(
-                    color: terpilih
-                        ? const Color(0xFFFFB627)
-                        : Colors.transparent,
-                    width: 3,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: nama == null || urlBendera(nama!) == null
-                    ? Text(
-                        label
-                            .substring(0, label.length < 2 ? 1 : 2)
-                            .toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                      )
-                    : Image.network(
-                        urlBendera(nama!)!,
-                        width: 48,
-                        height: 48,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.flag_outlined,
-                          color: Colors.white,
-                        ),
-                      ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 4),
-            ],
-          ),
         ),
       ),
     );

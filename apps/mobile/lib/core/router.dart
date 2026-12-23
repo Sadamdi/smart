@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import 'theme/app_theme.dart';
@@ -12,6 +10,7 @@ import '../features/admin/presentation/admin_page.dart';
 import '../features/admin/presentation/gerbang_dua_langkah.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/auth_pages.dart';
+import '../features/beasiswa/presentation/cari_page.dart';
 import '../features/beasiswa/presentation/detail_page.dart';
 import '../features/beasiswa/presentation/jelajah_page.dart';
 import '../features/beasiswa/presentation/persiapan_page.dart';
@@ -27,16 +26,17 @@ import '../features/instansi/presentation/dosen_instansi_page.dart';
 import '../features/instansi/presentation/unggah_dosen_page.dart';
 import '../features/pengaturan/presentation/model_ai_page.dart';
 import '../features/memori/memori_page.dart';
-import 'cache_lokal.dart';
 import '../features/dokumen/presentation/dokumen_page.dart';
 import '../features/pengaturan/presentation/pengaturan_page.dart';
 import '../features/profil/presentation/profil_lanjutan_page.dart';
 import '../features/kalender/presentation/kalender_page.dart';
 import '../features/notifikasi/presentation/notifikasi_page.dart';
+import '../features/profil/presentation/privasi_page.dart';
 import '../features/profil/presentation/profil_controller.dart';
 import '../features/profil/presentation/profil_page.dart';
 import '../features/rekomendasi/presentation/rekomendasi_page.dart';
 import 'widgets/item_menu_bawah.dart';
+import 'widgets/pita_sinkron.dart';
 import '../features/auth/presentation/mulai_page.dart';
 import 'widgets/banner_perbarui.dart';
 import 'widgets/ilustrasi_gerak.dart';
@@ -99,6 +99,11 @@ GoRouter buatRouter(SegarkanRouter segarkan, {bool mulai = false}) {
         path: '/daftar',
         pageBuilder: (_, s) => _pudar(s, const DaftarPage()),
       ),
+      GoRoute(
+        path: '/cari',
+        pageBuilder: (_, s) => _pudar(s, const CariPage(), lama: 320),
+      ),
+      GoRoute(path: '/privasi', builder: (_, _) => const PrivasiPage()),
       GoRoute(path: '/notifikasi', builder: (_, _) => const NotifikasiPage()),
       GoRoute(path: '/tersimpan', builder: (_, _) => const TersimpanPage()),
       GoRoute(
@@ -259,135 +264,70 @@ class _Cangkang extends StatelessWidget {
               top: 0,
               child: SafeArea(bottom: false, child: BannerPerbarui()),
             ),
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 8,
-              child: _SpandukLuring(),
-            ),
           ],
         ),
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Warna.kartu,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: Warna.gelap ? 0.4 : 0.08),
-                blurRadius: 20,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.0,
-              child: Obx(() {
-                final p = Get.find<AuthController>().pengguna;
-                final tampil = menuUntuk(
-                  dosen: p?.dosen == true,
-                  instansi: p?.adminInstansi == true,
-                );
-                final posisi = tampil.indexOf(shell.currentIndex);
-                return NavigationBar(
-                  // Cabang di luar menu (Profil) menandai butir terakhir, seperti sebelumnya.
-                  selectedIndex: posisi < 0
-                      ? shell.currentIndex.clamp(0, tampil.length - 1)
-                      : posisi,
-                  onDestinationSelected: (_) {},
-                  destinations: [
-                    for (final i in tampil)
-                      ItemMenuBawah(
-                        ikon: _menu[i].$1,
-                        ikonAktif: _menu[i].$2,
-                        label: _menu[i].$3,
-                        aktif: shell.currentIndex == i,
-                        onTap: () => shell.goBranch(
-                          i,
-                          initialLocation: i == shell.currentIndex,
-                        ),
-                      ),
-                  ],
-                );
-              }),
-            ),
-          ),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [const PitaSinkron(), _menuBawah(shell)],
         ),
       ),
     );
   }
 }
 
-/// Pemberitahuan "mode luring": muncul sebentar saat jaringan putus (atau mode luring dipilih), lalu menghilang sendiri
-/// agar tidak menutupi isi halaman. Muncul lagi bila status berubah.
-class _SpandukLuring extends StatefulWidget {
-  const _SpandukLuring();
-
-  @override
-  State<_SpandukLuring> createState() => _SpandukLuringState();
-}
-
-class _SpandukLuringState extends State<_SpandukLuring> {
-  late final ValueNotifier<bool> _luring = Get.find<CacheLokal>().luring;
-  bool _tampil = false;
-  Timer? _sembunyi;
-
-  @override
-  void initState() {
-    super.initState();
-    _luring.addListener(_berubah);
-    _berubah();
-  }
-
-  void _berubah() {
-    _sembunyi?.cancel();
-    if (!_luring.value) {
-      if (_tampil) setState(() => _tampil = false);
-      return;
-    }
-    setState(() => _tampil = true);
-    _sembunyi = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _tampil = false);
-    });
-  }
-
-  @override
-  void dispose() {
-    _sembunyi?.cancel();
-    _luring.removeListener(_berubah);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: AnimatedOpacity(
-        opacity: _tampil ? 1 : 0,
-        duration: const Duration(milliseconds: 250),
-        child: Center(
-          child: Material(
-            color: Warna.navy,
-            borderRadius: BorderRadius.circular(20),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Text(
-                'Mode luring: menampilkan data terakhir',
-                style: TextStyle(color: Colors.white, fontSize: 12),
-              ),
-            ),
-          ),
-        ),
+Widget _menuBawah(StatefulNavigationShell shell) => DecoratedBox(
+  decoration: BoxDecoration(
+    color: Warna.kartu,
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: Warna.gelap ? 0.4 : 0.08),
+        blurRadius: 20,
+        offset: const Offset(0, -4),
       ),
-    );
-  }
-}
+    ],
+  ),
+  child: ClipRRect(
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.0,
+      child: Obx(() {
+        final p = Get.find<AuthController>().pengguna;
+        final tampil = menuUntuk(
+          dosen: p?.dosen == true,
+          instansi: p?.adminInstansi == true,
+        );
+        final posisi = tampil.indexOf(shell.currentIndex);
+        return NavigationBar(
+          // Cabang di luar menu (Profil) menandai butir terakhir, seperti sebelumnya.
+          selectedIndex: posisi < 0
+              ? shell.currentIndex.clamp(0, tampil.length - 1)
+              : posisi,
+          onDestinationSelected: (_) {},
+          destinations: [
+            for (final i in tampil)
+              ItemMenuBawah(
+                ikon: _menu[i].$1,
+                ikonAktif: _menu[i].$2,
+                label: _menu[i].$3,
+                aktif: shell.currentIndex == i,
+                onTap: () =>
+                    shell.goBranch(i, initialLocation: i == shell.currentIndex),
+              ),
+          ],
+        );
+      }),
+    ),
+  ),
+);
 
 /// Antarhalaman masuk hanya memudar, sehingga kepala yang sama tampak diam.
-Page<void> _pudar(GoRouterState s, Widget anak) => CustomTransitionPage<void>(
-  key: s.pageKey,
-  child: anak,
-  transitionDuration: const Duration(milliseconds: 220),
-  transitionsBuilder: (_, a, _, child) =>
-      FadeTransition(opacity: a, child: child),
-);
+Page<void> _pudar(GoRouterState s, Widget anak, {int lama = 220}) =>
+    CustomTransitionPage<void>(
+      key: s.pageKey,
+      child: anak,
+      transitionDuration: Duration(milliseconds: lama),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
+      transitionsBuilder: (_, a, _, child) =>
+          FadeTransition(opacity: a, child: child),
+    );

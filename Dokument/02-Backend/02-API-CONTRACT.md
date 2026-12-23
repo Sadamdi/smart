@@ -36,12 +36,17 @@ Awalan semua jalur: `/api/v1`. Peran: P = publik, M = mahasiswa, A = admin. Konv
 | PUT | /me/dokumen/{id}/hasil-baca | M | Koreksi hasil baca |
 | POST | /me/dokumen/{id}/terapkan-ke-profil | M | Isi kolom profil yang kosong; dosen ke `profil_dosen`. Balasan memuat `kolom_terisi` dan `catatan` |
 | DELETE | /me/dokumen/{id} | M | Hapus |
+| POST | /me/foto | Semua | Ganti foto profil (multipart `berkas`); membalas data pengguna dengan `foto_pada` |
+| GET | /me/foto | Semua | Foto profil sendiri (JPEG) |
+| DELETE | /me/foto | Semua | Hapus foto profil |
 
 ## Beasiswa
 
 | Metode | Jalur | Peran | Fungsi |
 | --- | --- | --- | --- |
 | GET | /beasiswa | M, A | Daftar terbit. Filter: `q`, `jenjang`, `negara`, `pembiayaan`, `status`, `urut` (tenggat, nama); paginasi kursor |
+| GET | /beasiswa/negara | M, A | Semua negara yang punya beasiswa terbit: `negara`, `jumlah`, `luar_negeri` |
+| GET | /beasiswa/sinkron | M, A | Paket beasiswa terbit untuk mode luring. Memakai `ETag`; `If-None-Match` yang sama dibalas 304 |
 | GET | /beasiswa/{id} | M, A | Detail beserta persyaratan, berkas wajib, tautan resmi |
 
 Catatan nama jalur: jalur memakai bahasa Indonesia (`/beasiswa`) mengikuti nama tabel. Bila tim memilih bahasa Inggris, ubah seluruh tabel ini sekaligus dan catat di ADR.
@@ -61,6 +66,8 @@ Item rekomendasi: `beasiswa` ringkas, `kategori`, `alasan[]`, `catatan_kekuranga
 | --- | --- | --- | --- |
 | POST | /beasiswa/{id}/interaksi | M | Catat `klik`, `simpan`, atau `rencana_daftar` (dengan `status_rencana`) |
 | DELETE | /beasiswa/{id}/interaksi/simpan | M | Batalkan simpan |
+| DELETE | /beasiswa/{id}/interaksi/lewati | M | Munculkan lagi satu kartu yang dilewati |
+| DELETE | /me/lewati | M | Munculkan lagi semua kartu yang dilewati |
 | GET | /me/tersimpan | M | Beasiswa tersimpan beserta status rencana |
 | GET | /me/checklist | M | Checklist berkas semua beasiswa tersimpan |
 | PUT | /me/checklist/{berkas_wajib_id} | M | Centang atau batalkan |

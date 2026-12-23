@@ -71,7 +71,8 @@ body {
   }
 }
 .halaman-masuk {
-  animation: masuk-halaman 220ms ease-out both;
+  /* Bukan "both": transform yang tertinggal membuat elemen fixed di dalamnya menempel ke halaman, bukan ke layar. */
+  animation: masuk-halaman 220ms ease-out backwards;
 }
 
 /* Kilau skeleton. */
@@ -170,3 +171,21 @@ input[type="checkbox"][role="switch"] { appearance: none; flex: none; width: 2.7
 input[type="checkbox"][role="switch"]::before { content: ""; display: block; width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fff; transition: transform 0.15s ease; }
 input[type="checkbox"][role="switch"]:checked { background: var(--color-fill); }
 input[type="checkbox"][role="switch"]:checked::before { transform: translateX(1.125rem); }
+
+/* Lembar dan dialog: naik dari bawah di HP, muncul di tempat di layar lebar. */
+@keyframes lembar-naik { from { opacity: 0; transform: translateY(24px); } }
+@keyframes latar-muncul { from { opacity: 0; } }
+.lembar[open] { animation: lembar-naik 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lembar[open]::backdrop { animation: latar-muncul 180ms ease-out both; }
+
+/* Kartu rekomendasi yang sudah diputuskan terbang ke arah pilihannya. */
+@keyframes kartu-kanan { from { transform: translateX(var(--dari, 0)); } to { opacity: 0; transform: translateX(120%) rotate(10deg); } }
+@keyframes kartu-kiri { from { transform: translateX(var(--dari, 0)); } to { opacity: 0; transform: translateX(-120%) rotate(-10deg); } }
+.kartu-keluar-kanan { animation: kartu-kanan 320ms ease-in both; }
+.kartu-keluar-kiri { animation: kartu-kiri 320ms ease-in both; }
+
+/* Peraga di panduan: tiga kali gerak lalu diam. */
+@keyframes peraga-kanan { 60%, 100% { transform: translateX(34px) rotate(10deg); } }
+@keyframes peraga-kiri { 60%, 100% { transform: translateX(-34px) rotate(-10deg); } }
+.peraga-kanan { animation: peraga-kanan 1.4s ease-in-out 3 both; }
+.peraga-kiri { animation: peraga-kiri 1.4s ease-in-out 3 both; }

@@ -19,5 +19,7 @@ Satu baris per dokumen fitur. Area berurutan; nomor fitur berurutan di dalam are
 | 06-chatbot | Chatbot berbasis data | `06-chatbot/1. chatbot-berbasis-data.md` | Implemented (backend) | FR-SM-11 | F7 |
 | 07-notifikasi | Pengingat tenggat dan beasiswa baru | `07-notifikasi/1. pengingat-notifikasi.md` | Implemented (backend) | FR-SM-13 | F8 |
 | 08-admin | Validasi data, kelola sumber, laporan | `08-admin/1. validasi-dan-sumber.md` | Implemented (backend) | FR-SM-04, 14 | F9 |
+| 02-profil-dokumen | Enkripsi data pengguna dan foto profil | `02-profil-dokumen/1. enkripsi-data-dan-foto.md` | Implemented | NFR-SM-03, 04 | F2 |
+| 09-offline-lokal | Mode luring dan sinkron dua arah | `09-offline-lokal/1. luring-dan-sinkron.md` | Implemented (web, mobile) | Arahan 23 Des | F6 |
 
 Berkas berstatus Planned belum ada; dibuat saat tugasnya dimulai. Mengubah status di sini dilakukan bersamaan dengan membuat berkasnya.

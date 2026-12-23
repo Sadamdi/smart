@@ -16,6 +16,15 @@ const _bukanPenyelenggara = [
   'scholarshipdb',
   'findaphd',
   'euraxess',
+  'scholarshipsads',
+  'opportunitiescorners',
+  'infobeasiswa',
+  'beasiswa.id',
+  'youthop',
+  'iefa',
+  'internationalstudent',
+  'erasmusintern',
+  's.id',
   'bit.ly',
   'forms.gle',
   'google',
@@ -47,6 +56,22 @@ const _kode = {
   'filipina': 'ph',
   'philippines': 'ph',
   'brunei': 'bn',
+  'brunei darussalam': 'bn',
+  'kamboja': 'kh',
+  'laos': 'la',
+  'myanmar': 'mm',
+  'timor leste': 'tl',
+  'sri lanka': 'lk',
+  'nepal': 'np',
+  'mongolia': 'mn',
+  'kuwait': 'kw',
+  'oman': 'om',
+  'aljazair': 'dz',
+  'tunisia': 'tn',
+  'papua nugini': 'pg',
+  'ukraina': 'ua',
+  'uzbekistan': 'uz',
+  'slowakia': 'sk',
   'india': 'in',
   'pakistan': 'pk',
   'bangladesh': 'bd',
@@ -155,6 +180,11 @@ const _kode = {
   'siprus': 'cy',
   'cyprus': 'cy',
 };
+
+/// Alamat logo: situs penyelenggara lebih dulu, karena tautan resmi kadang menuju laman informasi pihak ketiga.
+String? urlLogoBeasiswa({String? situs, required String tautan}) =>
+    ((situs ?? '').isEmpty ? null : urlLogo('https://$situs')) ??
+    urlLogo(tautan);
 
 String? urlLogo(String tautan) {
   final u = Uri.tryParse(tautan);
