@@ -34,8 +34,7 @@ Future<void> _bukaDariProfil(WidgetTester t, ServerPalsu s) async {
   await t.tap(find.byTooltip('Profil'));
   await t.pumpAndSettle();
   final menu = find.text('Beasiswa Tersimpan');
-  await t.scrollUntilVisible(menu, 200);
-  await t.drag(find.byType(Scrollable).first, const Offset(0, -150));
+  await t.ensureVisible(menu);
   await t.pumpAndSettle();
   await t.tap(menu);
   await t.pumpAndSettle();
@@ -83,7 +82,7 @@ void main() {
     expect(find.text('Belum ada beasiswa tersimpan'), findsOneWidget);
     await t.tap(find.text('Jelajahi beasiswa'));
     await t.pumpAndSettle();
-    expect(find.text('Jelajah Beasiswa'), findsOneWidget);
+    expect(find.text('Cari nama atau penyelenggara'), findsOneWidget);
   });
 
   testWidgets('galat menampilkan coba lagi', (t) async {

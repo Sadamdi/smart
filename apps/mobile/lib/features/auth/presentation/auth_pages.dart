@@ -8,16 +8,19 @@ import 'auth_controller.dart';
 
 final _pola = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
+/// Kepala biru dengan Nyala di atas lembar isian.
 class _Kerangka extends StatelessWidget {
   const _Kerangka({
     required this.judul,
     required this.subjudul,
     required this.anak,
     required this.kaki,
+    this.rasa = 'nyala',
   });
 
   final String judul;
   final String subjudul;
+  final String rasa;
   final Widget anak;
   final Widget kaki;
 
@@ -25,45 +28,75 @@ class _Kerangka extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
+      backgroundColor: Warna.hero,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Column(
-                  children: [
-                    SvgPicture.asset(
-                      'assets/nyala.svg',
-                      width: 132,
-                      height: 132,
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 16, 18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SvgPicture.asset(
+                          'assets/tulisan.svg',
+                          height: 26,
+                          colorFilter: const ColorFilter.mode(
+                            Colors.white,
+                            BlendMode.srcIn,
+                          ),
+                          semanticsLabel: 'SMART',
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          judul,
+                          style: t.headlineMedium?.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          subjudul,
+                          style: t.bodySmall?.copyWith(color: Warna.heroTeks),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    SvgPicture.asset(
-                      'assets/tulisan.svg',
-                      height: 40,
-                      semanticsLabel: 'SMART',
+                  ),
+                  ExcludeSemantics(
+                    child: SvgPicture.asset(
+                      'assets/$rasa.svg',
+                      width: 108,
+                      height: 108,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Scholarship Monitoring & Recommendation Tool',
-                      textAlign: TextAlign.center,
-                      style: t.bodySmall,
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Warna.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      anak,
+                      const SizedBox(height: 14),
+                      Center(child: kaki),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 24),
-              Text(judul, style: t.headlineMedium?.copyWith(fontSize: 22)),
-              const SizedBox(height: 8),
-              Text(subjudul, style: t.bodyMedium?.copyWith(height: 1.5)),
-              const SizedBox(height: 28),
-              anak,
-              const SizedBox(height: 20),
-              Center(child: kaki),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -105,8 +138,8 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return _Kerangka(
-      judul: 'Masuk ke Akun SMART',
-      subjudul: 'Akses rekomendasi beasiswa berdasarkan profilmu, pantau tenggat, dan siapkan berkas.',
+      judul: 'Halo lagi!',
+      subjudul: 'Masuk untuk melihat tenggat dan rekomendasimu.',
       kaki: Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -199,6 +232,9 @@ class _DaftarPageState extends State<DaftarPage> {
   bool _lihat = false;
   String _peran = 'mahasiswa';
 
+  /// 1: pilih peran, 2: isi akun.
+  int _langkah = 1;
+
   @override
   void initState() {
     super.initState();
@@ -226,8 +262,11 @@ class _DaftarPageState extends State<DaftarPage> {
   @override
   Widget build(BuildContext context) {
     return _Kerangka(
-      judul: 'Buat Akun SMART',
-      subjudul: 'Daftar dulu, lalu lengkapi profil akademikmu agar rekomendasi sesuai.',
+      judul: _langkah == 1 ? 'Kenalan dulu' : 'Hampir selesai',
+      subjudul: _langkah == 1
+          ? 'Langkah 1 dari 2: siapa kamu?'
+          : 'Langkah 2 dari 2: buat akunmu.',
+      rasa: _langkah == 1 ? 'nyala-girang' : 'nyala',
       kaki: Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -242,78 +281,94 @@ class _DaftarPageState extends State<DaftarPage> {
       anak: Form(
         key: _kunci,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final p in _pilihanPeran) ...[
-              _KartuPeran(
-                pilihan: p,
-                terpilih: _peran == p.nilai,
-                onTap: () => setState(() => _peran = p.nilai),
+            if (_langkah == 1) ...[
+              for (final p in _pilihanPeran) ...[
+                _KartuPeran(
+                  pilihan: p,
+                  terpilih: _peran == p.nilai,
+                  onTap: () => setState(() => _peran = p.nilai),
+                ),
+                const SizedBox(height: 10),
+              ],
+              const SizedBox(height: 4),
+              FilledButton(
+                onPressed: () => setState(() => _langkah = 2),
+                child: const Text('Lanjut'),
               ),
-              const SizedBox(height: 10),
-            ],
-            const SizedBox(height: 4),
-            TextFormField(
-              controller: _nama,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Nama lengkap',
-                prefixIcon: Icon(Icons.person_outline),
-              ),
-              validator: (v) => (v ?? '').trim().isEmpty
-                  ? 'Nama wajib diisi.'
-                  : (v!.trim().length > 200 ? 'Nama terlalu panjang.' : null),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Icons.mail_outline),
-              ),
-              validator: (v) => _pola.hasMatch((v ?? '').trim())
-                  ? null
-                  : 'Masukkan alamat email yang valid.',
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _sandi,
-              obscureText: !_lihat,
-              decoration: InputDecoration(
-                hintText: 'Kata sandi',
-                suffixIcon: IconButton(
-                  tooltip: _lihat ? 'Sembunyikan' : 'Tampilkan',
-                  icon: Icon(
-                    _lihat ? Icons.visibility_off : Icons.visibility_outlined,
-                  ),
-                  onPressed: () => setState(() => _lihat = !_lihat),
+            ] else ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _langkah = 1),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: const Text('Ganti peran'),
                 ),
               ),
-              validator: (v) => (v ?? '').length < 8
-                  ? 'Kata sandi minimal 8 karakter.'
-                  : null,
-            ),
-            Obx(
-              () => _c.galatForm.value == null
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: _KotakGalat(_c.galatForm.value!),
-                    ),
-            ),
-            const SizedBox(height: 20),
-            Obx(
-              () => FilledButton(
-                onPressed: _c.mengirim.value ? null : _daftar,
-                child: _c.mengirim.value
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Daftar'),
+              TextFormField(
+                controller: _nama,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Nama lengkap',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+                validator: (v) => (v ?? '').trim().isEmpty
+                    ? 'Nama wajib diisi.'
+                    : (v!.trim().length > 200 ? 'Nama terlalu panjang.' : null),
               ),
-            ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.mail_outline),
+                ),
+                validator: (v) => _pola.hasMatch((v ?? '').trim())
+                    ? null
+                    : 'Masukkan alamat email yang valid.',
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _sandi,
+                obscureText: !_lihat,
+                decoration: InputDecoration(
+                  hintText: 'Kata sandi',
+                  suffixIcon: IconButton(
+                    tooltip: _lihat ? 'Sembunyikan' : 'Tampilkan',
+                    icon: Icon(
+                      _lihat ? Icons.visibility_off : Icons.visibility_outlined,
+                    ),
+                    onPressed: () => setState(() => _lihat = !_lihat),
+                  ),
+                ),
+                validator: (v) => (v ?? '').length < 8
+                    ? 'Kata sandi minimal 8 karakter.'
+                    : null,
+              ),
+              Obx(
+                () => _c.galatForm.value == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: _KotakGalat(_c.galatForm.value!),
+                      ),
+              ),
+              const SizedBox(height: 20),
+              Obx(
+                () => FilledButton(
+                  onPressed: _c.mengirim.value ? null : _daftar,
+                  child: _c.mengirim.value
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Daftar'),
+                ),
+              ),
+            ],
           ],
         ),
       ),

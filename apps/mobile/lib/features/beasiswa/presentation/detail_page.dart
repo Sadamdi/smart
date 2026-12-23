@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
@@ -7,7 +8,9 @@ import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/cincin_skor.dart';
+import '../../../core/widgets/gambar_beasiswa.dart';
 import '../../../core/widgets/metrik_dan_progres.dart';
+import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../../core/widgets/tombol_bulat.dart';
 import '../../kalender/presentation/kalender_controller.dart';
@@ -66,6 +69,7 @@ class _DetailPageState extends State<DetailPage> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: nilai.hasValue ? Warna.container4 : null,
         leadingWidth: 56,
         leading: Padding(
           padding: const EdgeInsets.only(left: 12),
@@ -96,39 +100,59 @@ class _DetailPageState extends State<DetailPage> {
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                  child: Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Tooltip(
-                        message: 'Tanya Asisten',
-                        child: OutlinedButton(
-                          onPressed: () => context.go('/chat'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(52, 48),
-                            padding: EdgeInsets.zero,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.chat_bubble_outline_rounded,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton.icon(
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
                           onPressed: () =>
                               _bukaPortal(context, nilai.value!.ringkas),
                           icon: const Icon(Icons.open_in_new_rounded, size: 18),
                           label: const Text('Buka Laman Resmi'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Tooltip(
+                            message: 'Tanya Asisten',
+                            child: OutlinedButton(
+                              onPressed: () => context.go('/chat'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(52, 48),
+                                padding: EdgeInsets.zero,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 20,
+                              ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () async {
+                                final router = GoRouter.of(context);
+                                final pesan = ScaffoldMessenger.of(context);
+                                try {
+                                  if (!tersimpan) await _simpan.simpan(id);
+                                  await _c.rencanaDaftar('akan_daftar');
+                                  router.push('/persiapan/$id');
+                                } catch (e) {
+                                  pesan.showSnackBar(
+                                    SnackBar(content: Text(pesanGalat(e))),
+                                  );
+                                }
+                              },
+                              icon: const Icon(Icons.check_rounded, size: 18),
+                              label: const Text('Akan daftar'),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -168,151 +192,195 @@ class _Isi extends StatelessWidget {
     final catatan = detail.catatanKekurangan;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Text(
-          b.nama,
-          style: t.headlineMedium?.copyWith(fontSize: 24, height: 1.3),
-        ),
-        if (meta.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(meta, style: t.bodySmall?.copyWith(fontSize: 13)),
-        ],
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            if ((b.jenjang ?? '').isNotEmpty) Lencana(b.jenjang!),
-            if (detail.kategori != null)
-              Lencana.kategori(Kategori.dari(detail.kategori!)),
-          ],
-        ),
-        if (detail.ringkas.kelayakan != null) ...[
-          const SizedBox(height: 16),
-          _KartuStatus(kelayakan: detail.ringkas.kelayakan!),
-          TombolJelaskanAi(nama: detail.ringkas.nama),
-        ],
-        if (detail.ringkas.kelayakan != null) ...[
-          const SizedBox(height: 12),
-          _DataSeleksi(statistik: detail.statistik),
-        ],
-        const SizedBox(height: 16),
-        _KotakInfo(
-          warnaLatar: dekat ? Warna.errorSoft : Warna.container2,
-          warnaTeks: warnaTenggat,
-          label: 'TENGGAT',
-          nilai: tenggat == null
-              ? 'Belum diumumkan'
-              : sisa! < 0
-              ? 'Sudah lewat'
-              : sisa == 0
-              ? 'Hari ini'
-              : '$sisa hari lagi',
-          keterangan: tenggat == null ? null : formatTanggal(tenggat),
-        ),
-        const SizedBox(height: 24),
-        _Bagian(
-          judul: 'Syarat dan kelayakanmu',
-          anak: detail.persyaratan.isEmpty
-              ? Text('Persyaratan belum tercatat.', style: t.bodyMedium)
-              : Column(
-                  children: [
-                    for (final p in detail.persyaratan) _BarisSyarat(p),
-                  ],
-                ),
-        ),
-        if (detail.alasan.isNotEmpty || catatan.isNotEmpty)
-          _Bagian(
-            judul: 'Alasan rekomendasi',
-            anak: Text(
-              [
-                ...detail.alasan,
-                ...catatan,
-              ].map((e) => e.endsWith('.') ? e : '$e.').join(' '),
-              style: t.bodyMedium?.copyWith(fontSize: 13, height: 1.5),
+        ColoredBox(
+          color: Warna.container4,
+          child: ExcludeSemantics(
+            child: SizedBox(
+              height: 130,
+              child: SvgPicture.asset('assets/gambar/kalender.svg'),
             ),
           ),
-        _Bagian(
-          judul: 'Manfaat',
-          anak: Text(
-            (detail.manfaat ?? '').trim().isEmpty
-                ? 'Rincian manfaat belum tercatat. Lihat laman resmi.'
-                : detail.manfaat!,
-            style: t.bodyMedium?.copyWith(fontSize: 13, height: 1.5),
-          ),
         ),
-        _Bagian(
-          judul: 'Berkas wajib',
-          anak: detail.berkasWajib.isEmpty
-              ? Text('Daftar berkas belum tercatat.', style: t.bodyMedium)
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (checklist != null) ...[
-                      Text(
-                        '${checklist.jumlahSelesai} dari ${checklist.berkas.length} berkas siap',
-                        style: t.bodySmall,
-                      ),
-                      const SizedBox(height: 6),
-                      BarProgres(
-                        nilai: checklist.berkas.isEmpty
-                            ? 0
-                            : checklist.jumlahSelesai / checklist.berkas.length,
-                      ),
-                      const SizedBox(height: 6),
-                      for (final k in checklist.berkas)
-                        CheckboxListTile(
-                          contentPadding: EdgeInsets.zero,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          value: k.selesai,
-                          title: Text(k.namaBerkas),
-                          onChanged: (v) async {
-                            final pesan = ScaffoldMessenger.of(context);
-                            try {
-                              await kalender.centang(k.id, v ?? false);
-                            } catch (e) {
-                              pesan.showSnackBar(
-                                SnackBar(content: Text(pesanGalat(e))),
-                              );
-                            }
-                          },
-                        ),
-                    ] else ...[
-                      for (final k in detail.berkasWajib)
-                        ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            Icons.description_outlined,
-                            color: Warna.primary,
-                          ),
-                          title: Text(k.namaBerkas),
-                        ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Simpan beasiswa ini untuk mencentang berkas yang sudah siap.',
-                        style: t.bodySmall,
-                      ),
-                    ],
-                  ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  GambarBeasiswa(b, ukuran: 52),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(b.nama, style: t.titleLarge),
+                        if (meta.isNotEmpty) Text(meta, style: t.bodySmall),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              DeretAngka([
+                UbinAngka(
+                  Icons.schedule_rounded,
+                  sisa == null ? '-' : (sisa < 0 ? 'Lewat' : '$sisa hari'),
+                  'Tenggat',
                 ),
-        ),
-        _Bagian(
-          judul: 'Rencana pendaftaran',
-          anak: _RencanaDaftar(id: b.id, tersimpan: tersimpan),
-        ),
-        if (detail.tanggalDiperiksa != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              'Diperiksa terakhir ${formatTanggal(detail.tanggalDiperiksa!)} dari laman sumber resmi. Pendaftaran dilakukan di laman resmi; SMART tidak mengurus pendaftaran.',
-              style: t.bodySmall,
-            ),
+                UbinAngka(
+                  Icons.checklist_rounded,
+                  '${detail.persyaratan.length}',
+                  'Syarat',
+                ),
+                UbinAngka(
+                  Icons.description_outlined,
+                  '${detail.berkasWajib.length}',
+                  'Berkas',
+                ),
+              ]),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if ((b.jenjang ?? '').isNotEmpty) Lencana(b.jenjang!),
+                  if (detail.kategori != null)
+                    Lencana.kategori(Kategori.dari(detail.kategori!)),
+                ],
+              ),
+              if (detail.ringkas.kelayakan != null) ...[
+                const SizedBox(height: 16),
+                _KartuStatus(kelayakan: detail.ringkas.kelayakan!),
+                TombolJelaskanAi(nama: detail.ringkas.nama),
+              ],
+              if (detail.ringkas.kelayakan != null) ...[
+                const SizedBox(height: 12),
+                _DataSeleksi(statistik: detail.statistik),
+              ],
+              const SizedBox(height: 16),
+              _KotakInfo(
+                warnaLatar: dekat ? Warna.errorSoft : Warna.container2,
+                warnaTeks: warnaTenggat,
+                label: 'TENGGAT',
+                nilai: tenggat == null
+                    ? 'Belum diumumkan'
+                    : sisa! < 0
+                    ? 'Sudah lewat'
+                    : sisa == 0
+                    ? 'Hari ini'
+                    : '$sisa hari lagi',
+                keterangan: tenggat == null ? null : formatTanggal(tenggat),
+              ),
+              const SizedBox(height: 24),
+              _Bagian(
+                judul: 'Syarat dan kelayakanmu',
+                anak: detail.persyaratan.isEmpty
+                    ? Text('Persyaratan belum tercatat.', style: t.bodyMedium)
+                    : Column(
+                        children: [
+                          for (final p in detail.persyaratan) _BarisSyarat(p),
+                        ],
+                      ),
+              ),
+              if (detail.alasan.isNotEmpty || catatan.isNotEmpty)
+                _Bagian(
+                  judul: 'Alasan rekomendasi',
+                  anak: Text(
+                    [
+                      ...detail.alasan,
+                      ...catatan,
+                    ].map((e) => e.endsWith('.') ? e : '$e.').join(' '),
+                    style: t.bodyMedium?.copyWith(fontSize: 13, height: 1.5),
+                  ),
+                ),
+              _Bagian(
+                judul: 'Manfaat',
+                anak: Text(
+                  (detail.manfaat ?? '').trim().isEmpty
+                      ? 'Rincian manfaat belum tercatat. Lihat laman resmi.'
+                      : detail.manfaat!,
+                  style: t.bodyMedium?.copyWith(fontSize: 13, height: 1.5),
+                ),
+              ),
+              _Bagian(
+                judul: 'Berkas wajib',
+                anak: detail.berkasWajib.isEmpty
+                    ? Text('Daftar berkas belum tercatat.', style: t.bodyMedium)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (checklist != null) ...[
+                            Text(
+                              '${checklist.jumlahSelesai} dari ${checklist.berkas.length} berkas siap',
+                              style: t.bodySmall,
+                            ),
+                            const SizedBox(height: 6),
+                            BarProgres(
+                              nilai: checklist.berkas.isEmpty
+                                  ? 0
+                                  : checklist.jumlahSelesai /
+                                        checklist.berkas.length,
+                            ),
+                            const SizedBox(height: 6),
+                            for (final k in checklist.berkas)
+                              CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                value: k.selesai,
+                                title: Text(k.namaBerkas),
+                                onChanged: (v) async {
+                                  final pesan = ScaffoldMessenger.of(context);
+                                  try {
+                                    await kalender.centang(k.id, v ?? false);
+                                  } catch (e) {
+                                    pesan.showSnackBar(
+                                      SnackBar(content: Text(pesanGalat(e))),
+                                    );
+                                  }
+                                },
+                              ),
+                          ] else ...[
+                            for (final k in detail.berkasWajib)
+                              ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(
+                                  Icons.description_outlined,
+                                  color: Warna.primary,
+                                ),
+                                title: Text(k.namaBerkas),
+                              ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Simpan beasiswa ini untuk mencentang berkas yang sudah siap.',
+                              style: t.bodySmall,
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
+              _Bagian(
+                judul: 'Rencana pendaftaran',
+                anak: _RencanaDaftar(id: b.id, tersimpan: tersimpan),
+              ),
+              if (detail.tanggalDiperiksa != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'Diperiksa terakhir ${formatTanggal(detail.tanggalDiperiksa!)} dari laman sumber resmi. Pendaftaran dilakukan di laman resmi; SMART tidak mengurus pendaftaran.',
+                    style: t.bodySmall,
+                  ),
+                ),
+              Text(
+                'Hasil ini bantuan memilih, bukan jaminan diterima. Penyelenggara yang menentukan hasil seleksi.',
+                style: t.bodySmall,
+              ),
+            ],
           ),
-        Text(
-          'Hasil ini bantuan memilih, bukan jaminan diterima. Penyelenggara yang menentukan hasil seleksi.',
-          style: t.bodySmall,
         ),
       ],
     );

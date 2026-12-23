@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ComponentType } from "react";
 import { DaftarChecklist } from "@/components/DaftarChecklist";
+import { Thumbnail } from "@/components/Gambar";
 import { Tampil, pesanGalat } from "@/components/state";
 import { adaPenilaian as adaSkor } from "@/components/Skor";
 import { ChipStatus, JudulBagian, Kartu, Lencana, Pilihan, Tombol, cx } from "@/components/ui";
@@ -109,10 +110,15 @@ export default function DetailBeasiswa() {
               <MessageCircle className="h-4 w-4" aria-hidden /> Tanya Asisten
             </Link>
 
-            <section className="rounded-hero border border-c4/60 bg-card p-5 shadow-kartu sm:p-7">
+            <section className="rounded-hero bg-card p-5 shadow-kartu sm:p-7">
+              <div className="-mx-5 -mt-5 mb-5 flex justify-center rounded-t-hero bg-c4 py-3 sm:-mx-7 sm:-mt-7">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/gambar/kalender.svg" alt="" className="h-28" />
+              </div>
               <div className="flex flex-wrap items-start justify-between gap-4">
+                <Thumbnail beasiswa={b} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{b.penyelenggara ?? "Penyelenggara belum tercatat"}</p>
+                  <p className="text-xs font-semibold text-muted">{b.penyelenggara ?? "Penyelenggara belum tercatat"}</p>
                   <h1 className="mt-1 text-2xl font-extrabold leading-tight text-navy sm:text-[28px]">{b.nama}</h1>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {b.kategori && <ChipStatus kategori={b.kategori} />}

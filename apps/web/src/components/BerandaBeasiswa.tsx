@@ -3,7 +3,7 @@ import { Bookmark, CalendarCheck, CalendarClock, ChevronRight, ClipboardCheck, M
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { DaftarChecklist } from "@/components/DaftarChecklist";
-import { KartuBeasiswa } from "@/components/KartuBeasiswa";
+import { BarisBeasiswa } from "@/components/BarisBeasiswa";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { PitaTenggat } from "@/components/PitaTenggat";
 import { KosongState, Tampil } from "@/components/state";
@@ -61,76 +61,50 @@ export function BerandaBeasiswa({
 
   return (
     <div className="halaman-masuk space-y-8">
-      {/* Hero: sapaan, kelengkapan profil, jalan pintas */}
-      <section className="relative overflow-hidden rounded-hero bg-gradient-to-br from-[var(--hero-a)] to-[var(--hero-b)] p-6 text-[var(--on-hero)] shadow-kartu sm:p-8">
-        <span aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-gold/20" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/5" />
-        <div className="relative grid gap-6 md:grid-cols-[1fr_280px] md:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-gold">Beranda</p>
-            <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-[28px]">Halo, {nama.split(" ")[0]}</h1>
-            <p className="mt-1 max-w-xl text-sm text-[var(--on-hero-muted)]">{deskripsi}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link
-                href="/rekomendasi"
-                className="inline-flex min-h-11 items-center gap-2 rounded-kontrol bg-gold px-5 py-2.5 text-sm font-bold text-[#051b38] transition-opacity hover:opacity-90"
-              >
-                <Sparkles className="h-4 w-4" aria-hidden /> Lihat rekomendasi
-              </Link>
-              <Link
-                href="/jelajah"
-                className="inline-flex min-h-11 items-center rounded-kontrol bg-white/15 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/25"
-              >
-                Jelajah beasiswa
-              </Link>
-            </div>
-          </div>
-          {kel && (
-            <div className="rounded-[18px] bg-white/10 p-4">
-              <p className="flex items-baseline justify-between text-sm font-semibold">
-                Kelengkapan profil <span className="text-lg font-extrabold">{kel.nilai}%</span>
-              </p>
-              <div
-                role="progressbar"
-                aria-valuenow={kel.nilai}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Kelengkapan profil"
-                className="mt-2 h-2 overflow-hidden rounded-full bg-white/20"
-              >
-                <div className="h-full rounded-full bg-gold transition-[width] duration-300" style={{ width: `${kel.nilai}%` }} />
-              </div>
-              <p className="mt-2 text-xs text-[var(--on-hero-muted)]">
-                {kel.kosong.length > 0 ? `Belum diisi: ${kel.kosong.slice(0, 3).join(", ")}${kel.kosong.length > 3 ? ", dan lainnya" : ""}.` : "Profil lengkap."}
-              </p>
-              {kel.nilai < 100 && (
-                <Link href={tautanProfil} className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-gold underline underline-offset-2">
-                  Lengkapi profil
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <TabWilayah nilai={wilayah} onPilih={setWilayah} />
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Metrik label="Memenuhi syarat" nilai={ringkasan.data?.memenuhi ?? "-"} catatan="Rekomendasi utama" nada="utama" memuat={ringkasan.isPending} />
-        <Metrik label="Hampir memenuhi" nilai={ringkasan.data?.hampir_memenuhi ?? "-"} catatan="Ada syarat yang dapat dikejar" memuat={ringkasan.isPending} />
-        <Metrik
-          label="Tenggat 7 hari"
-          nilai={kalender.isPending ? "-" : dalam7}
-          catatan={terdekat?.[0] ? `Berikutnya: ${terdekat[0].judul}` : "Belum ada beasiswa tersimpan"}
-          nada={dalam7 > 0 ? "bahaya" : undefined}
-          memuat={kalender.isPending}
-        />
-      </div>
+      <header>
+        <h1 className="text-2xl font-extrabold leading-tight text-navy sm:text-[28px]">Halo, {nama.split(" ")[0]}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">{deskripsi}</p>
+      </header>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <section className="flex items-center gap-4 rounded-hero bg-c4 p-6">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl font-extrabold text-navy">{kel && kel.nilai < 100 ? "Lengkapi profilmu" : "Temukan yang pas untukmu"}</h2>
+              <p className="mt-1 text-sm text-navy">
+                {kel && kel.kosong.length > 0
+                  ? `Belum diisi: ${kel.kosong.slice(0, 3).join(", ")}${kel.kosong.length > 3 ? ", dan lainnya" : ""}.`
+                  : "Lihat rekomendasi satu per satu beserta alasannya."}
+              </p>
+              {kel && (
+                <div
+                  role="progressbar"
+                  aria-valuenow={kel.nilai}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Kelengkapan profil"
+                  className="mt-3 h-2 max-w-xs overflow-hidden rounded-full bg-card"
+                >
+                  <div className="h-full rounded-full bg-fill transition-[width] duration-300" style={{ width: `${kel.nilai}%` }} />
+                </div>
+              )}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {kel && kel.nilai < 100 ? (
+                  <TautanTombol href={tautanProfil}>Lengkapi profil</TautanTombol>
+                ) : (
+                  <TautanTombol href="/rekomendasi">Lihat rekomendasi</TautanTombol>
+                )}
+                <TautanTombol href="/jelajah" varian="sekunder">Jelajah beasiswa</TautanTombol>
+              </div>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/gambar/buku.svg" alt="" className="hidden w-40 shrink-0 sm:block" />
+          </section>
+
+          <TabWilayah nilai={wilayah} onPilih={setWilayah} />
+
           <section>
-            <JudulBagian>Pilihan utama untuk Anda</JudulBagian>
+            <JudulBagian aksi={<TautanLihat href="/rekomendasi">Semua</TautanLihat>}>Pilihan utama untuk Anda</JudulBagian>
             <Tampil
               kueri={rekom}
               baris={1}
@@ -139,21 +113,37 @@ export function BerandaBeasiswa({
                   ikon={Sparkles}
                   judul="Belum ada rekomendasi"
                   pesan={pesanLengkapi}
-                  aksi={<TautanTombol href={tautanProfil}>Lengkapi profil</TautanTombol>}
+                  aksi={<TautanTombol href={tautanProfil}>Isi data profil</TautanTombol>}
                 />
               }
             >
-              {() =>
-                utama ? (
-                  <KartuBeasiswa
-                    beasiswa={utama.beasiswa}
-                    kelayakan={utama}
-                    varian="lengkap"
-                    alasan={utama.alasan.slice(0, 3)}
-                    kurang={utama.catatan_kekurangan}
-                  />
-                ) : null
+              {() => (utama ? <BarisBeasiswa beasiswa={utama.beasiswa} kelayakan={utama} /> : null)}
+            </Tampil>
+          </section>
+
+          <section>
+            <JudulBagian aksi={tersimpan.data?.length ? <TautanLihat href="/tersimpan">Lihat semua</TautanLihat> : undefined}>Beasiswa tersimpan</JudulBagian>
+            <Tampil
+              kueri={tersimpan}
+              baris={1}
+              kosong={
+                <KosongState
+                  ikon={Bookmark}
+                  judul="Belum ada beasiswa tersimpan"
+                  pesan="Simpan beasiswa agar tenggat dan berkasnya mudah dipantau."
+                  aksi={<TautanTombol href="/jelajah" varian="sekunder">Jelajah beasiswa</TautanTombol>}
+                />
               }
+            >
+              {(daftar) => (
+                <ul className="space-y-2.5">
+                  {daftar.slice(0, 3).map((t) => (
+                    <li key={t.beasiswa.id}>
+                      <BarisBeasiswa beasiswa={t.beasiswa} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Tampil>
           </section>
 
@@ -188,7 +178,13 @@ export function BerandaBeasiswa({
           </Kartu>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
+          <div className="grid grid-cols-3 gap-3">
+            <Metrik label="Memenuhi syarat" nilai={ringkasan.data?.memenuhi ?? "-"} nada="utama" memuat={ringkasan.isPending} />
+            <Metrik label="Hampir memenuhi" nilai={ringkasan.data?.hampir_memenuhi ?? "-"} memuat={ringkasan.isPending} />
+            <Metrik label="Tenggat 7 hari" nilai={kalender.isPending ? "-" : dalam7} nada={dalam7 > 0 ? "bahaya" : undefined} memuat={kalender.isPending} />
+          </div>
+
           <Kartu>
             <JudulBagian>Tenggat terdekat</JudulBagian>
             <Tampil
@@ -228,35 +224,6 @@ export function BerandaBeasiswa({
                     { label: "Belum memenuhi", nilai: r.belum_memenuhi, warna: "var(--error)" },
                   ]}
                 />
-              )}
-            </Tampil>
-          </Kartu>
-
-          <Kartu>
-            <JudulBagian aksi={tersimpan.data?.length ? <TautanLihat href="/tersimpan">Lihat semua</TautanLihat> : undefined}>Beasiswa tersimpan</JudulBagian>
-            <Tampil
-              kueri={tersimpan}
-              baris={1}
-              kosong={
-                <KosongState
-                  ikon={Bookmark}
-                  judul="Belum ada beasiswa tersimpan"
-                  pesan="Simpan beasiswa agar tenggat dan berkasnya mudah dipantau."
-                  aksi={<TautanTombol href="/jelajah" varian="sekunder">Jelajah beasiswa</TautanTombol>}
-                />
-              }
-            >
-              {(daftar) => (
-                <ul className="space-y-2">
-                  {daftar.slice(0, 3).map((t) => (
-                    <li key={t.beasiswa.id}>
-                      <Link href={`/beasiswa/${t.beasiswa.id}`} className="block min-h-11 rounded-[14px] bg-c1 px-3.5 py-2.5 hover:bg-c2">
-                        <span className="block text-sm font-bold text-navy">{t.beasiswa.nama}</span>
-                        {t.beasiswa.penyelenggara && <span className="block text-xs text-muted">{t.beasiswa.penyelenggara}</span>}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
               )}
             </Tampil>
           </Kartu>

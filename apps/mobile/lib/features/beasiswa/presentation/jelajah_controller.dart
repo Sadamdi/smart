@@ -15,6 +15,8 @@ class JelajahState {
     this.q = '',
     this.jenjang,
     this.wilayah = 'dalam',
+    this.negara,
+    this.daftarNegara = const [],
   });
 
   final List<BeasiswaRingkas> items;
@@ -26,6 +28,12 @@ class JelajahState {
   final String q;
   final String? jenjang;
   final String wilayah;
+
+  /// Negara tujuan terpilih pada tab Luar negeri.
+  final String? negara;
+
+  /// Negara yang muncul pada beasiswa luar negeri yang sudah dimuat.
+  final List<String> daftarNegara;
 
   bool get adaLagi => kursor != null;
 
@@ -39,6 +47,8 @@ class JelajahState {
     String? q,
     Object? jenjang = _tak,
     String? wilayah,
+    Object? negara = _tak,
+    List<String>? daftarNegara,
   }) => JelajahState(
     items: items ?? this.items,
     kursor: identical(kursor, _tak) ? this.kursor : kursor as String?,
@@ -51,6 +61,8 @@ class JelajahState {
     q: q ?? this.q,
     jenjang: identical(jenjang, _tak) ? this.jenjang : jenjang as String?,
     wilayah: wilayah ?? this.wilayah,
+    negara: identical(negara, _tak) ? this.negara : negara as String?,
+    daftarNegara: daftarNegara ?? this.daftarNegara,
   );
 }
 
@@ -77,9 +89,16 @@ class JelajahController extends GetxController {
     final q = state.value.q;
     final jenjang = state.value.jenjang;
     final wilayah = state.value.wilayah;
+    final negara = state.value.negara;
     try {
-      final h = await _repo.daftar(q: q, jenjang: jenjang, wilayah: wilayah);
-      if (q != state.value.q ||
+      final h = await _repo.daftar(
+        q: q,
+        jenjang: jenjang,
+        wilayah: wilayah,
+        negara: negara,
+      );
+      if (negara != state.value.negara ||
+          q != state.value.q ||
           jenjang != state.value.jenjang ||
           wilayah != state.value.wilayah) {
         return; // sudah kedaluwarsa
@@ -88,6 +107,12 @@ class JelajahController extends GetxController {
         items: h.items,
         kursor: h.kursorBerikut,
         memuat: false,
+        daftarNegara: wilayah == 'luar' && negara == null
+            ? ({
+                for (final b in h.items)
+                  if ((b.negara ?? '').isNotEmpty) b.negara!,
+              }.toList()..sort())
+            : null,
       );
     } catch (e) {
       state.value = state.value.salin(memuat: false, galat: pesanGalat(e));
@@ -103,6 +128,7 @@ class JelajahController extends GetxController {
         q: s.q,
         jenjang: s.jenjang,
         wilayah: s.wilayah,
+        negara: s.negara,
         kursor: s.kursor,
       );
       state.value = state.value.salin(
@@ -125,7 +151,12 @@ class JelajahController extends GetxController {
 
   Future<void> pilihWilayah(String wilayah) {
     if (state.value.wilayah == wilayah) return Future.value();
-    state.value = state.value.salin(wilayah: wilayah);
+    state.value = state.value.salin(wilayah: wilayah, negara: null);
+    return muat();
+  }
+
+  Future<void> pilihNegara(String? negara) {
+    state.value = state.value.salin(negara: negara);
     return muat();
   }
 

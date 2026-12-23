@@ -123,9 +123,9 @@ class Warna {
 class Jari {
   Jari._();
 
-  static const double kontrol = 8;
+  static const double kontrol = 14;
   static const double kartuDalam = 12;
-  static const double kartu = 16;
+  static const double kartu = 18;
   static const double bulat = 9999;
 }
 
@@ -305,6 +305,18 @@ ThemeData buatTema({bool googleFonts = true, Palet w = Palet.terang}) {
           color: s.contains(WidgetState.selected) ? w.primary : w.muted,
         ),
       ),
+    ),
+    cardTheme: CardThemeData(
+      color: w.kartu,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: w.kartu,
+      selectedColor: w.primary,
+      side: BorderSide(color: w.container4),
+      shape: const StadiumBorder(),
     ),
     dividerTheme: DividerThemeData(color: w.container4, space: 1),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),

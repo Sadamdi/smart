@@ -2,7 +2,7 @@
 import { Globe, Search, SearchX, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { KartuBeasiswa } from "@/components/KartuBeasiswa";
+import { BarisBeasiswa } from "@/components/BarisBeasiswa";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { GalatState, KosongState, MemuatKisi } from "@/components/state";
 import { JudulHalaman, Masukan, TabSegmen, Tombol, TautanTombol } from "@/components/ui";
@@ -36,6 +36,10 @@ function Isi({ awal }: { awal: string }) {
 
   const kueri = useJelajah({ q, jenjang, negara: negaraTerapan, wilayah });
   const item = kueri.data?.pages.flatMap((p) => p.item) ?? [];
+  // Daftar negara diambil dari hasil luar negeri yang belum disaring negaranya.
+  const [daftarNegara, setDaftarNegara] = useState<string[]>([]);
+  const terkumpul = wilayah === "luar" && !negaraTerapan ? [...new Set(item.map((b) => b.negara).filter((n): n is string => !!n))].sort() : null;
+  if (terkumpul && terkumpul.join("|") !== daftarNegara.join("|") && terkumpul.length > 0) setDaftarNegara(terkumpul);
 
   return (
     <div>
@@ -67,6 +71,31 @@ function Isi({ awal }: { awal: string }) {
         </div>
       </div>
 
+      <div className={wilayah === "luar" ? "grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]" : ""}>
+      {wilayah === "luar" && (
+        <aside aria-label="Negara tujuan" className="space-y-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/gambar/globe.svg" alt="" className="mx-auto hidden w-40 lg:block" />
+          <ul className="flex gap-2 overflow-x-auto lg:block lg:space-y-2">
+            {["", ...daftarNegara].map((n) => (
+              <li key={n || "semua"} className="shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={negara === n}
+                  onClick={() => setNegara(n)}
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-[18px] border-2 bg-card px-3 text-sm font-bold text-navy shadow-kartu ${negara === n ? "border-primary" : "border-transparent"}`}
+                >
+                  <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--hero-a)] text-[11px] font-extrabold text-white">
+                    {(n || "Semua").slice(0, 2).toUpperCase()}
+                  </span>
+                  {n || "Semua negara"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
+      <div className="min-w-0">
       {kueri.isPending ? (
         <MemuatKisi />
       ) : kueri.isError ? (
@@ -87,10 +116,10 @@ function Isi({ awal }: { awal: string }) {
           <p className="mb-3 text-sm text-muted" aria-live="polite">
             {item.length} beasiswa ditampilkan{kueri.hasNextPage ? ", masih ada yang lain" : ""}
           </p>
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-3 md:grid-cols-2">
             {item.map((b) => (
               <li key={b.id}>
-                <KartuBeasiswa beasiswa={b} />
+                <BarisBeasiswa beasiswa={b} />
               </li>
             ))}
           </ul>
@@ -103,6 +132,8 @@ function Isi({ awal }: { awal: string }) {
           )}
         </>
       )}
+      </div>
+      </div>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-kartu border border-c4/60 bg-c2 p-5 sm:p-6">
         <p className="max-w-md text-sm font-medium text-navy">Bingung memilih? Tanyakan ke Asisten tentang syarat dan tenggat beasiswa yang tercatat.</p>
         <TautanTombol href="/chat">Buka Asisten</TautanTombol>
