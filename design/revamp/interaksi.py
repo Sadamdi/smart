@@ -115,7 +115,7 @@ def web_baris(b):
 
 def panduan(no, judul, isi, gambar, berikut, tombol="Lanjut"):
     titik = "".join(f"<i class='{'on' if i == no else ''}'></i>" for i in range(1, 4))
-    return (rekomendasi() + f"<div class=tirai></div>{gambar}<div class=pand><div class=langkahd style='margin:0 0 12px;justify-content:flex-start'>{titik}</div><h2>{judul}</h2><p>{isi}</p>"
+    return (rekomendasi() + f"<div class=tirai></div>{gambar}<div class=pand><div class=ttk style='margin:0 0 12px;justify-content:flex-start'>{titik}</div><h2>{judul}</h2><p>{isi}</p>"
             f"<div class=pandb>{ke('Lewati panduan', 'Rekomendasi, kartu', LARUT, 'flex:1;color:var(--sub);font-weight:600')}{ke(tbl(tombol), berikut, LARUT)}</div></div>")
 
 
@@ -444,7 +444,7 @@ def pasang(daftar, ganti, tambahan):
 NAV_HP = {"Beranda": "Beranda", "Rekomendasi": "Panduan 1", "Jelajah": "Jelajah luar negeri", "Asisten": "Asisten: mulai"}
 NAV_WEB = {"Beranda": "Beranda", "Rekomendasi": "Panduan kartu", "Jelajah": "Jelajah luar negeri", "Asisten": "Asisten: mulai", "Profil": "Foto profil", "Pengaturan": "Privasi"}
 # berpindah sendiri sesudah sekian milidetik
-OTOMATIS = {("mobile", "Menyinkronkan"): ("Data berbeda", 1800)}
+OTOMATIS = {("mobile", "Menyinkronkan"): ("Data berbeda", 1800), ("mobile", "Layar pembuka"): ("Mulai 1", 1400), ("web", "Layar pembuka"): ("Daftar", 1400)}
 
 ALUR = [
     ("Cari dari Beranda", "Kotak cari melebar dari tempatnya menjadi halaman Cari, bukan melompat ke halaman lain. Kembali membuatnya mengecil lagi",

@@ -576,6 +576,27 @@ void main() {
       },
     );
 
+    testWidgets('pemberitahuan urungkan hilang sendiri dan saat pindah tab', (
+      t,
+    ) async {
+      final s = ServerPalsu(rute(['Satu', 'Dua', 'Tiga', 'Empat']));
+      await _pasang(t, s);
+      await _tab(t, 'Rekomendasi');
+      await t.ensureVisible(find.text('Simpan'));
+      await t.tap(find.text('Simpan'));
+      await t.pumpAndSettle();
+      expect(find.text('Urungkan'), findsOneWidget);
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      expect(find.text('Urungkan'), findsNothing);
+
+      await t.tap(find.text('Simpan'));
+      await t.pumpAndSettle();
+      expect(find.text('Urungkan'), findsOneWidget);
+      await _tab(t, 'Jelajah');
+      expect(find.text('Urungkan'), findsNothing);
+    });
+
     testWidgets('menggeser ke kiri melewati kartu', (t) async {
       final s = ServerPalsu(rute(['Satu', 'Dua']));
       await _pasang(t, s);

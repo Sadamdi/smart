@@ -315,6 +315,7 @@ class _ChatPageState extends State<ChatPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: const Text('Riwayat dihapus'),
+              persist: false,
               action: SnackBarAction(
                 label: 'Urungkan',
                 onPressed: () async => _info(await _c.urungkanHapus()),
@@ -379,6 +380,7 @@ class _ChatPageState extends State<ChatPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Percakapan dihapus'),
+        persist: false,
         action: SnackBarAction(
           label: 'Urungkan',
           onPressed: () async => _info(await _c.urungkanHapus()),

@@ -12,6 +12,7 @@ import tempfile
 import alur
 import interaksi
 import mobil
+import sambut
 import web
 from dasar import CSS, VAR_GELAP, VAR_TERANG
 
@@ -48,8 +49,14 @@ function ukur(layar) {
     for (const l of baris) out.push({t: 't', s: l.s, x: r2(l.x - O.left), y: r2(l.y - O.top), w: r2(l.r - l.x), h: r2(l.h), size: parseFloat(g.fontSize), weight: +g.fontWeight, fill: hex(g.color)});
   }
   function elemen(e) {
-    if (e.tagName.toLowerCase() === 'svg') { e.querySelectorAll('path,rect,circle,ellipse').forEach(bentuk); return; }
     const g = getComputedStyle(e), q = e.getBoundingClientRect();
+    if (e.tagName.toLowerCase() === 'svg') {
+      const latar = hex(g.backgroundColor);  // Gambar berlatar menjadi bingkai yang memotong isinya.
+      if (latar) out.push({t: 'g', nama: 'Pemandangan', putar: 0, fill: latar, x: r2(q.left - O.left), y: r2(q.top - O.top), w: r2(q.width), h: r2(q.height)});
+      e.querySelectorAll('path,rect,circle,ellipse').forEach(bentuk);
+      if (latar) out.push({t: '/g'});
+      return;
+    }
     const D = e.dataset, nav = e.closest('.nav,.sisi') && !e.children.length && e.textContent;
     if (D.ke) tekan.push({ke: D.ke, geser: +(D.geser || 0), x: r2(q.left - O.left), y: r2(q.top - O.top), w: r2(q.width), h: r2(q.height)});
     if (nav) { const n = e.parentElement.getBoundingClientRect(); tekan.push({nav, x: r2(n.left - O.left), y: r2(n.top - O.top), w: r2(n.width), h: r2(n.height)}); }
@@ -163,7 +170,7 @@ def isi_layar(induk, isi):
             tumpuk.pop(), geser.pop()
         elif e["t"] == "g":
             dx, dy = geser[-1]
-            tumpuk.append(add("frame.create", {"parent": tumpuk[-1], "x": e["x"] - dx, "y": e["y"] - dy, "width": e["w"], "height": e["h"], "name": e["nama"], "props": {"fill": "none", "clip": False, "rotation": e["putar"]}}))
+            tumpuk.append(add("frame.create", {"parent": tumpuk[-1], "x": e["x"] - dx, "y": e["y"] - dy, "width": e["w"], "height": e["h"], "name": e["nama"], "props": {"fill": e.get("fill") or "none", "clip": bool(e.get("fill")), "rotation": e["putar"]}}))
             geser.append((e["x"], e["y"]))
         else:
             dx, dy = geser[-1]
@@ -173,8 +180,8 @@ def isi_layar(induk, isi):
 def prototipe(layar):
     """Halaman kedua: setiap layar interaksi sebagai bingkai lepas yang saling terhubung lewat titik tekan."""
     halaman_p = {}
-    for jenis, lebar, tinggi, navigasi, mulai in (("mobile", 390, 844, interaksi.NAV_HP, "Beranda"), ("web", 1280, 800, interaksi.NAV_WEB, "Beranda")):
-        nama_alur = [n for _, _, hp, w in interaksi.ALUR for n, _ in (hp if jenis == "mobile" else w)]
+    for jenis, lebar, tinggi, navigasi, mulai in (("mobile", 390, 844, interaksi.NAV_HP, "Layar pembuka"), ("web", 1280, 800, interaksi.NAV_WEB, "Layar pembuka")):
+        nama_alur = [n for _, _, hp, w in [sambut.ALUR, *interaksi.ALUR] for n, _ in (hp if jenis == "mobile" else w)]
         urut = [n for n in dict.fromkeys([mulai, *nama_alur, "Detail", "Asisten"])]
         indeks = {s["nama"]: s for s in layar if s["jenis"] == jenis and not s["gelap"]}
         halaman_p[jenis] = add_halaman("Prototipe HP" if jenis == "mobile" else "Prototipe web")

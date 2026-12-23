@@ -92,6 +92,7 @@ class _TumpukanKartuState extends State<TumpukanKartu>
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
+          persist: false,
           action: SnackBarAction(
             label: 'Urungkan',
             onPressed: () async {

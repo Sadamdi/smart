@@ -80,6 +80,9 @@ class AuthController extends GetxController {
     mengirim.value = false;
   }
 
+  /// Isian mulai diperbaiki: pesan galat lama tidak lagi berlaku.
+  void bersihkanGalat() => galatForm.value = null;
+
   Future<void> ubahProfil(ProfilMasukan m) async {
     final p = await _repo.ubahProfil(m);
     state.value = AuthState(StatusAuth.masuk, p);

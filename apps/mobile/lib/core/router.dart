@@ -268,14 +268,17 @@ class _Cangkang extends StatelessWidget {
         ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [const PitaSinkron(), _menuBawah(shell)],
+          children: [const PitaSinkron(), _menuBawah(context, shell)],
         ),
       ),
     );
   }
 }
 
-Widget _menuBawah(StatefulNavigationShell shell) => DecoratedBox(
+Widget _menuBawah(
+  BuildContext context,
+  StatefulNavigationShell shell,
+) => DecoratedBox(
   decoration: BoxDecoration(
     color: Warna.kartu,
     borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -311,8 +314,11 @@ Widget _menuBawah(StatefulNavigationShell shell) => DecoratedBox(
                 ikonAktif: _menu[i].$2,
                 label: _menu[i].$3,
                 aktif: shell.currentIndex == i,
-                onTap: () =>
-                    shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                onTap: () {
+                  // Pemberitahuan milik tab lama tidak ikut menutupi tab baru.
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  shell.goBranch(i, initialLocation: i == shell.currentIndex);
+                },
               ),
           ],
         );

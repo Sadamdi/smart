@@ -60,7 +60,7 @@ export function Medan({
   galat?: string;
   /** true: wajib untuk rekomendasi; false: opsional; tanpa nilai: tanpa penanda. */
   wajib?: boolean;
-  bantuan?: string;
+  bantuan?: ReactNode;
   children: ReactNode;
 }) {
   return (

@@ -11,7 +11,7 @@
 | **Module** | backend, web, mobile |
 | **Branch** | `adam/negara-foto-enkripsi` |
 | **PR / Commit** | Diisi saat pull request dibuat |
-| **Last Updated** | 2026-12-23 |
+| **Last Updated** | 2026-12-24 |
 
 ## 1. Tujuan
 
@@ -29,6 +29,8 @@ Memperjelas cara memakai aplikasi, mengunci data pribadi pengguna, dan membuat a
 - Asisten mencari data dengan benar: kata umum seperti "beasiswa" tidak lagi dianggap kata kunci, negara yang disebut menjadi saringan, dan sumber yang tampil hanya program yang ditanyakan. Berlaku di server dan di model HP.
 - Program luar negeri yang diumumkan laman Indonesia (KAIST, DAAD, Fulbright, Erasmus Mundus) tercatat di negara tujuannya.
 - Web: elemen yang menempel di layar (pemberitahuan "Urungkan", bilah aksi detail, jendela kalender, pratinjau lampiran) kembali menempel ke layar, bukan ke ujung halaman; Jelajah tidak lagi melebar di layar HP; kartu rekomendasi naik ke atas dan tombolnya selalu terlihat.
+- Layar perkenalan, masuk, dan daftar digambar ulang: laut malam mengisi ruang di atas formulir dan maskot Nyala bereaksi pada isian (melirik saat email diketik, memejam saat kata sandi diketik, bingung bila gagal, berkacamata untuk dosen). Perkenalan di ponsel dan panel daftar di web memperagakan tiga manfaat. Semua animasi berhenti sendiri dan dimatikan bila perangkat meminta gerak dikurangi. Desain: `design/revamp/sambut.py`.
+- Mobile: pemberitahuan "Urungkan" hilang sendiri dan ditutup saat pindah tab. Sebelumnya menetap dan menutupi kolom ketik Asisten.
 - Foto profil: dipotong persegi, metadata dibuang, disimpan terenkripsi di server SMART.
 - Kolom pribadi mahasiswa, dosen, percakapan, memori, dan dokumen dienkripsi di basis data. Salinan di ponsel dan peramban juga tersegel.
 - Mode luring di web dan mobile: baca, simpan, lewati, dan ubah profil tetap berjalan; perubahan dikirim otomatis saat tersambung dan kolom yang berbeda ditanyakan ke pengguna.

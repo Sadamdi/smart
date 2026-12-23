@@ -2,23 +2,16 @@
 
 import interaksi
 import mobil
+import sambut
 import web
 from dasar import B, art, bulatik, chips, ik, kolom, kosong, lg, maskot, mini, saklar, tbl, tulisan
-from mobil import atas, langit
+from mobil import atas
 
 # ---------- HP ----------
 
 
 def layar_pembuka():
     return f"<div class=tgh style='padding-top:220px'>{maskot(210, 'girang')}<div class=merk>{tulisan(200)}</div><p class=ket>Beasiswa yang tepat untukmu</p></div>"
-
-
-def masuk_galat():
-    return mobil.masuk().replace("<div style='height:18px'></div>", "<div class=galat>" + ik("kurang", 18) + "<span>Email atau kata sandi salah.</span></div><div style='height:14px'></div>")
-
-
-def daftar_galat():
-    return mobil.daftar2().replace("<div class=langkahd>", "<div class=galat>" + ik("kurang", 18) + "<span>Email ini sudah terdaftar. Silakan masuk.</span></div><div class=langkahd>")
 
 
 def percakapan():
@@ -87,7 +80,7 @@ def ajukan_status():
 
 
 HP = [
-    ("Masuk", "Layar pembuka", layar_pembuka), ("Masuk", "Masuk: galat", masuk_galat), ("Masuk", "Daftar: galat", daftar_galat),
+    ("Masuk", "Layar pembuka", layar_pembuka),
     ("Mahasiswa", "Daftar percakapan", percakapan), ("Mahasiswa", "Lihat isi dokumen", lihat_dokumen), ("Mahasiswa", "Periksa hasil baca", koreksi),
     ("Mahasiswa", "Memori: sebagai dokumen", memori_dokumen), ("Mahasiswa", "Memori: tambah", memori_tambah),
     ("Admin", "Verifikasi dua langkah", dua_langkah), ("Admin", "Antrean admin", adm_antrean), ("Admin", "Sumber admin", adm_sumber), ("Admin", "Pengajuan admin", adm_pengajuan),
@@ -99,10 +92,6 @@ HP = [
 
 def w_pembuka():
     return f"<div class=tgh style='position:absolute;left:0;right:0;top:220px'><div style='display:flex;justify-content:center'>{maskot(220, 'girang')}</div><div style='display:flex;justify-content:center'>{tulisan(260)}</div><p>Beasiswa yang tepat untukmu</p></div>"
-
-
-def w_masuk_galat():
-    return web.masuk().replace(tbl("Masuk", "panah", "", True), "<div class=galat>" + ik("kurang", 18) + "<span>Email atau kata sandi salah.</span></div>" + tbl("Masuk", "panah", "", True))
 
 
 def modal(dasar, isi):
@@ -132,23 +121,22 @@ def w_dua_langkah():
 
 
 W = [
-    ("Masuk", "Layar pembuka", w_pembuka), ("Masuk", "Masuk: galat", w_masuk_galat),
+    ("Masuk", "Layar pembuka", w_pembuka),
     ("Mahasiswa", "Periksa hasil baca", umum("Dokumen", w_koreksi)), ("Mahasiswa", "Memori: rincian", w_memori_rinci), ("Mahasiswa", "Memori: sebagai dokumen", w_memori_dokumen),
     ("Admin", "Verifikasi dua langkah", w_dua_langkah),
 ]
 
 CSS = ".ajak{text-align:center;font-size:13px;margin-top:16px}.galat{display:flex;gap:8px;align-items:center;background:var(--errs);color:var(--err);border-radius:14px;padding:12px;margin-top:12px;margin-bottom:8px}"
 
-mobil.LAYAR = [("Masuk", "Mulai" if n == "Pembuka" else n, f) for g, n, f in mobil.LAYAR if g == "Masuk"] + [x for x in mobil.LAYAR if x[0] != "Masuk"] + HP
-web.LAYAR = interaksi.pasang(web.LAYAR + W, interaksi.GANTI_WEB, interaksi.W)
+mobil.LAYAR = mobil.LAYAR + HP + sambut.HP
+mobil.TANPA_STATUS |= {n for _, n, _ in sambut.HP}
+web.LAYAR = interaksi.pasang(web.LAYAR + W + sambut.WEB, interaksi.GANTI_WEB, interaksi.W)
 mobil.LAYAR = interaksi.pasang(mobil.LAYAR, interaksi.GANTI_HP, interaksi.HP)
 
 # ---------- Alur: (judul, keterangan, langkah HP, langkah web); langkah = (nama layar, tindakan) ----------
 
 ALUR = [
-    ("Masuk dan daftar", "Pengguna baru dan lama sampai masuk ke Beranda",
-     [("Layar pembuka", "Aplikasi dibuka"), ("Mulai", "Tekan Mulai"), ("Daftar: peran", "Pilih peran, tekan Lanjut"), ("Daftar: akun", "Isi data, tekan Buat akun"), ("Daftar: galat", "Bila email sudah terpakai, tekan Masuk"), ("Masuk", "Isi email dan kata sandi"), ("Masuk: galat", "Bila salah, ulangi"), ("Beranda", "Berhasil masuk")],
-     [("Layar pembuka", "Situs dibuka"), ("Daftar", "Pilih peran, isi data"), ("Masuk", "Isi email dan kata sandi"), ("Masuk: galat", "Bila salah, ulangi"), ("Beranda", "Berhasil masuk")]),
+    sambut.ALUR,
     ("Cari sampai mendaftar", "Mahasiswa dan dosen menemukan beasiswa lalu menyiapkan berkas",
      [("Beranda", "Buka tab Rekomendasi"), ("Rekomendasi, kartu", "Geser atau tekan Simpan"), ("Rekomendasi, habis", "Lanjut ke Jelajah"), ("Jelajah", "Pilih Luar negeri"), ("Jelajah luar negeri", "Pilih negara, buka beasiswa"), ("Detail", "Tekan Saya akan daftar"), ("Persiapan pendaftaran", "Unggah berkas yang kurang"), ("Tersimpan", "Pantau tahap"), ("Kalender", "Tarik ke bawah"), ("Kalender sebulan", "Lihat semua tenggat"), ("Notifikasi", "Pengingat datang")],
      [("Beranda", "Buka Rekomendasi"), ("Rekomendasi", "Tekan Simpan"), ("Jelajah", "Pilih Luar negeri"), ("Jelajah luar negeri", "Pilih negara"), ("Detail", "Tekan Saya akan daftar"), ("Tersimpan dan persiapan", "Pindahkan tahap"), ("Kalender", "Lihat tenggat"), ("Notifikasi", "Pengingat datang")]),
@@ -173,4 +161,4 @@ ALUR = [
 ]
 
 ALUR = ALUR[:-1] + interaksi.ALUR + ALUR[-1:]
-CSS += interaksi.CSS
+CSS += interaksi.CSS + sambut.CSS
