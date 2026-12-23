@@ -34,7 +34,9 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
           <img src="/nyala.svg" alt="" width={40} height={40} className="h-10 w-10" />
           <span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/tulisan.svg" alt="SMART" className="h-6 dark:hidden" />
+            <img src="/tulisan.svg" alt="SMART" className="tulisan-terang h-6" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/tulisan-putih.svg" alt="SMART" className="tulisan-gelap h-6" />
             {mode !== "mahasiswa" && <span className="block text-xs text-muted">{NAMA_MODE[mode]}</span>}
           </span>
         </Link>
@@ -164,7 +166,7 @@ function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; 
       </button>
       <Link href={BERANDA[mode]} aria-label="SMART, ke beranda" className="flex h-11 items-center lg:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8" />
+        <img src="/nyala.svg" alt="" width={32} height={32} className="h-8 w-8" />
       </Link>
       <div className="flex-1" />
       {!panel && (
