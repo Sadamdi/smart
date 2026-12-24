@@ -4,7 +4,7 @@
 | --- | --- |
 | **Versi** | v1.24.0 |
 | **Tanggal** | 2026-12-24 |
-| **Status** | In Progress |
+| **Status** | Done |
 | **Author** | Tim SMART |
 | **Sumber bisnis** | Arahan pengguna 24 Desember 2026; FR-SM-04, 05, 06, 14; `design/revamp/akses.py` |
 | **Tipe** | Feature / Fix / Migration |
@@ -39,8 +39,8 @@ Mencoba setiap alur di setiap peran dari awal sampai akhir, memperbaiki yang rus
 - [x] Backend, web, dan mobile
 - [x] Desain FigCraft dengan alur baru
 - [x] Migrasi 0021, diuji naik dan turun di basis data uji
-- [ ] Digabung ke `testing`
-- [ ] Dirilis bersama v1.24.0
+- [x] Digabung ke `testing`
+- [x] Dirilis bersama v1.24.0
 
 | Risiko | Dampak | Mitigasi |
 | --- | --- | --- |

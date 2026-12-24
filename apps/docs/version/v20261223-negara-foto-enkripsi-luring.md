@@ -4,7 +4,7 @@
 | --- | --- |
 | **Versi** | v1.24.0 |
 | **Tanggal** | 2026-12-23 |
-| **Status** | In Progress |
+| **Status** | Done |
 | **Author** | Tim SMART |
 | **Sumber bisnis** | Arahan pengguna 23 Desember 2026; NFR-SM-03 dan NFR-SM-04; `design/revamp/interaksi.py` |
 | **Tipe** | Feature / Migration |
@@ -41,8 +41,8 @@ Memperjelas cara memakai aplikasi, mengunci data pribadi pengguna, dan membuat a
 - [x] Desain di `design/smart-ui.figcraft`
 - [x] Backend, migrasi 0020, skrip `enkripsi_data` dan `klasifikasi_negara`
 - [x] Web dan mobile
-- [ ] Cadangan basis data, migrasi produksi, enkripsi baris lama, klasifikasi ulang negara
-- [ ] Penempatan backend dan web, rilis APK
+- [x] Cadangan basis data, migrasi produksi, enkripsi baris lama, klasifikasi ulang negara
+- [x] Penempatan backend dan web, rilis APK
 
 ## 4. Cara membatalkan
 
