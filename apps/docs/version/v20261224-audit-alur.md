@@ -25,6 +25,8 @@ Mencoba setiap alur di setiap peran dari awal sampai akhir, memperbaiki yang rus
 - Lupa kata sandi: kode dikirim otomatis ke email akun. Bila email gagal terkirim, permintaan masuk ke antrean admin sistem.
 - Email otomatis: undangan, kode kata sandi, pemberitahuan kata sandi atau email berubah, hasil pengajuan peran, dan pengingat tenggat harian. Sakelar "Pengingat lewat email" kini benar-benar berlaku.
 - Admin instansi punya halaman Akun sendiri tanpa isian akademik. Beranda admin sistem di HP menampilkan pintu ke Panel admin.
+- HP: menghapus akun wajib mengetik HAPUS, sama seperti di web.
+- Asisten mengetahui tanggal hari ini, baik model server maupun model di ponsel.
 - Profil dosen di HP tidak lagi gagal terbuka bila data lama memakai penulisan di luar pilihan, misalnya "S2 Informatika".
 - Jawaban Asisten tidak lagi mengulang tautan yang sudah ada di tombol sumber.
 - Admin sistem dapat menambah beasiswa sendiri di web. Isian syarat memakai kolom biasa, bukan JSON.
@@ -78,7 +80,16 @@ Mencoba setiap alur di setiap peran dari awal sampai akhir, memperbaiki yang rus
 
 ## 6. Verifikasi
 
-Hasil akhir diisi setelah seluruh pemeriksaan dijalankan pada kode terakhir.
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Uji otomatis backend, crawler, ml, web, dan mobile | Lolos di CI |
+| Penelusuran layar web, lebar 1366 dan 390 piksel, semua peran | Tanpa galat dan tanpa isi yang keluar dari layar |
+| Alur web ujung ke ujung | Lolos, rinciannya per baris di `../flows/DAFTAR-ALUR-PER-PERAN.md` |
+| Alur HP di emulator Android | Lolos untuk baris bertanda layar di berkas yang sama |
+| Migrasi 0021 naik, turun, naik | Lolos di basis data uji |
+| Berkas tersimpan terenkripsi | 26 berkas diperiksa, tidak ada yang terbaca langsung |
+| Pemeriksaan GitGuardian | Gagal karena nilai contoh pada commit lama di berkas uji, bukan rahasia. Nilainya sudah diganti |
+| Pengiriman lewat Gmail sungguhan | Belum, menunggu akun Gmail SMART |
 
 ## 7. Cara mundur
 
