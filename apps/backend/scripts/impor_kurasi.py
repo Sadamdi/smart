@@ -105,6 +105,12 @@ def _baku(url: str) -> str:
     return f"{u.netloc.removeprefix('www.')}{u.path.rstrip('/')}?{u.query}"
 
 
+def _laman_sama(a: str, b: str) -> bool:
+    """Laman yang sama; dua bagian (#) yang berbeda di satu laman adalah program yang berbeda."""
+    pa, pb = urlparse(a).fragment, urlparse(b).fragment
+    return _baku(a) == _baku(b) and not (pa and pb and pa != pb)
+
+
 def cari_sama(k: Kurasi, calon: list[Beasiswa]) -> Beasiswa | None:
     """Beasiswa yang sama: namanya persis, atau lamannya sama dan sebagian besar kata namanya sama."""
     kata = set(kata_pembeda(k.nama))
@@ -112,7 +118,7 @@ def cari_sama(k: Kurasi, calon: list[Beasiswa]) -> Beasiswa | None:
     for b in calon:
         if b.nama.lower() == k.nama.lower() and b.negara == k.negara:
             return b
-        if dari_laman is None and _baku(b.tautan_resmi) == _baku(k.tautan):
+        if dari_laman is None and _laman_sama(b.tautan_resmi, k.tautan):
             lain = set(kata_pembeda(b.nama))
             if kata and lain and len(kata & lain) * 2 >= min(len(kata), len(lain)):
                 dari_laman = b

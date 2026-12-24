@@ -49,6 +49,13 @@ def test_tenggat_dekat_dan_baris_antre_tidak_terbit():
     assert alasan_antre(_k(periksa="peramban"), None, HARI) is None
 
 
+def test_bagian_berbeda_di_satu_laman_adalah_program_berbeda():
+    k = _k(nama="Contoh Rector Scholarship", tautan="https://contoh.ac.at/beasiswa#rektor")
+    assert cari_sama(k, [_b("Contoh Bank Scholarship", "https://contoh.ac.at/beasiswa#bank")]) is None
+    tanpa_bagian = _b("Contoh Rector Scholarship 2027", "https://contoh.ac.at/beasiswa")
+    assert cari_sama(k, [tanpa_bagian]) is tanpa_bagian
+
+
 def test_cari_sama_tidak_salah_ambil_program_lain_di_laman_yang_sama():
     lain = _b("Student Housing Grant", "https://www.contoh.ac.at/excellence/")
     sama = _b("Contoh Excellence Scholarship Programme", "https://www.contoh.ac.at/excellence/")
