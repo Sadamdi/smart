@@ -358,6 +358,7 @@ class BolaDuniaState extends State<BolaDunia>
                             ..gestureSettings = _dekat
                                 ? const DeviceGestureSettings(touchSlop: 3)
                                 : setelan
+                            ..lepasTegak = !_dekat
                             ..onStart = (_) {
                               _berhenti();
                               _skalaAwal = _p.perbesar;
@@ -424,10 +425,50 @@ double _jariJari(Size u) => u.shortestSide / 2 - 8;
 
 /// Dua jari langsung merebut gerakan dari daftar yang bisa digulir, supaya mencubit tidak menggulir halaman.
 class _GeserBola extends ScaleGestureRecognizer {
+  /// Geser tegak satu jari diserahkan ke halaman, secepat apa pun geserannya.
+  bool lepasTegak = true;
+  Offset? _mulai;
+  bool _menang = false;
+
   @override
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
-    if (pointerCount > 1) resolve(GestureDisposition.accepted);
+    if (pointerCount > 1) {
+      resolve(GestureDisposition.accepted);
+    } else {
+      _mulai = event.position;
+    }
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    final mulai = _mulai;
+    if (lepasTegak &&
+        !_menang &&
+        pointerCount == 1 &&
+        mulai != null &&
+        event is PointerMoveEvent) {
+      final d = event.position - mulai;
+      final batas = gestureSettings?.touchSlop ?? kTouchSlop;
+      if (d.dy.abs() > batas && d.dy.abs() > d.dx.abs()) {
+        resolve(GestureDisposition.rejected);
+        return;
+      }
+    }
+    super.handleEvent(event);
+  }
+
+  @override
+  void acceptGesture(int pointer) {
+    _menang = true;
+    super.acceptGesture(pointer);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _menang = false;
+    _mulai = null;
+    super.didStopTrackingLastPointer(pointer);
   }
 }
 

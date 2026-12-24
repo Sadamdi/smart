@@ -126,6 +126,21 @@ void main() {
     expect(_s(t).pandangan.bujur, closeTo(bujur, 0.5));
   });
 
+  testWidgets('geser tegak yang cepat tetap menggulir halaman', (t) async {
+    await _pasang(t, diam: true);
+    final awal = _s(t).pandangan;
+    final posisi = _kotak(t).top;
+    // Satu lompatan jauh, seperti geseran cepat di ponsel yang sedang sibuk.
+    final jari = await t.startGesture(_kotak(t).center);
+    await jari.moveBy(const Offset(4, -90));
+    await jari.moveBy(const Offset(0, -40));
+    await jari.up();
+    await t.pumpAndSettle();
+    expect(_kotak(t).top, lessThan(posisi));
+    expect(_s(t).pandangan.lintang, awal.lintang);
+    expect(_s(t).pandangan.bujur, awal.bujur);
+  });
+
   testWidgets('tombol perbesar bekerja dan putaran sendiri berhenti', (
     t,
   ) async {
