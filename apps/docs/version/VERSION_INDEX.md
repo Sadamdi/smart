@@ -17,3 +17,4 @@ Setiap perubahan atau rencana punya satu entri. Plan dibuat sebelum kode, diubah
 | v1.25.0 | 2026-12-24 | [v20261224-bola-dunia-kurasi-tautan.md](./v20261224-bola-dunia-kurasi-tautan.md) | In Progress | Bola dunia di Jelajah, kurasi beasiswa dunia, tautan ke laman beasiswanya, cadangan berkas |
 | v1.25.1 | 2026-12-24 | [v20261224-kurasi-dunia-lanjutan.md](./v20261224-kurasi-dunia-lanjutan.md) | In Progress | Tambahan 63 beasiswa dunia, 96 entri bukan beasiswa atau ganda ditarik |
 | v1.25.2 | 2026-12-24 | [v20261224-template-email.md](./v20261224-template-email.md) | In Progress | Email otomatis aktif, tampilan baru untuk semua surat |
+| v1.26.0 | 2026-12-24 | [v20261224-laut-senja-dan-rincian.md](./v20261224-laut-senja-dan-rincian.md) | In Progress | Warna Laut Senja, rincian lengkap beasiswa, provinsi penyelenggara, perbaikan Asisten |
