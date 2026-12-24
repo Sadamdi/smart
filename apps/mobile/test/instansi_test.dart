@@ -65,7 +65,12 @@ Map<String, dynamic> _hasil({required bool simpan, bool galat = false}) => {
   'diperbarui': 0,
   'disimpan': simpan && !galat,
   'galat': [
-    if (galat) {'baris': 3, 'kolom': 'nidn_atau_nuptk', 'pesan': 'harus 10 atau 16 digit'},
+    if (galat)
+      {
+        'baris': 3,
+        'kolom': 'nidn_atau_nuptk',
+        'pesan': 'harus 10 atau 16 digit',
+      },
     if (galat) {'baris': 3, 'kolom': null, 'pesan': 'nama kosong'},
   ],
   'peringatan': [],
@@ -95,10 +100,7 @@ Map<String, Penangan> _rute({
   'POST /instansi/dosen': (o) => Balasan.ok({}),
   'DELETE /instansi/dosen/d1': (o) => Balasan.ok({}),
   'POST /instansi/dosen/unggah': (o) => Balasan.ok(
-    _hasil(
-      simpan: o.queryParameters['simpan'] == true,
-      galat: galatUnggah,
-    ),
+    _hasil(simpan: o.queryParameters['simpan'] == true, galat: galatUnggah),
   ),
   'GET /instansi/pengajuan/saya': (o) => Balasan.ok(pengajuan),
   'POST /instansi/pengajuan': (o) => Balasan.ok({
@@ -107,7 +109,12 @@ Map<String, Penangan> _rute({
     'alasan': _badan(o)['alasan'],
     'catatan_keputusan': null,
     'instansi': {..._instansi, 'status': 'menunggu'},
-    'pemohon': {'id': 'u1', 'nama': 'Dewi', 'email': 'dewi@uin-malang.ac.id', 'peran': 'dosen'},
+    'pemohon': {
+      'id': 'u1',
+      'nama': 'Dewi',
+      'email': 'dewi@uin-malang.ac.id',
+      'peran': 'dosen',
+    },
     'domain_surel_cocok': true,
   }),
   'GET /referensi/wilayah': (o) => Balasan.ok(wilayahJson()),
@@ -146,8 +153,12 @@ Future<ServerPalsu> _bukaLayar(
   return s;
 }
 
-Future<BerkasTabel?> _berkasCsv() async =>
-    (nama: 'dosen.csv', isi: Uint8List.fromList(utf8.encode('nama;nidn_atau_nuptk\nSiti;0012345678\n')));
+Future<BerkasTabel?> _berkasCsv() async => (
+  nama: 'dosen.csv',
+  isi: Uint8List.fromList(
+    utf8.encode('nama;nidn_atau_nuptk\nSiti;0012345678\n'),
+  ),
+);
 
 void main() {
   siapkanGet();
@@ -169,7 +180,10 @@ void main() {
       expect(periksaBerkasTabel('data.xlsx', 100), isNull);
       expect(periksaBerkasTabel('data.pdf', 100), contains('CSV atau XLSX'));
       expect(periksaBerkasTabel('data.csv', 0), 'Berkas kosong.');
-      expect(periksaBerkasTabel('data.csv', batasTabelByte + 1), contains('2 MB'));
+      expect(
+        periksaBerkasTabel('data.csv', batasTabelByte + 1),
+        contains('2 MB'),
+      );
     });
 
     test('isian pengajuan sama dengan aturan backend', () {
@@ -233,7 +247,10 @@ void main() {
       s.terakhir('POST /instansi/dosen/unggah').queryParameters['simpan'],
       false,
     );
-    expect(find.text('2 dari 2 baris sah. 2 baru, 0 memperbarui data lama.'), findsOneWidget);
+    expect(
+      find.text('2 dari 2 baris sah. 2 baru, 0 memperbarui data lama.'),
+      findsOneWidget,
+    );
     expect(find.text('Pratinjau'), findsOneWidget);
     expect(find.text('Baru'), findsOneWidget);
     expect(find.text('Diperbarui'), findsOneWidget);
@@ -260,7 +277,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('1 baris perlu diperbaiki'), findsOneWidget);
     expect(
-      find.text('Baris 3: NIDN atau NUPTK: harus 10 atau 16 digit; nama kosong'),
+      find.text(
+        'Baris 3: NIDN atau NUPTK: harus 10 atau 16 digit; nama kosong',
+      ),
       findsOneWidget,
     );
     expect(find.textContaining(RegExp(r'^Simpan \d')), findsNothing);
@@ -279,6 +298,36 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Tipe berkas harus CSV atau XLSX.'), findsOneWidget);
     expect(s.hitung('POST /instansi/dosen/unggah'), 0);
+  });
+
+  testWidgets('Akun admin instansi tanpa data akademik dan bisa ganti nama', (
+    t,
+  ) async {
+    _layarTinggi(t);
+    Map<String, dynamic>? kirim;
+    final s = ServerPalsu({
+      ..._rute(),
+      'PUT /me/profil': (o) {
+        kirim = _badan(o);
+        return Balasan.ok({..._adminInstansiJson(), 'nama': 'Rina Baru'});
+      },
+    });
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Profil'));
+    await t.pumpAndSettle();
+    expect(find.text('IPK'), findsNothing);
+    expect(find.textContaining('Kelengkapan'), findsNothing);
+    expect(find.text('Keluar'), findsOneWidget);
+    await t.tap(find.text('Ubah nama'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Rina Baru');
+    await t.pump();
+    await t.tap(find.text('Simpan'));
+    await t.pumpAndSettle();
+    expect(kirim, {'nama': 'Rina Baru'});
+    expect(find.text('Nama disimpan.'), findsOneWidget);
+    expect(find.text('Rina Baru'), findsOneWidget);
   });
 
   testWidgets('daftar dosen instansi dan hapus satu data', (t) async {
@@ -338,11 +387,8 @@ void main() {
     await t.tap(find.byTooltip('Ubah Dr. Siti Contoh'));
     await t.pumpAndSettle();
     expect(find.text('Lektor'), findsOneWidget);
-    s.rute['PUT /instansi/dosen/d1'] = (o) => Balasan.galat(
-      409,
-      'CONFLICT',
-      'Nomor ini sudah dipakai dosen lain.',
-    );
+    s.rute['PUT /instansi/dosen/d1'] = (o) =>
+        Balasan.galat(409, 'CONFLICT', 'Nomor ini sudah dipakai dosen lain.');
     await t.tap(find.text('Simpan'));
     await t.pumpAndSettle();
     expect(find.text('Nomor ini sudah dipakai dosen lain.'), findsOneWidget);
@@ -364,7 +410,10 @@ void main() {
 
     await t.enterText(find.byKey(const Key('nama-instansi')), 'UIN Malang');
     await t.tap(find.byKey(const Key('jenis-lembaga')));
-    await t.enterText(find.byKey(const Key('domain-surel')), 'uin-malang.ac.id');
+    await t.enterText(
+      find.byKey(const Key('domain-surel')),
+      'uin-malang.ac.id',
+    );
     await t.enterText(
       find.byKey(const Key('alasan-pengajuan')),
       'Staf kepegawaian yang mengelola data dosen',
@@ -394,7 +443,12 @@ void main() {
         'alasan': 'Staf kepegawaian',
         'catatan_keputusan': 'Gunakan surel kampus',
         'instansi': _instansi,
-        'pemohon': {'id': 'u1', 'nama': 'Dewi', 'email': 'dewi@gmail.com', 'peran': 'dosen'},
+        'pemohon': {
+          'id': 'u1',
+          'nama': 'Dewi',
+          'email': 'dewi@gmail.com',
+          'peran': 'dosen',
+        },
         'domain_surel_cocok': false,
       },
     );
@@ -404,7 +458,10 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Kirim pengajuan'), findsOneWidget);
     expect(
-      t.widget<TextFormField>(find.byKey(const Key('nama-instansi'))).controller?.text,
+      t
+          .widget<TextFormField>(find.byKey(const Key('nama-instansi')))
+          .controller
+          ?.text,
       'UIN Malang',
     );
   });

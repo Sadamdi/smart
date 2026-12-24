@@ -21,6 +21,7 @@ import '../features/chat/presentation/sesi_page.dart';
 import '../features/dosen/presentation/beranda_dosen_page.dart';
 import '../features/dosen/presentation/profil_dosen_page.dart';
 import '../features/instansi/presentation/ajukan_instansi_page.dart';
+import '../features/instansi/presentation/akun_instansi_page.dart';
 import '../features/instansi/presentation/beranda_instansi_page.dart';
 import '../features/instansi/presentation/dosen_instansi_page.dart';
 import '../features/instansi/presentation/unggah_dosen_page.dart';
@@ -207,6 +208,7 @@ GoRouter buatRouter(SegarkanRouter segarkan, {bool mulai = false}) {
                 path: '/profil',
                 builder: (_, _) => const _MenurutPeran(
                   dosen: ProfilDosenPage(),
+                  instansi: AkunInstansiPage(),
                   lainnya: ProfilPage(),
                 ),
               ),
@@ -230,19 +232,19 @@ const _menu = [
 class _MenurutPeran extends StatelessWidget {
   const _MenurutPeran({
     required this.dosen,
+    required this.instansi,
     required this.lainnya,
-    this.instansi,
   });
 
   final Widget dosen;
-  final Widget? instansi;
+  final Widget instansi;
   final Widget lainnya;
 
   @override
   Widget build(BuildContext context) => Obx(() {
     final p = Get.find<AuthController>().pengguna;
     if (p?.dosen == true) return dosen;
-    if (p?.adminInstansi == true) return instansi ?? lainnya;
+    if (p?.adminInstansi == true) return instansi;
     return lainnya;
   });
 }
