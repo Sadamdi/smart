@@ -50,8 +50,11 @@ def test_profil_tidak_bisa_mengubah_peran_atau_email(klien):
 
 def test_preferensi_notifikasi(klien):
     h = kepala(daftarkan(klien)["token_akses"])
-    r = klien.put(f"{B}/me/preferensi-notifikasi", headers=h, json={"email": False, "push": True})
-    assert r.json()["data"]["preferensi_notifikasi"] == {"email": False, "push": True}
+    awal = klien.get(f"{B}/me", headers=h).json()["data"]
+    assert awal["preferensi_notifikasi"] == {"email": False, "push": True}  # email menyala hanya bila diminta
+    for nilai in (True, False):
+        r = klien.put(f"{B}/me/preferensi-notifikasi", headers=h, json={"email": nilai, "push": True})
+        assert r.json()["data"]["preferensi_notifikasi"] == {"email": nilai, "push": True}
 
 
 def test_ekspor_hanya_data_milik_sendiri(klien):

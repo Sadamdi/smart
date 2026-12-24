@@ -35,6 +35,11 @@ def _fk(tabel: str, **kw):
     return mapped_column(UUID(as_uuid=True), ForeignKey(f"{tabel}.id", ondelete="CASCADE"), nullable=False, **kw)
 
 
+def preferensi_awal() -> dict:
+    """Pengingat lewat email mati sampai pengguna menyalakannya sendiri di Pengaturan."""
+    return {"email": False, "push": True}
+
+
 class Pengguna(IdMixin, WaktuMixin, Base):
     __tablename__ = "pengguna"
     __table_args__ = (CheckConstraint("peran in ('mahasiswa','dosen','admin_instansi','admin')", name="peran"),)
@@ -80,7 +85,10 @@ class Pengguna(IdMixin, WaktuMixin, Base):
     # saklar utama memori: bila mati, chatbot tidak memakai memori sama sekali
     memori_aktif: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     preferensi_notifikasi: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, server_default=text('\'{"email": true, "push": true}\'::jsonb')
+        JSONB,
+        nullable=False,
+        default=preferensi_awal,
+        server_default=text('\'{"email": true, "push": true}\'::jsonb'),
     )
     # foto profil: waktu unggah terakhir (sekaligus versi untuk tembolok); berkasnya terenkripsi di server
     foto_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

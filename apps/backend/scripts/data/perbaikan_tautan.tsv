@@ -254,3 +254,36 @@ d7afeefa-7965-4dbc-a61b-b76870eb0920	tolak	https://uinjkt.ac.id/en/stf-uin-jakar
 0fd9cb46-1ba5-44a1-898f-29b04f41eccf	tolak	https://indbeasiswa.com/jadwal-beasiswa/	Bukan beasiswa: jadwal kumpulan beasiswa
 02f9ae57-88d5-41df-a885-dba0d84e7442	tolak	https://kualifikasidikti.kemdiktisaintek.go.id/tentang-kami	Bukan beasiswa: laman tentang portal
 e29f5c71-796d-4afe-adcc-dc4dd3e6fbfe	tautan	https://nserc-crsng.canada.ca/en/funding-opportunity/canada-postdoctoral-research-award-program	https://nserc-crsng.canada.ca/en/funding-opportunity/canada-graduate-research-scholarship-doctoral-program	nserc-crsng.canada.ca/en/funding-opportunity/canada-graduate-research-scholarship-doctoral-program
+53fc9d71-78a6-4b98-aca3-2f3225e111ed	tolak	https://adelaide.edu.au/research/research-degrees/research-scholarships/	Sebutan umum; ganda dengan AURS dan RTPS
+373439aa-6a81-44b5-9d8f-53a6ab20e02e	tolak	https://adelaide.edu.au/research/research-degrees/research-scholarships/	Ganda dengan AURS dan RTPS
+e32e68f5-45be-4807-ad80-a569cc0f29ed	tolak	https://adelaide.edu.au/research/research-degrees/research-scholarships/	Hanya untuk mahasiswa domestik Australia
+b791c0e8-d111-497d-b971-3e544cb5204d	tolak	https://admission.kaist.ac.kr/intl-graduate/FinancialSupport/Scholarship	Ganda dengan KAIST Graduate Scholarships for International Students
+0287f4a0-a815-4d50-938a-f1a568a0b3d7	tolak	https://marie-sklodowska-curie-actions.ec.europa.eu/actions/doctoral-networks	Ganda dengan Doctoral Networks
+85577f8e-8d70-477a-9691-7a5f7f6966a7	jenjang	https://marie-sklodowska-curie-actions.ec.europa.eu/actions/doctoral-networks	S3
+c5f42b6b-3b3c-4f7f-b58b-c6aa667105f0	jenjang	https://marie-sklodowska-curie-actions.ec.europa.eu/actions/doctoral-networks	S3
+be0a0fb9-4952-4621-b503-abd24f18e366	jenjang	https://marie-sklodowska-curie-actions.ec.europa.eu/actions/doctoral-networks	S3
+d903e2df-d076-47f6-bb3d-6fa56822c8fb	tolak	https://www.aalto.fi/en/admission-services/scholarships-and-tuition-fees	Sebutan umum; ganda dengan Aalto University Excellence Scholarships
+f410d6f3-a02b-4928-8dad-01653ce4d307	tolak	https://www.aalto.fi/en/admission-services/scholarships-and-tuition-fees	Potongan karena menerima tawaran lebih awal, bukan beasiswa
+749eba19-1934-4275-a457-2d811c243a2c	tolak	https://www.humboldt-foundation.de/en/apply/sponsorship-programmes/humboldt-research-fellowship	Ganda dengan versi postdoc dan versi peneliti berpengalaman
+023e848e-6783-47dd-afde-0b345b3ea4ee	tolak	https://www.astra.co.id/en/blogs-and-articles/beasiswa-astra	Nama payung; programnya sudah ada sebagai Astra1st, Amaliah Astra, dan Astra Bina Ilmu
+c945e41e-03ec-436f-9643-71c3216efd42	nama	https://www.astra.co.id/en/blogs-and-articles/beasiswa-astra	Beasiswa Astra Bina Ilmu untuk Lulusan SMA dan SMK
+c945e41e-03ec-436f-9643-71c3216efd42	manfaat	https://www.astra.co.id/en/blogs-and-articles/beasiswa-astra	Biaya kuliah penuh dan tunjangan hidup bulanan, disalurkan Yayasan Astra Bina Ilmu melalui Politeknik Astra (ASTRAtech).
+c945e41e-03ec-436f-9643-71c3216efd42	syarat	https://www.astra.co.id/en/blogs-and-articles/beasiswa-astra	jenjang
+58f2e243-ffae-48af-aa9b-5264dc794bb1	nama	https://www.astra.co.id/en/blogs-and-articles/beasiswa-astra	Beasiswa Astra Bina Ilmu untuk Mahasiswa Rekomendasi Perusahaan Grup Astra
+58f2e243-ffae-48af-aa9b-5264dc794bb1	manfaat	https://www.astra.co.id/en/blogs-and-articles/beasiswa-astra	Biaya kuliah penuh dan tunjangan hidup bulanan bagi mahasiswa yang direkomendasikan perusahaan Grup Astra, disalurkan Yayasan Astra Bina Ilmu.
+58f2e243-ffae-48af-aa9b-5264dc794bb1	syarat	https://www.astra.co.id/en/blogs-and-articles/beasiswa-astra	jenjang
+e9653adf-0705-412e-80b4-cb898e2a9dba	nama	https://isd.ksu.edu.sa/en/node/3091	King Saud University External Scholarships
+e9653adf-0705-412e-80b4-cb898e2a9dba	manfaat	https://isd.ksu.edu.sa/en/node/3091	Beasiswa eksternal King Saud University untuk mahasiswa internasional pada program diploma bahasa Arab, sarjana, magister, dan doktor. Pendaftaran dilakukan daring lewat External Scholarships Portal.
+e9653adf-0705-412e-80b4-cb898e2a9dba	jenjang	https://isd.ksu.edu.sa/en/node/3091	D3,S1,S2,S3
+7ce644b6-226f-417c-91b8-15aa784088ba	tolak	https://isd.ksu.edu.sa/en/node/3091	Program studi, bukan beasiswa tersendiri; digabung ke King Saud University External Scholarships
+e3741242-1db6-4bf5-b4b1-e9766b6818d2	tolak	https://isd.ksu.edu.sa/en/node/3091	Program studi, bukan beasiswa tersendiri; digabung ke King Saud University External Scholarships
+a7b8f16d-ecb9-4cf5-9b65-e2ccb302edf8	tolak	https://isd.ksu.edu.sa/en/node/3091	Program studi, bukan beasiswa tersendiri; digabung ke King Saud University External Scholarships
+90633c9a-ecb7-43c9-9ee6-a49af5f065ae	tolak	https://isd.ksu.edu.sa/en/node/3091	Program studi, bukan beasiswa tersendiri; digabung ke King Saud University External Scholarships
+cf96d2ff-213d-4e65-a430-368f33108327	tolak	https://www.helmholtz.de/en/career/careers-at-helmholtz/senior-scientists/	Rekrutmen profesor, bukan beasiswa
+f656296f-ad4a-4523-9930-f7b4b87276d9	tolak	https://www.helmholtz.de/en/career/careers-at-helmholtz/senior-scientists/	Rekrutmen profesor, bukan beasiswa
+e923dd9e-7d3c-44f3-959d-001c4d8c01fd	antre	https://kualifikasidikti.kemdiktisaintek.go.id/registrasi/dosen	Tautannya hanya formulir pembuatan akun; perlu laman resmi programnya
+1de2921f-e8fe-452a-a347-6732c34086c3	antre	https://kualifikasidikti.kemdiktisaintek.go.id/registrasi/dosen	Tautannya hanya formulir pembuatan akun; perlu laman resmi programnya
+508400ae-bdde-4b80-afd1-5f297cd064cc	antre	https://kualifikasidikti.kemdiktisaintek.go.id/registrasi/dosen	Tautannya hanya formulir pembuatan akun; perlu laman resmi programnya
+038bee1c-f123-454a-b8e0-f7cd9e37282b	antre	https://kualifikasidikti.kemdiktisaintek.go.id/registrasi/dosen	Tautannya hanya formulir pembuatan akun; perlu laman resmi programnya
+d7cc6203-415f-4de7-b409-98690e871b48	antre	https://kualifikasidikti.kemdiktisaintek.go.id/registrasi/dosen	Tautannya hanya formulir pembuatan akun; perlu laman resmi programnya
+b71a1930-bed6-4c3c-bbf1-05b0ba8a2425	antre	https://kualifikasidikti.kemdiktisaintek.go.id/registrasi/dosen	Tautannya hanya formulir pembuatan akun; perlu laman resmi programnya

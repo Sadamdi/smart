@@ -106,7 +106,7 @@ class Pengguna {
     kewarganegaraan: j['kewarganegaraan'] as String?,
     kondisiKhusus: [for (final x in (j['kondisi_khusus'] as List? ?? [])) '$x'],
     catatanTambahan: j['catatan_tambahan'] as String?,
-    notifEmail: (j['preferensi_notifikasi'] as Map?)?['email'] as bool? ?? true,
+    notifEmail: (j['preferensi_notifikasi'] as Map?)?['email'] as bool? ?? false,
     notifPush: (j['preferensi_notifikasi'] as Map?)?['push'] as bool? ?? true,
     profilLanjutan: Map<String, dynamic>.from(
       j['profil_lanjutan'] as Map? ?? {},

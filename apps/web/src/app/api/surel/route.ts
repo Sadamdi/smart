@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import nodemailer from "nodemailer";
 import { skemaSurat, suratHtml, suratTeks } from "@/lib/surat";
+import { LOGO_CID, LOGO_PNG } from "@/lib/surat-logo";
 
 /**
  * Pengantar email. Backend tidak dapat membuka port SMTP, jadi ia menyusun suratnya dan menitipkannya ke sini.
@@ -41,7 +42,10 @@ export async function POST(permintaan: Request) {
         to: surat.data.ke,
         subject: surat.data.judul,
         text: suratTeks(surat.data),
-        html: suratHtml(surat.data, new URL(permintaan.url).origin),
+        html: suratHtml(surat.data),
+        attachments: [
+          { filename: "logo.png", content: LOGO_PNG, encoding: "base64", contentType: "image/png", cid: LOGO_CID, contentDisposition: "inline" },
+        ],
       });
   } catch (x) {
     // hanya jenis galatnya; pesan aslinya bisa memuat alamat penerima
