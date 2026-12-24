@@ -27,5 +27,7 @@ def test_baris_tautan_dibuang_kecuali_diminta():
     isi = "- **CSC**\n  - Tenggat: 2027-01-13\n  - Tautan: https://a.b/c.htm\n- **ISRSF**\n  - **Laman resmi:** [ISRSF](https://d.e)"
     assert tanpa_baris_tautan(isi, "beasiswa S3 untuk dosen") == "- **CSC**\n  - Tenggat: 2027-01-13\n- **ISRSF**"
     assert tanpa_baris_tautan(isi, "minta link pendaftarannya") == isi
+    ekor = "- **A**, tenggat 3 Januari 2027. Tautan: https://a.b/c\n- B, S1 (laman resmi: https://d.e)\n\nPeriksa lagi."
+    assert tanpa_baris_tautan(ekor, "beasiswa S1") == "- **A**, tenggat 3 Januari 2027.\n- B, S1\n\nPeriksa lagi."
     kalimat = "Daftar lewat https://a.b sebelum tenggat."
     assert tanpa_baris_tautan(kalimat, "cara daftar") == kalimat

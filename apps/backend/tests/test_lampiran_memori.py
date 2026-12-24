@@ -1,7 +1,7 @@
 """Chatbot dengan lampiran dokumen, memori pengguna, enkripsi berkas, penyamaran data, dan alat laman resmi."""
 
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -254,6 +254,7 @@ def test_sesi_chat_judul_otomatis_terpisah_riwayat_dan_konteks(klien_db, monkeyp
         c["pesan"] for c in klien_db.get(f"{B}/chat/riwayat", headers=h, params={"sesi_id": a["id"]}).json()["data"]
     ] == ["Cari beasiswa S2 ke Jepang"]
     klien_db.post(f"{B}/chat", headers=h, json={"pesan": "Bagaimana syaratnya?", "sesi_id": a["id"]})
+    assert f"Tanggal hari ini: {date.today().isoformat()}" in prompt_terakhir["p"]
     assert "Cari beasiswa S2 ke Jepang" in prompt_terakhir["p"] and "Syarat IPK berapa" not in prompt_terakhir["p"]
     # ubah judul dan hapus sesi
     r = klien_db.patch(f"{B}/chat/sesi/{a['id']}", headers=h, json={"judul": "Jepang"}).json()["data"]
