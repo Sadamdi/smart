@@ -343,7 +343,8 @@ _BUKAN_TENGGAT = re.compile(
 
 # pengumuman kantor atau kampus tutup saat libur, bukan penutupan pendaftaran
 _LIBUR = re.compile(
-    r"(winter|christmas|holiday|year-end|spring) (break|closure|recess|shutdown)|\bholidays?\b|business hours|campus clos|closed (through|for)"
+    r"(winter|christmas|holiday|year-end|spring) (break|closure|recess|shutdown)|\bholidays?\b|business hours"
+    r"|campus clos|closed (through|for)"
     r"|\boffices? (is|are|will be|will) clos|reopen|hours resume|libur (natal|akhir|nasional|bersama)|cuti bersama",
     re.IGNORECASE,
 )
