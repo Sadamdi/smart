@@ -99,6 +99,12 @@ class Warna {
   static Color get hero => gelap ? TokenGelap.heroDatar : TokenTerang.heroDatar;
   static const heroTeks = TokenTerang.onHeroMuted;
 
+  static const emas = TokenTerang.emas;
+
+  /// Bola dunia di Jelajah: laut dan negara yang belum punya beasiswa.
+  static Color get laut => gelap ? TokenGelap.laut : TokenTerang.laut;
+  static Color get darat => gelap ? TokenGelap.darat : TokenTerang.darat;
+
   static Color get primary => _p.primary;
   static Color get primarySoft => _p.primarySoft;
   static Color get navy => _p.navy;
