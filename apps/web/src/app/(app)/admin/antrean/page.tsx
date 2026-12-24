@@ -119,7 +119,7 @@ export default function Antrean() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <ChipFilter aktif={saring === "semua"} onClick={() => setSaring("semua")}>Semua ({daftar.length})</ChipFilter>
         <ChipFilter aktif={saring === "ditandai"} onClick={() => setSaring("ditandai")}>Ditandai ({ditandai})</ChipFilter>
-        <Masukan aria-label="Cari di antrean" placeholder="Cari nama, penyelenggara, atau sumber" value={cari} onChange={(e) => setCari(e.target.value)} className="min-w-0 flex-1 sm:max-w-xs" />
+        <Masukan aria-label="Cari di antrean" placeholder="Cari nama, penyelenggara, atau sumber" value={cari} onChange={(e) => setCari(e.target.value)} className="min-w-0 max-sm:basis-full sm:max-w-xs sm:flex-1" />
       </div>
       {pilih.size > 0 && (
         <div role="region" aria-label="Aksi massal" className="mb-4 flex flex-wrap items-center gap-3 rounded-kartu border border-primary/40 bg-c2 p-4 text-sm">
@@ -135,7 +135,7 @@ export default function Antrean() {
       <Tampil kueri={kueri} kosong={<KosongState ikon={CircleCheck} judul="Antrean kosong" pesan="Semua beasiswa sudah divalidasi. Jalankan pemantauan sumber untuk menemukan yang baru." aksi={<TautanTombol href="/admin/sumber" varian="sekunder">Kelola sumber</TautanTombol>} />}>
         {() =>
           tampil.length === 0 ? (
-            <KosongState ikon={CircleCheck} judul="Tidak ada yang cocok" pesan="Ubah filter atau kata pencarian." aksi={<Tombol varian="sekunder" onClick={() => { setSaring("semua"); setCari(""); }}>Hapus filter</Tombol>} />
+            <KosongState ikon={CircleCheck} judul="Tidak ada yang sesuai" pesan="Ubah filter atau kata pencarian." aksi={<Tombol varian="sekunder" onClick={() => { setSaring("semua"); setCari(""); }}>Hapus filter</Tombol>} />
           ) : (
             <>
               <div className="mb-2 flex items-center justify-between text-sm">

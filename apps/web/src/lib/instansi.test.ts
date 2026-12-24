@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { galatPerBaris, muatanPengajuan, periksaBerkasTabel, persen, skemaPengajuan, TEMPLAT_CSV } from "./instansi";
+import { galatPerBaris, muatanPengajuan, periksaBerkasTabel, persen, isianDosen, muatanDosen, skemaDosen, skemaPengajuan } from "./instansi";
 
 describe("instansi", () => {
   it("mengelompokkan galat per baris dan memakai label kolom", () => {
@@ -35,9 +35,15 @@ describe("instansi", () => {
     expect(skemaPengajuan.safeParse({ nama_instansi: "UIN Malang", jenis: "lembaga", domain_surel: "", alasan: "pendek" }).success).toBe(false);
   });
 
-  it("menghitung persen dengan aman dan templat memakai titik koma", () => {
+  it("menghitung persen dengan aman", () => {
     expect(persen(1, 3)).toBe(33);
     expect(persen(5, 0)).toBe(0);
-    expect(TEMPLAT_CSV.split("\n")[0].split(";")).toHaveLength(9);
+  });
+
+  it("merapikan isian satu dosen dan menolak nomor yang panjangnya salah", () => {
+    const isi = { ...isianDosen(), nama: " Dr. Contoh ", nidn_atau_nuptk: "0012 345 678", minat_riset: "jaringan, , data " };
+    expect(muatanDosen(skemaDosen.parse(isi))).toMatchObject({ nama: "Dr. Contoh", nidn_atau_nuptk: "0012345678", email: null, jenjang_target: null, minat_riset: ["jaringan", "data"] });
+    expect(skemaDosen.safeParse({ ...isi, nidn_atau_nuptk: "12345678" }).success).toBe(false);
+    expect(skemaDosen.safeParse({ ...isi, email: "salah" }).success).toBe(false);
   });
 });

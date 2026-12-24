@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { unduhBerkas } from "./api";
+import { simpanBerkas } from "./berkas";
 
 export type StatusPengajuan = "menunggu" | "disetujui" | "ditolak";
 export type JenisInstansi = "perguruan_tinggi" | "lembaga" | "asosiasi";
@@ -28,6 +30,8 @@ export type DosenInstansi = {
   minat_riset: string[] | null;
   jenjang_target: string | null;
   diubah_pada?: string | null;
+  /** Pada pratinjau unggahan: baris ini memperbarui data yang sudah ada. */
+  sudah_ada?: boolean;
 };
 export type GalatBaris = { baris: number; kolom: string | null; pesan: string };
 export type HasilUnggah = {
@@ -79,21 +83,48 @@ export const LABEL_KOLOM: Record<string, string> = {
   jenjang_target: "Jenjang target",
 };
 
-/** Sama dengan templat di backend agar berkas contoh bisa diunggah ulang tanpa perubahan. */
-export const TEMPLAT_CSV =
-  "nama;email;nidn_atau_nuptk;program_studi;jabatan_fungsional;pendidikan_terakhir;bidang_ilmu;minat_riset;jenjang_target\n" +
-  "Dr. Siti Contoh;siti@kampus.ac.id;0012345678;Teknik Informatika;Lektor;S2;Informatika;sistem rekomendasi, pemrosesan bahasa alami;S3\n";
-
 export const EKSTENSI_TABEL = [".csv", ".xlsx"];
 export const BATAS_TABEL_BYTE = 2 * 1024 * 1024;
 
-export function unduhTemplat() {
-  const url = URL.createObjectURL(new Blob(["\ufeff" + TEMPLAT_CSV], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "templat-data-dosen.csv";
-  a.click();
-  URL.revokeObjectURL(url);
+export const unduhTemplat = async (bentuk: "xlsx" | "csv") =>
+  simpanBerkas(await unduhBerkas(`/instansi/dosen/templat?bentuk=${bentuk}`, "Templat belum dapat diunduh. Coba lagi."), `templat-data-dosen.${bentuk}`);
+export const unduhDataDosen = async () => simpanBerkas(await unduhBerkas("/instansi/dosen/ekspor", "Data dosen belum dapat diunduh. Coba lagi."), "data-dosen.xlsx");
+
+/** Isian satu dosen dalam bentuk teks; aturan rincinya diperiksa server, sama dengan berkas unggahan. */
+export const skemaDosen = z.object({
+  nama: z.string().trim().min(1, "Nama wajib diisi").max(200),
+  nidn_atau_nuptk: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[\s.-]/g, ""))
+    .refine((v) => /^(\d{10}|\d{16})$/.test(v), "NIDN 10 digit atau NUPTK 16 digit"),
+  email: z.union([z.literal(""), z.string().trim().email("Format email tidak valid")]),
+  program_studi: z.string().trim().max(200),
+  jabatan_fungsional: z.string(),
+  pendidikan_terakhir: z.string(),
+  bidang_ilmu: z.string().trim().max(200),
+  minat_riset: z.string(),
+  jenjang_target: z.string(),
+});
+export type IsianDosen = z.input<typeof skemaDosen>;
+
+export const isianDosen = (d?: DosenInstansi): IsianDosen => ({
+  nama: d?.nama ?? "",
+  nidn_atau_nuptk: d?.nomor_identitas ?? "",
+  email: d?.email ?? "",
+  program_studi: d?.program_studi ?? "",
+  jabatan_fungsional: d?.jabatan_fungsional ?? "",
+  pendidikan_terakhir: d?.pendidikan_terakhir ?? "",
+  bidang_ilmu: d?.bidang_ilmu ?? "",
+  minat_riset: (d?.minat_riset ?? []).join(", "),
+  jenjang_target: d?.jenjang_target ?? "",
+});
+
+/** Kolom kosong dikirim null; minat riset dipisah koma. */
+export function muatanDosen(v: z.output<typeof skemaDosen>) {
+  const { minat_riset, ...teks } = v;
+  const minat = minat_riset.split(",").map((x) => x.trim()).filter(Boolean);
+  return { ...Object.fromEntries(Object.entries(teks).map(([k, x]) => [k, x || null])), minat_riset: minat.length ? minat : null };
 }
 
 const domain = /^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i;

@@ -93,7 +93,7 @@ export default function KalenderChecklist() {
       {popup && <DialogAcara acara={popup} onTutup={() => setPopup(null)} />}
       <JudulHalaman judul="Kalender dan Checklist" deskripsi="Tenggat beasiswa tersimpan, berkas yang harus siap, dan tugas pribadi Anda." />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 max-sm:[&>div]:p-3 max-sm:[&>div>p:last-child:not(:nth-child(2))]:hidden">
         <Metrik
           label="Tenggat 7 hari"
           nilai={ringkas.tenggatDekat}

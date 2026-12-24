@@ -51,7 +51,7 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
 
       <div className="flex-1 space-y-1 overflow-y-auto">
         {grup.map((g) => (
-          <div key={g.judul} role="group" aria-label={g.judul}>
+          <div key={g.judul} role="group" aria-label={g.judul} className={mode === "admin" || mode === "instansi" ? "border-c4/60 pb-3 not-first:border-t not-first:pt-3" : undefined}>
             <ul className="space-y-1">
               {g.butir.map((m) => {
                 const aktif = aktifKah(path, m.href);
@@ -85,7 +85,7 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
             className="flex min-h-11 items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm font-medium text-primary hover:bg-c1"
           >
             <ChartNoAxesColumn className="h-5 w-5 shrink-0" aria-hidden />
-            {admin ? "Beralih ke tampilan mahasiswa" : "Panel Admin"}
+            {admin ? "Tampilan mahasiswa" : "Panel Admin"}
           </Link>
         )}
         <div className="flex items-center gap-3 rounded-[14px] bg-c1 px-3 py-2.5">

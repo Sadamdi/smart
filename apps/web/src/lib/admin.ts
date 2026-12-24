@@ -9,5 +9,7 @@ export function daftarTindakan(l: Laporan) {
   if (menunggu > 0) hasil.push({ teks: `${menunggu} beasiswa menunggu validasi`, href: "/admin/antrean", aksi: "Buka antrean" });
   if (gagal > 0) hasil.push({ teks: `${gagal} sumber gagal pada pemeriksaan terakhir`, href: "/admin/sumber", aksi: "Periksa sumber" });
   if (belum > 0) hasil.push({ teks: `${belum} sumber belum pernah dipantau`, href: "/admin/sumber", aksi: "Pantau sekarang" });
+  if (l.pengajuan_menunggu) hasil.push({ teks: `${l.pengajuan_menunggu} pengajuan admin instansi`, href: "/admin/pengajuan", aksi: "Putuskan" });
+  if (l.lupa_sandi_menunggu) hasil.push({ teks: `${l.lupa_sandi_menunggu} permintaan lupa kata sandi`, href: "/admin/akun", aksi: "Kirim kode" });
   return hasil;
 }
