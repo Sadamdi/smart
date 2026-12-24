@@ -687,8 +687,7 @@ class MesinLokal {
           ..sort((a, b) => a.tenggat!.compareTo(b.tenggat!));
     return [
       'Syarat lengkap ${cocok.first.b['nama']}',
-      if (dekat.isNotEmpty)
-        'Kapan tenggat ${dekat.first.b['nama']}?',
+      if (dekat.isNotEmpty) 'Kapan tenggat ${dekat.first.b['nama']}?',
       if (cocok.length > 1)
         'Bandingkan ${cocok[0].b['nama']} dan ${cocok[1].b['nama']}',
     ];

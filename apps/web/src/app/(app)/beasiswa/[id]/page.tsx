@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import type { ComponentType } from "react";
 import { DaftarChecklist } from "@/components/DaftarChecklist";
 import { Thumbnail } from "@/components/Gambar";
+import { RincianResmi, adaRincian } from "@/components/RincianResmi";
 import { Tampil, pesanGalat } from "@/components/state";
 import { adaPenilaian as adaSkor } from "@/components/Skor";
 import { ChipStatus, JudulBagian, Kartu, Lencana, Pilihan, Tombol, cx } from "@/components/ui";
@@ -225,13 +226,15 @@ export default function DetailBeasiswa() {
                   </Kartu>
                 )}
 
-                <Kartu>
-                  <JudulBagian>Manfaat</JudulBagian>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{b.manfaat || "Manfaat belum dicantumkan oleh sumber."}</p>
-                </Kartu>
+                {!b.rincian?.manfaat?.length && (
+                  <Kartu>
+                    <JudulBagian>Manfaat</JudulBagian>
+                    <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{b.manfaat || "Manfaat belum dicantumkan oleh sumber."}</p>
+                  </Kartu>
+                )}
 
                 <Kartu>
-                  <JudulBagian>Persyaratan</JudulBagian>
+                  <JudulBagian>Syarat dan profil Anda</JudulBagian>
                   {b.persyaratan && b.persyaratan.length > 0 ? (
                     <ul className="divide-y divide-c4/60">
                       {b.persyaratan.map((s, i) => {
@@ -255,7 +258,7 @@ export default function DetailBeasiswa() {
                       })}
                     </ul>
                   ) : (
-                    <p className="text-sm text-ink">Syarat belum tercatat. Periksa laman resmi.</p>
+                    <p className="text-sm text-ink">{b.rincian?.syarat?.length ? "Belum ada syarat yang dapat dinilai otomatis. Baca syarat lengkapnya di bawah." : "Syarat belum tercatat. Periksa laman resmi."}</p>
                   )}
                   {b.persyaratan && b.persyaratan.length > 0 && !adaStatus && (
                     <p className="mt-3 text-xs text-muted">
@@ -263,6 +266,8 @@ export default function DetailBeasiswa() {
                     </p>
                   )}
                 </Kartu>
+
+                {adaRincian(b.rincian) && <RincianResmi rincian={b.rincian} />}
               </div>
 
               <div className="space-y-6">

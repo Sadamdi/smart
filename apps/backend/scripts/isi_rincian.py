@@ -18,6 +18,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--batas", type=int, default=20)
     p.add_argument("--id", type=uuid.UUID)
+    p.add_argument("--pekerja", type=int, default=8, help="jumlah situs yang dibaca bersamaan")
     p.add_argument("--ai", action="store_true", help="kerjakan antrean AI")
     p.add_argument("--ulang", action="store_true", help="hapus tanda gagal agar dicoba lagi sekarang")
     a = p.parse_args()
@@ -40,7 +41,7 @@ def main() -> None:
         if a.ai:
             print(rincian.lengkapi_ai(sesi, get_settings(), date.today(), a.batas))
         else:
-            print(rincian.periksa_laman(sesi, date.today(), a.batas))
+            print(dict(rincian.periksa_paralel(sesi_baru, date.today(), a.batas, a.pekerja)))
 
 
 if __name__ == "__main__":

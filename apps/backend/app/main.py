@@ -34,6 +34,7 @@ def _tugas_validasi() -> None:
 
     with sesi_baru() as sesi:
         if pemantau_ai.auto_validasi_aktif(sesi):
+            pemantau_ai.validasi_tanpa_ai(sesi, get_settings(), date.today(), batas=15)
             pemantau_ai.validasi_antrean(sesi, get_settings(), date.today(), batas=5)
 
 

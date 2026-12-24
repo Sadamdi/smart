@@ -330,12 +330,14 @@ def ringkasan(sesi: Session, p: Pengguna, hari_ini: date, wilayah: str | None = 
 
 def sinkron(sesi: Session, hari_ini: date) -> list[dict]:
     """Paket data beasiswa untuk mode luring di perangkat: setiap beasiswa terbit beserta syarat efektif (sama dengan yang
-    dipakai mesin kelayakan di server) dan data pendukung estimasi peluang, sehingga perangkat dapat menghitung sendiri."""
+    dipakai mesin kelayakan di server) dan data pendukung estimasi peluang, sehingga perangkat dapat menghitung sendiri.
+
+    Rincian laman resmi sengaja tidak disertakan agar paketnya tetap kecil; perangkat memakai
+    salinan detail yang pernah dibuka."""
     from app.rekomendasi import statistik
     from app.rekomendasi.lokasi import provinsi_penyelenggara
     from app.rekomendasi.peluang import tingkat_persaingan
     from app.services.kartu import luar_negeri
-    from app.services.rincian import publik as rincian_publik
 
     masukan = {m.id: m for m in _masukan(sesi, hari_ini)}
     hasil: list[dict] = []
@@ -361,7 +363,6 @@ def sinkron(sesi: Session, hari_ini: date) -> list[dict]:
                 "jenis_tautan": jenis_tautan(b.tautan_resmi, b.nama),
                 "situs_penyelenggara": b.situs_penyelenggara,
                 "manfaat": b.manfaat,
-                "rincian": rincian_publik(b.rincian),
                 "provinsi": None if luar else provinsi_penyelenggara(b.nama, b.penyelenggara, b.tautan_resmi),
                 "tanggal_diperiksa": b.tanggal_diperiksa.isoformat() if b.tanggal_diperiksa else None,
                 "berkas_wajib": berkas.get(b.id, []),

@@ -13,6 +13,9 @@ harus ada di kutipannya. Butir yang tidak lolos dibuang, bukan diperbaiki."""
 import logging
 import re
 import time
+from collections import Counter
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import urlparse
@@ -37,7 +40,15 @@ TEKS_TURUNAN = 9000
 PERIKSA_LAGI_HARI = 7  # laman diperiksa ulang tanpa AI sesudah sekian hari
 PERIODE_BARU_HARI = 30  # beasiswa kedaluwarsa diperiksa apakah membuka periode baru
 COBA_LAGI_HARI = 14  # laman yang gagal dibaca atau dijawab AI baru dicoba lagi sesudah sekian hari
-INTERNAL = {"gagal", "bukti", "cara", "antre_ai", "dicek_pada", "tenggat_laman"}  # catatan kerja, tidak dikirim ke pengguna
+INTERNAL = {
+    "dicoba_pada",
+    "gagal",
+    "bukti",
+    "cara",
+    "antre_ai",
+    "dicek_pada",
+    "tenggat_laman",
+}  # catatan kerja, tidak dikirim ke pengguna
 
 _KATA_TURUNAN = re.compile(
     r"eligib|requirement|benefit|coverage|how to apply|application (process|procedure|guide)|key dates|timeline|guideline|"
@@ -429,6 +440,7 @@ def perlu_diperiksa(hari_ini: date):
             Beasiswa.status == "terbit",
             or_(
                 Beasiswa.rincian.is_(None),
+                ~Beasiswa.rincian.has_key("cara") & ~gagal,
                 and_(~gagal, _dicek_sebelum(hari_ini, PERIKSA_LAGI_HARI)),
                 and_(gagal, _dicek_sebelum(hari_ini, COBA_LAGI_HARI)),
             ),
@@ -437,32 +449,52 @@ def perlu_diperiksa(hari_ini: date):
     )
 
 
-def periksa_laman(sesi: Session, hari_ini: date, batas: int = 25) -> dict[str, int]:
-    """Satu putaran tanpa AI. Yang belum pernah dibaca lebih dulu, lalu yang paling lama tidak diperiksa."""
-    hitung: dict[str, int] = {}
-    antre = sesi.scalars(
+def _periksa_aman(sesi: Session, b: Beasiswa, hari_ini: date) -> str:
+    """periksa() yang langsung disimpan. Satu laman yang aneh tidak menghentikan antrean."""
+    try:
+        hasil = periksa(sesi, b, hari_ini)
+        sesi.commit()
+        return hasil
+    except Exception:
+        sesi.rollback()
+        logger.exception("Laman beasiswa gagal diperiksa")
+        _gagal(b, "Laman tidak dapat diuraikan")
+        sesi.commit()
+        return "gagal"
+
+
+def _antrean(hari_ini: date, batas: int):
+    """Yang terbit sebelum yang kedaluwarsa; yang belum pernah dibaca, lalu yang paling lama tidak diperiksa."""
+    dicek = func.coalesce(Beasiswa.rincian["dicek_pada"].astext, "")
+    return (
         select(Beasiswa)
         .where(perlu_diperiksa(hari_ini))
-        .order_by(
-            Beasiswa.status.desc(),  # terbit sebelum kedaluwarsa
-            func.coalesce(Beasiswa.rincian["dicek_pada"].astext, ""),
-            Beasiswa.tenggat.asc().nulls_last(),
-            Beasiswa.id,
-        )
+        .order_by(Beasiswa.status != "terbit", dicek, Beasiswa.tenggat.asc().nulls_last(), Beasiswa.id)
         .limit(batas)
-    ).all()
-    for b in antre:
-        try:
-            hasil = periksa(sesi, b, hari_ini)
-            sesi.commit()
-        except Exception:  # satu laman yang aneh tidak menghentikan antrean
-            sesi.rollback()
-            logger.exception("Laman beasiswa %s gagal diperiksa", b.id)
-            _gagal(b, "Laman tidak dapat diuraikan")
-            sesi.commit()
-            hasil = "gagal"
-        hitung[hasil] = hitung.get(hasil, 0) + 1
-    return hitung
+    )
+
+
+def periksa_laman(sesi: Session, hari_ini: date, batas: int = 25) -> Counter[str]:
+    """Satu putaran tanpa AI."""
+    return Counter(_periksa_aman(sesi, b, hari_ini) for b in sesi.scalars(_antrean(hari_ini, batas)).all())
+
+
+def periksa_paralel(buka_sesi: Callable[[], Session], hari_ini: date, batas: int, pekerja: int) -> Counter[str]:
+    """Pengisian besar: situs yang berbeda dikerjakan bersamaan, situs yang sama tetap berurutan dengan jedanya."""
+    per_situs: dict[str, list] = {}
+    with buka_sesi() as sesi:
+        for b in sesi.scalars(_antrean(hari_ini, batas)):
+            per_situs.setdefault(urlparse(b.tautan_resmi).netloc, []).append(b.id)
+
+    def kerjakan(daftar: list) -> Counter[str]:
+        hitung: Counter[str] = Counter()
+        with buka_sesi() as sesi:
+            for i in daftar:
+                hitung[_periksa_aman(sesi, sesi.get(Beasiswa, i), hari_ini)] += 1
+        return hitung
+
+    with ThreadPoolExecutor(pekerja) as kolam:
+        return sum(kolam.map(kerjakan, sorted(per_situs.values(), key=len, reverse=True)), Counter())
 
 
 def lengkapi_ai(sesi: Session, settings: Settings, hari_ini: date, batas: int = 5) -> dict[str, int]:

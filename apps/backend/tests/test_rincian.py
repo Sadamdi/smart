@@ -234,6 +234,21 @@ def test_laman_tak_bersusun_antre_ai_dan_tidak_dibaca_ulang_bila_tetap(monkeypat
     assert rincian.periksa(None, b, HARI) == "antre" and b.rincian["manfaat"] == ["Uang kuliah penuh"]
 
 
+def test_pengisian_paralel_menangani_semua_antrean(monkeypatch):
+    semua = {i: buat_beasiswa(f"Beasiswa {i}", None) for i in range(5)}
+    for i, b in semua.items():
+        b.id, b.tautan_resmi = i, f"https://s{i % 2}.example/{i}"
+
+    class Sesi:
+        __enter__, __exit__ = lambda s: s, lambda s, *a: None
+        scalars, get = lambda s, q: semua.values(), lambda s, m, i: semua[i]
+        commit = rollback = lambda s: None
+
+    monkeypatch.setattr(rincian, "periksa", lambda s, b, h: 1 / 0 if b.id == 3 else "aturan")
+    assert rincian.periksa_paralel(Sesi, HARI, 10, 2) == {"aturan": 4, "gagal": 1}
+    assert semua[3].rincian["gagal"] == "Laman tidak dapat diuraikan"
+
+
 def test_laman_yang_perlu_masuk_tidak_dikirim_ke_ai(monkeypatch):
     b = _beasiswa()
     _laman(
