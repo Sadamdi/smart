@@ -383,11 +383,21 @@ class ApiClient {
   }
 
   /// Mengunduh berkas biner (mis. dokumen asli) ke [simpanKe], dengan token dan satu kali penyegaran.
-  Future<void> unduh(String jalur, String simpanKe) async {
+  Future<void> unduh(
+    String jalur,
+    String simpanKe, {
+    String pesanGagal = 'Berkas asli tidak tersimpan di server.',
+  }) async {
     final t = terowongan;
+    final alamat = Uri.parse(jalur);
     Future<Response<dynamic>> coba(String? token) async {
       if (t != null && t.aktif) {
-        final h = await t.kirim('GET', jalur, token: token);
+        final h = await t.kirim(
+          'GET',
+          alamat.path,
+          query: alamat.queryParameters,
+          token: token,
+        );
         if (h != null) {
           if (h.status == 200) await File(simpanKe).writeAsBytes(h.badan);
           return Response<dynamic>(
@@ -413,7 +423,7 @@ class ApiClient {
       if (res.statusCode != 200) {
         throw ApiException(
           'NOT_FOUND',
-          'Berkas asli tidak tersimpan di server.',
+          pesanGagal,
           res.statusCode ?? 0,
         );
       }
@@ -519,7 +529,9 @@ class ApiClient {
           },
           // Unggahan dibaca AI di server dan bisa memakan puluhan detik.
           sendTimeout: body is FormData ? const Duration(minutes: 3) : null,
-          receiveTimeout: body is FormData ? const Duration(minutes: 3) : null,
+          receiveTimeout: dibacaAi(jalur, body)
+              ? const Duration(minutes: 3)
+              : null,
         ),
       );
     } on DioException catch (e) {

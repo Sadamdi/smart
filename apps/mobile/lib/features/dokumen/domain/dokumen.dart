@@ -1,3 +1,5 @@
+import 'hasil_baca.dart';
+
 class Dokumen {
   const Dokumen({
     required this.id,
@@ -18,6 +20,12 @@ class Dokumen {
 
   /// 'profil' (halaman Dokumen) atau 'chat' (lampiran chat; dibersihkan otomatis bila lama tak dipakai).
   final String asal;
+
+  /// Semua yang terbaca sebagai pasangan label dan teks.
+  List<(String, String)> get rincian => rincianHasil(hasilBaca);
+
+  /// Penjelasan server mengapa berkas tidak terbaca, dalam bahasa pengguna.
+  String? get alasanGagal => hasilBaca?['alasan_gagal'] as String?;
 
   /// Ringkasan nilai yang terbaca (IPK, semester, skor bahasa) untuk ditampilkan.
   List<String> get ringkasan {

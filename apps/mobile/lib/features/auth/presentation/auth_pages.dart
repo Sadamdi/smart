@@ -5,8 +5,11 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../domain/kode_akses.dart';
 import 'auth_controller.dart';
 import 'laut.dart';
+
+part 'akses_pages.dart';
 
 final _pola = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -248,7 +251,26 @@ class _LoginPageState extends State<LoginPage> {
                   periksa: (v) => v.isEmpty ? 'Kata sandi wajib diisi.' : null,
                 ),
                 _KotakGalat(galat),
-                const SizedBox(height: 18),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      ),
+                      onPressed: () => context.go('/lupa-sandi'),
+                      child: const Text('Lupa kata sandi'),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      ),
+                      onPressed: () => context.go('/kode'),
+                      child: const Text('Punya kode'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 _TombolKirim(
                   label: 'Masuk',
                   mengirim: mengirim,
@@ -474,11 +496,15 @@ class _KolomEmail extends StatelessWidget {
     required this.kendali,
     required this.fokus,
     required this.onUbah,
+    this.onKirim,
   });
 
   final TextEditingController kendali;
   final FocusNode fokus;
   final VoidCallback onUbah;
+
+  /// Diisi bila email adalah kolom terakhir, sehingga papan ketik langsung mengirim.
+  final VoidCallback? onKirim;
 
   @override
   Widget build(BuildContext context) => TextFormField(
@@ -486,8 +512,11 @@ class _KolomEmail extends StatelessWidget {
     focusNode: fokus,
     keyboardType: TextInputType.emailAddress,
     autofillHints: const [AutofillHints.email],
-    textInputAction: TextInputAction.next,
+    textInputAction: onKirim == null
+        ? TextInputAction.next
+        : TextInputAction.done,
     onChanged: (_) => onUbah(),
+    onFieldSubmitted: onKirim == null ? null : (_) => onKirim!(),
     decoration: const InputDecoration(
       labelText: 'Email',
       prefixIcon: Icon(Icons.mail_outline),

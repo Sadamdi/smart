@@ -24,6 +24,7 @@ import '../features/instansi/presentation/ajukan_instansi_page.dart';
 import '../features/instansi/presentation/beranda_instansi_page.dart';
 import '../features/instansi/presentation/dosen_instansi_page.dart';
 import '../features/instansi/presentation/unggah_dosen_page.dart';
+import '../features/pengaturan/presentation/keamanan_page.dart';
 import '../features/pengaturan/presentation/model_ai_page.dart';
 import '../features/memori/memori_page.dart';
 import '../features/dokumen/presentation/dokumen_page.dart';
@@ -58,8 +59,13 @@ GoRouter buatRouter(SegarkanRouter segarkan, {bool mulai = false}) {
     redirect: (context, state) {
       final status = auth.status;
       final lokasi = state.matchedLocation;
-      final halamanAuth =
-          lokasi == '/masuk' || lokasi == '/daftar' || lokasi == '/mulai';
+      final halamanAuth = const {
+        '/masuk',
+        '/daftar',
+        '/mulai',
+        '/lupa-sandi',
+        '/kode',
+      }.contains(lokasi);
       if (status == StatusAuth.memeriksa) {
         return lokasi == '/memuat' ? null : '/memuat';
       }
@@ -100,6 +106,14 @@ GoRouter buatRouter(SegarkanRouter segarkan, {bool mulai = false}) {
         pageBuilder: (_, s) => _pudar(s, const DaftarPage()),
       ),
       GoRoute(
+        path: '/lupa-sandi',
+        pageBuilder: (_, s) => _pudar(s, const LupaSandiPage()),
+      ),
+      GoRoute(
+        path: '/kode',
+        pageBuilder: (_, s) => _pudar(s, const KodePage()),
+      ),
+      GoRoute(
         path: '/cari',
         pageBuilder: (_, s) => _pudar(s, const CariPage(), lama: 320),
       ),
@@ -118,6 +132,10 @@ GoRouter buatRouter(SegarkanRouter segarkan, {bool mulai = false}) {
         builder: (_, _) => const ProfilLanjutanPage(),
       ),
       GoRoute(path: '/pengaturan', builder: (_, _) => const PengaturanPage()),
+      GoRoute(
+        path: '/pengaturan/keamanan',
+        builder: (_, _) => const KeamananPage(),
+      ),
       GoRoute(
         path: '/pengaturan/model-ai',
         builder: (_, _) => const ModelAiPage(),

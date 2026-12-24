@@ -10,6 +10,7 @@ import '../../../core/widgets/ilustrasi_gerak.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../../core/widgets/tombol_bulat.dart';
 import '../data/admin_repository.dart';
+import 'kelola_akses.dart';
 
 /// Panel admin ringan: Ringkasan (pekerjaan yang menunggu), Antrean validasi (terbitkan atau tolak), dan Sumber
 /// (saklar aktif dan Pantau sekarang). Ubah data beasiswa yang rinci tetap di web.
@@ -22,7 +23,10 @@ class AdminPage extends StatefulWidget {
 
 class _AdminPageState extends State<AdminPage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tab = TabController(length: 4, vsync: this);
+  late final TabController _tab = TabController(
+    length: TabAdmin.values.length,
+    vsync: this,
+  );
   AdminRepository get _repo => Get.find<AdminRepository>();
 
   LaporanAdmin? _laporan;
@@ -245,6 +249,8 @@ class _AdminPageState extends State<AdminPage>
             Tab(text: 'Antrean (${_antrean?.length ?? 0})'),
             Tab(text: 'Sumber (${_sumber?.length ?? 0})'),
             Tab(text: 'Pengajuan (${_pengajuan?.length ?? 0})'),
+            const Tab(text: 'Instansi'),
+            Tab(text: 'Lupa sandi (${_laporan?.lupaSandiMenunggu ?? 0})'),
           ],
         ),
       ),
@@ -261,6 +267,8 @@ class _AdminPageState extends State<AdminPage>
                   _daftarAntrean(t),
                   _daftarSumber(t),
                   _daftarPengajuan(t),
+                  TabInstansi(bantuan: _bantuan),
+                  TabLupaSandi(bantuan: _bantuan, onUbah: _muat),
                 ],
               ),
             ),
@@ -282,7 +290,12 @@ class _AdminPageState extends State<AdminPage>
           children: [
             Icon(Icons.help_outline_rounded, size: 18, color: Warna.primary),
             const SizedBox(width: 6),
-            Text(judul, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Expanded(
+              child: Text(
+                judul,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
           ],
         ),
         for (final b in baris) ...[
@@ -325,15 +338,18 @@ class _AdminPageState extends State<AdminPage>
         else
           for (final x in tindakan)
             BarisKartu(
-              ikon: x.tab == 'antrean'
-                  ? Icons.check_rounded
-                  : Icons.public_rounded,
+              ikon: switch (x.tab) {
+                TabAdmin.antrean => Icons.check_rounded,
+                TabAdmin.pengajuan => Icons.how_to_reg_outlined,
+                TabAdmin.lupaSandi => Icons.key_outlined,
+                _ => Icons.public_rounded,
+              },
               judul: x.teks,
-              onTap: () => _tab.animateTo(x.tab == 'antrean' ? 1 : 2),
+              onTap: () => _tab.animateTo(x.tab.index),
             ),
         const SizedBox(height: 12),
         Text(
-          '${l.jumlahMahasiswa} mahasiswa terdaftar, ${l.jumlahSumber} sumber dipantau.',
+          '${l.jumlahMahasiswa} mahasiswa dan ${l.jumlahDosen} dosen terdaftar, ${l.jumlahSumber} sumber dipantau.',
           style: t.bodySmall,
         ),
       ],

@@ -16,6 +16,10 @@ const terowonganKid = String.fromEnvironment(
   defaultValue: 'k1',
 );
 
+/// Permintaan yang isinya dibaca AI di server; gambar dan pindaian bisa memakan puluhan detik.
+bool dibacaAi(String jalur, Object? body) =>
+    body is FormData || jalur.endsWith('/baca-ulang');
+
 /// Hasil satu panggilan lewat terowongan: status, header, dan isi jawaban sebenarnya dari server.
 class HasilTerowongan {
   const HasilTerowongan(this.status, this.header, this.badan);
@@ -212,7 +216,9 @@ class Terowongan {
       options: Options(
         contentType: Headers.jsonContentType,
         sendTimeout: biner == null ? null : const Duration(minutes: 3),
-        receiveTimeout: biner == null ? null : const Duration(minutes: 3),
+        receiveTimeout: dibacaAi(jalurApi, body)
+            ? const Duration(minutes: 3)
+            : null,
       ),
     );
     _selaraskanJam(res);

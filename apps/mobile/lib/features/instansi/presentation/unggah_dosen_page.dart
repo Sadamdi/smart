@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -86,15 +85,10 @@ class _UnggahDosenPageState extends State<UnggahDosenPage> {
     }
   }
 
-  Future<void> _simpanTemplat() async {
+  Future<void> _simpanTemplat(String bentuk) async {
     final pesan = ScaffoldMessenger.of(context);
     try {
-      final uri = await FilePicker.saveFile(
-        fileName: 'templat-data-dosen.csv',
-        bytes: Uint8List.fromList(utf8.encode('\ufeff$templatCsv')),
-        mimeType: 'text/csv',
-      );
-      if (uri != null) {
+      if (await _repo.simpanTemplat(bentuk)) {
         pesan.showSnackBar(const SnackBar(content: Text('Templat disimpan.')));
       }
     } catch (e) {
@@ -111,47 +105,55 @@ class _UnggahDosenPageState extends State<UnggahDosenPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          KartuInstansi(
-            anak: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Cara mengunggah', style: t.titleSmall),
-                const SizedBox(height: 8),
-                for (final (i, s) in const [
-                  'Isi templat CSV atau berkas XLSX dengan satu dosen per baris. Kolom wajib: nama dan NIDN atau NUPTK.',
-                  'Pilih berkas. Kami memeriksa setiap baris dulu tanpa menyimpan apa pun.',
-                  'Bila semua baris sah, tekan Simpan. NIDN atau NUPTK yang sudah ada akan diperbarui.',
-                ].indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text('${i + 1}. $s', style: t.bodyMedium),
+          _Langkah(
+            nomor: 1,
+            judul: 'Isi templat',
+            anak: [
+              Text(
+                'Satu baris untuk satu dosen. Hanya nama dan NIDN atau NUPTK yang wajib. Contoh isian dan petunjuk ada di dalam berkasnya.',
+                style: t.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _simpanTemplat('xlsx'),
+                    icon: const Icon(Icons.download_rounded),
+                    label: const Text('Templat Excel'),
                   ),
-                const SizedBox(height: 4),
-                Text(
-                  'Ukuran maksimal 2 MB. Data hanya dapat dilihat oleh admin instansi Anda.',
-                  style: t.bodySmall?.copyWith(color: Warna.muted),
+                  TextButton(
+                    onPressed: () => _simpanTemplat('csv'),
+                    child: const Text('Templat CSV'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _Langkah(
+            nomor: 2,
+            judul: 'Unggah dan periksa',
+            anak: [
+              Text(
+                'Setiap baris diperiksa dulu. Belum ada yang disimpan sampai Anda menekan Simpan.',
+                style: t.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _sibuk ? null : _pilih,
+                icon: const Icon(Icons.upload_file_rounded),
+                label: Text(
+                  _berkas == null ? 'Pilih berkas' : 'Pilih berkas lain',
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: _sibuk ? null : _pilih,
-                      icon: const Icon(Icons.upload_file_rounded),
-                      label: Text(
-                        _berkas == null ? 'Pilih berkas' : 'Pilih berkas lain',
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _simpanTemplat,
-                      icon: const Icon(Icons.download_rounded),
-                      label: const Text('Simpan templat CSV'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Excel (XLSX) atau CSV, paling besar 2 MB dan 5.000 baris. Data hanya terlihat oleh admin instansi Anda.',
+                style: t.bodySmall?.copyWith(color: Warna.muted),
+              ),
+            ],
           ),
           if (_sibuk) ...[
             const SizedBox(height: 16),
@@ -187,6 +189,47 @@ class _UnggahDosenPageState extends State<UnggahDosenPage> {
                 style: t.bodyMedium,
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu langkah bernomor. Urutannya memang harus diikuti: isi dulu, baru unggah.
+class _Langkah extends StatelessWidget {
+  const _Langkah({
+    required this.nomor,
+    required this.judul,
+    required this.anak,
+  });
+
+  final int nomor;
+  final String judul;
+  final List<Widget> anak;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return KartuInstansi(
+      anak: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 14,
+                backgroundColor: Warna.container3,
+                child: Text(
+                  '$nomor',
+                  style: t.labelLarge?.copyWith(color: Warna.primary),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(judul, style: t.titleSmall)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...anak,
         ],
       ),
     );
@@ -263,7 +306,7 @@ class _Hasil extends StatelessWidget {
           for (final d in h.pratinjau.take(5))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: KartuDosenInstansi(dosen: d),
+              child: KartuDosenInstansi(dosen: d, pratinjau: true),
             ),
         ],
       ],

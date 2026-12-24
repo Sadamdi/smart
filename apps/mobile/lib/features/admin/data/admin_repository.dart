@@ -1,4 +1,5 @@
 import '../../../core/api_client.dart';
+import '../../auth/domain/kode_akses.dart';
 
 class SumberAdmin {
   const SumberAdmin({
@@ -53,32 +54,51 @@ class AntreanAdmin {
   );
 }
 
+/// Urutan tab panel admin; indeksnya dipakai langsung oleh TabController.
+enum TabAdmin { ringkasan, antrean, sumber, pengajuan, instansi, lupaSandi }
+
 class LaporanAdmin {
   const LaporanAdmin({
     required this.beasiswa,
     required this.sumber,
     required this.jumlahSumber,
     required this.jumlahMahasiswa,
+    this.jumlahDosen = 0,
+    this.pengajuanMenunggu = 0,
+    this.lupaSandiMenunggu = 0,
   });
 
   final Map<String, int> beasiswa;
   final Map<String, int> sumber;
   final int jumlahSumber;
   final int jumlahMahasiswa;
+  final int jumlahDosen;
+  final int pengajuanMenunggu;
+  final int lupaSandiMenunggu;
 
   int get menunggu => beasiswa['menunggu_validasi'] ?? 0;
   int get terbit => beasiswa['terbit'] ?? 0;
   int get sumberGagal => sumber['gagal'] ?? 0;
   int get sumberBelum => sumber['belum_pernah'] ?? 0;
 
-  /// Pekerjaan admin yang menunggu, tiap butir menyebut tab tujuan: 'antrean' atau 'sumber'.
-  List<({String teks, String tab})> get tindakan => [
+  /// Pekerjaan admin yang menunggu, tiap butir menyebut tab tujuannya.
+  List<({String teks, TabAdmin tab})> get tindakan => [
     if (menunggu > 0)
-      (teks: '$menunggu beasiswa menunggu validasi', tab: 'antrean'),
+      (teks: '$menunggu beasiswa menunggu validasi', tab: TabAdmin.antrean),
     if (sumberGagal > 0)
-      (teks: '$sumberGagal sumber gagal diperiksa', tab: 'sumber'),
+      (teks: '$sumberGagal sumber gagal diperiksa', tab: TabAdmin.sumber),
     if (sumberBelum > 0)
-      (teks: '$sumberBelum sumber belum pernah dipantau', tab: 'sumber'),
+      (teks: '$sumberBelum sumber belum pernah dipantau', tab: TabAdmin.sumber),
+    if (pengajuanMenunggu > 0)
+      (
+        teks: '$pengajuanMenunggu pengajuan admin instansi',
+        tab: TabAdmin.pengajuan,
+      ),
+    if (lupaSandiMenunggu > 0)
+      (
+        teks: '$lupaSandiMenunggu permintaan lupa kata sandi',
+        tab: TabAdmin.lupaSandi,
+      ),
   ];
 
   static Map<String, int> _peta(Object? v) => {
@@ -91,6 +111,9 @@ class LaporanAdmin {
     sumber: _peta(j['sumber_per_status']),
     jumlahSumber: ((j['jumlah_sumber'] ?? 0) as num).toInt(),
     jumlahMahasiswa: ((j['jumlah_mahasiswa'] ?? 0) as num).toInt(),
+    jumlahDosen: ((j['jumlah_dosen'] ?? 0) as num).toInt(),
+    pengajuanMenunggu: ((j['pengajuan_menunggu'] ?? 0) as num).toInt(),
+    lupaSandiMenunggu: ((j['lupa_sandi_menunggu'] ?? 0) as num).toInt(),
   );
 }
 
@@ -137,6 +160,50 @@ class PengajuanPeran {
   }
 }
 
+/// Instansi beserta adminnya dan undangan yang belum dipakai.
+class InstansiKelola {
+  const InstansiKelola({
+    required this.id,
+    required this.nama,
+    required this.jenis,
+    required this.status,
+    required this.jumlahDosen,
+    this.domain,
+    this.admin = const [],
+    this.undangan = const [],
+  });
+
+  factory InstansiKelola.fromJson(Map<String, dynamic> j) => InstansiKelola(
+    id: j['id'] as String,
+    nama: j['nama'] as String,
+    jenis: (j['jenis'] ?? 'perguruan_tinggi') as String,
+    status: (j['status'] ?? 'menunggu') as String,
+    jumlahDosen: ((j['jumlah_dosen'] ?? 0) as num).toInt(),
+    domain: j['domain_surel'] as String?,
+    admin: [
+      for (final a in (j['admin'] as List?) ?? const [])
+        (
+          id: (a as Map)['id'] as String,
+          nama: a['nama'] as String,
+          email: a['email'] as String,
+        ),
+    ],
+    undangan: [
+      for (final u in (j['undangan'] as List?) ?? const [])
+        KodeAkses.fromJson((u as Map).cast<String, dynamic>()),
+    ],
+  );
+
+  final String id;
+  final String nama;
+  final String jenis;
+  final String status;
+  final int jumlahDosen;
+  final String? domain;
+  final List<({String id, String nama, String email})> admin;
+  final List<KodeAkses> undangan;
+}
+
 class AdminRepository {
   AdminRepository(this._api);
 
@@ -178,6 +245,56 @@ class AdminRepository {
     final d = (r.data as Map?) ?? {};
     return '${d['ditemukan'] ?? 0} ditemukan, ${d['baru'] ?? 0} baru';
   }
+
+  Future<List<InstansiKelola>> instansi() async {
+    final r = await _api.get('/admin/instansi');
+    return [
+      for (final x in r.data as List)
+        InstansiKelola.fromJson(x as Map<String, dynamic>),
+    ];
+  }
+
+  Future<KodeAkses> undang({
+    required String email,
+    required String namaInstansi,
+    required String jenis,
+    String? domain,
+  }) async {
+    final r = await _api.post(
+      '/admin/instansi/undangan',
+      body: {
+        'email': email,
+        'nama_instansi': namaInstansi,
+        'jenis': jenis,
+        'domain_surel': domain,
+      },
+    );
+    return KodeAkses.fromJson(r.data as Map<String, dynamic>);
+  }
+
+  Future<void> cabutAdmin(
+    String id, {
+    required String alasan,
+    required String peranBaru,
+  }) => _api.post(
+    '/admin/instansi/admin/$id/cabut',
+    body: {'alasan': alasan, 'peran_baru': peranBaru},
+  );
+
+  Future<List<KodeAkses>> lupaSandi() async {
+    final r = await _api.get('/admin/lupa-sandi');
+    return [
+      for (final x in r.data as List)
+        KodeAkses.fromJson(x as Map<String, dynamic>),
+    ];
+  }
+
+  Future<KodeAkses> terbitkanKode(String id) async {
+    final r = await _api.post('/admin/lupa-sandi/$id/terbitkan');
+    return KodeAkses.fromJson(r.data as Map<String, dynamic>);
+  }
+
+  Future<void> cabutKode(String id) => _api.delete('/admin/kode-akses/$id');
 
   Future<List<PengajuanPeran>> pengajuan({String status = 'menunggu'}) async {
     final r = await _api.get(

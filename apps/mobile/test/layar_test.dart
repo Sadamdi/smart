@@ -806,6 +806,59 @@ void main() {
       await t.pumpAndSettle();
       expect(s.hitung('DELETE /me/dokumen/d1'), 1);
     });
+
+    testWidgets('gagal terbaca: alasan, baca ulang, lalu isi manual', (
+      t,
+    ) async {
+      Map<String, dynamic> dok(String status, Map<String, dynamic>? hasil) => {
+        'id': 'd3',
+        'jenis': 'transkrip',
+        'nama_berkas': 'Transkrip.pdf',
+        'status_baca': status,
+        'ada_berkas': true,
+        'hasil_baca': hasil,
+      };
+      var isi = dok('gagal', {'alasan_gagal': 'Berkas dikunci kata sandi.'});
+      final s = ServerPalsu(
+        _rutePokok(
+          tambahan: {
+            'GET /me/dokumen': (o) => Balasan.ok([isi]),
+            'POST /me/dokumen/d3/baca-ulang': (o) => Balasan.ok(isi),
+            'PUT /me/dokumen/d3/hasil-baca': (o) {
+              isi = dok('selesai', {'ipk': 3.75, 'kampus': 'Kampus Uji'});
+              return Balasan.ok(isi);
+            },
+          },
+        ),
+      );
+      await buka(t, s);
+      expect(find.text('Berkas dikunci kata sandi.'), findsOneWidget);
+      expect(find.text('Terapkan ke profil'), findsNothing);
+
+      await t.ensureVisible(find.text('Baca ulang'));
+      await t.tap(find.text('Baca ulang'));
+      await t.pumpAndSettle();
+      expect(s.hitung('POST /me/dokumen/d3/baca-ulang'), 1);
+
+      await t.ensureVisible(find.text('Isi manual'));
+      await t.tap(find.text('Isi manual'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('koreksi-ipk')), 'tiga');
+      await t.ensureVisible(find.text('Simpan'));
+      await t.tap(find.text('Simpan'));
+      await t.pumpAndSettle();
+      expect(find.text('Isi dengan angka, contoh 3,75.'), findsOneWidget);
+      await t.enterText(find.byKey(const Key('koreksi-ipk')), '3,75');
+      await t.enterText(find.byKey(const Key('koreksi-kampus')), 'Kampus Uji');
+      await t.ensureVisible(find.text('Simpan'));
+      await t.tap(find.text('Simpan'));
+      await t.pumpAndSettle();
+      expect(s.terakhir('PUT /me/dokumen/d3/hasil-baca').data, {
+        'hasil_baca': {'kampus': 'Kampus Uji', 'ipk': 3.75},
+      });
+      expect(find.text('Kampus Uji, 3.75'), findsOneWidget);
+      expect(find.text('Terapkan ke profil'), findsOneWidget);
+    });
   });
 
   group('Profil dan notifikasi', () {

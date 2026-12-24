@@ -71,7 +71,8 @@ Map<String, dynamic> _hasil({required bool simpan, bool galat = false}) => {
   'peringatan': [],
   'pratinjau': [
     _dosen('x1', 'Dr. Siti Contoh', '0012345678'),
-    if (!galat) _dosen('x2', 'Budi Santoso', '0098765432'),
+    if (!galat)
+      {..._dosen('x2', 'Budi Santoso', '0098765432'), 'sudah_ada': true},
   ],
 };
 
@@ -91,6 +92,7 @@ Map<String, Penangan> _rute({
     'halaman': 1,
     'per_halaman': 25,
   }),
+  'POST /instansi/dosen': (o) => Balasan.ok({}),
   'DELETE /instansi/dosen/d1': (o) => Balasan.ok({}),
   'POST /instansi/dosen/unggah': (o) => Balasan.ok(
     _hasil(
@@ -145,7 +147,7 @@ Future<ServerPalsu> _bukaLayar(
 }
 
 Future<BerkasTabel?> _berkasCsv() async =>
-    (nama: 'dosen.csv', isi: Uint8List.fromList(utf8.encode(templatCsv)));
+    (nama: 'dosen.csv', isi: Uint8List.fromList(utf8.encode('nama;nidn_atau_nuptk\nSiti;0012345678\n')));
 
 void main() {
   siapkanGet();
@@ -233,6 +235,8 @@ void main() {
     );
     expect(find.text('2 dari 2 baris sah. 2 baru, 0 memperbarui data lama.'), findsOneWidget);
     expect(find.text('Pratinjau'), findsOneWidget);
+    expect(find.text('Baru'), findsOneWidget);
+    expect(find.text('Diperbarui'), findsOneWidget);
 
     await t.tap(find.text('Simpan 2 data'));
     await t.pumpAndSettle();
@@ -289,6 +293,66 @@ void main() {
     expect(s.hitung('DELETE /instansi/dosen/d1'), 1);
     expect(find.text('Dr. Siti Contoh'), findsNothing);
     expect(find.text('1 data'), findsOneWidget);
+  });
+
+  testWidgets('tambah satu dosen: diperiksa dulu, kolom kosong jadi null', (
+    t,
+  ) async {
+    final s = await _bukaLayar(t, const DosenInstansiPage());
+    await t.tap(find.text('Tambah dosen'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('dosen-nomor')), '123');
+    await t.tap(find.text('Simpan'));
+    await t.pumpAndSettle();
+    expect(find.text('Nama wajib diisi.'), findsOneWidget);
+    expect(
+      find.text('NIDN harus 10 digit atau NUPTK 16 digit.'),
+      findsOneWidget,
+    );
+    expect(s.hitung('POST /instansi/dosen'), 0);
+
+    await t.enterText(find.byKey(const Key('dosen-nama')), ' Rina Uji ');
+    await t.enterText(find.byKey(const Key('dosen-nomor')), '0011223344');
+    await t.enterText(find.byKey(const Key('dosen-minat')), 'NLP, , IoT');
+    await t.tap(find.text('Simpan'));
+    await t.pumpAndSettle();
+    expect(_badan(s.terakhir('POST /instansi/dosen')), {
+      'nama': 'Rina Uji',
+      'nidn_atau_nuptk': '0011223344',
+      'email': null,
+      'program_studi': null,
+      'jabatan_fungsional': null,
+      'pendidikan_terakhir': null,
+      'bidang_ilmu': null,
+      'minat_riset': ['NLP', 'IoT'],
+      'jenjang_target': null,
+    });
+    expect(find.text('Dosen ditambahkan.'), findsOneWidget);
+    expect(s.hitung('GET /instansi/dosen'), 2);
+  });
+
+  testWidgets('ubah dosen memuat data lama dan menampilkan galat server', (
+    t,
+  ) async {
+    final s = await _bukaLayar(t, const DosenInstansiPage());
+    await t.tap(find.byTooltip('Ubah Dr. Siti Contoh'));
+    await t.pumpAndSettle();
+    expect(find.text('Lektor'), findsOneWidget);
+    s.rute['PUT /instansi/dosen/d1'] = (o) => Balasan.galat(
+      409,
+      'CONFLICT',
+      'Nomor ini sudah dipakai dosen lain.',
+    );
+    await t.tap(find.text('Simpan'));
+    await t.pumpAndSettle();
+    expect(find.text('Nomor ini sudah dipakai dosen lain.'), findsOneWidget);
+    s.rute['PUT /instansi/dosen/d1'] = (o) => Balasan.ok({});
+    await t.tap(find.text('Simpan'));
+    await t.pumpAndSettle();
+    expect(find.text('Data dosen diperbarui.'), findsOneWidget);
+    final b = _badan(s.terakhir('PUT /instansi/dosen/d1'));
+    expect(b['jabatan_fungsional'], 'Lektor');
+    expect(b['minat_riset'], ['NLP']);
   });
 
   testWidgets('mengajukan diri sebagai admin instansi', (t) async {

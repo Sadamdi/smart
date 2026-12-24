@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/simpan_berkas.dart';
 import '../domain/instansi.dart';
 
 class InstansiRepository {
@@ -35,6 +36,21 @@ class InstansiRepository {
     );
     return HalamanDosen.fromJson(r.data as Map<String, dynamic>);
   }
+
+  /// Menambah dosen, atau memperbarui bila [id] diisi.
+  Future<void> simpanDosen(Map<String, dynamic> isi, {String? id}) => id == null
+      ? _api.post('/instansi/dosen', body: isi)
+      : _api.put('/instansi/dosen/$id', body: isi);
+
+  /// Templat dari server, jadi kolomnya selalu sama dengan yang diperiksa saat diunggah.
+  Future<bool> simpanTemplat(String bentuk) => unduhLaluSimpan(
+    _api,
+    '/instansi/dosen/templat?bentuk=$bentuk',
+    'templat-data-dosen.$bentuk',
+  );
+
+  Future<bool> simpanSemuaDosen() =>
+      unduhLaluSimpan(_api, '/instansi/dosen/ekspor', 'data-dosen.xlsx');
 
   Future<void> hapusDosen(String id) => _api.delete('/instansi/dosen/$id');
 
