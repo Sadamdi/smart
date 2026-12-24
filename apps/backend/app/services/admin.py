@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.models import Beasiswa, BerkasWajib, KodeAkses, PengajuanPeran, Pengguna, Persyaratan, Sumber
+from app.rekomendasi.penyelenggara import situs_penyelenggara
 
 HARI_MINIMAL_TERBIT = 3
 SUMBER_MANUAL_URL = "manual://smart"
@@ -41,6 +42,7 @@ def perbaiki(sesi: Session, beasiswa_id: uuid.UUID, data: dict, syarat: list[dic
     b = _ambil(sesi, beasiswa_id)
     for kolom, nilai in data.items():
         setattr(b, kolom, nilai)
+    b.situs_penyelenggara = situs_penyelenggara(b.nama, b.penyelenggara, b.tautan_resmi)
     if syarat is not None:
         for lama in sesi.scalars(select(Persyaratan).where(Persyaratan.beasiswa_id == b.id)):
             sesi.delete(lama)
@@ -100,8 +102,16 @@ def _sumber_manual(sesi: Session) -> Sumber:
 
 
 def input_manual(sesi: Session, data: dict, syarat: list[dict], berkas: list[str]) -> Beasiswa:
+    kembar = sesi.scalar(
+        select(Beasiswa.status)
+        .where(func.lower(Beasiswa.nama) == data["nama"].strip().lower(), Beasiswa.status.in_(("terbit", "menunggu_validasi")))
+        .limit(1)
+    )
+    if kembar:
+        raise Conflict(f"Beasiswa dengan nama ini sudah {'terbit' if kembar == 'terbit' else 'ada di antrean'}")
     s = _sumber_manual(sesi)
     b = Beasiswa(sumber_id=s.id, status="menunggu_validasi", tanggal_diperiksa=datetime.now(UTC), **data)
+    b.situs_penyelenggara = situs_penyelenggara(b.nama, b.penyelenggara, b.tautan_resmi)
     sesi.add(b)
     sesi.flush()
     for x in syarat:

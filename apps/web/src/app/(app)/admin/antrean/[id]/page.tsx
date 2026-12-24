@@ -1,18 +1,17 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { IsianBeasiswa } from "@/components/IsianBeasiswa";
 import { Tampil, pesanGalat } from "@/components/state";
-import { Kartu, Masukan, Medan, Pilihan, Tombol } from "@/components/ui";
+import { Kartu, KotakTeks, Medan, Tombol } from "@/components/ui";
+import { STATUS_BEASISWA } from "@/lib/admin";
 import { kirim } from "@/lib/api";
 import { LABEL_SYARAT, tanggalIndo } from "@/lib/format";
 import { useAksi, useDetailAdmin } from "@/lib/hooks";
-import { muatanPerbaikan, type IsianValidasi } from "@/lib/validasi";
+import { JENJANG, isianSyarat, muatanPerbaikan, type IsianValidasi } from "@/lib/validasi";
 import type { DetailAdmin } from "@/lib/types";
-
-const JENJANG = ["D3", "D4", "S1", "S2", "S3", "pascadoktoral"];
-const labelJenjang = (j: string) => (j === "pascadoktoral" ? "Pascadoktoral" : j);
 
 function Formulir({ d }: { d: DetailAdmin }) {
   const router = useRouter();
@@ -25,7 +24,7 @@ function Formulir({ d }: { d: DetailAdmin }) {
     tenggat: d.tenggat ?? "",
     tautan_resmi: d.tautan_resmi,
     manfaat: d.manfaat ?? "",
-    persyaratan: (d.persyaratan ?? []).map((s) => ({ jenis: s.jenis, nilai: s.nilai_batas ? JSON.stringify(s.nilai_batas) : "", dapat_dikejar: s.dapat_dikejar })),
+    persyaratan: (d.persyaratan ?? []).map(isianSyarat),
     berkas: (d.berkas_wajib ?? []).map((b) => b.nama_berkas).join("\n"),
   });
   const [alasan, setAlasan] = useState("");
@@ -45,99 +44,25 @@ function Formulir({ d }: { d: DetailAdmin }) {
     setGalatLokal(null);
     setInfo(null);
     try {
-      return muatanPerbaikan(i);
+      return muatanPerbaikan(i, LABEL_SYARAT);
     } catch (e) {
       setGalatLokal(e instanceof Error ? e.message : "Isian tidak valid");
       return null;
     }
   }
-  const set = <K extends keyof IsianValidasi>(k: K, v: IsianValidasi[K]) => setI({ ...i, [k]: v });
   const galat = simpan.error ?? terbit.error ?? tolak.error ?? validasiAi.error;
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
-        <Kartu>
-          <h2 className="mb-4 text-lg font-bold text-navy">Nilai terbaca sistem</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Medan label="Nama beasiswa">
-              <Masukan value={i.nama} onChange={(e) => set("nama", e.target.value)} />
-            </Medan>
-            <Medan label="Penyelenggara">
-              <Masukan value={i.penyelenggara} onChange={(e) => set("penyelenggara", e.target.value)} />
-            </Medan>
-            <Medan label="Negara">
-              <Masukan value={i.negara} onChange={(e) => set("negara", e.target.value)} />
-            </Medan>
-            <Medan label="Tenggat">
-              <Masukan type="date" value={i.tenggat} onChange={(e) => set("tenggat", e.target.value)} />
-            </Medan>
-            <div className="sm:col-span-2">
-              <Medan label="Tautan resmi">
-                <Masukan value={i.tautan_resmi} onChange={(e) => set("tautan_resmi", e.target.value)} />
-              </Medan>
-            </div>
-          </div>
-          <fieldset className="mt-4">
-            <legend className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">Jenjang</legend>
-            <div className="flex flex-wrap gap-4">
-              {JENJANG.map((j) => (
-                <label key={j} className="flex items-center gap-2 text-sm text-navy">
-                  <input type="checkbox" className="h-5 w-5 accent-primary" checked={i.jenjang.includes(j)} onChange={(e) => set("jenjang", e.target.checked ? [...i.jenjang, j] : i.jenjang.filter((x) => x !== j))} />
-                  {labelJenjang(j)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="mt-4">
-            <Medan label="Manfaat">
-              <textarea rows={4} value={i.manfaat} onChange={(e) => set("manfaat", e.target.value)} className="w-full rounded-kontrol border border-line bg-card px-3.5 py-2.5 text-sm text-navy" />
-            </Medan>
-          </div>
-        </Kartu>
-
-        <Kartu>
-          <h2 className="mb-1 text-lg font-bold text-navy">Persyaratan</h2>
-          <p className="mb-4 text-xs text-muted">Nilai batas ditulis sebagai JSON, misalnya {`{"nilai": 3.0}`}. Kosongkan bila tidak ada.</p>
-          <div className="space-y-3">
-            {i.persyaratan.map((s, n) => (
-              <div key={n} className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto_auto]">
-                <Pilihan aria-label="Jenis syarat" value={s.jenis} onChange={(e) => set("persyaratan", i.persyaratan.map((x, k) => (k === n ? { ...x, jenis: e.target.value } : x)))}>
-                  {Object.entries(LABEL_SYARAT).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </Pilihan>
-                <Masukan aria-label="Nilai batas" value={s.nilai} onChange={(e) => set("persyaratan", i.persyaratan.map((x, k) => (k === n ? { ...x, nilai: e.target.value } : x)))} />
-                <label className="flex items-center gap-2 text-sm text-navy">
-                  <input type="checkbox" className="h-5 w-5 accent-primary" checked={s.dapat_dikejar} onChange={(e) => set("persyaratan", i.persyaratan.map((x, k) => (k === n ? { ...x, dapat_dikejar: e.target.checked } : x)))} />
-                  Dapat dikejar
-                </label>
-                <button type="button" aria-label="Hapus syarat" onClick={() => set("persyaratan", i.persyaratan.filter((_, k) => k !== n))} className="flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-          <Tombol varian="hantu" className="mt-3" onClick={() => set("persyaratan", [...i.persyaratan, { jenis: "lainnya", nilai: "", dapat_dikejar: false }])}>
-            <Plus className="h-4 w-4" aria-hidden /> Tambah syarat
-          </Tombol>
-        </Kartu>
-
-        <Kartu>
-          <h2 className="mb-3 text-lg font-bold text-navy">Berkas wajib</h2>
-          <Medan label="Satu berkas per baris">
-            <textarea rows={4} value={i.berkas} onChange={(e) => set("berkas", e.target.value)} className="w-full rounded-kontrol border border-line bg-card px-3.5 py-2.5 text-sm text-navy" />
-          </Medan>
-        </Kartu>
+        <IsianBeasiswa i={i} ubah={setI} judul="Nilai terbaca sistem" />
       </div>
 
       <div className="space-y-6">
         <Kartu>
           <h2 className="mb-2 text-lg font-bold text-navy">Sumber asal</h2>
           <p className="text-sm text-ink">
-            Status: <span className="font-semibold text-navy">{d.status}</span>
+            Status: <span className="font-semibold text-navy">{STATUS_BEASISWA[d.status] ?? d.status}</span>
           </p>
           <p className="text-xs text-muted">Terakhir diperiksa sumber: {tanggalIndo(d.tanggal_diperiksa)}</p>
           {d.alasan_ditandai && <p className="mt-3 rounded-[14px] bg-danger-soft px-3 py-2 text-sm text-danger-ink">{d.alasan_ditandai}</p>}
@@ -182,7 +107,7 @@ function Formulir({ d }: { d: DetailAdmin }) {
           </div>
           <div className="mt-5 border-t border-c4/60 pt-4">
             <Medan label="Alasan penolakan">
-              <textarea rows={3} value={alasan} onChange={(e) => setAlasan(e.target.value)} className="w-full rounded-kontrol border border-line bg-card px-3.5 py-2.5 text-sm text-navy" />
+              <KotakTeks rows={3} value={alasan} onChange={(e) => setAlasan(e.target.value)} />
             </Medan>
             <Tombol varian="bahaya" className="mt-2 w-full" disabled={!alasan.trim() || tolak.isPending} onClick={() => tolak.mutate(undefined, { onSuccess: selesai })}>
               Tolak

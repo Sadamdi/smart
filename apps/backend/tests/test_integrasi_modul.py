@@ -124,16 +124,17 @@ def test_admin_menolak_dan_input_manual_dan_sumber(klien_db, sesi):
     b = _beasiswa(sesi, _sumber(sesi), "Beasiswa Ditolak", status="menunggu_validasi")
     r = klien_db.post(f"{B}/admin/beasiswa/{b.id}/tolak", headers=admin, json={"alasan": "bukan beasiswa"})
     assert r.json()["data"]["status"] == "ditolak"
-    m = klien_db.post(
-        f"{B}/admin/beasiswa",
-        headers=admin,
-        json={
-            "nama": "Beasiswa Manual Uji",
-            "tautan_resmi": "https://uji.example/manual",
-            "tenggat": str(HARI + timedelta(days=30)),
-        },
-    )
+    manual = {
+        "nama": f"Beasiswa Manual {uuid.uuid4().hex[:6]}",
+        "tautan_resmi": "https://uji.example/manual",
+        "tenggat": str(HARI + timedelta(days=30)),
+        "persyaratan": [{"jenis": "ipk_minimum", "nilai_batas": {"nilai": 3.25}}],
+        "berkas_wajib": ["Transkrip nilai"],
+    }
+    m = klien_db.post(f"{B}/admin/beasiswa", headers=admin, json=manual)
     assert m.status_code == 201 and m.json()["data"]["status"] == "menunggu_validasi"
+    kembar = klien_db.post(f"{B}/admin/beasiswa", headers=admin, json=manual | {"nama": manual["nama"].upper()})
+    assert kembar.status_code == 409 and "antrean" in kembar.json()["error"]["message"]
     nama = f"Sumber Baru {uuid.uuid4().hex[:6]}"
     s = klien_db.post(
         f"{B}/admin/sumber",

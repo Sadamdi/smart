@@ -1,5 +1,7 @@
 import type { Laporan } from "./types";
 
+export const STATUS_BEASISWA: Record<string, string> = { menunggu_validasi: "Menunggu validasi", terbit: "Terbit", kedaluwarsa: "Kedaluwarsa", ditolak: "Ditolak" };
+
 /** Pekerjaan admin yang menunggu, tiap baris langsung menuju halaman tempat mengerjakannya. */
 export function daftarTindakan(l: Laporan) {
   const menunggu = l.beasiswa_per_status.menunggu_validasi ?? 0;

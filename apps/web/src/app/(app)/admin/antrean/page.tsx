@@ -2,6 +2,7 @@
 import { CircleCheck, Flag } from "lucide-react";
 import Link from "next/link";
 import { BantuanAdmin } from "@/components/BantuanAdmin";
+import { LembarYakin } from "@/components/LembarYakin";
 import { KosongState, Tampil } from "@/components/state";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -85,10 +86,10 @@ export default function Antrean() {
     });
   const pilihSemuaTampil = () => setPilih(new Set(tampil.map((a) => a.id)));
 
+  const [yakin, setYakin] = useState(false);
   async function tolakTerpilih() {
     const teks = alasan.trim();
     if (pilih.size === 0 || teks.length < 3) return;
-    if (!window.confirm(`Tolak ${pilih.size} beasiswa dengan alasan "${teks}"? Beasiswa yang ditolak tidak muncul lagi di antrean.`)) return;
     setSibuk(true);
     setInfo(null);
     let berhasil = 0;
@@ -110,7 +111,7 @@ export default function Antrean() {
 
   return (
     <div className="halaman-masuk">
-      <JudulHalaman judul="Antrean Validasi" deskripsi="Beasiswa hasil pemantauan yang perlu diperiksa sebelum terbit." />
+      <JudulHalaman judul="Antrean Validasi" deskripsi="Beasiswa hasil pemantauan yang perlu diperiksa sebelum terbit." aksi={<TautanTombol href="/admin/antrean/baru" varian="sekunder">Tambah beasiswa</TautanTombol>} />
       <BantuanAdmin>
         <p>Buka satu beasiswa lewat Periksa untuk memperbaiki data, lalu Terbitkan atau Tolak. Untuk banyak sekaligus, centang beasiswa, isi alasan, lalu Tolak yang dipilih.</p>
         <p>Beasiswa yang laman resminya menolak robot (403) ditandai merah. Pakai filter Ditandai, Pilih semua, lalu tolak sekali jalan. Yang ditolak tidak dicoba lagi pada pemantauan berikutnya.</p>
@@ -125,7 +126,7 @@ export default function Antrean() {
         <div role="region" aria-label="Aksi massal" className="mb-4 flex flex-wrap items-center gap-3 rounded-kartu border border-primary/40 bg-c2 p-4 text-sm">
           <span className="font-semibold text-navy">{pilih.size} dipilih</span>
           <Masukan aria-label="Alasan penolakan" placeholder="Alasan penolakan (wajib)" value={alasan} onChange={(e) => setAlasan(e.target.value)} className="min-w-0 flex-1 sm:max-w-sm" />
-          <Tombol onClick={tolakTerpilih} disabled={sibuk || alasan.trim().length < 3}>
+          <Tombol varian="bahaya" onClick={() => setYakin(true)} disabled={sibuk || alasan.trim().length < 3}>
             {sibuk ? "Menolak" : "Tolak yang dipilih"}
           </Tombol>
           <Tombol varian="sekunder" onClick={() => setPilih(new Set())} disabled={sibuk}>Batal</Tombol>
@@ -174,6 +175,17 @@ export default function Antrean() {
           )
         }
       </Tampil>
+      {yakin && (
+        <LembarYakin
+          y={{
+            judul: `Tolak ${pilih.size} beasiswa`,
+            pesan: `Alasan: ${alasan.trim()}. Beasiswa yang ditolak tidak muncul lagi di antrean.`,
+            aksi: "Tolak semua",
+            jalankan: tolakTerpilih,
+          }}
+          tutup={() => setYakin(false)}
+        />
+      )}
     </div>
   );
 }
