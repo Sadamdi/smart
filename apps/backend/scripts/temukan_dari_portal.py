@@ -47,6 +47,12 @@ _BUKAN_ARTIKEL = re.compile(
     re.IGNORECASE,
 )
 
+BUKAN_WNI = re.compile(
+    r"\b(for|to) (us|u\.s\.|american|african|nigerian|ghanaian|kenyan|indian|pakistani|south african)s?\b[ -]?(citizens|nationals|students"
+    r"|researchers|women|youth|leaders|scholars|graduates)?|\bin african\b|for africans\b|african (storytel|researchers|women|leaders)",
+    re.IGNORECASE,
+)
+
 
 def _kunci(url: str) -> str:
     p = urlparse(url)
@@ -181,6 +187,9 @@ def terapkan(berkas: str, ya: bool) -> None:
         for r in baris:
             p, judul = r["petunjuk"], r.get("judul") or r["nama"]
             r["nama"] = temuan_portal.nama_program(r["nama"])
+            if BUKAN_WNI.search(r["nama"]):
+                hitung["bukan untuk WNI"] += 1
+                continue
             if semua.cari(r["nama"], p["penyelenggara"], r["tautan"]):
                 hitung["sudah ada"] += 1
                 continue

@@ -5,6 +5,7 @@ UpstreamUnavailable dengan pesan jelas agar pemanggil turun ke jalur manual.
 """
 
 import json
+import time
 from collections.abc import Iterator
 
 import httpx
@@ -20,6 +21,8 @@ def tersedia(settings: Settings) -> bool:
 def tanya(settings: Settings, sistem: str, pesan: str, timeout: float = 30.0, gambar_url: str | None = None) -> str:
     if not tersedia(settings):
         raise UpstreamUnavailable("Layanan AI belum dikonfigurasi")
+    if not gambar_url and (jawab := _tanya_mengalir(settings, sistem, pesan, timeout)):
+        return jawab
     model = settings.ai_model
     isi: str | list = pesan
     if gambar_url:
@@ -41,6 +44,17 @@ def tanya(settings: Settings, sistem: str, pesan: str, timeout: float = 30.0, ga
         return r.json()["choices"][0]["message"]["content"].strip()
     except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
         raise UpstreamUnavailable("Layanan AI sedang tidak tersedia, coba lagi nanti") from exc
+
+
+def _tanya_mengalir(settings: Settings, sistem: str, pesan: str, timeout: float) -> str:
+    """Jawaban utuh lewat aliran. Sebagian gerbang menahan jawaban panjang sampai habis waktu bila tidak dialirkan. Kosong bila
+    gerbangnya tidak mendukung aliran, sehingga pemanggil memakai cara biasa."""
+    habis, potongan = time.monotonic() + timeout, []
+    for teks in tanya_stream(settings, sistem, pesan, timeout=min(timeout, 60)):
+        potongan.append(teks)
+        if time.monotonic() > habis:
+            raise UpstreamUnavailable("Layanan AI sedang tidak tersedia, coba lagi nanti")
+    return "".join(potongan).strip()
 
 
 def tanya_stream(settings: Settings, sistem: str, pesan: str, timeout: float = 120.0) -> Iterator[str]:
