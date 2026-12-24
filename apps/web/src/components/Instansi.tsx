@@ -322,7 +322,7 @@ export function DaftarJumlah({ judul, data, total }: { judul: string; data: Juml
           {data.map((d) => (
             <li key={d.nilai}>
               <div className="mb-1 flex justify-between gap-3 text-sm">
-                <span className="truncate text-ink">{d.nilai}</span>
+                <span className="truncate text-ink first-letter:uppercase">{d.nilai}</span>
                 <span className="font-semibold tabular-nums text-navy">{d.jumlah}</span>
               </div>
               <BarProgres nilai={persen(d.jumlah, total)} label={`${d.nilai}: ${d.jumlah} dari ${total}`} />

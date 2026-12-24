@@ -148,7 +148,7 @@ export default function KalenderChecklist() {
                             {c.beasiswa.nama}
                           </Link>
                           <span className="shrink-0 text-xs font-semibold text-ink">
-                            {siap} dari {c.berkas.length} siap
+                            {c.berkas.length ? `${siap} dari ${c.berkas.length} siap` : "Berkas belum tercatat"}
                           </span>
                         </div>
                         <div className="mt-2">
