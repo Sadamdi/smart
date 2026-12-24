@@ -243,8 +243,11 @@ class _MenurutPeran extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Obx(() {
     final p = Get.find<AuthController>().pengguna;
-    if (p?.dosen == true) return dosen;
-    if (p?.adminInstansi == true) return instansi;
+    // Sesaat setelah keluar belum ada peran. Memasang layar mahasiswa di sini akan meminta data tanpa sesi,
+    // dan galatnya masih terlihat oleh akun berikutnya.
+    if (p == null) return const Scaffold(body: SizedBox.shrink());
+    if (p.dosen) return dosen;
+    if (p.adminInstansi) return instansi;
     return lainnya;
   });
 }

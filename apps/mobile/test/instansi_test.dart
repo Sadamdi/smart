@@ -330,6 +330,31 @@ void main() {
     expect(find.text('Rina Baru'), findsOneWidget);
   });
 
+  testWidgets('keluar tidak meminta data mahasiswa tanpa sesi', (t) async {
+    _layarTinggi(t);
+    var diminta = 0;
+    final s = ServerPalsu({
+      ..._rute(),
+      'POST /auth/keluar': (o) => Balasan.ok({}),
+      'GET /rekomendasi/ringkasan': (o) {
+        diminta++;
+        return Balasan.ok({
+          'memenuhi': 0,
+          'hampir_memenuhi': 0,
+          'belum_memenuhi': 0,
+        });
+      },
+    });
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Profil'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Keluar'));
+    await t.pumpAndSettle();
+    expect(find.text('Lupa kata sandi'), findsOneWidget);
+    expect(diminta, 0);
+  });
+
   testWidgets('daftar dosen instansi dan hapus satu data', (t) async {
     final s = await _bukaLayar(t, const DosenInstansiPage());
     expect(find.text('2 data'), findsOneWidget);
