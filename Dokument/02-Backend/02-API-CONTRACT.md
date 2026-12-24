@@ -19,7 +19,7 @@ Awalan semua jalur: `/api/v1`. Peran: P = publik, M = mahasiswa, A = admin. Konv
 | POST | /auth/refresh | P | Tukar token penyegar |
 | POST | /auth/logout | M, A | Cabut token penyegar |
 | POST | /auth/ganti-kata-sandi | M, A | Ganti kata sandi |
-| POST | /auth/lupa-sandi | P | Meminta kode atur ulang (`email`). Selalu 202, terdaftar atau tidak |
+| POST | /auth/lupa-sandi | P | Meminta kode atur ulang (`email`). Selalu 202, terdaftar atau tidak; `otomatis` menandai email dikirim sendiri oleh SMART |
 | POST | /auth/kode/periksa | P | Memeriksa `kode`; membalas `jenis`, `email`, `nama_instansi`, `sudah_punya_akun`, `kedaluwarsa_pada` |
 | POST | /auth/atur-ulang-sandi | P | `kode` dan `kata_sandi_baru`; membalas token dan mengakhiri sesi lain |
 | POST | /auth/undangan/daftar | P | `kode`, `nama`, `kata_sandi`; membuat akun admin instansi |
@@ -113,10 +113,10 @@ Item rekomendasi: `beasiswa` ringkas, `kategori`, `alasan[]`, `catatan_kekuranga
 | POST | /admin/sumber/{id}/jalankan | A | Pemicu pemantauan sekarang |
 | GET | /admin/laporan | A | Ringkasan sistem: jumlah beasiswa per status, hasil putaran pemantau, pengguna aktif, `pengajuan_menunggu`, `lupa_sandi_menunggu` |
 | GET | /admin/instansi | A | Instansi beserta admin, undangan, dan jumlah dosennya |
-| POST | /admin/instansi/undangan | A | Mengundang admin (`email`, `nama_instansi`, `jenis`, `domain_surel`); `kode` hanya ada di balasan ini |
+| POST | /admin/instansi/undangan | A | Mengundang admin (`email`, `nama_instansi`, `jenis`, `domain_surel`); `kode` hanya ada di balasan ini, `terkirim` menandai emailnya sudah dikirim |
 | POST | /admin/instansi/admin/{id}/cabut | A | Mencabut peran (`alasan`, `peran_baru`) |
 | GET | /admin/lupa-sandi | A | Permintaan atur ulang kata sandi |
-| POST | /admin/lupa-sandi/{id}/terbitkan | A | Membuat kode; kode lama batal |
+| POST | /admin/lupa-sandi/{id}/terbitkan | A | Membuat kode dan mengirimnya; kode lama batal. Balasan sama dengan undangan |
 | DELETE | /admin/kode-akses/{id} | A | Membatalkan undangan atau menutup permintaan |
 
 ## Data dosen instansi

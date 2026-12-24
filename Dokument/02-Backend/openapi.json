@@ -444,7 +444,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Amplop_Kosong_"
+         "$ref": "#/components/schemas/Amplop_LupaSandiOut_"
         }
        }
       }
@@ -5269,6 +5269,33 @@
     ],
     "title": "Amplop[Kosong]"
    },
+   "Amplop_LupaSandiOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/LupaSandiOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[LupaSandiOut]"
+   },
    "Amplop_MemoriOut_": {
     "properties": {
      "success": {
@@ -8500,6 +8527,11 @@
      "kode": {
       "type": "string",
       "title": "Kode"
+     },
+     "terkirim": {
+      "type": "boolean",
+      "title": "Terkirim",
+      "default": false
      }
     },
     "type": "object",
@@ -8609,6 +8641,20 @@
     },
     "type": "object",
     "title": "Kosong"
+   },
+   "LupaSandiOut": {
+    "properties": {
+     "otomatis": {
+      "type": "boolean",
+      "title": "Otomatis"
+     }
+    },
+    "type": "object",
+    "required": [
+     "otomatis"
+    ],
+    "title": "LupaSandiOut",
+    "description": "Sama untuk email yang terdaftar maupun tidak."
    },
    "ManualIn": {
     "properties": {

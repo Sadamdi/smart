@@ -35,7 +35,9 @@ Setiap komponen punya `.env.example` yang masuk repo (tanpa nilai rahasia) dan `
 | AI_BATAS_HARIAN_PEMANTAU | backend | Batas panggilan AI per hari untuk pemantau, validasi, dan pelengkapan data (bawaan 400) |
 | PENJADWAL_AKTIF, PANTAU_BATAS_PER_PUTARAN | backend | Penjadwal di dalam aplikasi dan jumlah sumber per putaran pemantauan (bawaan 12) |
 | FCM_CREDENTIALS_PATH | backend | Berkas kredensial push; di luar repo |
-| SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_DARI | backend | Pengiriman surel |
+| SUREL_KUNCI | backend, web | Kunci tanda tangan titipan email; nilainya sama di keduanya. Kosong berarti email mati |
+| WEB_URL | backend | Alamat web, dipakai untuk tautan di email dan titipan pengiriman |
+| SMTP_USER, SMTP_PASSWORD | web (Vercel) | Alamat Gmail SMART dan sandi aplikasinya |
 | CRAWLER_JEDA_DETIK | crawler | Jeda antarpermintaan bawaan |
 | NEXT_PUBLIC_API_URL | web | Alamat API |
 | API_BASE_URL | mobile | Lewat `--dart-define` |
