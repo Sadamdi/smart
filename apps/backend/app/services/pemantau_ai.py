@@ -375,9 +375,11 @@ def validasi_beasiswa(
     teks: str | None = None,
     indeks: IndeksGanda | None = None,
     pakai_ai: bool = True,
+    data: dict | None = None,
 ) -> str:
     """Memvalidasi satu beasiswa: dengan aturan bila lamannya jelas (validasi_aturan), selain itu dengan AI.
     Hasilnya 'terbit', 'kedaluwarsa', 'ditolak', atau 'menunggu'; 'butuh_ai' bila pakai_ai salah dan aturan tidak cukup.
+    `data` diisi bila lamannya sudah dibaca dengan aturan oleh pemanggil (temuan_portal).
 
     Bila `indeks` (beasiswa terbit) diberikan, beasiswa yang ternyata program yang sama dengan yang sudah terbit ditolak
     sebagai ganda, karena nama resminya baru diketahui setelah laman dibaca.
@@ -387,7 +389,6 @@ def validasi_beasiswa(
     from app.services import validasi_aturan
 
     tautan_baru: str | None = None
-    data: dict | None = None
     if teks is None:
         try:
             dokumen = laman.ambil_dokumen(b.tautan_resmi, maks=POTONGAN * POTONGAN_MAKS)

@@ -5,10 +5,12 @@ tetap satu jalur. Bila satu saja syarat di bawah tidak terpenuhi, hasilnya None 
 lebih merugikan daripada satu panggilan AI, jadi aturannya sengaja ketat."""
 
 import re
+from dataclasses import dataclass, field
 from datetime import date
+from html import unescape
 
 from app.models import Beasiswa
-from app.rekomendasi.penyelenggara import tebak_negara
+from app.rekomendasi.penyelenggara import portal, tebak_negara
 from app.rekomendasi.sasaran import TERMASUK_WNI, nama_generik
 from app.rekomendasi.tautan import kata_pembeda
 from app.services import laman, urai
@@ -20,6 +22,10 @@ _DAFTAR = re.compile(
     r"|\bscholarships and\b|\bnews\b|\bfaq\b|scholarships$|\bkumpulan\b|\bopportunities\b",
     re.IGNORECASE,
 )
+_LEMBAGA = re.compile(
+    r"(?i:universi|universitas|institut|college|school|foundation|yayasan|stiftung|ministry|kementerian|embassy|kedutaan|council"
+    r"|academy|akademi|politeknik|polytechnic|cent(er|re)|society|association)|\b[A-Z]{2,6}\b"
+)
 _WARGA = re.compile(
     r"\bcitizen|\bnational(s|ity|ities)?\b|warga negara|\bresidents? (of|in)\b"
     r"|passport holder|\bdomicil|\bdomisili|\bpenduduk\b|\bputra daerah\b",
@@ -27,21 +33,52 @@ _WARGA = re.compile(
 )
 
 
-def _terbuka_wni(b: Beasiswa, hasil: dict) -> bool:
+@dataclass
+class Petunjuk:
+    """Keterangan dari sumber kedua (portal informasi) tentang program yang sama. Hanya menguatkan, tidak menggantikan laman
+    resmi: tenggatnya dipakai bila tanggal itu juga tertulis di laman resmi."""
+
+    penyelenggara: str | None = None
+    jenjang: list[str] | None = None
+    terbuka_wni: bool = False
+    tenggat: set[date] = field(default_factory=set)
+
+
+def nama_situs(html: str, judul: str) -> str | None:
+    """Nama lembaga pemilik situs: og:site_name, atau bagian akhir judul laman ("... | University of Bath")."""
+    m = re.search(
+        r"""<meta[^>]+property=["']og:site_name["'][^>]*?content=["']([^"']{3,80})["']""", html, re.IGNORECASE
+    ) or re.search(r"""<meta[^>]+content=["']([^"']{3,80})["'][^>]*?property=["']og:site_name["']""", html, re.IGNORECASE)
+    calon = [unescape(m.group(1))] if m else []
+    ruas = re.split(r"\s+[|–—-]\s+", judul)
+    if len(ruas) > 1:
+        calon.append(ruas[-1])
+    for c in map(urai.rapi, calon):
+        if 3 <= len(c) <= 70 and _LEMBAGA.search(c) and not _BEASISWA.search(c):
+            return c
+    return None
+
+
+def _terbuka_wni(b: Beasiswa, hasil: dict, petunjuk: Petunjuk | None = None) -> bool:
     """Laman menyatakan terbuka untuk WNI, atau penyelenggaranya Indonesia, dan tidak ada pembatasan lain."""
     syarat = [f"{x['judul']} {x['teks']}" for x in hasil.get("syarat", [])]
     if any(_WARGA.search(t) and not TERMASUK_WNI.search(t) for t in syarat):
         return False
     if tebak_negara(b.nama, b.penyelenggara, b.tautan_resmi, b.negara) == "Indonesia":
         return True
-    return any(TERMASUK_WNI.search(t) for t in [b.nama, *syarat])
+    return bool(petunjuk and petunjuk.terbuka_wni) or any(TERMASUK_WNI.search(t) for t in [b.nama, *syarat])
 
 
-def baca(b: Beasiswa, dokumen: laman.Dokumen, hari_ini: date) -> dict | None:
+def baca(b: Beasiswa, dokumen: laman.Dokumen, hari_ini: date, petunjuk: Petunjuk | None = None) -> dict | None:
     """Data beasiswa bila lamannya jelas, atau None bila perlu dibaca AI."""
-    if not dokumen.html or not b.penyelenggara or nama_generik(b.nama) or _DAFTAR.search(b.nama):
+    if not dokumen.html or nama_generik(b.nama) or _DAFTAR.search(b.nama):
         return None
     judul, blok = urai.pecah(dokumen.html)
+    penyelenggara = b.penyelenggara or (petunjuk and petunjuk.penyelenggara)
+    if not penyelenggara and not portal(b.tautan_resmi):
+        penyelenggara = nama_situs(dokumen.html, judul)
+    if not penyelenggara:
+        return None
     hasil = urai.urai(blok, hari_ini)
     h1 = [x.teks for x in blok if x.jenis == "judul" and x.tingkat == 1]
     kepala = " ".join([judul, *h1[:2]]).lower()
@@ -50,14 +87,18 @@ def baca(b: Beasiswa, dokumen: laman.Dokumen, hari_ini: date) -> dict | None:
         return None
     if not kata or sum(k in kepala for k in kata) < min(2, len(kata)):
         return None
-    jenjang = b.jenjang or jenjang_dari_nama(b.nama) or jenjang_dari_nama(kepala)
-    if not jenjang or not _terbuka_wni(b, hasil):
+    jenjang = b.jenjang or jenjang_dari_nama(b.nama) or jenjang_dari_nama(kepala) or (petunjuk and petunjuk.jenjang)
+    if not jenjang or not _terbuka_wni(b, hasil, petunjuk):
         return None
     tenggat = hasil.get("_tenggat") or hasil.get("_lewat")
+    mendatang = {d for x in blok for d, _ in urai.tanggal_pada(x.teks) if d >= hari_ini}
+    if petunjuk and tenggat is None and len(sama := petunjuk.tenggat & mendatang) == 1:
+        tenggat = sama.pop()  # dua sumber menyebut tanggal yang sama
     if tenggat is None and any(d >= hari_ini for x in hasil.get("jadwal", []) for d, _ in urai.tanggal_pada(x["teks"])):
         return None  # ada tanggal mendatang tetapi batasnya meragukan
     return {
         "ini_beasiswa": True,
+        "penyelenggara": penyelenggara,
         "manfaat": ". ".join(x.rstrip(".") for x in hasil.get("manfaat", [])[:4]) or None,
         "jenjang": jenjang,
         "berkas": [x for x in hasil.get("berkas", []) if len(x) <= 120],

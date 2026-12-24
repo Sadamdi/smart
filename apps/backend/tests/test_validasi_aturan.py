@@ -29,6 +29,7 @@ def test_laman_jelas_terbaca_tanpa_ai():
         d["jenjang"] == ["S2"] and d["_tenggat"] == date(2027, 3, 1) and d["manfaat"] == "Full tuition fees. Monthly stipend"
     )
     assert d["_syarat"] == [("ipk_minimum", {"nilai": 3.25})]
+    assert _baca(penyelenggara=None)["penyelenggara"] == "Universitas Contoh"  # dari judul situs
     assert _baca(tenggat="Application deadline: 1 March 2026")["_tenggat"] == date(2026, 3, 1)  # sudah tutup
 
 
@@ -40,7 +41,6 @@ def test_laman_jelas_terbaca_tanpa_ai():
         {"tenggat": "Round 1 deadline: 1 March 2027. Round 2 deadline: 1 May 2027"},  # batas meragukan
         {"nama": "Top 10 Master Scholarships"},  # artikel daftar
         {"nama": "Beasiswa Garuda Nusantara Magister"},  # laman membahas program lain
-        {"penyelenggara": None},
     ],
 )
 def test_yang_meragukan_diserahkan_ke_ai(ubah):
