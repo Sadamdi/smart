@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const kirim = vi.hoisted(() => vi.fn());
@@ -26,7 +26,7 @@ beforeEach(() => {
   kirim.mockReset().mockResolvedValue({});
   vi.stubEnv("SUREL_KUNCI", "kunci-uji");
   vi.stubEnv("SMTP_USER", "smart@example.com");
-  vi.stubEnv("SMTP_PASSWORD", "sandi-uji");
+  vi.stubEnv("SMTP_PASSWORD", randomUUID());
 });
 
 describe("pengantar email", () => {
