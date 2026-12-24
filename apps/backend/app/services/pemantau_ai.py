@@ -36,6 +36,7 @@ from app.rekomendasi.sasaran import (
     nama_generik,
     penyelenggara_tertulis,
 )
+from app.rekomendasi.tautan import alamat_umum, alamat_umum_portal, isi_memuat_program, situs_program
 from app.rekomendasi.wilayah import negara_kanonik
 from app.services import laman, llm
 from app.services.admin import periksa_boleh_terbit
@@ -347,7 +348,7 @@ def tautan_detail(teks: str, nama: str, dasar: str) -> str | None:
     terbaik, skor_terbaik = None, 0.0
     for m in re.finditer(r"([^\n\[\]]{4,200}?)\s*\[(https?://[^\]\s]+)\]", teks):
         url = m.group(2)
-        if url.rstrip("/") == dasar.rstrip("/") or _media_sosial(url):
+        if url.split("#")[0].rstrip("/") == dasar.split("#")[0].rstrip("/") or _media_sosial(url) or alamat_umum(url):
             continue
         skor = len(kata & set(re.findall(r"[a-z0-9]{3,}", m.group(1).lower()))) / len(kata)
         if skor > skor_terbaik:
@@ -375,15 +376,15 @@ def validasi_beasiswa(
         try:
             penuh = laman.ambil_teks(b.tautan_resmi, maks=POTONGAN * POTONGAN_MAKS)
             teks = _cuplikan(penuh, b.nama)
-            if b.nama.lower()[:40] not in penuh.lower():
-                # Tautan hanya beranda atau laman daftar: ikuti tautan yang jangkarnya cocok dengan nama beasiswa.
+            if alamat_umum(b.tautan_resmi) or b.nama.lower()[:40] not in penuh.lower():
+                # Beranda atau laman daftar, walau menyebut namanya: ikuti tautan yang jangkarnya cocok dengan nama itu.
                 detail = tautan_detail(penuh, b.nama, b.tautan_resmi)
                 if detail:
                     try:
                         isi = laman.ambil_teks(detail, maks=POTONGAN * POTONGAN_MAKS)
                     except laman.LamanGagal:
                         isi = ""
-                    if len(isi) >= 80:
+                    if len(isi) >= 80 and isi_memuat_program(b.nama, isi):
                         teks, tautan_baru = _cuplikan(isi, b.nama), detail
         except laman.LamanGagal as exc:
             if exc.permanen:  # laman menolak robot: keluar dari daftar dan tidak dicoba lagi
@@ -430,7 +431,10 @@ def validasi_beasiswa(
     resmi = data.get("tautan_penyelenggara")
     if isinstance(resmi, str) and resmi.startswith(("http://", "https://")) and f"[{resmi}]" in teks:
         if urlparse(resmi).netloc != urlparse(b.tautan_resmi).netloc and not _media_sosial(resmi):
-            b.tautan_resmi = resmi  # tautan resmi penyelenggara menggantikan tautan artikel agregator
+            # Laman program di situs penyelenggara menggantikan artikel portal. Beranda penyelenggara tidak: pengguna
+            # justru kehilangan laman yang menjelaskan beasiswanya.
+            if not alamat_umum(resmi) or situs_program(resmi, b.nama):
+                b.tautan_resmi = resmi
     if not b.penyelenggara and isinstance(data.get("penyelenggara"), str):
         b.penyelenggara = rapikan_penyelenggara(data["penyelenggara"].strip()[:200]) or None
     if nama_generik(b.nama):
@@ -456,7 +460,7 @@ def validasi_beasiswa(
     if b.jenjang and not any(j == "jenjang" for j, _ in syarat):
         syarat.append(("jenjang", {"nilai": list(b.jenjang)}))  # jenjang beasiswa menjadi syarat terukur
     _simpan_syarat(sesi, b, syarat, (data.get("berkas") or [])[:15])
-    masalah = masalah_tautan_atau_jenjang(b.tautan_resmi, b.nama)
+    masalah = masalah_tautan_atau_jenjang(b.tautan_resmi, b.nama, teks)
     if masalah:
         return _selesai(b, "menunggu", f"Validasi: {masalah}. Perlu diperiksa admin.")
     bukan_wni = alasan_tidak_terbuka_wni(b.nama, data, syarat, teks, b.negara)
@@ -511,7 +515,6 @@ _JENIS_SYARAT = {
 }
 
 
-_PORTAL_AGREGATOR = ("indbeasiswa.com", "infobeasiswa.id", "beasiswa.id")
 _NON_KULIAH = re.compile(r"\b(SMA|SMP|SD|SMK)\b|pelajar kelas|\bsiswa\b", re.IGNORECASE)
 _KULIAH = re.compile(r"mahasiswa|\b(D3|D4|S1|S2|S3)\b|kuliah|sarjana|magister|doktor", re.IGNORECASE)
 
@@ -540,12 +543,12 @@ def alasan_tidak_terbuka_wni(
     return None
 
 
-def masalah_tautan_atau_jenjang(url: str, nama: str) -> str | None:
-    """Alasan penolakan bila tautan hanya beranda portal agregator atau beasiswa bukan jenjang kuliah."""
-    p = urlparse(url or "")
-    host = p.netloc.lower().removeprefix("www.")
-    if any(host == d or host.endswith("." + d) for d in _PORTAL_AGREGATOR) and p.path.strip("/") == "":
-        return "tautan hanya beranda portal agregator, bukan laman beasiswanya"
+def masalah_tautan_atau_jenjang(url: str, nama: str, teks: str = "") -> str | None:
+    """Alasan penolakan bila tautan tidak membuka beasiswanya langsung atau beasiswa bukan jenjang kuliah."""
+    if alamat_umum_portal(url):
+        return "tautan hanya beranda atau daftar portal informasi, bukan laman beasiswanya"
+    if alamat_umum(url) and not situs_program(url, nama) and not isi_memuat_program(nama, teks):
+        return "tautan hanya beranda atau laman daftar, bukan laman beasiswanya"
     if _NON_KULIAH.search(nama or "") and not _KULIAH.search(nama or ""):
         return "beasiswa ini bukan untuk jenjang perkuliahan"
     return None
