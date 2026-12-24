@@ -10,6 +10,8 @@ from app.repositories.dosen_instansi import DosenInstansiRepo
 from app.repositories.instansi import InstansiRepo
 from app.schemas.common import Amplop, Kosong
 from app.schemas.instansi import (
+    DosenInstansiIn,
+    DosenInstansiOut,
     HalamanDosenOut,
     HasilUnggahOut,
     KeputusanIn,
@@ -68,23 +70,46 @@ def daftar_dosen(
     return Amplop(data=data_dosen.halaman(repo, admin, cari, halaman, per_halaman))
 
 
-@router.get("/dosen/templat", summary="Templat CSV unggah massal data dosen")
-def templat(_: AdminInstansi) -> Response:
-    return Response(
-        content=data_dosen.TEMPLAT_CSV.encode("utf-8-sig"),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="templat-data-dosen.csv"'},
-    )
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _unduhan(isi: bytes, nama: str, tipe: str = XLSX) -> Response:
+    kepala = {"Content-Disposition": f'attachment; filename="{nama}"', "Cache-Control": "private, no-store"}
+    return Response(content=isi, media_type=tipe, headers=kepala)
+
+
+@router.get("/dosen/templat", summary="Templat unggah massal data dosen (CSV atau XLSX)", response_class=Response)
+def templat(_: AdminInstansi, bentuk: Literal["csv", "xlsx"] = "csv") -> Response:
+    if bentuk == "xlsx":
+        return _unduhan(data_dosen.templat_xlsx(), "templat-data-dosen.xlsx")
+    return _unduhan(data_dosen.TEMPLAT_CSV.encode("utf-8-sig"), "templat-data-dosen.csv", "text/csv; charset=utf-8")
+
+
+@router.get("/dosen/ekspor", summary="Unduh semua data dosen instansi saya (XLSX)", response_class=Response)
+def ekspor(admin: AdminInstansi, repo: DosenRepoDep) -> Response:
+    return _unduhan(data_dosen.ekspor(repo, admin), "data-dosen.xlsx")
+
+
+@router.post("/dosen", status_code=201, summary="Tambah satu dosen")
+def tambah_dosen(data: DosenInstansiIn, admin: AdminInstansi, repo: DosenRepoDep) -> Amplop[DosenInstansiOut]:
+    return Amplop(data=data_dosen.tambah_satu(repo, admin, data))
+
+
+@router.put("/dosen/{dosen_id}", summary="Ubah satu dosen")
+def ubah_dosen(
+    dosen_id: uuid.UUID, data: DosenInstansiIn, admin: AdminInstansi, repo: DosenRepoDep
+) -> Amplop[DosenInstansiOut]:
+    return Amplop(data=data_dosen.ubah_satu(repo, admin, dosen_id, data))
 
 
 @router.post("/dosen/unggah", summary="Pratinjau atau simpan unggahan massal CSV atau XLSX (maksimal 2 MB)")
-async def unggah_dosen(
+def unggah_dosen(
     admin: AdminInstansi,
     repo: DosenRepoDep,
     berkas: Annotated[UploadFile, File()],
     simpan: bool = False,
 ) -> Amplop[HasilUnggahOut]:
-    isi = await berkas.read(berkas_tabel.UKURAN_MAKS + 1)
+    isi = berkas.file.read(berkas_tabel.UKURAN_MAKS + 1)
     return Amplop(data=data_dosen.unggah(repo, admin, berkas.filename or "unggahan", isi, simpan))
 
 

@@ -18,7 +18,7 @@ def mfa_sampai_baru() -> int:
     return int(time.time()) + MFA_JAM * 3600
 
 
-def _token(pengguna: Pengguna, settings: Settings, mfa_sampai: int | None = None) -> TokenOut:
+def token_untuk(pengguna: Pengguna, settings: Settings, mfa_sampai: int | None = None) -> TokenOut:
     versi = pengguna.versi_token or 0
     return TokenOut(
         token_akses=buat_token(pengguna.id, versi, AKSES, settings, mfa_sampai=mfa_sampai),
@@ -44,7 +44,7 @@ def daftar(repo: PenggunaRepo, data: DaftarIn, settings: Settings) -> tuple[Peng
         preferensi_notifikasi={"email": True, "push": True},
     )
     pengguna = repo.tambah(pengguna)
-    return pengguna, _token(pengguna, settings)
+    return pengguna, token_untuk(pengguna, settings)
 
 
 def masuk(repo: PenggunaRepo, data: MasukIn, settings: Settings, pembatas: PembatasPercobaan) -> TokenOut:
@@ -57,7 +57,7 @@ def masuk(repo: PenggunaRepo, data: MasukIn, settings: Settings, pembatas: Pemba
         pembatas.catat_gagal(email)
         raise Unauthorized("Email atau kata sandi salah")
     pembatas.reset(email)
-    return _token(pengguna, settings)
+    return token_untuk(pengguna, settings)
 
 
 def sesi_dari_token(repo: PenggunaRepo, token: str, jenis: str, settings: Settings) -> tuple[Pengguna, int | None]:
@@ -79,7 +79,7 @@ def segarkan(repo: PenggunaRepo, token_penyegar: str, settings: Settings) -> Tok
     # Status verifikasi dua langkah ikut dibawa sampai batas waktunya, agar admin tidak memasukkan kode setiap token
     # akses diperbarui.
     pengguna, mfa_sampai = sesi_dari_token(repo, token_penyegar, PENYEGAR, settings)
-    return _token(pengguna, settings, mfa_sampai)
+    return token_untuk(pengguna, settings, mfa_sampai)
 
 
 def keluar(repo: PenggunaRepo, pengguna: Pengguna) -> None:
@@ -92,7 +92,7 @@ def ganti_kata_sandi(repo: PenggunaRepo, pengguna: Pengguna, data: GantiSandiIn,
         raise Forbidden("Kata sandi lama salah")
     pengguna.kata_sandi = hash_sandi(data.kata_sandi_baru)
     pengguna = repo.naikkan_versi(pengguna)
-    return _token(pengguna, settings)
+    return token_untuk(pengguna, settings)
 
 
 def ganti_email(repo: PenggunaRepo, pengguna: Pengguna, data: GantiEmailIn, settings: Settings) -> TokenOut:
@@ -104,7 +104,7 @@ def ganti_email(repo: PenggunaRepo, pengguna: Pengguna, data: GantiEmailIn, sett
         raise Conflict("Email sudah dipakai akun lain")
     pengguna.email = email
     pengguna = repo.naikkan_versi(pengguna)
-    return _token(pengguna, settings)
+    return token_untuk(pengguna, settings)
 
 
 def hapus_akun(repo: PenggunaRepo, pengguna: Pengguna, settings: Settings) -> None:

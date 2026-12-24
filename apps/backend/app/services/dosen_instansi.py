@@ -1,8 +1,9 @@
 """Data dosen milik admin instansi: unggah massal CSV atau XLSX, daftar, hapus, dan ringkasan.
 
+Admin juga dapat menambah atau mengubah satu dosen, dan mengunduh datanya dalam bentuk yang bisa diunggah kembali.
 Unggahan selalu dipratinjau dulu. Penyimpanan bersifat semua atau tidak sama sekali: bila ada satu baris bermasalah,
 tidak ada baris yang disimpan, sehingga data instansi tidak pernah tersimpan setengah. Baris dengan NIDN atau NUPTK yang
-sudah ada di instansi diperbarui, bukan digandakan.
+sudah ada di instansi diperbarui, bukan digandakan; sel yang dikosongkan tidak menghapus isian lama.
 """
 
 import re
@@ -12,11 +13,12 @@ from collections.abc import Iterable
 
 from email_validator import EmailNotValidError, validate_email
 
-from app.core.errors import Forbidden, NotFound, ValidationFailed
+from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import DosenInstansi, LogAudit, Pengguna
 from app.repositories.dosen_instansi import DosenInstansiRepo
 from app.schemas.dosen import PANJANG_IDENTITAS
 from app.schemas.instansi import (
+    DosenInstansiIn,
     DosenInstansiOut,
     GalatBaris,
     HalamanDosenOut,
@@ -77,12 +79,60 @@ _JENJANG = {
     "postdoktoral": "pascadoktoral",
 }
 
-TEMPLAT_CSV = (
-    ";".join(KOLOM)
-    + "\n"
-    + "Dr. Siti Contoh;siti@kampus.ac.id;0012345678;Teknik Informatika;Lektor;S2;Informatika;"
-    + "sistem rekomendasi, pemrosesan bahasa alami;S3\n"
-)
+LABEL = {
+    "nama": "Nama",
+    "email": "Email",
+    "nidn_atau_nuptk": "NIDN atau NUPTK",
+    "program_studi": "Program studi",
+    "jabatan_fungsional": "Jabatan fungsional",
+    "pendidikan_terakhir": "Pendidikan terakhir",
+    "bidang_ilmu": "Bidang ilmu",
+    "minat_riset": "Minat riset",
+    "jenjang_target": "Jenjang target",
+}
+# Baris contoh pada templat. Bila lupa dihapus, baris ini dilewati supaya tidak tersimpan sebagai dosen sungguhan.
+CONTOH = {
+    "nama": "Dr. Siti Contoh",
+    "email": "siti@kampus.ac.id",
+    "nidn_atau_nuptk": "0012345678",
+    "program_studi": "Teknik Informatika",
+    "jabatan_fungsional": "Lektor",
+    "pendidikan_terakhir": "S2",
+    "bidang_ilmu": "Informatika",
+    "minat_riset": "sistem rekomendasi, pemrosesan bahasa alami",
+    "jenjang_target": "S3",
+}
+_PETUNJUK = {
+    "nama": "Wajib. Nama lengkap beserta gelar.",
+    "email": "Boleh kosong. Email kampus lebih baik.",
+    "nidn_atau_nuptk": "Wajib. NIDN 10 digit atau NUPTK 16 digit, termasuk angka nol di depan.",
+    "program_studi": "Boleh kosong.",
+    "jabatan_fungsional": "Boleh kosong. Contoh: Asisten Ahli, Lektor, Lektor Kepala, Guru Besar.",
+    "pendidikan_terakhir": "Boleh kosong. Contoh: S2 atau S3.",
+    "bidang_ilmu": "Boleh kosong.",
+    "minat_riset": f"Boleh kosong. Pisahkan dengan koma, paling banyak {MINAT_MAKS}.",
+    "jenjang_target": "Boleh kosong. Pilih S2, S3, atau pascadoktoral.",
+}
+_LEBAR = [30, 28, 20, 24, 20, 20, 22, 40, 16]
+
+TEMPLAT_CSV = ";".join(LABEL.values()) + "\n" + ";".join(CONTOH.values()) + "\n"
+
+
+def _buku(baris: list[list[str]]) -> bytes:
+    petunjuk = [["Kolom", "Cara mengisi", "Contoh"]] + [[LABEL[k], _PETUNJUK[k], CONTOH[k]] for k in KOLOM]
+    petunjuk.append(["Setelah diisi", "Simpan, lalu unggah di menu Unggah Massal. Lembar ini tidak ikut dibaca.", ""])
+    pilihan = {KOLOM.index("jenjang_target"): ["S2", "S3", "pascadoktoral"]}
+    return berkas_tabel.tulis_xlsx(
+        [
+            ("Data dosen", [list(LABEL.values()), *baris], _LEBAR, 2, pilihan),
+            ("Petunjuk", petunjuk, [24, 70, 44], 3, {}),
+        ]
+    )
+
+
+def templat_xlsx() -> bytes:
+    """Templat kosong. Kolomnya berformat teks sehingga Excel tidak membuang angka nol di depan NIDN."""
+    return _buku([])
 
 
 def instansi_milik(pengguna: Pengguna) -> uuid.UUID:
@@ -107,13 +157,17 @@ def _jenjang(teks: str) -> str | None:
 
 
 def _identitas(teks: str, angka: bool) -> tuple[str, str] | str:
-    nomor = re.sub(r"[\s.\-]", "", teks)
+    nomor = re.sub(r"[\s.\-']", "", teks)
+    if re.fullmatch(r"\d[.,]?\d*E\+?\d+", teks.strip(), re.IGNORECASE):
+        return "Excel mengubah nomor ini menjadi bentuk 1,23E+15. Pakai templat Excel dari SMART lalu ketik ulang nomornya"
+    if not nomor:
+        return "NIDN atau NUPTK wajib diisi"
     if not nomor.isdigit():
         return "NIDN atau NUPTK hanya boleh berisi angka"
     if angka and len(nomor) > 15:
         return "Excel membulatkan angka 16 digit. Ubah format kolom NIDN atau NUPTK menjadi Teks lalu ketik ulang"
-    if angka and len(nomor) in (8, 9):
-        return "Angka nol di depan hilang. Ubah format kolom NIDN atau NUPTK menjadi Teks lalu ketik ulang"
+    if len(nomor) in (8, 9):
+        return "Angka nol di depan NIDN hilang. Pakai templat Excel dari SMART atau ubah format kolomnya menjadi Teks"
     for jenis, panjang in PANJANG_IDENTITAS.items():
         if len(nomor) == panjang:
             return jenis, nomor
@@ -128,31 +182,42 @@ def _teks_pendek(nilai: str) -> str | None:
 def periksa(baris: list[berkas_tabel.Baris]) -> tuple[list[DosenInstansi], list[GalatBaris], list[str], int]:
     """Mengubah baris mentah menjadi data dosen. Nomor baris mengikuti nomor baris di spreadsheet (judul = baris 1)."""
     peringatan: list[str] = []
+    awal = 1
     while baris and not any(t for t, _ in baris[0]):
         baris = baris[1:]
+        awal += 1
     if not baris:
         raise ValidationFailed("Berkas tidak memiliki baris judul")
     judul = [_kunci_kolom(t) for t, _ in baris[0]]
     posisi = {k: i for i, k in reversed(list(enumerate(judul))) if k in KOLOM}
+    letak_nomor = [i for i, k in enumerate(judul) if k == "nidn_atau_nuptk"]  # NIDN dan NUPTK boleh dua kolom
     hilang = [k for k in WAJIB if k not in posisi]
     if hilang:
-        raise ValidationFailed(f"Kolom wajib tidak ditemukan: {', '.join(hilang)}. Unduh templat untuk contoh judul kolom")
+        raise ValidationFailed(
+            f"Kolom wajib tidak ditemukan: {', '.join(LABEL[k] for k in hilang)}. Unduh templat untuk contoh judul kolom"
+        )
     asing = sorted({t for t, _ in baris[0] if t and _kunci_kolom(t) not in KOLOM})
     if asing:
         peringatan.append(f"Kolom diabaikan: {', '.join(asing)}")
 
-    isi = [(no, b) for no, b in enumerate(baris[1:], start=2) if any(t for t, _ in b)]
+    isi = [(no, b) for no, b in enumerate(baris[1:], start=awal + 1) if any(t for t, _ in b)]
     if len(isi) > BARIS_MAKS:
         raise ValidationFailed(f"Paling banyak {BARIS_MAKS} baris dosen per berkas")
 
     hasil: list[DosenInstansi] = []
     galat: list[GalatBaris] = []
     terlihat: dict[tuple[str, str], int] = {}
+    dilewati = 0
     for no, b in isi:
 
         def sel(kolom: str, b: berkas_tabel.Baris = b) -> tuple[str, bool]:
             i = posisi.get(kolom)
             return b[i] if i is not None and i < len(b) else ("", False)
+
+        if (sel("nama")[0], sel("nidn_atau_nuptk")[0]) == (CONTOH["nama"], CONTOH["nidn_atau_nuptk"]):
+            peringatan.append(f"Baris {no} dilewati karena masih berisi contoh dari templat")
+            dilewati += 1
+            continue
 
         def salah(kolom: str | None, pesan: str, no: int = no) -> None:
             galat.append(GalatBaris(baris=no, kolom=kolom, pesan=pesan))
@@ -161,7 +226,7 @@ def periksa(baris: list[berkas_tabel.Baris]) -> tuple[list[DosenInstansi], list[
         nama = _teks_pendek(sel("nama")[0])
         if not nama or len(nama) < 2:
             salah("nama", "Nama wajib diisi")
-        ident = _identitas(*sel("nidn_atau_nuptk"))
+        ident = _identitas(*next((b[i] for i in letak_nomor if i < len(b) and b[i][0]), ("", False)))
         if isinstance(ident, str):
             salah("nidn_atau_nuptk", ident)
         elif ident in terlihat:
@@ -197,9 +262,9 @@ def periksa(baris: list[berkas_tabel.Baris]) -> tuple[list[DosenInstansi], list[
                     jenjang_target=jenjang,
                 )
             )
-    if not isi:
-        raise ValidationFailed("Berkas tidak memiliki baris data dosen")
-    return hasil, galat, peringatan, len(isi)
+    if len(isi) == dilewati:
+        raise ValidationFailed("Berkas belum berisi data dosen. Isi satu baris untuk satu dosen di bawah judul kolom")
+    return hasil, galat, peringatan, len(isi) - dilewati
 
 
 _KOLOM_DATA = (
@@ -229,7 +294,8 @@ def unggah(repo: DosenInstansiRepo, admin: Pengguna, nama_berkas: str, isi: byte
         for d in lama:
             target = ada[(d.jenis_identitas, d.nomor_identitas)]
             for kolom in _KOLOM_DATA:
-                setattr(target, kolom, getattr(d, kolom))
+                if (nilai := getattr(d, kolom)) is not None:  # sel kosong tidak menghapus isian lama
+                    setattr(target, kolom, nilai)
             target.diunggah_oleh = admin.id
         repo.tambah(*baru)
         repo.tambah(
@@ -253,8 +319,81 @@ def unggah(repo: DosenInstansiRepo, admin: Pengguna, nama_berkas: str, isi: byte
         galat=galat[:GALAT_MAKS],
         peringatan=peringatan
         + ([f"Ditampilkan {GALAT_MAKS} galat pertama dari {len(galat)}"] if len(galat) > GALAT_MAKS else []),
-        pratinjau=[DosenInstansiOut.model_validate(d) for d in data[:PRATINJAU]],
+        pratinjau=[
+            DosenInstansiOut.model_validate(d).model_copy(
+                update={"sudah_ada": (d.jenis_identitas, d.nomor_identitas) in ada}
+            )
+            for d in data[:PRATINJAU]
+        ],
     )
+
+
+def _dari_isian(isian: DosenInstansiIn) -> DosenInstansi:
+    """Satu isian formulir diperiksa dengan aturan yang sama seperti satu baris berkas."""
+    nilai = isian.model_dump()
+    nilai["minat_riset"] = ", ".join(isian.minat_riset or [])
+    baris = [[(LABEL[k], False) for k in KOLOM], [(str(nilai[k] or ""), False) for k in KOLOM]]
+    data, galat, _, _ = periksa(baris)
+    if galat:
+        raise ValidationFailed(". ".join(f"{LABEL.get(g.kolom or '', 'Data')}: {g.pesan}" for g in galat))
+    return data[0]
+
+
+def _audit(admin: Pengguna, aksi: str, dosen: DosenInstansi) -> LogAudit:
+    return LogAudit(
+        id=uuid.uuid4(),
+        pelaku_id=admin.id,
+        aksi=aksi,
+        sasaran="dosen_instansi",
+        sasaran_id=dosen.id,
+        instansi_id=dosen.instansi_id,
+        rincian={"jenis_identitas": dosen.jenis_identitas},
+    )
+
+
+def tambah_satu(repo: DosenInstansiRepo, admin: Pengguna, isian: DosenInstansiIn) -> DosenInstansiOut:
+    instansi_id = instansi_milik(admin)
+    dosen = _dari_isian(isian)
+    if (dosen.jenis_identitas, dosen.nomor_identitas) in repo.per_identitas(instansi_id):
+        raise Conflict("Dosen dengan NIDN atau NUPTK ini sudah ada di instansi Anda")
+    dosen.id, dosen.instansi_id, dosen.diunggah_oleh = uuid.uuid4(), instansi_id, admin.id
+    repo.tambah(dosen)
+    repo.tambah(_audit(admin, "tambah_dosen_instansi", dosen))
+    repo.simpan()
+    return DosenInstansiOut.model_validate(dosen)
+
+
+def ubah_satu(repo: DosenInstansiRepo, admin: Pengguna, dosen_id: uuid.UUID, isian: DosenInstansiIn) -> DosenInstansiOut:
+    instansi_id = instansi_milik(admin)
+    dosen = repo.satu(instansi_id, dosen_id)
+    if dosen is None:
+        raise NotFound("Data dosen tidak ditemukan")
+    baru = _dari_isian(isian)
+    kembar = repo.per_identitas(instansi_id).get((baru.jenis_identitas, baru.nomor_identitas))
+    if kembar is not None and kembar.id != dosen.id:
+        raise Conflict("NIDN atau NUPTK ini sudah dipakai dosen lain di instansi Anda")
+    for kolom in ("jenis_identitas", "nomor_identitas", *_KOLOM_DATA):
+        setattr(dosen, kolom, getattr(baru, kolom))
+    repo.tambah(_audit(admin, "ubah_dosen_instansi", dosen))
+    repo.simpan()
+    return DosenInstansiOut.model_validate(dosen)
+
+
+def ekspor(repo: DosenInstansiRepo, admin: Pengguna) -> bytes:
+    """Semua dosen instansi dalam bentuk templat, sehingga bisa diperbaiki di Excel lalu diunggah kembali."""
+    semua = sorted(repo.semua(instansi_milik(admin)), key=lambda d: d.nama.lower())
+    baris = [
+        [
+            d.nama,
+            d.email or "",
+            d.nomor_identitas,
+            *(getattr(d, k) or "" for k in KOLOM[3:7]),
+            ", ".join(d.minat_riset or []),
+            d.jenjang_target or "",
+        ]
+        for d in semua
+    ]
+    return _buku(baris)
 
 
 def halaman(repo: DosenInstansiRepo, admin: Pengguna, cari: str | None, nomor: int, per: int) -> HalamanDosenOut:
@@ -271,17 +410,7 @@ def hapus(repo: DosenInstansiRepo, admin: Pengguna, dosen_id: uuid.UUID) -> None
     if dosen is None:
         raise NotFound("Data dosen tidak ditemukan")
     repo.hapus(dosen)
-    repo.tambah(
-        LogAudit(
-            id=uuid.uuid4(),
-            pelaku_id=admin.id,
-            aksi="hapus_dosen_instansi",
-            sasaran="dosen_instansi",
-            sasaran_id=dosen.id,
-            instansi_id=instansi_id,
-            rincian={"jenis_identitas": dosen.jenis_identitas},
-        )
-    )
+    repo.tambah(_audit(admin, "hapus_dosen_instansi", dosen))
     repo.simpan()
 
 

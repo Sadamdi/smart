@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import UTC, date, datetime
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import (
     admin,
+    akses,
     aktivitas,
     auth,
     beasiswa,
@@ -44,6 +45,7 @@ def _tugas_kedaluwarsa() -> None:
 
     with sesi_baru() as sesi:
         perawatan.tandai_kedaluwarsa(sesi, date.today())
+        perawatan.bersihkan_kode_akses(sesi, datetime.now(UTC))
         sesi.commit()
 
 
@@ -106,6 +108,7 @@ def buat_app() -> FastAPI:
     app.add_middleware(TerowonganMiddleware)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(akses.router, prefix=API_PREFIX)
     app.include_router(dua_langkah.router, prefix=API_PREFIX)
     app.include_router(me.router, prefix=API_PREFIX)
     app.include_router(dosen.router, prefix=API_PREFIX)
@@ -117,6 +120,7 @@ def buat_app() -> FastAPI:
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(memori.router, prefix=API_PREFIX)
     app.include_router(admin.router, prefix=API_PREFIX)
+    app.include_router(akses.router_admin, prefix=API_PREFIX)
     app.include_router(instansi.router, prefix=API_PREFIX)
     app.include_router(instansi.router_admin, prefix=API_PREFIX)
     return app
