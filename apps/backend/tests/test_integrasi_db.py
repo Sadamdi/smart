@@ -220,7 +220,9 @@ def test_pengingat_email_mengikuti_sakelar_dan_tidak_ganda(sesi, monkeypatch):
     sesi.commit()
 
     surat, hasil = [], [False, True]
-    monkeypatch.setattr(surel, "kirim", lambda s, ke, judul, isi, **k: surat.append((ke, judul, isi[1])) or hasil.pop(0))
+    monkeypatch.setattr(
+        surel, "kirim", lambda s, ke, judul, isi, **k: surat.append((ke, judul, k["tenggat"][0]["sisa"])) or hasil.pop(0)
+    )
     assert akt.kirim_pengingat_surel(sesi, uji, hari) == 0  # Gmail menolak: dicoba lagi pada putaran berikutnya
     assert akt.kirim_pengingat_surel(sesi, uji, hari) == 1
     assert akt.kirim_pengingat_surel(sesi, uji, hari) == 0

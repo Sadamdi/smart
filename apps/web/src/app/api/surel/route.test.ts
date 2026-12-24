@@ -38,6 +38,27 @@ describe("pengantar email", () => {
     expect(s.html).toContain(SURAT.kode);
     expect(s.html).not.toContain("<script>");
   });
+  it("menampilkan rincian, tenggat, catatan, dan logo dari alamat situsnya", async () => {
+    const lengkap = {
+      ...SURAT,
+      kode: null,
+      pratinjau: "Dua beasiswa segera ditutup",
+      rincian: [["Akun", "rina@kampus.ac.id"]],
+      tenggat: [{ nama: "Beasiswa <b>Uji</b>", tanggal: "3 Januari 2027", sisa: "Besok" }],
+      catatan: { nada: "awas", teks: "Bukan Anda? Abaikan." },
+      alasan: "Anda menyalakan pengingat.",
+    };
+    expect((await minta(lengkap)).status).toBe(200);
+    const s = kirim.mock.calls[0][0];
+    for (const teks of ["rina@kampus.ac.id", "3 Januari 2027", "Besok", "Bukan Anda? Abaikan.", "Anda menyalakan pengingat."]) {
+      expect(s.html).toContain(teks);
+      expect(s.text).toContain(teks);
+    }
+    expect(s.html).toContain('src="https://smart.test/email/logo.png"');
+    expect(s.html).not.toContain("<b>Uji</b>");
+    expect(s.html).not.toContain("halaman Punya kode");
+    expect((await minta({ ...lengkap, catatan: { nada: "lain", teks: "x" } })).status).toBe(422);
+  });
   it("menolak tanda tangan salah, permintaan basi, dan isi yang tidak sah", async () => {
     expect((await minta(SURAT, { kunci: "lain" })).status).toBe(401);
     expect((await minta(SURAT, { umur: 600 })).status).toBe(401);

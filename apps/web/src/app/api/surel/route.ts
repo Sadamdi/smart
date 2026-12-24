@@ -41,7 +41,7 @@ export async function POST(permintaan: Request) {
         to: surat.data.ke,
         subject: surat.data.judul,
         text: suratTeks(surat.data),
-        html: suratHtml(surat.data),
+        html: suratHtml(surat.data, new URL(permintaan.url).origin),
       });
   } catch (x) {
     // hanya jenis galatnya; pesan aslinya bisa memuat alamat penerima

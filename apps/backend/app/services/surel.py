@@ -10,7 +10,8 @@ import hmac
 import json
 import logging
 import time
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -36,11 +37,28 @@ def kirim(
     kode: str | None = None,
     tautan: str | None = None,
     label: str | None = None,
+    pratinjau: str | None = None,
+    rincian: list[tuple[str, str]] | None = None,
+    tenggat: list[dict[str, str]] | None = None,
+    catatan: tuple[str, str] | None = None,
+    alasan: str | None = None,
 ) -> bool:
-    """True bila Gmail sudah menerima suratnya."""
+    """True bila Gmail sudah menerima suratnya. `catatan` berisi nada (info, awas, bahaya) dan teksnya."""
     if not aktif(settings):
         return False
-    surat = {"ke": ke, "judul": judul, "isi": isi, "kode": kode, "tautan": tautan, "label": label}
+    surat = {
+        "ke": ke,
+        "judul": judul,
+        "isi": isi,
+        "kode": kode,
+        "tautan": tautan,
+        "label": label,
+        "pratinjau": pratinjau,
+        "rincian": rincian,
+        "tenggat": tenggat,
+        "catatan": {"nada": catatan[0], "teks": catatan[1]} if catatan else None,
+        "alasan": alasan,
+    }
     badan = json.dumps(surat, ensure_ascii=False).encode()
     waktu = str(int(time.time()))
     kepala = {
@@ -65,6 +83,18 @@ def _tautan_kode(settings: Settings, kode: str) -> str:
     return f"{settings.web_url.rstrip('/')}/kode#{kode}"
 
 
+_BULAN = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()
+
+
+def _tanggal(t: date) -> str:
+    return f"{t.day} {_BULAN[t.month - 1]} {t.year}"
+
+
+def _sekarang() -> str:
+    kini = datetime.now(ZoneInfo("Asia/Jakarta"))
+    return f"{_tanggal(kini)} pukul {kini:%H.%M} WIB"
+
+
 def undangan(settings: Settings, ke: str, kode: str, nama_instansi: str) -> bool:
     return kirim(
         settings,
@@ -72,12 +102,15 @@ def undangan(settings: Settings, ke: str, kode: str, nama_instansi: str) -> bool
         f"Undangan admin {nama_instansi} di SMART",
         [
             f"Anda diundang menjadi admin {nama_instansi} di SMART untuk mengelola data dosen instansi.",
-            "Tekan tombol di bawah untuk menerimanya. Undangan berlaku 7 hari dan hanya bisa dipakai sekali.",
-            "Abaikan email ini bila Anda tidak merasa terkait.",
+            "Tekan tombol di bawah untuk menerimanya.",
         ],
         kode=kode,
         tautan=_tautan_kode(settings, kode),
         label="Terima undangan",
+        pratinjau="Terima undangannya dalam 7 hari.",
+        rincian=[("Instansi", nama_instansi), ("Email", ke), ("Berlaku", "7 hari, hanya bisa dipakai sekali")],
+        catatan=("info", "Tidak merasa terkait dengan instansi ini? Abaikan saja email ini."),
+        alasan="Anda menerima email ini karena admin SMART mengundang alamat ini.",
     )
 
 
@@ -88,56 +121,103 @@ def kode_sandi(settings: Settings, ke: str, kode: str) -> bool:
         "Buat kata sandi SMART yang baru",
         [
             "Kami menerima permintaan mengatur ulang kata sandi akun SMART Anda.",
-            "Tekan tombol di bawah untuk membuat kata sandi baru. Kode berlaku 24 jam dan hanya bisa dipakai sekali.",
-            "Bila Anda tidak memintanya, abaikan email ini. Kata sandi lama tetap berlaku.",
+            "Tekan tombol di bawah untuk membuat kata sandi baru.",
         ],
         kode=kode,
         tautan=_tautan_kode(settings, kode),
         label="Buat kata sandi baru",
+        pratinjau="Kode berlaku 24 jam dan hanya bisa dipakai sekali.",
+        rincian=[("Akun", ke), ("Diminta", _sekarang()), ("Berlaku", "24 jam, hanya bisa dipakai sekali")],
+        catatan=(
+            "awas",
+            "Bukan Anda yang meminta? Abaikan email ini dan jangan berikan kodenya kepada siapa pun. "
+            "Kata sandi lama tetap berlaku.",
+        ),
+        alasan="Anda menerima email ini karena ada permintaan lupa kata sandi untuk alamat ini.",
     )
 
 
-_BUKAN_ANDA = "Bila ini bukan Anda, segera atur ulang kata sandi lewat halaman Lupa kata sandi."
+_ALASAN_AKUN = "Anda menerima email ini karena ada perubahan keamanan pada akun SMART Anda."
 
 
 def sandi_berubah(settings: Settings, ke: str) -> bool:
-    isi = ["Kata sandi akun SMART Anda baru saja diganti. Sesi di perangkat lain sudah berakhir.", _BUKAN_ANDA]
-    tautan = f"{settings.web_url.rstrip('/')}/lupa-sandi"
-    return kirim(settings, ke, "Kata sandi SMART Anda diganti", isi, tautan=tautan, label="Atur ulang kata sandi")
+    return kirim(
+        settings,
+        ke,
+        "Kata sandi SMART Anda diganti",
+        ["Kata sandi akun SMART Anda baru saja diganti. Sesi di perangkat lain sudah berakhir."],
+        tautan=f"{settings.web_url.rstrip('/')}/lupa-sandi",
+        label="Atur ulang kata sandi",
+        pratinjau="Bila ini bukan Anda, segera atur ulang kata sandi.",
+        rincian=[("Akun", ke), ("Waktu", _sekarang())],
+        catatan=(
+            "bahaya",
+            "Bukan Anda yang menggantinya? Segera atur ulang kata sandi lewat tombol di atas. "
+            "Bila ini memang Anda, tidak ada yang perlu dilakukan.",
+        ),
+        alasan=_ALASAN_AKUN,
+    )
 
 
 def email_berubah(settings: Settings, ke_lama: str) -> bool:
-    isi = [
-        "Email akun SMART Anda baru saja diganti, jadi alamat ini tidak bisa dipakai masuk lagi.",
-        "Bila ini bukan Anda, balas email ini agar admin SMART membantu memulihkan akun.",
-    ]
-    return kirim(settings, ke_lama, "Email akun SMART Anda diganti", isi)
+    return kirim(
+        settings,
+        ke_lama,
+        "Email akun SMART Anda diganti",
+        ["Email akun SMART Anda baru saja diganti, jadi alamat ini tidak bisa dipakai masuk lagi."],
+        pratinjau="Alamat ini tidak bisa dipakai masuk lagi.",
+        rincian=[("Email lama", ke_lama), ("Waktu", _sekarang())],
+        catatan=("bahaya", "Bukan Anda yang menggantinya? Balas email ini agar admin SMART membantu memulihkan akun."),
+        alasan=_ALASAN_AKUN,
+    )
 
 
 def hasil_pengajuan(settings: Settings, ke: str, nama_instansi: str, disetujui: bool, catatan: str | None) -> bool:
     if disetujui:
         judul = f"Anda kini admin {nama_instansi}"
-        isi = [f"Pengajuan Anda sebagai admin {nama_instansi} disetujui. Buka SMART untuk mulai mengisi data dosen."]
+        isi = ["Pengajuan Anda disetujui. Buka SMART untuk mulai mengisi data dosen."]
     else:
         judul = f"Pengajuan admin {nama_instansi} belum disetujui"
-        isi = [f"Pengajuan Anda sebagai admin {nama_instansi} belum dapat disetujui. Anda bisa mengajukan lagi."]
+        isi = ["Pengajuan Anda belum dapat disetujui. Perbaiki datanya, lalu ajukan lagi dari Pengaturan."]
+    rincian = [("Instansi", nama_instansi), ("Diputuskan", _sekarang())]
     if catatan:
-        isi.append(f"Catatan admin: {catatan}")
-    return kirim(settings, ke, judul, isi, tautan=settings.web_url, label="Buka SMART")
+        rincian.append(("Catatan admin", catatan))
+    return kirim(
+        settings,
+        ke,
+        judul,
+        isi,
+        tautan=settings.web_url,
+        label="Buka SMART",
+        rincian=rincian,
+        alasan="Anda menerima email ini karena mengajukan diri sebagai admin instansi di SMART.",
+    )
 
 
 _MAKS_BUTIR = 8
 
 
+def _sisa(hari: int) -> str:
+    return {0: "Hari ini", 1: "Besok"}.get(hari, f"{hari} hari lagi")
+
+
 def pengingat_tenggat(settings: Settings, ke: str, beasiswa: list[tuple[str, date]], hari_ini: date) -> bool:
     urut = sorted(beasiswa, key=lambda b: b[1])
-    isi = ["Beasiswa yang Anda simpan segera ditutup:"]
-    for nama, tenggat in urut[:_MAKS_BUTIR]:
-        sisa = (tenggat - hari_ini).days
-        isi.append(f"{nama}: {tenggat:%d-%m-%Y} ({'hari ini' if sisa == 0 else f'{sisa} hari lagi'})")
+    isi = ["Beasiswa yang Anda simpan segera ditutup. Periksa lagi berkasnya sebelum mendaftar di laman resminya."]
     if len(urut) > _MAKS_BUTIR:
-        isi.append(f"Dan {len(urut) - _MAKS_BUTIR} beasiswa lain di Kalender.")
-    isi.append("Pengingat ini bisa dimatikan di Pengaturan.")
+        isi.append(f"Masih ada {len(urut) - _MAKS_BUTIR} beasiswa lain di Kalender.")
     judul = f"Tenggat dekat: {urut[0][0]}" if len(urut) == 1 else f"{len(urut)} beasiswa segera ditutup"
-    tautan = f"{settings.web_url.rstrip('/')}/kalender"
-    return kirim(settings, ke, judul[:300], isi, tautan=tautan, label="Buka Kalender")
+    return kirim(
+        settings,
+        ke,
+        judul[:300],
+        isi,
+        tautan=f"{settings.web_url.rstrip('/')}/kalender",
+        label="Buka Kalender",
+        pratinjau=f"{urut[0][0][:120]}: {_sisa((urut[0][1] - hari_ini).days).lower()}",
+        tenggat=[
+            {"nama": nama[:400], "tanggal": _tanggal(t), "sisa": _sisa((t - hari_ini).days)}
+            for nama, t in urut[:_MAKS_BUTIR]
+        ],
+        alasan="Anda menerima email ini karena pengingat email menyala. Matikan kapan saja di Pengaturan.",
+    )
