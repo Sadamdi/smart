@@ -332,6 +332,7 @@ def sinkron(sesi: Session, hari_ini: date) -> list[dict]:
     """Paket data beasiswa untuk mode luring di perangkat: setiap beasiswa terbit beserta syarat efektif (sama dengan yang
     dipakai mesin kelayakan di server) dan data pendukung estimasi peluang, sehingga perangkat dapat menghitung sendiri."""
     from app.rekomendasi import statistik
+    from app.rekomendasi.lokasi import provinsi_penyelenggara
     from app.rekomendasi.peluang import tingkat_persaingan
     from app.services.kartu import luar_negeri
 
@@ -359,6 +360,8 @@ def sinkron(sesi: Session, hari_ini: date) -> list[dict]:
                 "jenis_tautan": jenis_tautan(b.tautan_resmi, b.nama),
                 "situs_penyelenggara": b.situs_penyelenggara,
                 "manfaat": b.manfaat,
+                "rincian": None if (b.rincian or {}).get("gagal") else b.rincian,
+                "provinsi": None if luar else provinsi_penyelenggara(b.nama, b.penyelenggara, b.tautan_resmi),
                 "tanggal_diperiksa": b.tanggal_diperiksa.isoformat() if b.tanggal_diperiksa else None,
                 "berkas_wajib": berkas.get(b.id, []),
                 "statistik": entri,

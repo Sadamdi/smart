@@ -31,6 +31,13 @@ class NegaraOut(BaseModel):
     luar_negeri: bool
 
 
+class ProvinsiOut(BaseModel):
+    """Beasiswa dalam negeri menurut provinsi kantor penyelenggaranya, bukan syarat domisili."""
+
+    provinsi: str
+    jumlah: int
+
+
 class StatistikSeleksi(BaseModel):
     """Data seleksi yang dipublikasikan: kuota, pendaftar, penerima, rasio, dan sumbernya."""
 
@@ -81,8 +88,38 @@ class BerkasWajibOut(BaseModel):
     nama_berkas: str
 
 
+class SyaratRinci(BaseModel):
+    judul: str = ""
+    teks: str
+
+
+class JadwalRinci(BaseModel):
+    waktu: str
+    teks: str
+
+
+class RincianBeasiswa(BaseModel):
+    """Isi laman resmi yang sudah dibuktikan dengan kutipannya. Bagian yang tidak tertulis di laman kosong."""
+
+    manfaat: list[str] = []
+    syarat: list[SyaratRinci] = []
+    berkas: list[str] = []
+    cara_daftar: list[str] = []
+    jadwal: list[JadwalRinci] = []
+    kuota: str | None = None
+    kontak: list[str] = []
+    catatan: list[str] = []
+    sumber: list[str] = []
+    dibaca_pada: datetime | None = None
+
+    @classmethod
+    def dari(cls, data: dict | None) -> "RincianBeasiswa | None":
+        return None if not data or data.get("gagal") else cls(**data)
+
+
 class BeasiswaDetail(BeasiswaRingkas, KelayakanKartu):
     manfaat: str | None = None
+    rincian: RincianBeasiswa | None = None
     tanggal_diperiksa: datetime | None = None
     persyaratan: list[PersyaratanOut] = []
     berkas_wajib: list[BerkasWajibOut] = []

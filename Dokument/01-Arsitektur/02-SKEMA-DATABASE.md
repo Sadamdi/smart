@@ -117,6 +117,7 @@ Batas unggah: PDF, DOCX, JPG, PNG, maksimal 5 MB.
 | alasan_ditandai | text | diisi bila data meragukan |
 | sidik_isi | text | hash isi untuk deteksi duplikat dan perubahan |
 | vektor | vector(384) | embedding teks beasiswa |
+| rincian | jsonb | isi laman resmi yang terbukti: `manfaat`, `syarat`, `berkas`, `cara_daftar`, `jadwal`, `kuota`, `kontak`, `catatan`, `sumber`, `dibaca_pada`; atau `gagal` bila laman tidak terbaca |
 
 Indeks: `(status, tenggat)`, `(sumber_id)`, indeks vektor HNSW atau IVFFlat pada `vektor`, unik `(sumber_id, sidik_isi)`.
 

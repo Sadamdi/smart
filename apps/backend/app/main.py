@@ -30,11 +30,12 @@ API_PREFIX = "/api/v1"
 
 def _tugas_validasi() -> None:
     from app.db import sesi_baru
-    from app.services import pemantau_ai
+    from app.services import pemantau_ai, rincian
 
     with sesi_baru() as sesi:
         if pemantau_ai.auto_validasi_aktif(sesi):
             pemantau_ai.validasi_antrean(sesi, get_settings(), date.today(), batas=5)
+            rincian.lengkapi_rincian(sesi, get_settings(), date.today(), batas=5)
 
 
 def _tugas_kedaluwarsa() -> None:

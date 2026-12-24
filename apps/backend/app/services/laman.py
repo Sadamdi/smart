@@ -4,6 +4,7 @@ Hanya http(s), menolak alamat internal (SSRF), mematuhi robots.txt, membatasi uk
 dengan tautan tetap terbaca. Isi laman adalah data tidak tepercaya: tidak pernah dijalankan dan tidak dianggap perintah.
 """
 
+import io
 import ipaddress
 import re
 import socket
@@ -20,6 +21,8 @@ from app.rekomendasi.tautan import beranda
 
 USER_AGENT = "SMARTBot/1.0 (+proyek kuliah UIN Malang; pemantau beasiswa)"
 UKURAN_MAKS = 1_500_000
+UKURAN_PDF_MAKS = 8_000_000
+HALAMAN_PDF_MAKS = 30
 TEKS_MAKS = 14000
 LONCAT_MAKS = 3
 JEDA_MAKS_DETIK = 60.0  # Crawl-delay robots.txt dipatuhi sampai batas ini agar satu sumber tidak menahan putaran
@@ -69,6 +72,7 @@ class Jawaban:
     jenis: str
     text: str
     url: str = ""  # alamat akhir sesudah pengalihan
+    isi: bytes = b""  # hanya diisi untuk PDF
 
 
 def _unduh(klien: httpx.Client, url: str) -> Jawaban:
@@ -79,12 +83,16 @@ def _unduh(klien: httpx.Client, url: str) -> Jawaban:
                 if r.is_redirect and r.headers.get("location"):
                     url = urljoin(url, r.headers["location"])
                     continue
+                jenis = r.headers.get("content-type", "")
+                pdf = "pdf" in jenis.lower()
+                batas = UKURAN_PDF_MAKS if pdf else UKURAN_MAKS
                 isi = bytearray()
                 for bagian in r.iter_bytes():
                     isi.extend(bagian)
-                    if len(isi) > UKURAN_MAKS:
+                    if len(isi) > batas:
                         break
-                jenis = r.headers.get("content-type", "")
+                if pdf:
+                    return Jawaban(r.status_code, jenis, "", url, bytes(isi) if len(isi) <= batas else b"")
                 teks = bytes(isi[:UKURAN_MAKS]).decode(r.encoding or "utf-8", errors="replace")
                 return Jawaban(r.status_code, jenis, teks, url)
         except httpx.HTTPError as exc:
@@ -150,6 +158,22 @@ def html_ke_teks(html: str, dasar: str, maks: int = TEKS_MAKS) -> str:
     return h[:maks]
 
 
+def pdf_ke_teks(isi: bytes, maks: int = TEKS_MAKS) -> str:
+    """Teks PDF panduan. PDF hasil pindaian atau rusak menghasilkan LamanGagal agar tidak dianggap laman kosong."""
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
+    try:
+        halaman = PdfReader(io.BytesIO(isi)).pages[:HALAMAN_PDF_MAKS]
+        teks = "\n".join(h.extract_text() or "" for h in halaman)
+    except (PyPdfError, ValueError, KeyError, TypeError, OSError) as exc:
+        raise LamanGagal("PDF tidak dapat dibaca") from exc
+    teks = re.sub(r"\s*\n\s*", "\n", re.sub(r"[ \t\r\f\v\xa0]+", " ", teks)).strip()
+    if len(teks) < 80:
+        raise LamanGagal("PDF tidak memuat teks yang dapat dibaca")
+    return teks[:maks]
+
+
 def dialihkan_ke_beranda(diminta: str, akhir: str) -> bool:
     """Benar bila laman dalam dialihkan ke beranda situs yang sama: cara umum situs menyembunyikan laman yang dihapus."""
     if not akhir or urlparse(diminta).netloc.removeprefix("www.") != urlparse(akhir).netloc.removeprefix("www."):
@@ -185,6 +209,8 @@ def ambil_teks(url: str, klien: httpx.Client | None = None, maks: int = TEKS_MAK
         r = _unduh(klien, url)
         if r.status_code >= 400:
             raise LamanGagal(f"Laman mengembalikan status {r.status_code}", permanen=r.status_code in (401, 403))
+        if r.isi:
+            return pdf_ke_teks(r.isi, maks)
         if "html" not in r.jenis and "text" not in r.jenis:
             raise LamanGagal("Isi laman bukan teks atau HTML")
         if dialihkan_ke_beranda(url, r.url):

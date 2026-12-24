@@ -17,6 +17,7 @@ from app.models import (
     Persyaratan,
     ProfilDosen,
 )
+from app.rekomendasi.lokasi import provinsi_penyelenggara
 from app.repositories.beasiswa import (
     DetailBeasiswa,
     FilterBeasiswa,
@@ -235,6 +236,8 @@ class BeasiswaRepoPalsu:
         if filter_.negara:
             baris = [b for b in baris if b.negara == filter_.negara]
         baris = [b for b in baris if sesuai_wilayah(b.negara, filter_.wilayah)]
+        if filter_.provinsi:
+            baris = [b for b in baris if self._provinsi(b) == filter_.provinsi]
         if kursor:
             tgl, ident = baca_kursor(kursor)
             baris = [b for b in baris if (b.tenggat, str(b.id)) > (tgl, str(ident))]
@@ -243,6 +246,14 @@ class BeasiswaRepoPalsu:
             baris = baris[:batas]
             berikut = kodekan_kursor(baris[-1].tenggat, baris[-1].id)
         return HalamanBeasiswa(item=baris, kursor_berikut=berikut)
+
+    @staticmethod
+    def _provinsi(b: Beasiswa) -> str | None:
+        return provinsi_penyelenggara(b.nama, b.penyelenggara, b.tautan_resmi) if sesuai_wilayah(b.negara, "dalam") else None
+
+    def per_provinsi(self, hari_ini: date) -> list[tuple[str, int]]:
+        hitung = Counter(p for b in self._terlihat(hari_ini) if (p := self._provinsi(b)))
+        return sorted(hitung.items(), key=lambda x: (-x[1], x[0]))
 
     def per_negara(self, hari_ini: date) -> list[tuple[str, int]]:
         return Counter(b.negara for b in self._terlihat(hari_ini) if b.negara).most_common()
