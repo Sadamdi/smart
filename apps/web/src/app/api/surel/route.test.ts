@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createHmac, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const kirim = vi.hoisted(() => vi.fn());
@@ -38,7 +39,7 @@ describe("pengantar email", () => {
     expect(s.html).toContain(SURAT.kode);
     expect(s.html).not.toContain("<script>");
   });
-  it("menampilkan rincian, tenggat, catatan, dan logo dari alamat situsnya", async () => {
+  it("menampilkan rincian, tenggat, catatan, dan logo yang ditanam di surat", async () => {
     const lengkap = {
       ...SURAT,
       kode: null,
@@ -54,7 +55,10 @@ describe("pengantar email", () => {
       expect(s.html).toContain(teks);
       expect(s.text).toContain(teks);
     }
-    expect(s.html).toContain('src="https://smart.test/email/logo.png"');
+    const [logo] = s.attachments;
+    expect(s.html).toContain(`src="cid:${logo.cid}"`);
+    expect(logo.contentDisposition).toBe("inline");
+    expect(Buffer.from(logo.content, logo.encoding).equals(readFileSync("public/email/logo.png"))).toBe(true);
     expect(s.html).not.toContain("<b>Uji</b>");
     expect(s.html).not.toContain("halaman Punya kode");
     expect((await minta({ ...lengkap, catatan: { nada: "lain", teks: "x" } })).status).toBe(422);
