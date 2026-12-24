@@ -3,13 +3,15 @@ import { BannerPerbarui } from "./BannerPerbarui";
 import { Bell, ChartNoAxesColumn, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { keluar } from "@/lib/auth";
-import { inisial } from "@/lib/format";
 import { useNotifikasi } from "@/lib/hooks";
 import { aktifKah, BERANDA, GRUP_PER_MODE, MODE_PANEL, NAMA_MODE, PROFIL, type Mode } from "@/lib/navigasi";
 import type { Pengguna } from "@/lib/types";
+import { AvatarSaya } from "./FotoProfil";
+import { PaletCari } from "./PaletCari";
+import { PitaSinkron } from "./PitaSinkron";
 import { cx } from "./ui";
 import { useTema } from "./Tema";
 
@@ -87,9 +89,7 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
           </Link>
         )}
         <div className="flex items-center gap-3 rounded-[14px] bg-c1 px-3 py-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fill text-xs font-bold text-white ring-2 ring-gold/70">
-            {inisial(pengguna.nama)}
-          </span>
+          <AvatarSaya pengguna={pengguna} className="h-9 w-9 text-xs" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-navy">{pengguna.nama}</span>
             <span className="block truncate text-xs text-muted">{pengguna.peran === "admin" ? "Admin" : mode === "instansi" ? "Admin instansi" : mode === "dosen" ? (pengguna.kampus ?? "Dosen") : (pengguna.kampus ?? "Mahasiswa")}</span>
@@ -143,21 +143,21 @@ function TombolTema() {
 
 function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; bukaMenu: () => void }) {
   const panel = MODE_PANEL.has(mode);
-  const router = useRouter();
-  const kolom = useRef<HTMLInputElement>(null);
+  const [cari, setCari] = useState(false);
   const notif = useNotifikasi();
   const belumBaca = notif.data?.filter((n) => !n.dibaca).length ?? 0;
 
   useEffect(() => {
+    if (panel) return;
     const f = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        kolom.current?.focus();
+        setCari(true);
       }
     };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
-  }, []);
+  }, [panel]);
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-1.5 bg-surface/95 px-3 backdrop-blur sm:gap-3 sm:px-4 md:px-8">
@@ -170,24 +170,17 @@ function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; 
       </Link>
       <div className="flex-1" />
       {!panel && (
-        <form
-          role="search"
-          className="relative hidden w-64 sm:block"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const q = kolom.current?.value.trim();
-            router.push(q ? `/jelajah?q=${encodeURIComponent(q)}` : "/jelajah");
-          }}
+        <button
+          type="button"
+          aria-label="Cari beasiswa"
+          aria-haspopup="dialog"
+          onClick={() => setCari(true)}
+          className="flex h-11 w-11 items-center justify-center gap-3 rounded-full text-sm text-navy transition-colors hover:bg-c2 sm:w-64 sm:justify-start sm:bg-card sm:px-4 sm:text-muted sm:shadow-kartu"
         >
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input
-            ref={kolom}
-            aria-label="Cari beasiswa"
-            placeholder="Cari beasiswa"
-            className="min-h-11 w-full rounded-full border border-transparent bg-card shadow-kartu py-2 pl-10 pr-16 text-sm text-navy placeholder:text-muted focus:border-primary"
-          />
-          <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded bg-c3 px-1.5 text-[11px] text-muted md:block">Ctrl K</kbd>
-        </form>
+          <Search className="h-5 w-5 shrink-0 sm:h-4 sm:w-4" aria-hidden />
+          <span className="hidden flex-1 text-left sm:block">Cari beasiswa</span>
+          <kbd className="hidden rounded bg-c3 px-1.5 text-[11px] text-muted md:block">Ctrl K</kbd>
+        </button>
       )}
       {!panel && (
         <Link
@@ -203,13 +196,14 @@ function Header({ pengguna, mode, bukaMenu }: { pengguna: Pengguna; mode: Mode; 
           )}
         </Link>
       )}
+      {cari && <PaletCari tutup={() => setCari(false)} />}
       <TombolTema />
       <Link
         href={PROFIL[mode]}
         aria-label="Profil"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fill text-xs font-bold text-white ring-2 ring-gold/70"
+        className="shrink-0 rounded-full"
       >
-        {inisial(pengguna.nama)}
+        <AvatarSaya pengguna={pengguna} />
       </Link>
     </header>
   );
@@ -251,6 +245,7 @@ export function AppShell({ pengguna, mode, children }: { pengguna: Pengguna; mod
       <Header pengguna={pengguna} mode={mode} bukaMenu={() => setBuka(true)} />
       <main id="konten" className="mx-auto w-full max-w-[1126px] px-4 py-6 sm:px-6 md:px-10 md:py-8">
         <BannerPerbarui />
+        <PitaSinkron />
         {children}
       </main>
     </div>

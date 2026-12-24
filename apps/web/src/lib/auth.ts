@@ -1,4 +1,5 @@
 import { apiFetch, api } from "./api";
+import { bersihkanLuring } from "./luring";
 import { tokenStore } from "./token";
 import type { HasilDaftar, TokenOut } from "./types";
 
@@ -29,4 +30,5 @@ export async function keluar() {
     /* token mungkin sudah tidak berlaku; tetap hapus di sisi klien */
   }
   tokenStore.hapus();
+  await bersihkanLuring();
 }

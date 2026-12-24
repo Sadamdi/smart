@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/dependensi.dart';
+import '../../../core/preferensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/cincin_skor.dart';
@@ -14,6 +15,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../beasiswa/presentation/tersimpan_controller.dart';
 import '../../beasiswa/presentation/simpan_aksi.dart';
 import '../domain/rekomendasi.dart';
+import 'panduan_kartu.dart';
 import 'rekomendasi_controller.dart';
 import 'tumpukan_kartu.dart';
 
@@ -27,12 +29,35 @@ class RekomendasiPage extends StatefulWidget {
 class _RekomendasiPageState extends State<RekomendasiPage> {
   final _c = Get.find<RekomendasiController>();
   final _tersimpan = Get.find<TersimpanController>();
+  final _pref = Get.find<PreferensiLokal>();
+  var _panduanTerbuka = false;
 
   @override
   void initState() {
     super.initState();
     _c.pastikan();
     _tersimpan.idTersimpan.pastikan();
+  }
+
+  /// Panduan muncul sekali, saat tumpukan kartu pertama kali benar-benar terlihat.
+  void _tawarkanPanduan(bool perlu) {
+    if (!perlu || _panduanTerbuka) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          _panduanTerbuka ||
+          !TickerMode.valuesOf(context).enabled) {
+        return;
+      }
+      if (ModalRoute.of(context)?.isCurrent != true) return;
+      _bukaPanduan();
+    });
+  }
+
+  Future<void> _bukaPanduan() async {
+    _panduanTerbuka = true;
+    await tampilkanPanduanKartu(context);
+    _panduanTerbuka = false;
+    await _pref.selesaikanPanduanKartu();
   }
 
   String _singkat(Kategori k) => switch (k) {
@@ -74,7 +99,13 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
     final ringkasan = _c.ringkasan.value;
     final tersimpan = _tersimpan.ids;
     final menghitung = _c.menghitung.value;
-    final tampilan = _c.tampilan.value;
+    final tampilan = _pref.tampilan.value;
+    _tawarkanPanduan(
+      _pref.siap.value &&
+          !_pref.panduanKartuSelesai.value &&
+          tampilan == 'kartu' &&
+          (nilai.value ?? const []).isNotEmpty,
+    );
 
     String hitung(Kategori? k, String label) {
       if (ringkasan == null) return label;
@@ -99,28 +130,25 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Dipilih dari profil akademikmu, lengkap dengan alasan.',
-                    style: t.bodyMedium,
-                  ),
-                ),
-                IconButton(
-                  tooltip: tampilan == 'kartu'
-                      ? 'Tampilkan sebagai daftar'
-                      : 'Tampilkan sebagai kartu',
-                  icon: Icon(
-                    tampilan == 'kartu'
-                        ? Icons.view_agenda_outlined
-                        : Icons.style_outlined,
-                  ),
-                  onPressed: () => _c.tampilan.value = tampilan == 'kartu'
-                      ? 'daftar'
-                      : 'kartu',
+            TabSegmen<String>(
+              label: 'Tampilan rekomendasi',
+              nilai: tampilan,
+              pilihan: const [
+                PilihanSegmen('kartu', 'Kartu', ikon: Icons.style_outlined),
+                PilihanSegmen(
+                  'daftar',
+                  'Daftar',
+                  ikon: Icons.view_agenda_outlined,
                 ),
               ],
+              onPilih: _pref.aturTampilan,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              tampilan == 'kartu'
+                  ? 'Satu per satu: geser kanan untuk menyimpan, kiri untuk melewati.'
+                  : 'Semua sekaligus, urut dari yang paling sesuai profilmu.',
+              style: t.bodySmall,
             ),
             const SizedBox(height: 14),
             TabWilayah(nilai: _c.wilayah.value, onPilih: _c.pilihWilayah),
@@ -231,7 +259,12 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
                     onSimpan: (id) => _coba(() => _tersimpan.simpan(id)),
                     onLewati: (id) => _coba(() => _c.lewati(id)),
                     onBuka: (id) => context.push('/beasiswa/$id'),
+                    onUrungkan: (id, {required simpan}) => _coba(
+                      () =>
+                          simpan ? _tersimpan.hapus(id) : _c.urungkanLewati(id),
+                    ),
                     onUlang: () => _coba(_c.batalLewati),
+                    onPanduan: _bukaPanduan,
                   );
                 }
                 return Column(

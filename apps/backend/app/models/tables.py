@@ -19,15 +19,15 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     Numeric,
-    SmallInteger,
     Text,
     UniqueConstraint,
     func,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
+from app.core.kolom import Rahasia, sidik
 from app.models.base import DIMENSI_VEKTOR, Base, IdMixin, WaktuMixin
 
 
@@ -37,44 +37,39 @@ def _fk(tabel: str, **kw):
 
 class Pengguna(IdMixin, WaktuMixin, Base):
     __tablename__ = "pengguna"
-    __table_args__ = (
-        CheckConstraint("peran in ('mahasiswa','dosen','admin_instansi','admin')", name="peran"),
-        CheckConstraint("jenis_kampus is null or jenis_kampus in ('negeri','swasta')", name="jenis_kampus"),
-        CheckConstraint("jenjang is null or jenjang in ('D3','D4','S1','S2','S3')", name="jenjang"),
-        CheckConstraint("semester is null or semester between 1 and 14", name="semester"),
-        CheckConstraint("ipk is null or ipk between 0 and 4", name="ipk"),
-        CheckConstraint("ips_terakhir is null or ips_terakhir between 0 and 4", name="ips_terakhir"),
-    )
+    __table_args__ = (CheckConstraint("peran in ('mahasiswa','dosen','admin_instansi','admin')", name="peran"),)
 
-    email: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    email: Mapped[str] = mapped_column(Rahasia("pengguna.email"), nullable=False)
+    # sidik berkunci dari email (huruf kecil): dasar pencarian saat masuk dan penjaga agar satu email satu akun
+    email_sidik: Mapped[str | None] = mapped_column(Text, unique=True)
     kata_sandi: Mapped[str] = mapped_column(Text, nullable=False)
     # mahasiswa (termasuk umum), dosen, admin_instansi (perlu persetujuan admin sistem), admin (admin sistem)
     peran: Mapped[str] = mapped_column(Text, nullable=False, server_default="mahasiswa")
     # instansi tempat pengguna bernaung; wajib untuk admin_instansi, opsional untuk dosen dan mahasiswa
     instansi_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("instansi.id", ondelete="SET NULL"))
-    nama: Mapped[str] = mapped_column(Text, nullable=False)
-    tanggal_lahir: Mapped[date | None] = mapped_column(Date)
-    kota_domisili: Mapped[str | None] = mapped_column(Text)
+    nama: Mapped[str] = mapped_column(Rahasia("pengguna.nama"), nullable=False)
+    tanggal_lahir: Mapped[date | None] = mapped_column(Rahasia("pengguna.tanggal_lahir", "tanggal"))
+    kota_domisili: Mapped[str | None] = mapped_column(Rahasia("pengguna.kota_domisili"))
     # domisili terstruktur: negara dari daftar referensi, provinsi hanya bila negara Indonesia (lihat rekomendasi/wilayah.py)
-    negara_domisili: Mapped[str | None] = mapped_column(Text, server_default="Indonesia")
-    provinsi_domisili: Mapped[str | None] = mapped_column(Text)
-    kampus: Mapped[str | None] = mapped_column(Text)
-    jenis_kampus: Mapped[str | None] = mapped_column(Text)
-    program_studi: Mapped[str | None] = mapped_column(Text)
-    jenjang: Mapped[str | None] = mapped_column(Text)
-    semester: Mapped[int | None] = mapped_column(SmallInteger)
-    ipk: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
-    ips_terakhir: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
-    minat: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    negara_domisili: Mapped[str | None] = mapped_column(Rahasia("pengguna.negara_domisili"), default="Indonesia")
+    provinsi_domisili: Mapped[str | None] = mapped_column(Rahasia("pengguna.provinsi_domisili"))
+    kampus: Mapped[str | None] = mapped_column(Rahasia("pengguna.kampus"))
+    jenis_kampus: Mapped[str | None] = mapped_column(Rahasia("pengguna.jenis_kampus"))
+    program_studi: Mapped[str | None] = mapped_column(Rahasia("pengguna.program_studi"))
+    jenjang: Mapped[str | None] = mapped_column(Rahasia("pengguna.jenjang"))
+    semester: Mapped[int | None] = mapped_column(Rahasia("pengguna.semester", "bulat"))
+    ipk: Mapped[Decimal | None] = mapped_column(Rahasia("pengguna.ipk", "desimal"))
+    ips_terakhir: Mapped[Decimal | None] = mapped_column(Rahasia("pengguna.ips_terakhir", "desimal"))
+    minat: Mapped[list[str] | None] = mapped_column(Rahasia("pengguna.minat", "json"))
     # kolom opsional untuk aturan kelayakan (keputusan 26 Oktober 2026)
-    penghasilan_orang_tua: Mapped[int | None] = mapped_column()
-    skor_bahasa: Mapped[dict | None] = mapped_column(JSONB)
-    kewarganegaraan: Mapped[str | None] = mapped_column(Text)
+    penghasilan_orang_tua: Mapped[int | None] = mapped_column(Rahasia("pengguna.penghasilan_orang_tua", "bulat"))
+    skor_bahasa: Mapped[dict | None] = mapped_column(Rahasia("pengguna.skor_bahasa", "json"))
+    kewarganegaraan: Mapped[str | None] = mapped_column(Rahasia("pengguna.kewarganegaraan"))
     # profil tambahan (sensitif): hanya dipakai untuk kemiripan dan tidak dikirim ke layanan AI
-    kondisi_khusus: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
-    catatan_tambahan: Mapped[str | None] = mapped_column(Text)
+    kondisi_khusus: Mapped[list[str] | None] = mapped_column(Rahasia("pengguna.kondisi_khusus", "json"))
+    catatan_tambahan: Mapped[str | None] = mapped_column(Rahasia("pengguna.catatan_tambahan"))
     # profil lanjutan: asal daerah dan sekolah, organisasi, prestasi, sertifikat, keahlian, target studi (lihat schemas.pengguna)
-    profil_lanjutan: Mapped[dict | None] = mapped_column(JSONB)
+    profil_lanjutan: Mapped[dict | None] = mapped_column(Rahasia("pengguna.profil_lanjutan", "json"))
     vektor_profil = mapped_column(Vector(DIMENSI_VEKTOR))
     # dinaikkan saat logout atau ganti kata sandi sehingga semua token lama tidak berlaku lagi
     versi_token: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
@@ -87,6 +82,13 @@ class Pengguna(IdMixin, WaktuMixin, Base):
     preferensi_notifikasi: Mapped[dict] = mapped_column(
         JSONB, nullable=False, server_default=text('\'{"email": true, "push": true}\'::jsonb')
     )
+    # foto profil: waktu unggah terakhir (sekaligus versi untuk tembolok); berkasnya terenkripsi di server
+    foto_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @validates("email")
+    def _sidik_email(self, _: str, nilai: str) -> str:
+        self.email_sidik = sidik(nilai, "email")
+        return nilai
 
 
 class DokumenPengguna(IdMixin, WaktuMixin, Base):
@@ -100,9 +102,9 @@ class DokumenPengguna(IdMixin, WaktuMixin, Base):
 
     pengguna_id: Mapped[uuid.UUID] = _fk("pengguna")
     jenis: Mapped[str] = mapped_column(Text, nullable=False)
-    nama_berkas: Mapped[str] = mapped_column(Text, nullable=False)
+    nama_berkas: Mapped[str] = mapped_column(Rahasia("dokumen_pengguna.nama_berkas"), nullable=False)
     lokasi_penyimpanan: Mapped[str] = mapped_column(Text, nullable=False)
-    hasil_baca: Mapped[dict | None] = mapped_column(JSONB)
+    hasil_baca: Mapped[dict | None] = mapped_column(Rahasia("dokumen_pengguna.hasil_baca", "json"))
     status_baca: Mapped[str] = mapped_column(Text, nullable=False, server_default="menunggu")
     tanggal_unggah: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"), nullable=False)
     # 'profil': diunggah dari halaman Dokumen (tidak dihapus otomatis); 'chat': lampiran chat (dibersihkan bila tak dipakai)
@@ -156,6 +158,8 @@ class Beasiswa(IdMixin, WaktuMixin, Base):
     manfaat: Mapped[str | None] = mapped_column(Text)
     tenggat: Mapped[date | None] = mapped_column(Date)
     tautan_resmi: Mapped[str] = mapped_column(Text, nullable=False)
+    # domain penyelenggara (mis. "u-tokyo.ac.jp") untuk logo; diisi bila tautan resmi mengarah ke portal informasi
+    situs_penyelenggara: Mapped[str | None] = mapped_column(Text)
     tanggal_diperiksa: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="menunggu_validasi")
     alasan_ditandai: Mapped[str | None] = mapped_column(Text)
@@ -214,8 +218,8 @@ class Rekomendasi(IdMixin, WaktuMixin, Base):
     skor_kelayakan: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     skor_kemiripan: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     kategori: Mapped[str] = mapped_column(Text, nullable=False)
-    alasan: Mapped[list | None] = mapped_column(JSONB)
-    catatan_kekurangan: Mapped[list | None] = mapped_column(JSONB)
+    alasan: Mapped[list | None] = mapped_column(Rahasia("rekomendasi.alasan", "json"))
+    catatan_kekurangan: Mapped[list | None] = mapped_column(Rahasia("rekomendasi.catatan_kekurangan", "json"))
     versi_model: Mapped[str | None] = mapped_column(Text)
 
 
@@ -267,7 +271,7 @@ class SesiChat(IdMixin, WaktuMixin, Base):
     )
 
     pengguna_id: Mapped[uuid.UUID] = _fk("pengguna")
-    judul: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'Percakapan baru'"))
+    judul: Mapped[str] = mapped_column(Rahasia("sesi_chat.judul"), nullable=False)
     judul_otomatis: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     klien_id: Mapped[str | None] = mapped_column(Text)
 
@@ -275,15 +279,14 @@ class SesiChat(IdMixin, WaktuMixin, Base):
 class Percakapan(IdMixin, WaktuMixin, Base):
     __tablename__ = "percakapan"
     __table_args__ = (
-        CheckConstraint("char_length(pesan) <= 2000", name="pesan_maks"),
         Index("ix_percakapan_pengguna_id", "pengguna_id"),
         Index("ix_percakapan_sesi_id", "sesi_id"),
     )
 
     pengguna_id: Mapped[uuid.UUID] = _fk("pengguna")
     sesi_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("sesi_chat.id", ondelete="CASCADE"))
-    pesan: Mapped[str] = mapped_column(Text, nullable=False)
-    jawaban: Mapped[str | None] = mapped_column(Text)
+    pesan: Mapped[str] = mapped_column(Rahasia("percakapan.pesan"), nullable=False)
+    jawaban: Mapped[str | None] = mapped_column(Rahasia("percakapan.jawaban"))
     rujukan_beasiswa_id: Mapped[list[uuid.UUID] | None] = mapped_column(ARRAY(UUID(as_uuid=True)))
     waktu: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"), nullable=False)
 
@@ -298,13 +301,12 @@ class MemoriPengguna(IdMixin, WaktuMixin, Base):
             "jenis in ('keahlian','prestasi','organisasi','sertifikat','pengalaman','minat','kepribadian','lainnya')",
             name="jenis",
         ),
-        CheckConstraint("char_length(isi) <= 500", name="isi_maks"),
         Index("ix_memori_pengguna_pengguna_id", "pengguna_id"),
     )
 
     pengguna_id: Mapped[uuid.UUID] = _fk("pengguna")
     jenis: Mapped[str] = mapped_column(Text, nullable=False)
-    isi: Mapped[str] = mapped_column(Text, nullable=False)
+    isi: Mapped[str] = mapped_column(Rahasia("memori_pengguna.isi"), nullable=False)
     # asal fakta: id dokumen atau "chat"
     sumber: Mapped[str | None] = mapped_column(Text)
     # dapat dimatikan per butir: butir nonaktif tidak dipakai chatbot (lebih cepat, tetapi kurang personal)
@@ -318,7 +320,7 @@ class TugasPribadi(IdMixin, WaktuMixin, Base):
     __table_args__ = (Index("ix_tugas_pribadi_pengguna_tanggal", "pengguna_id", "tanggal"),)
 
     pengguna_id: Mapped[uuid.UUID] = _fk("pengguna")
-    judul: Mapped[str] = mapped_column(Text, nullable=False)
+    judul: Mapped[str] = mapped_column(Rahasia("tugas_pribadi.judul"), nullable=False)
     tanggal: Mapped[date] = mapped_column(Date, nullable=False)
     selesai: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
@@ -372,55 +374,47 @@ class ProfilDosen(IdMixin, WaktuMixin, Base):
     __tablename__ = "profil_dosen"
     __table_args__ = (
         CheckConstraint("jenis_identitas in ('nidn','nuptk')", name="jenis_identitas"),
-        CheckConstraint("nomor_identitas ~ '^[0-9]{10,16}$'", name="nomor_identitas"),
-        CheckConstraint("jenjang_target is null or jenjang_target in ('S2','S3','pascadoktoral')", name="jenjang_target"),
         CheckConstraint("asal in ('mandiri','unggahan_instansi')", name="asal"),
-        CheckConstraint(
-            "status_kepegawaian is null or status_kepegawaian in ('tetap_pns','tetap_non_pns','pppk','tidak_tetap')",
-            name="status_kepegawaian",
-        ),
-        CheckConstraint("jenis_kampus is null or jenis_kampus in ('negeri','swasta')", name="jenis_kampus"),
-        CheckConstraint("ipk_terakhir is null or (ipk_terakhir >= 0 and ipk_terakhir <= 4)", name="ipk_terakhir"),
-        CheckConstraint(
-            "tujuan_studi is null or tujuan_studi in ('dalam_negeri','luar_negeri','keduanya')", name="tujuan_studi"
-        ),
-        CheckConstraint(
-            "tahun_mulai_mengabdi is null or (tahun_mulai_mengabdi between 1950 and 2100)", name="tahun_mulai_mengabdi"
-        ),
-        CheckConstraint("openalex_id is null or openalex_id ~ '^A[0-9]+$'", name="openalex_id"),
         UniqueConstraint("pengguna_id", name="uq_profil_dosen_pengguna_id"),
-        UniqueConstraint("jenis_identitas", "nomor_identitas", name="uq_profil_dosen_identitas"),
+        UniqueConstraint("jenis_identitas", "nomor_sidik", name="uq_profil_dosen_identitas"),
     )
 
     pengguna_id: Mapped[uuid.UUID] = _fk("pengguna")
     jenis_identitas: Mapped[str] = mapped_column(Text, nullable=False)
-    nomor_identitas: Mapped[str] = mapped_column(Text, nullable=False)
-    jabatan_fungsional: Mapped[str | None] = mapped_column(Text)
-    pendidikan_terakhir: Mapped[str | None] = mapped_column(Text)
-    bidang_ilmu: Mapped[str | None] = mapped_column(Text)
-    minat_riset: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
-    jenjang_target: Mapped[str | None] = mapped_column(Text)
+    nomor_identitas: Mapped[str] = mapped_column(Rahasia("profil_dosen.nomor_identitas"), nullable=False)
+    # sidik berkunci dari nomor identitas, penjaga keunikan karena nomornya sendiri dienkripsi
+    nomor_sidik: Mapped[str | None] = mapped_column(Text)
+    jabatan_fungsional: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.jabatan_fungsional"))
+    pendidikan_terakhir: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.pendidikan_terakhir"))
+    bidang_ilmu: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.bidang_ilmu"))
+    minat_riset: Mapped[list[str] | None] = mapped_column(Rahasia("profil_dosen.minat_riset", "json"))
+    jenjang_target: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.jenjang_target"))
     # ORCID diisi dosen sendiri dengan persetujuannya; tidak diambil otomatis dari PDDikti atau SINTA
-    orcid: Mapped[str | None] = mapped_column(Text)
+    orcid: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.orcid"))
     asal: Mapped[str] = mapped_column(Text, nullable=False, server_default="mandiri")
     # Kolom di bawah dipakai mesin rekomendasi untuk memeriksa syarat beasiswa dosen.
-    tanggal_lahir: Mapped[date | None] = mapped_column(Date)
-    status_kepegawaian: Mapped[str | None] = mapped_column(Text)
-    jenis_kampus: Mapped[str | None] = mapped_column(Text)
-    ipk_terakhir: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
-    skor_bahasa: Mapped[dict | None] = mapped_column(JSONB)
-    tujuan_studi: Mapped[str | None] = mapped_column(Text)
-    negara_tujuan: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
-    tahun_mulai_mengabdi: Mapped[int | None] = mapped_column(Integer)
+    tanggal_lahir: Mapped[date | None] = mapped_column(Rahasia("profil_dosen.tanggal_lahir", "tanggal"))
+    status_kepegawaian: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.status_kepegawaian"))
+    jenis_kampus: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.jenis_kampus"))
+    ipk_terakhir: Mapped[Decimal | None] = mapped_column(Rahasia("profil_dosen.ipk_terakhir", "desimal"))
+    skor_bahasa: Mapped[dict | None] = mapped_column(Rahasia("profil_dosen.skor_bahasa", "json"))
+    tujuan_studi: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.tujuan_studi"))
+    negara_tujuan: Mapped[list[str] | None] = mapped_column(Rahasia("profil_dosen.negara_tujuan", "json"))
+    tahun_mulai_mengabdi: Mapped[int | None] = mapped_column(Rahasia("profil_dosen.tahun_mulai_mengabdi", "bulat"))
     # Tautan profil riset hanya disimpan dan ditampilkan; tidak diambil otomatis karena Scopus butuh langganan institusi,
     # sedangkan Google Scholar dan SINTA tidak menyediakan API publik.
-    tautan_scopus: Mapped[str | None] = mapped_column(Text)
-    tautan_scholar: Mapped[str | None] = mapped_column(Text)
-    tautan_sinta: Mapped[str | None] = mapped_column(Text)
+    tautan_scopus: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.tautan_scopus"))
+    tautan_scholar: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.tautan_scholar"))
+    tautan_sinta: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.tautan_sinta"))
     # Ringkasan publikasi diambil dari OpenAlex (API terbuka) memakai ORCID atau ID OpenAlex atas permintaan dosen.
-    openalex_id: Mapped[str | None] = mapped_column(Text)
-    publikasi: Mapped[dict | None] = mapped_column(JSONB)
+    openalex_id: Mapped[str | None] = mapped_column(Rahasia("profil_dosen.openalex_id"))
+    publikasi: Mapped[dict | None] = mapped_column(Rahasia("profil_dosen.publikasi", "json"))
     publikasi_diperbarui: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @validates("nomor_identitas")
+    def _sidik_nomor(self, _: str, nilai: str) -> str:
+        self.nomor_sidik = sidik(nilai, "nomor_identitas")
+        return nilai
 
 
 class DosenInstansi(IdMixin, WaktuMixin, Base):
@@ -433,26 +427,31 @@ class DosenInstansi(IdMixin, WaktuMixin, Base):
     __tablename__ = "dosen_instansi"
     __table_args__ = (
         CheckConstraint("jenis_identitas in ('nidn','nuptk')", name="jenis_identitas"),
-        CheckConstraint("nomor_identitas ~ '^[0-9]{10,16}$'", name="nomor_identitas"),
-        CheckConstraint("jenjang_target is null or jenjang_target in ('S2','S3','pascadoktoral')", name="jenjang_target"),
-        UniqueConstraint("instansi_id", "jenis_identitas", "nomor_identitas", name="uq_dosen_instansi_identitas"),
+        UniqueConstraint("instansi_id", "jenis_identitas", "nomor_sidik", name="uq_dosen_instansi_identitas"),
         Index("ix_dosen_instansi_instansi_id", "instansi_id"),
     )
 
     instansi_id: Mapped[uuid.UUID] = _fk("instansi")
-    nama: Mapped[str] = mapped_column(Text, nullable=False)
-    email: Mapped[str | None] = mapped_column(Text)
+    nama: Mapped[str] = mapped_column(Rahasia("dosen_instansi.nama"), nullable=False)
+    email: Mapped[str | None] = mapped_column(Rahasia("dosen_instansi.email"))
     jenis_identitas: Mapped[str] = mapped_column(Text, nullable=False)
-    nomor_identitas: Mapped[str] = mapped_column(Text, nullable=False)
-    program_studi: Mapped[str | None] = mapped_column(Text)
-    jabatan_fungsional: Mapped[str | None] = mapped_column(Text)
-    pendidikan_terakhir: Mapped[str | None] = mapped_column(Text)
-    bidang_ilmu: Mapped[str | None] = mapped_column(Text)
-    minat_riset: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
-    jenjang_target: Mapped[str | None] = mapped_column(Text)
+    nomor_identitas: Mapped[str] = mapped_column(Rahasia("dosen_instansi.nomor_identitas"), nullable=False)
+    # sidik berkunci dari nomor identitas, penjaga keunikan karena nomornya sendiri dienkripsi
+    nomor_sidik: Mapped[str | None] = mapped_column(Text)
+    program_studi: Mapped[str | None] = mapped_column(Rahasia("dosen_instansi.program_studi"))
+    jabatan_fungsional: Mapped[str | None] = mapped_column(Rahasia("dosen_instansi.jabatan_fungsional"))
+    pendidikan_terakhir: Mapped[str | None] = mapped_column(Rahasia("dosen_instansi.pendidikan_terakhir"))
+    bidang_ilmu: Mapped[str | None] = mapped_column(Rahasia("dosen_instansi.bidang_ilmu"))
+    minat_riset: Mapped[list[str] | None] = mapped_column(Rahasia("dosen_instansi.minat_riset", "json"))
+    jenjang_target: Mapped[str | None] = mapped_column(Rahasia("dosen_instansi.jenjang_target"))
     diunggah_oleh: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("pengguna.id", ondelete="SET NULL")
     )
+
+    @validates("nomor_identitas")
+    def _sidik_nomor(self, _: str, nilai: str) -> str:
+        self.nomor_sidik = sidik(nilai, "nomor_identitas")
+        return nilai
 
 
 class PengajuanPeran(IdMixin, WaktuMixin, Base):
@@ -476,12 +475,12 @@ class PengajuanPeran(IdMixin, WaktuMixin, Base):
     instansi_id: Mapped[uuid.UUID] = _fk("instansi")
     peran_diminta: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="menunggu")
-    alasan: Mapped[str | None] = mapped_column(Text)
+    alasan: Mapped[str | None] = mapped_column(Rahasia("pengajuan_peran.alasan"))
     diputuskan_oleh: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("pengguna.id", ondelete="SET NULL")
     )
     diputuskan_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    catatan_keputusan: Mapped[str | None] = mapped_column(Text)
+    catatan_keputusan: Mapped[str | None] = mapped_column(Rahasia("pengajuan_peran.catatan_keputusan"))
 
 
 class LogAudit(IdMixin, Base):

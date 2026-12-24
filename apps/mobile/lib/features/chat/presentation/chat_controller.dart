@@ -240,15 +240,9 @@ class ChatController extends GetxController {
   }
 
   Future<void> buka() async {
-    await Future.wait([tersedia.muat(), daftarSesi.muat()]);
-    // Buka sesi terbaru bila belum ada yang dipilih.
-    if (sesiId.value == null) {
-      final d = daftarSesi.value ?? const <SesiChat>[];
-      if (d.isNotEmpty) _setAktif(d.first);
-    } else {
-      _selaraskanJudul();
-    }
-    await riwayat.muat();
+    // Selalu mulai dari percakapan kosong walau ada riwayat; yang lama dibuka lewat "Lanjutkan" atau daftar.
+    await Future.wait([tersedia.muat(), daftarSesi.muat(), riwayat.muat()]);
+    if (sesiId.value != null) _selaraskanJudul();
   }
 
   void _setAktif(SesiChat s) {

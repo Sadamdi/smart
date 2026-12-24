@@ -16,6 +16,25 @@ import '../../dokumen/data/dokumen_repository.dart';
 /// Penanda lampiran di akhir teks pesan: `[Lampiran: a.pdf; b.docx]`. Server dan ponsel sama-sama menulisnya.
 final _penandaLampiran = RegExp(r'\n?\[Lampiran: ([^\]]+)\]\s*$');
 
+final _blokSumber = RegExp(
+  r'(?:^|\n)[ \t>*_#-]*Sumber(?:[ \t]+data)?[ \t]*[*_]*[ \t]*:[^\n]*'
+  r'(?:\n[ \t]*(?:(?:[-*\u2022]|\d+[.)]|https?://|\[)[^\n]*)?)*(?=\n?\(Dijawab|\s*$)',
+  caseSensitive: false,
+);
+
+/// Sumber sudah tampil sebagai tombol di bawah jawaban, jadi daftar sumber yang ditulis model di akhir teks dibuang.
+/// Aturannya sama dengan server (`tanpa_blok_sumber`).
+String tanpaBlokSumber(String jawaban) {
+  final bersih = jawaban
+      .replaceAll(_blokSumber, '')
+      .replaceFirstMapped(
+        RegExp(r'\s*(\(Dijawab model AI di ponsel)'),
+        (m) => '\n\n${m[1]}',
+      )
+      .trim();
+  return bersih.isEmpty ? jawaban : bersih;
+}
+
 ({String teks, List<String> nama}) pisahLampiran(String pesan) {
   final m = _penandaLampiran.firstMatch(pesan);
   if (m == null) return (teks: pesan, nama: const []);
@@ -504,13 +523,11 @@ class ChatRepository {
   /// Saran pertanyaan lanjutan. Online: model di server. Luring atau server gagal: model AI di ponsel bila sudah
   /// diunduh. Kosong bila tak satu pun tersedia; klien lalu memakai saran dari basis data dan aturan lokal.
   Future<List<String>> saran(String? sesiId) async {
-    final lokalSaja = _lokal.aktif.value || (sesiId?.startsWith('lokal-') ?? false);
+    final lokalSaja =
+        _lokal.aktif.value || (sesiId?.startsWith('lokal-') ?? false);
     if (!lokalSaja) {
       try {
-        final r = await _api.get(
-          '/chat/saran',
-          query: {'sesi_id': ?sesiId},
-        );
+        final r = await _api.get('/chat/saran', query: {'sesi_id': ?sesiId});
         final d = [for (final x in (r.data as List? ?? const [])) '$x'];
         if (d.isNotEmpty) return d;
       } catch (_) {
@@ -529,12 +546,13 @@ class ChatRepository {
     final kerja = () async {
       try {
         final b = StringBuffer();
-        await for (final t in Get.find<PengelolaModelAi>()
-            .jawabAlir(
-              'Tulis 4 pertanyaan lanjutan singkat (maksimal 8 kata, satu per baris, tanpa nomor) yang mungkin ingin saya tanyakan berikutnya.',
-              riwayat,
-            )
-            .timeout(const Duration(seconds: 25))) {
+        await for (final t
+            in Get.find<PengelolaModelAi>()
+                .jawabAlir(
+                  'Tulis 4 pertanyaan lanjutan singkat (maksimal 8 kata, satu per baris, tanpa nomor) yang mungkin ingin saya tanyakan berikutnya.',
+                  riwayat,
+                )
+                .timeout(const Duration(seconds: 25))) {
           b.write(t);
           if (_batalSaran || b.length > 260) break;
         }
@@ -543,7 +561,9 @@ class ChatRepository {
               .replaceFirst(RegExp(r'^[\s\-*•0-9.)]+'), '')
               .replaceAll(RegExp(r'''["'*]'''), '')
               .trim();
-          if (k.length >= 4 && k.length <= 80 && !hasil.contains(k)) hasil.add(k);
+          if (k.length >= 4 && k.length <= 80 && !hasil.contains(k)) {
+            hasil.add(k);
+          }
         }
       } catch (_) {
         // model sibuk atau gagal: klien memakai saran lain

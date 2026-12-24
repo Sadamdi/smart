@@ -88,6 +88,7 @@ class _SesiPageState extends State<SesiPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Percakapan dihapus'),
+          persist: false,
           action: SnackBarAction(
             label: 'Urungkan',
             onPressed: () async => _info(await _c.urungkanHapus()),

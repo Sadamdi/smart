@@ -106,6 +106,13 @@ def batal_simpan(beasiswa_id: uuid.UUID, sesi: SesiDep, p: SaatIni) -> Amplop[Ko
     return Amplop(data=Kosong())
 
 
+@router.delete("/beasiswa/{beasiswa_id}/interaksi/lewati", summary="Urungkan lewati", response_model=Amplop[Kosong])
+def urungkan_lewati(beasiswa_id: uuid.UUID, sesi: SesiDep, p: SaatIni) -> Amplop[Kosong]:
+    layanan.batal_lewati(sesi, p, beasiswa_id)
+    sesi.commit()
+    return Amplop(data=Kosong())
+
+
 @router.delete("/me/lewati", summary="Munculkan lagi semua kartu yang dilewati", response_model=Amplop[Kosong])
 def batal_lewati(sesi: SesiDep, p: SaatIni) -> Amplop[Kosong]:
     layanan.batal_lewati(sesi, p)

@@ -9,7 +9,10 @@ import re
 import subprocess
 import tempfile
 
+import alur
+import interaksi
 import mobil
+import sambut
 import web
 from dasar import CSS, VAR_GELAP, VAR_TERANG
 
@@ -23,7 +26,7 @@ const hex = c => { const m = c.match(/[\d.]+/g); if (!m) return null; const a = 
   const h = v => Math.round(v).toString(16).padStart(2, '0'); return '#' + h(+m[0]) + h(+m[1]) + h(+m[2]) + (a < 1 ? h(a * 255) : ''); };
 const r2 = v => Math.round(v * 100) / 100;
 function ukur(layar) {
-  const O = layar.getBoundingClientRect(), out = [];
+  const O = layar.getBoundingClientRect(), out = [], tekan = [];
   const kotak = (x, y, w, h, s) => out.push({t: 'k', x: r2(x), y: r2(y), w: r2(w), h: r2(h), ...s});
   function bentuk(e) {
     const m = e.getScreenCTM(); if (!m) return; const s = Math.hypot(m.a, m.b), tx = m.e - O.left, ty = m.f - O.top, g = getComputedStyle(e);
@@ -46,8 +49,18 @@ function ukur(layar) {
     for (const l of baris) out.push({t: 't', s: l.s, x: r2(l.x - O.left), y: r2(l.y - O.top), w: r2(l.r - l.x), h: r2(l.h), size: parseFloat(g.fontSize), weight: +g.fontWeight, fill: hex(g.color)});
   }
   function elemen(e) {
-    if (e.tagName.toLowerCase() === 'svg') { e.querySelectorAll('path,rect,circle,ellipse').forEach(bentuk); return; }
     const g = getComputedStyle(e), q = e.getBoundingClientRect();
+    if (e.tagName.toLowerCase() === 'svg') {
+      const latar = hex(g.backgroundColor);  // Gambar berlatar menjadi bingkai yang memotong isinya.
+      if (latar) out.push({t: 'g', nama: 'Pemandangan', putar: 0, fill: latar, x: r2(q.left - O.left), y: r2(q.top - O.top), w: r2(q.width), h: r2(q.height)});
+      e.querySelectorAll('path,rect,circle,ellipse').forEach(bentuk);
+      if (latar) out.push({t: '/g'});
+      return;
+    }
+    const D = e.dataset, nav = e.closest('.nav,.sisi') && !e.children.length && e.textContent;
+    if (D.ke) tekan.push({ke: D.ke, geser: +(D.geser || 0), x: r2(q.left - O.left), y: r2(q.top - O.top), w: r2(q.width), h: r2(q.height)});
+    if (nav) { const n = e.parentElement.getBoundingClientRect(); tekan.push({nav, x: r2(n.left - O.left), y: r2(n.top - O.top), w: r2(n.width), h: r2(n.height)}); }
+    if (D.nama && e !== layar) out.push({t: 'g', nama: D.nama, putar: +D.putar, x: r2(q.left - O.left), y: r2(q.top - O.top), w: r2(q.width), h: r2(q.height)});
     if (e !== layar && q.width && q.height) {
       const fill = hex(g.backgroundColor), bw = parseFloat(g.borderTopWidth), semua = bw && g.borderTopStyle !== 'none' && parseFloat(g.borderLeftWidth) === bw;
       const rad = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map(k => Math.min(parseFloat(g[k]) || 0, q.width / 2, q.height / 2));
@@ -60,9 +73,10 @@ function ukur(layar) {
     if (sebelum.content === '""') { const x = parseFloat(sebelum.left), t = parseFloat(sebelum.top), b = parseFloat(sebelum.bottom);
       kotak(q.left - O.left + x, q.top - O.top + t, parseFloat(sebelum.width), q.height - t - b, {fill: hex(sebelum.backgroundColor)}); }
     for (const c of e.childNodes) { if (c.nodeType === 1) elemen(c); else if (c.nodeType === 3 && c.data.trim()) teks(c, e); }
+    if (D.nama && e !== layar) out.push({t: '/g'});
   }
   elemen(layar);
-  return {nama: layar.dataset.nama, grup: layar.dataset.grup, jenis: layar.dataset.jenis, gelap: +layar.dataset.gelap, w: O.width, h: O.height, fill: hex(getComputedStyle(layar).backgroundColor), isi: out};
+  return {nama: layar.dataset.nama, grup: layar.dataset.grup, jenis: layar.dataset.jenis, gelap: +layar.dataset.gelap, w: O.width, h: O.height, fill: hex(getComputedStyle(layar).backgroundColor), isi: out, tekan};
 }
 document.fonts.ready.then(() => { document.getElementById('hasil').textContent = JSON.stringify([...document.querySelectorAll('.layar')].map(ukur)); });
 """
@@ -73,17 +87,13 @@ def halaman():
     for gelap, var in ((0, VAR_TERANG), (1, VAR_GELAP)):
         gaya = ";".join(f"--{k}:{v}" for k, v in var.items())
         for grup, nama, fn in mobil.LAYAR:
-            if gelap and nama not in mobil.GELAP:
-                continue
             status = "" if nama in mobil.TANPA_STATUS else mobil.status()
             bagian.append(f"<div class='layar hp' data-jenis=mobile data-grup='{grup}' data-nama='{nama}' data-gelap={gelap} style='{gaya}'>{status}{fn()}</div>")
         for grup, nama, fn in web.LAYAR:
-            if gelap and nama not in web.GELAP:
-                continue
             bagian.append(f"<div class='layar web' data-jenis=web data-grup='{grup}' data-nama='{nama}' data-gelap={gelap} style='{gaya}'>{fn()}</div>")
     return ("<!doctype html><html lang=id><meta charset=utf-8><title>Revamp SMART (data contoh)</title>"
             "<link rel=stylesheet href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'>"
-            f"<style>{CSS}{mobil.CSS}{web.CSS}</style><body>{''.join(bagian)}<script type='application/json' id=hasil></script><script>{UKUR}</script>")
+            f"<style>{CSS}{mobil.CSS}{web.CSS}{alur.CSS}</style><body>{''.join(bagian)}<script type='application/json' id=hasil></script><script>{UKUR}</script>")
 
 
 def ukur(html):
@@ -99,15 +109,117 @@ def ukur(html):
 
 
 steps, _next = [], [2]
+JENIS = {"frame.create": "frame", "shape.rectangle": "rectangle", "shape.ellipse": "ellipse", "vector.create": "vector", "text.create": "text"}
+simpul, akar = {}, {}
 
 
 def add(command, params):
-    steps.append({"command": command, "params": {**params, "select": False}})
-    _next[0] += 1
-    return _next[0] - 1
+    """Menambah lapisan ke pohon induknya. Satu bingkai teratas menjadi satu langkah, jadi jauh lebih cepat."""
+    params = dict(params)
+    n = {"type": JENIS[command], **params}
+    induk = n.pop("parent", None)
+    kunci = len(simpul) + 1
+    simpul[kunci] = n
+    if induk is None:
+        akar[kunci] = n
+        steps.append({"command": "node.create", "params": n})
+    else:
+        simpul[induk].setdefault("children", []).append(n)
+    n["_kunci"] = kunci
+    return kunci
+
+
+def beri_nomor():
+    """Nomor lapisan mengikuti urutan pembuatan: induk, lalu anak-anaknya."""
+    nomor, berikut = {}, 2
+
+    def telusur(n):
+        nonlocal berikut
+        nomor[n.pop("_kunci")] = berikut
+        berikut += 1
+        for a in n.get("children", []):
+            telusur(a)
+
+    for s in steps:
+        if s["command"] == "node.create":
+            telusur(s["params"])
+            s["params"]["select"] = False
+        elif s["command"] == "page.add":
+            nomor[s.pop("_kunci")] = berikut
+            berikut += 1
+    for s in steps:
+        if s["command"] == "proto.interaction.add":
+            s["params"]["id"] = nomor[s["params"]["id"]]
+            s["params"]["action"]["dest"] = nomor[s["params"]["action"]["dest"]]
+    return nomor
 
 
 BOBOT = {400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold"}
+
+
+def lakukan(command, params):
+    """Langkah yang tidak membuat lapisan, jadi nomor lapisan berikutnya tidak bergeser."""
+    steps.append({"command": command, "params": params})
+
+
+def isi_layar(induk, isi):
+    """Menggambar isi layar; bagian bertanda data-nama menjadi bingkai sendiri agar bisa miring dan beranimasi."""
+    tumpuk, geser = [induk], [(0, 0)]
+    for e in isi:
+        if e["t"] == "/g":
+            tumpuk.pop(), geser.pop()
+        elif e["t"] == "g":
+            dx, dy = geser[-1]
+            tumpuk.append(add("frame.create", {"parent": tumpuk[-1], "x": e["x"] - dx, "y": e["y"] - dy, "width": e["w"], "height": e["h"], "name": e["nama"], "props": {"fill": e.get("fill") or "none", "clip": bool(e.get("fill")), "rotation": e["putar"]}}))
+            geser.append((e["x"], e["y"]))
+        else:
+            dx, dy = geser[-1]
+            gambar(tumpuk[-1], {**e, "x": e["x"] - dx, "y": e["y"] - dy})
+
+
+def prototipe(layar):
+    """Halaman kedua: setiap layar interaksi sebagai bingkai lepas yang saling terhubung lewat titik tekan."""
+    halaman_p = {}
+    for jenis, lebar, tinggi, navigasi, mulai in (("mobile", 390, 844, interaksi.NAV_HP, "Layar pembuka"), ("web", 1280, 800, interaksi.NAV_WEB, "Layar pembuka")):
+        nama_alur = [n for _, _, hp, w in [sambut.ALUR, *interaksi.ALUR] for n, _ in (hp if jenis == "mobile" else w)]
+        urut = [n for n in dict.fromkeys([mulai, *nama_alur, "Detail", "Asisten"])]
+        indeks = {s["nama"]: s for s in layar if s["jenis"] == jenis and not s["gelap"]}
+        halaman_p[jenis] = add_halaman("Prototipe HP" if jenis == "mobile" else "Prototipe web")
+        bingkai = {}
+        for i, nama in enumerate(urut):
+            s = indeks[nama]
+            g = add("frame.create", {"x": (i % 7) * (lebar + 120), "y": (i // 7) * (tinggi + 160), "width": lebar, "height": tinggi, "name": nama, "props": {"fill": s["fill"], "clip": True}})
+            isi_layar(g, s["isi"])
+            bingkai[nama] = g
+        for nama, g in bingkai.items():
+            # tekan paling luas dulu supaya yang kecil berada di atasnya
+            for t in sorted(indeks[nama]["tekan"], key=lambda t: -t["w"] * t["h"]):
+                if "nav" in t:
+                    tuju = navigasi.get(t["nav"])
+                    aturan = [tuju, "dissolve", "left", "180", "easeOut"]
+                else:
+                    aturan = t["ke"].split("|")
+                    tuju = aturan[0]
+                if tuju not in bingkai or tuju == nama or t["w"] <= 0:
+                    if tuju and tuju not in bingkai:
+                        print("titik tekan tanpa tujuan:", jenis, nama, "->", tuju)
+                    continue
+                r = add("shape.rectangle", {"parent": g, "x": t["x"], "y": t["y"], "width": t["w"], "height": max(t["h"], 24), "name": f"Tekan: {tuju}", "props": {"fill": "#FFFFFF01"}})
+                arah = {} if aturan[1] in ("dissolve", "smartAnimate") else {"direction": aturan[2]}
+                for pemicu in ["onClick"] + (["onDrag"] if t.get("geser") else []):
+                    lakukan("proto.interaction.add", {"id": r, "trigger": {"type": pemicu}, "action": {"type": "navigate", "dest": bingkai[tuju]}, "transition": {"type": aturan[1], **arah}, "durationMs": int(aturan[3]), "easing": aturan[4]})
+            oto = interaksi.OTOMATIS.get((jenis, nama))
+            if oto:
+                lakukan("proto.interaction.add", {"id": g, "trigger": {"type": "afterDelay", "ms": oto[1]}, "action": {"type": "navigate", "dest": bingkai[oto[0]]}, "transition": {"type": "dissolve"}, "durationMs": 200, "easing": "easeOut"})
+        lakukan("proto.settings", {"device": "None"})
+    return halaman_p
+
+
+def add_halaman(nama):
+    kunci = len(simpul) + 1
+    simpul[kunci] = {}
+    steps.append({"command": "page.add", "params": {"name": nama}, "_kunci": kunci})
+    return kunci
 
 
 def props_dari(e):
@@ -146,48 +258,86 @@ def gambar(parent, e):
         {"parent": parent, "x": e["x"], "y": e["y"], "width": e["w"], "height": e["h"], "name": "Lingkaran" if e["t"] == "o" else "Kotak", "props": props_dari(e)})
 
 
+def teks_papan(induk, x, y, isi, ukuran, warna="#0b1f44", tebal="SemiBold"):
+    p = {"x": x, "y": y, "text": isi, "name": isi[:24], "props": {"fill": warna, "fontFamily": "Inter", "fontStyle": tebal, "fontSize": ukuran}}
+    if induk is not None:
+        p["parent"] = induk
+    add("text.create", p)
+
+
+def panah(induk, x, y, panjang):
+    add("shape.rectangle", {"parent": induk, "x": x, "y": y - 2, "width": panjang - 14, "height": 4, "name": "Garis alur", "props": {"fill": "#1F5FD1"}})
+    add("vector.create", {"parent": induk, "path": "M0 0L16 11L0 22Z", "x": x + panjang - 16, "y": y - 11, "width": 16, "height": 22, "name": "Ujung panah", "props": {"fill": "#1F5FD1"}})
+
+
 def susun(layar):
-    urut = ["Masuk", "Mahasiswa", "Dosen", "Admin"]
+    indeks = {(s["jenis"], s["gelap"], s["nama"]): s for s in layar}
+    dipakai = set()
+    bagian = []
+    for no, (judul, ket, hp, web_) in enumerate(alur.ALUR, 1):
+        bagian.append((no, judul, ket, {"mobile": hp, "web": web_}))
     y = 0
-    for jenis, gelap, per_baris, jarak in (("mobile", 0, 8, 60), ("mobile", 1, 10, 60), ("web", 0, 4, 80), ("web", 1, 4, 80)):
-        judul = f"{'Mobile' if jenis == 'mobile' else 'Web'}, mode {'gelap' if gelap else 'terang'}"
-        add("text.create", {"x": 0, "y": y, "text": judul, "name": judul, "props": {"fill": "#0B1F44", "fontFamily": "Inter", "fontStyle": "Bold", "fontSize": 48}})
-        y += 100
-        for grup in urut:
-            pilih = [s for s in layar if s["jenis"] == jenis and s["gelap"] == gelap and s["grup"] == grup]
-            if not pilih:
-                continue
-            add("text.create", {"x": 0, "y": y, "text": grup, "name": grup, "props": {"fill": "#1F5FD1", "fontFamily": "Inter", "fontStyle": "Bold", "fontSize": 28}})
-            y += 60
-            for i, s in enumerate(pilih):
-                x = (i % per_baris) * (s["w"] + jarak)
-                yy = y + (i // per_baris) * (s["h"] + 90)
-                label = f"{s['grup']}: {s['nama']}" + (" (gelap)" if gelap else "")
-                add("text.create", {"x": x, "y": yy, "text": label, "name": label, "props": {"fill": "#0B1F44", "fontFamily": "Inter", "fontStyle": "SemiBold", "fontSize": 18}})
-                f = add("frame.create", {"x": x, "y": yy + 34, "width": s["w"], "height": s["h"], "name": f"{'M' if jenis == 'mobile' else 'W'} {label}",
-                                         "props": {"fill": s["fill"], "clip": True, "cornerRadius": 28 if jenis == "mobile" else 0}})
-                for e in s["isi"]:
-                    gambar(f, e)
-            y += ((len(pilih) - 1) // per_baris + 1) * (pilih[0]["h"] + 90) + 40
+    teks_papan(None, 0, y, "SMART: desain per alur", 72, tebal="Bold")
+    y += 140
+    for no, judul, ket, jalur in bagian:
+        for jenis, lebar, tinggi, jarak in (("mobile", 390, 844, 130), ("web", 1280, 800, 170)):
+            langkah = jalur[jenis]
+            for nama, _ in langkah:
+                dipakai.add((jenis, nama))
+            w = 80 + len(langkah) * lebar + (len(langkah) - 1) * jarak
+            h = 190 + 2 * (tinggi + 60) + 40
+            nama_papan = f"Alur {no} {'HP' if jenis == 'mobile' else 'Web'}"
+            f = add("frame.create", {"x": 0, "y": y, "width": w, "height": h, "name": nama_papan, "props": {"fill": "#E9EEF8", "clip": True}})
+            teks_papan(f, 40, 30, f"Alur {no}: {judul} ({'HP' if jenis == 'mobile' else 'web'})", 44, tebal="Bold")
+            teks_papan(f, 40, 96, ket + ". Baris atas mode terang, baris bawah mode gelap.", 22, "#5b6b8c", "Medium")
+            for gelap in (0, 1):
+                yy = 190 + gelap * (tinggi + 60)
+                for i, (nama, aksi) in enumerate(langkah):
+                    s = indeks[(jenis, gelap, nama)]
+                    x = 40 + i * (lebar + jarak)
+                    if not gelap:
+                        teks_papan(f, x, 144, f"{i + 1}. {aksi}", 20 if jenis == "web" else 18, "#1F5FD1", "Bold")
+                    g = add("frame.create", {"parent": f, "x": x, "y": yy, "width": lebar, "height": tinggi, "name": f"{i + 1}. {nama}{' (gelap)' if gelap else ''}",
+                                             "props": {"fill": s["fill"], "clip": True, "cornerRadius": 28 if jenis == "mobile" else 12}})
+                    isi_layar(g, s["isi"])
+                    if i + 1 < len(langkah):
+                        panah(f, x + lebar + 16, yy + tinggi / 2, jarak - 32)
+            y += h + 100
         y += 120
+    return sorted({(s["jenis"], s["nama"]) for s in layar} - dipakai)
+
+
+def fc(*arg):
+    return subprocess.Popen([FC, *map(str, arg)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
 
 
 def main():
     layar = ukur(halaman())
-    susun(layar)
-    naskah = DESAIN / "out" / "smart-ui.script.json"
+    print("layar di luar alur:", susun(layar))
+    halaman_p = prototipe(layar)
+    lakukan("page.select", {"index": 0})
+    nomor = beri_nomor()
+    luar = DESAIN / "out"
+    naskah, hasil = luar / "smart-ui.script.json", DESAIN / "smart-ui.figcraft"
     naskah.write_text(json.dumps(steps), encoding="utf-8")
-    hasil = DESAIN / "smart-ui.figcraft"
-    r = subprocess.run([FC, "run", str(naskah), "--out", str(hasil)], capture_output=True, encoding="utf-8", errors="replace")
-    gagal = [l for l in r.stdout.splitlines() if '"ok":false' in l]
-    print("layar:", len(layar), "langkah:", len(steps), "gagal:", len(gagal))
-    for l in gagal[:5]:
-        print(l[:400])
-    if r.returncode:
-        print(r.stderr[-600:])
+    p = fc("run", naskah, "--out", hasil)
+    keluaran, galat = p.communicate()
+    gagal = [b for b in keluaran.splitlines() if '"ok":false' in b]
+    print("layar:", len(layar), "lapisan:", len(simpul), "langkah:", len(steps), "gagal:", len(gagal))
+    if p.returncode:
+        raise SystemExit("\n".join(b[:400] for b in gagal[:3]) + galat[-600:])
     keluar = DESAIN / "render"
-    e = subprocess.run([FC, "export", str(hasil), "--out", str(keluar), "--format", "png"], capture_output=True, encoding="utf-8", errors="replace")
-    print("ekspor:", (e.stderr or e.stdout)[-300:].strip())
+    for lama in keluar.glob("*.png"):
+        lama.unlink()
+    kerja = {"papan": fc("export", hasil, "--out", keluar, "--page", "Page 1", "--format", "png", "--scale", "0.35")}
+    for jenis, h in halaman_p.items():
+        nama = "hp" if jenis == "mobile" else "web"
+        skrip = luar / f"prototipe-{nama}.script.json"
+        skrip.write_text(json.dumps([{"command": "file.exportPrototypeHtml", "params": {"page": nomor[h], "path": str(DESAIN / f"prototipe-{nama}.html")}}]), encoding="utf-8")
+        kerja[nama] = fc("run", skrip, "--in", hasil)
+    for nama, k in kerja.items():
+        o, e = k.communicate()
+        print(nama, k.returncode, (o or e)[-400:].strip())
 
 
 if __name__ == "__main__":

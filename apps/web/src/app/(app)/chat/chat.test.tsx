@@ -75,7 +75,9 @@ describe("Asisten", () => {
     fireEvent.change(screen.getByLabelText("Pesan"), { target: { value: "Tenggat?" } });
     fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
     expect(await screen.findByText("Desember")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Beasiswa Uji" })).toHaveAttribute("href", "/beasiswa/b1");
+    expect(screen.queryByText("Beasiswa Uji")).toBeNull(); // sumber hanya tampil setelah tombolnya ditekan
+    fireEvent.click(screen.getByRole("button", { name: "1 sumber" }));
+    expect(screen.getByRole("link", { name: "Beasiswa Uji", hidden: true })).toHaveAttribute("href", "/beasiswa/b1");
   });
 
   it("menampilkan pesan jelas saat layanan AI 503 dan mempertahankan teks", async () => {
@@ -88,7 +90,7 @@ describe("Asisten", () => {
     await waitFor(() => expect(screen.getByLabelText("Pesan")).toHaveValue("Halo"));
   });
 
-  it("membuka sesi terbaru, berpindah sesi, dan memberi sesi baru saat pesan pertama dikirim", async () => {
+  it("selalu mulai dari obrolan kosong, melanjutkan yang terakhir, berpindah sesi, dan memberi sesi baru saat pesan pertama dikirim", async () => {
     const f = pasang({
       tersedia: true,
       sesi: [SESI("s2", "Beasiswa Jepang"), SESI("s1", "Syarat IPK")],
@@ -99,7 +101,13 @@ describe("Asisten", () => {
       kirim: sse([{ e: "selesai", d: { id: "9", sesi_id: "baru", pesan: "Halo", jawaban: "Hai", waktu: "2026-11-22T11:00:00", rujukan: [] } }]),
     });
     tampil();
-    expect(await screen.findByText("Ini daftarnya")).toBeInTheDocument(); // sesi terbaru terbuka otomatis
+    const lanjut = await screen.findByRole("button", { name: "Lanjutkan: Beasiswa Jepang" });
+    expect(screen.queryByText("Ini daftarnya")).not.toBeInTheDocument(); // ada riwayat, tetapi tidak dibuka sendiri
+    fireEvent.click(screen.getByRole("button", { name: "Mulai bertanya" }));
+    expect(screen.getByLabelText("Pesan")).toHaveFocus();
+    fireEvent.click(lanjut);
+    expect(await screen.findByText("Ini daftarnya")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mulai bertanya" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Syarat IPK" }));
     expect(await screen.findByText("IPK 3.0")).toBeInTheDocument();
     expect(screen.queryByText("Ini daftarnya")).not.toBeInTheDocument();
@@ -130,6 +138,7 @@ describe("Asisten", () => {
       dokumen: [{ id: "d1", jenis: "cv", nama_berkas: "cv nabila.docx", status_baca: "selesai", hasil_baca: { ringkasan_teks: "IPK 3,72 dan IELTS 7.0" }, tanggal_unggah: "2026-11-22T10:00:00Z", ada_berkas: true }],
     });
     tampil();
+    fireEvent.click(await screen.findByRole("button", { name: "Lanjutkan: CV" }));
     const chip = await screen.findByRole("button", { name: /Lihat pratinjau cv nabila\.docx/ });
     expect(screen.queryByText(/\[Lampiran:/)).toBeNull(); // penanda tidak bocor ke teks pesan
     expect(screen.getByText("Berapa IPK saya?")).toBeTruthy();

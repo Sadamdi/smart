@@ -283,7 +283,7 @@ void main() {
       find.widgetWithText(TextFormField, 'Kata sandi'),
       'rahasia123',
     );
-    await t.tap(find.widgetWithText(FilledButton, 'Daftar'));
+    await t.tap(find.widgetWithText(FilledButton, 'Buat akun'));
     await t.pumpAndSettle();
 
     expect(_badan(s, 'POST /auth/register')['peran'], 'dosen');

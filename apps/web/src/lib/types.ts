@@ -9,6 +9,8 @@ export type Pengguna = {
   id: string;
   email: string;
   peran: Peran | string;
+  /** Waktu foto profil terakhir diganti; kosong bila belum ada foto. */
+  foto_pada?: string | null;
   instansi_id?: string | null;
   nama: string;
   tanggal_lahir?: string | null;
@@ -65,7 +67,10 @@ export type BeasiswaRingkas = {
   syarat_terpenuhi?: number;
   syarat_total?: number;
   luar_negeri?: boolean;
+  /** Domain resmi penyelenggara untuk logo; kosong bila belum dikenali. */
+  situs_penyelenggara?: string | null;
 };
+export type NegaraTujuan = { negara: string; jumlah: number; luar_negeri: boolean };
 /** Hasil pemeriksaan satu syarat terhadap profil; hanya ada bila API mengirimnya. */
 export type StatusSyarat = "terpenuhi" | "dalam_toleransi" | "gagal" | "tidak_diketahui";
 export type Persyaratan = {

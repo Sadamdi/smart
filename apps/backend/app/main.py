@@ -100,6 +100,7 @@ def buat_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["ETag"],
     )
     pasang_penangan_galat(app)
     app.add_middleware(TerowonganMiddleware)

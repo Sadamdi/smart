@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, aturSaatKedaluwarsa } from "@/lib/api";
+import { bersihkanSalinan } from "@/lib/luring";
 import { TemaProvider } from "./Tema";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -14,8 +15,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
           queries: {
             staleTime: 30_000,
             refetchOnWindowFocus: false,
-            retry: (n, e) => !(e instanceof ApiError && e.status >= 400 && e.status < 500) && n < 2,
+            // Saat luring klien API sendiri yang memutuskan memakai salinan, jadi kueri tidak boleh ditahan.
+            networkMode: "always",
+            retry: (n, e) => !(e instanceof ApiError && (e.code === "NETWORK" || (e.status >= 400 && e.status < 500))) && n < 2,
           },
+          mutations: { networkMode: "always" },
         },
       }),
   );
@@ -23,6 +27,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     aturSaatKedaluwarsa(() => {
       client.clear();
+      void bersihkanSalinan();
       router.replace("/masuk");
     });
     return () => aturSaatKedaluwarsa(null);

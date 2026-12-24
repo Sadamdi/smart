@@ -20,11 +20,16 @@ IKON.update({
     "titik": ("", "M12 5.500v.01M12 12v.01M12 18.500v.01"),
     "kirim": ("M4 12 20 4.500 15 20l-3.500-6Z", "M11.500 14 20 4.500"),
     "perisai": ("M12 3.500 19.500 6v5.500c0 4.800-3.200 7.800-7.500 9-4.300-1.200-7.500-4.200-7.500-9V6Z", "m8.500 12 2.500 2.500 4.500-4.500"),
+    "kamera": ("M4 8h4l1.500-2.500h5L16 8h4v11H4Z", "M12 10.500a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"),
+    "gambar": ("M4 5h16v14H4Z", "m4 16 5-5 4 4 2.500-2.500L20 17M15.500 8.500v.01"),
+    "putar": ("", "M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 4v4h-4"),
+    "kartu2": ("M7 8h13v11H7Z", "M4 15V5h12"),
+    "daftar": ("", "M9 7h11M9 12h11M9 17h11M4.500 7v.01M4.500 12v.01M4.500 17v.01"),
     "luring": ("M7 3.500h10v17H7Z", "M10.500 17.500h3"),
 })
 
-VAR_TERANG = dict(bg="#f5f8ff", fg="#0b1f44", sub="#5b6b8c", card="#ffffff", pri="#1f5fd1", onpri="#ffffff", a1="#2f6fe0", a2="#ffb627", a3="#cfdfff", a4="#0b2a66", line="#dbe4f5", ok="#178a55", oks="#d8f3e5", err="#d13b3b", errs="#fde3e3")
-VAR_GELAP = dict(VAR_TERANG, bg="#0b1428", fg="#e9efff", sub="#96a6c8", card="#14203b", pri="#5b8ff0", onpri="#061230", a1="#6e9cf5", a3="#1f3260", a4="#081a45", line="#263657", ok="#5fd39a", oks="#123527", err="#ff8b84", errs="#3d1d24")
+VAR_TERANG = dict(logo="#0b2a66", topi="#0b2a66", bg="#f5f8ff", fg="#0b1f44", sub="#5b6b8c", card="#ffffff", pri="#1f5fd1", onpri="#ffffff", a1="#2f6fe0", a2="#ffb627", a3="#cfdfff", a4="#0b2a66", line="#dbe4f5", ok="#178a55", oks="#d8f3e5", err="#d13b3b", errs="#fde3e3")
+VAR_GELAP = dict(VAR_TERANG, logo="#ffffff", topi="#a9c3ff", bg="#0b1428", fg="#e9efff", sub="#96a6c8", card="#14203b", pri="#5b8ff0", onpri="#061230", a1="#6e9cf5", a3="#1f3260", a4="#081a45", line="#263657", ok="#5fd39a", oks="#123527", err="#ff8b84", errs="#3d1d24")
 
 
 def ik(n, s=22, kelas=""):
@@ -38,12 +43,13 @@ def art(n, w=None):
     return a.replace("<svg class=art", f"<svg class=art width={w} height={round(w * .75)}") if w else a
 
 
-def maskot(w=120, rasa="senang", topi="#0b2a66"):
-    return f"<svg width={w} height={w} viewBox='0 0 200 200'>{nyala(rasa, topi)}</svg>"
+def maskot(w=120, rasa="senang", topi=None):
+    # tanpa warna khusus, topi mengikuti mode terang atau gelap
+    return f"<svg width={w} height={w} viewBox='0 0 200 200' style='color:var(--topi)'>{nyala(rasa, topi or 'currentColor')}</svg>"
 
 
-def tulisan(w=120, warna="#0b2a66"):
-    return f"<svg width={w} height={round(w * 130 / 430)} viewBox='0 0 430 130'>{huruf(warna)}</svg>"
+def tulisan(w=120, warna=None):
+    return f"<svg width={w} height={round(w * 130 / 430)} viewBox='0 0 430 130' style='color:var(--logo)'>{huruf(warna or 'currentColor')}</svg>"
 
 
 LOGO = maskot(40)
@@ -53,8 +59,10 @@ GAMBAR = {"BU": "buku", "AA": "pesawat", "TF": "tunas", "DJ": "bintang", "LP": "
 
 
 def thumb(b, s=56):
-    return (f"<span class=thumb style='width:{s}px;height:{s}px'>{art(GAMBAR.get(b[0], 'amplop'), s - 6)}"
-            f"<em style='background:{b[6]}'>{b[0]}</em></span>")
+    """Logo penyelenggara di atas ubin putih; gambar SMART hanya dipakai bila logo tidak ada."""
+    if b[0] == "TF":
+        return f"<span class=thumb style='width:{s}px;height:{s}px'>{art(GAMBAR.get(b[0], 'amplop'), s - 6)}</span>"
+    return f"<span class='thumb logo' style='width:{s}px;height:{s}px;color:{b[6]}'>{b[0]}</span>"
 
 
 # inisial, nama, penyelenggara, sisa hari, syarat terpenuhi, total, warna
@@ -113,7 +121,7 @@ def kosong(gambar, judul, isi, aksi):
 
 
 CSS = """
-.thumb{position:relative;display:flex;align-items:center;justify-content:center;background:var(--a3);border-radius:16px;flex:none}.thumb em{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:9px;font-weight:800;color:#fff;border-radius:7px;padding:2px 5px}
+.thumb{position:relative;display:flex;align-items:center;justify-content:center;background:var(--a3);border-radius:16px;flex:none}.thumb.logo{background:#fff;border:1px solid var(--line);font-weight:800;font-size:18px}.thumb em{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:9px;font-weight:800;color:#fff;border-radius:7px;padding:2px 5px}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Inter,sans-serif;background:#888}
 .layar{position:relative;overflow:hidden;background:var(--bg);color:var(--fg);margin-bottom:20px;font-size:14px;line-height:1.35}

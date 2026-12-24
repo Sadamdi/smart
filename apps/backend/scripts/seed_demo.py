@@ -18,6 +18,7 @@ from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.kolom import sidik
 from app.core.security import hash_sandi
 from app.models import Beasiswa, BerkasWajib, Pengguna, Persyaratan, Sumber
 
@@ -116,7 +117,7 @@ def hapus() -> None:
         if sumber is not None:
             sesi.execute(delete(Beasiswa).where(Beasiswa.sumber_id == sumber.id))
             sesi.delete(sumber)
-        sesi.execute(delete(Pengguna).where(Pengguna.email.in_([EMAIL_MHS, EMAIL_ADMIN])))
+        sesi.execute(delete(Pengguna).where(Pengguna.email_sidik.in_([sidik(e, "email") for e in (EMAIL_MHS, EMAIL_ADMIN)])))
         sesi.commit()
     BERKAS_AKUN.unlink(missing_ok=True)
     print("Data demo dihapus.")
@@ -160,7 +161,7 @@ def isi() -> None:
         akun: list[tuple[str, str, str]] = []
         for email, nama, peran in ((EMAIL_MHS, "Mahasiswa Demo", "mahasiswa"), (EMAIL_ADMIN, "Admin Demo", "admin")):
             sandi = secrets.token_urlsafe(12)
-            p = sesi.scalar(select(Pengguna).where(Pengguna.email == email))
+            p = sesi.scalar(select(Pengguna).where(Pengguna.email_sidik == sidik(email, "email")))
             if p is None:
                 p = Pengguna(email=email, nama=nama, peran=peran, kata_sandi=hash_sandi(sandi))
                 if peran == "mahasiswa":

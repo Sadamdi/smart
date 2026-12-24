@@ -173,6 +173,23 @@ Indeks: `(status, tenggat)`, `(sumber_id)`, indeks vektor HNSW atau IVFFlat pada
 
 Kedua tabel ditambahkan pada penyelesaian rancangan (keputusan Adam 27 Oktober 2026: Figma dan ERD final). Kode model dan migrasi: `apps/backend/app/models/tables.py` dan `apps/backend/migrations/versions/0001_skema_awal.py`.
 
+## Kolom terenkripsi (migrasi 0020, 23 Desember 2026)
+
+Kolom pribadi berikut bertipe `text` dan berisi sandi AES-256-GCM berawalan `smart1:`. Tipe aslinya dikembalikan oleh `app/core/kolom.py`. Batas nilai (misalnya IPK 0 sampai 4) diperiksa skema API, karena basis data tidak dapat membaca isinya. Daftar lengkap ada di `app/models/tables.py` (kolom bertipe `Rahasia`).
+
+| Tabel | Kolom |
+| --- | --- |
+| pengguna | email, nama, tanggal lahir, domisili, data akademik, penghasilan orang tua, skor bahasa, kondisi khusus, minat, catatan, profil lanjutan |
+| dokumen_pengguna | nama berkas, hasil baca |
+| rekomendasi | alasan, catatan kekurangan |
+| sesi_chat, percakapan, memori_pengguna, tugas_pribadi | judul, isi pesan, jawaban, isi memori |
+| pengajuan_peran | alasan, catatan keputusan |
+| profil_dosen, dosen_instansi | identitas dan data akademik dosen |
+
+Berkas dokumen dan foto profil disimpan terenkripsi di luar basis data; `pengguna.foto_pada` hanya mencatat waktu unggah.
+
+`beasiswa.situs_penyelenggara` menyimpan domain resmi penyelenggara untuk logo.
+
 ## Aturan migrasi
 
 1. Semua perubahan skema lewat Alembic; jangan mengubah basis data dengan tangan.

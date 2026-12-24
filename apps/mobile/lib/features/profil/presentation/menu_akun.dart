@@ -21,6 +21,7 @@ class MenuAkun extends StatelessWidget {
       (Icons.description_outlined, 'Dokumen Saya', '/dokumen'),
       (Icons.chat_bubble_outline, 'Asisten', '/chat'),
       (Icons.psychology_outlined, 'Memori Pintar', '/memori'),
+      (Icons.lock_outline_rounded, 'Privasi dan keamanan', '/privasi'),
       (Icons.settings_outlined, 'Pengaturan', '/pengaturan'),
     ];
     return Column(

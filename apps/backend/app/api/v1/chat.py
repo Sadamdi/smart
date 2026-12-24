@@ -63,7 +63,8 @@ def _out(sesi: Session, c) -> ChatOut:
         if ids
         else []
     )
-    return ChatOut(id=c.id, sesi_id=c.sesi_id, pesan=c.pesan, jawaban=c.jawaban, waktu=c.waktu, rujukan=rujukan)
+    jawaban = layanan.tanpa_blok_sumber(c.jawaban) if c.jawaban else c.jawaban  # riwayat lama masih memuat bloknya
+    return ChatOut(id=c.id, sesi_id=c.sesi_id, pesan=c.pesan, jawaban=jawaban, waktu=c.waktu, rujukan=rujukan)
 
 
 @router.get("/status", summary="Apakah layanan AI tersedia", response_model=Amplop[StatusOut])

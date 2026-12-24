@@ -53,16 +53,6 @@ def hero(judul, isi, aksi, gambar):
     return f"<div class=hero><div><b>{judul}</b><p>{isi}</p>{tbl(aksi, 'unggah')}</div>{art(gambar, 190)}</div>"
 
 
-def masuk(daftar=False):
-    kiri = (f"<div class=panel>{tulisan(150, '#ffffff')}<h1>{'Kenalan dulu, biar rekomendasinya pas.' if daftar else 'Halo lagi! Ada tenggat yang menunggumu.'}</h1><p>Dipantau dari laman resmi, dengan alasan di setiap rekomendasi.</p>"
-            f"<div class=mk>{maskot(280, 'girang' if daftar else 'senang', '#a9c3ff')}</div><small>Rekomendasi membantu memilih, bukan jaminan diterima.</small></div>")
-    if daftar:
-        form = ("<h1>Buat akun</h1><small>Pilih peranmu lebih dulu.</small>" + chips(["Mahasiswa atau umum", "Dosen"]) + kolom("Nama lengkap", "Sesuai KTP atau KTM", "orang", True) + kolom("Email", "nama@kampus.ac.id", "kirim", True) + kolom("Kata sandi", "Minimal 8 karakter", "perisai", True) + tbl("Buat akun", "cek", "", True) + "<p class=tautan>Sudah punya akun? Masuk</p>")
-    else:
-        form = ("<h1>Masuk</h1><small>Gunakan email yang kamu daftarkan.</small><div style='height:22px'></div>" + kolom("Email", "nama@kampus.ac.id", "orang", True) + kolom("Kata sandi", "Kata sandimu", "perisai", True) + "<p class=tautan style='text-align:right;margin:0 0 14px'>Lupa kata sandi?</p>" + tbl("Masuk", "panah", "", True) + "<p class=tautan>Belum punya akun? Daftar</p>")
-    return kiri + f"<div class=form>{form}</div>"
-
-
 def beranda():
     kanan = kartu("".join(f"<div class=ag><div class=tgl><b>{t}</b><small>{bl}</small></div><div class=isi><b>{j}</b><small>{k}</small></div></div>" for t, bl, j, k in [("24", "Des", "Surat rekomendasi", "Tugas pribadi"), ("26", "Des", B[0][1], "Batas pendaftaran"), ("01", "Jan", B[1][1], "Ditutup")]), "Agenda")
     kiri = hero("Satu berkas lagi", "Unggah transkrip untuk Beasiswa Unggulan. Tutup 3 hari lagi.", "Unggah transkrip", "buku") + jd("Tenggat terdekat") + "".join(baris(b) for b in B[:3])
@@ -251,7 +241,7 @@ def A(nama, menu_aktif, fn):
 
 
 LAYAR = [
-    ("Masuk", "Masuk", masuk), ("Masuk", "Daftar", lambda: masuk(True)),
+    
     U("Beranda", "Beranda", beranda), U("Rekomendasi", "Rekomendasi", rekomendasi), U("Jelajah", "Jelajah", jelajah), U("Jelajah luar negeri", "Jelajah", jelajah_ln), U("Detail", "Jelajah", detail),
     U("Tersimpan dan persiapan", "Tersimpan", persiapan), U("Kalender", "Kalender", kalender), U("Asisten", "Asisten", asisten), U("Dokumen", "Dokumen", dokumen), U("Profil", "Profil", profil),
     U("Notifikasi", "", notifikasi), U("Memori Pintar", "Profil", memori), U("Pengaturan", "Pengaturan", pengaturan), U("Keadaan layar", "Tersimpan", keadaan),
@@ -271,8 +261,6 @@ CSS = """
 .utama{position:absolute;left:224px;top:0;right:0;bottom:0;padding:22px 28px;overflow:hidden}
 .kop{display:flex;gap:12px;align-items:center;margin-bottom:16px}.kop .cari{width:360px;height:46px}.kop .cip{margin:0}
 .grid{display:flex;gap:18px;align-items:flex-start}.grid>div{min-width:0}
-.panel{position:absolute;left:0;top:0;bottom:0;width:540px;background:var(--a4);color:#fff;padding:48px 64px}.panel p,.panel small{color:#c6d6f8}.mk{display:flex;justify-content:center;margin:26px 0}.panel h1{font-size:34px;margin:26px 0 12px}.panel small{font-size:13px}
-.form{position:absolute;left:700px;top:150px;width:420px}.form .tautan{text-align:center;margin-top:18px}.form .btn{margin-top:8px}
 .tautan{color:var(--pri);font-weight:700;font-size:13px;margin-top:12px}
 .pilih{border:2px solid var(--pri)}
 .tab{display:flex;width:320px;background:var(--a3);border-radius:16px;padding:4px}.tab span{flex:1;text-align:center;padding:8px;border-radius:12px;font-size:13px}.tab span.on{background:var(--card);font-weight:700;color:var(--pri)}

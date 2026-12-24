@@ -7,6 +7,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ApiError } from "@/lib/api";
 import { masuk } from "@/lib/auth";
+import { useSiap } from "@/lib/siap";
+import { useMimik } from "./PanelAuth";
 import { Medan, Masukan, MasukanSandi, Tombol } from "./ui";
 
 export const skemaMasuk = z.object({
@@ -17,22 +19,26 @@ type Nilai = z.infer<typeof skemaMasuk>;
 
 export function FormMasuk({ onSelesai }: { onSelesai?: () => void }) {
   const router = useRouter();
+  const siap = useSiap();
   const [galat, setGalat] = useState<string | null>(null);
+  const { rasa, pengamat } = useMimik({ rasa: "senang" });
   const f = useForm<Nilai>({ resolver: zodResolver(skemaMasuk) });
 
   async function kirimForm(v: Nilai) {
     setGalat(null);
     try {
       await masuk(v.email, v.kata_sandi);
+      rasa({ rasa: "girang" });
       onSelesai?.();
       router.replace("/");
     } catch (e) {
       setGalat(e instanceof ApiError ? e.message : "Gagal masuk. Coba lagi.");
+      rasa({ rasa: "bingung" });
     }
   }
 
   return (
-    <form onSubmit={f.handleSubmit(kirimForm)} className="space-y-5" noValidate>
+    <form method="post" onSubmit={f.handleSubmit(kirimForm)} {...pengamat} onChange={() => setGalat(null)} className="space-y-5" noValidate>
       <Medan label="Email" galat={f.formState.errors.email?.message}>
         <Masukan type="email" autoComplete="email" placeholder="nama@kampus.ac.id" {...f.register("email")} />
       </Medan>
@@ -44,7 +50,7 @@ export function FormMasuk({ onSelesai }: { onSelesai?: () => void }) {
           {galat}
         </p>
       )}
-      <Tombol type="submit" className="w-full" disabled={f.formState.isSubmitting}>
+      <Tombol type="submit" className="w-full" disabled={!siap || f.formState.isSubmitting}>
         {f.formState.isSubmitting ? "Memproses" : "Masuk"}
       </Tombol>
       <p className="text-center text-sm text-ink">

@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/dependensi.dart';
+import '../../../core/lokal/mesin_lokal.dart';
 import '../../chat/data/chat_repository.dart';
 import '../data/auth_repository.dart';
 import '../domain/pengguna.dart';
@@ -39,6 +40,8 @@ class AuthController extends GetxController {
       state.value = const AuthState(StatusAuth.keluar);
       return;
     }
+    // Tanpa jaringan, akun dibaca dari data di ponsel, jadi datanya harus sudah selesai dimuat.
+    await Get.find<MesinLokal>().pemuatan;
     try {
       state.value = AuthState(StatusAuth.masuk, await _repo.saya());
     } on ApiException {
@@ -77,6 +80,9 @@ class AuthController extends GetxController {
     mengirim.value = false;
   }
 
+  /// Isian mulai diperbaiki: pesan galat lama tidak lagi berlaku.
+  void bersihkanGalat() => galatForm.value = null;
+
   Future<void> ubahProfil(ProfilMasukan m) async {
     final p = await _repo.ubahProfil(m);
     state.value = AuthState(StatusAuth.masuk, p);
@@ -86,6 +92,9 @@ class AuthController extends GetxController {
     final p = await _repo.ubahPreferensi(email: email, push: push);
     state.value = AuthState(StatusAuth.masuk, p);
   }
+
+  void perbaruiPengguna(Pengguna p) =>
+      state.value = AuthState(StatusAuth.masuk, p);
 
   /// Membaca ulang akun dari server, misalnya setelah peran berubah karena pengajuan disetujui.
   Future<void> muatUlangPengguna() async {
@@ -111,6 +120,12 @@ class AuthController extends GetxController {
     await _repo.keluar();
     state.value = const AuthState(StatusAuth.keluar);
     bersihkanDataSesi();
+  }
+
+  /// Akun sudah dihapus di server: buang token dan data ponsel tanpa mengirim apa pun lagi.
+  Future<void> akunDihapus() async {
+    await _repo.lupakanToken();
+    sesiBerakhir();
   }
 
   /// Dipanggil klien API ketika penyegaran token gagal.

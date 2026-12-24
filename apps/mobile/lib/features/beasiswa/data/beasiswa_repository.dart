@@ -31,6 +31,14 @@ class BeasiswaRepository {
     ], r.meta?['kursor_berikut'] as String?);
   }
 
+  Future<List<NegaraTujuan>> negara() async {
+    final r = await _api.get('/beasiswa/negara');
+    return [
+      for (final x in r.data as List)
+        NegaraTujuan.fromJson(x as Map<String, dynamic>),
+    ];
+  }
+
   Future<BeasiswaDetail> detail(String id) async {
     final r = await _api.get('/beasiswa/$id');
     return BeasiswaDetail.fromJson(r.data as Map<String, dynamic>);

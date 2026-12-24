@@ -76,6 +76,8 @@ class AuthRepository {
     return Pengguna.fromJson(r.data as Map<String, dynamic>);
   }
 
+  Future<void> lupakanToken() => _storage.hapus();
+
   Future<void> keluar() async {
     try {
       await _api.post('/auth/logout');

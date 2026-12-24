@@ -42,3 +42,4 @@ apps/**/storage/
 /CLAUDE.md
 apps/backend/data/
 .vercel
+design/prototipe-*.html
