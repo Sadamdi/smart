@@ -162,12 +162,16 @@ class _DokumenPageState extends State<DokumenPage> {
   Future<void> _koreksi(Dokumen d) async {
     final pesan = ScaffoldMessenger.of(context);
     final jadi = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => KoreksiPage(dokumen: d, dosen: _dosen)),
+      MaterialPageRoute(
+        builder: (_) => KoreksiPage(dokumen: d, dosen: _dosen),
+      ),
     );
     if (jadi == true) {
       pesan.showSnackBar(
         const SnackBar(
-          content: Text('Tersimpan. Tekan Terapkan ke profil untuk memakainya.'),
+          content: Text(
+            'Tersimpan. Tekan Terapkan ke profil untuk memakainya.',
+          ),
         ),
       );
     }
@@ -423,10 +427,9 @@ class _KartuDokumen extends StatelessWidget {
     final gagal = d.statusBaca == 'gagal';
     final rincian = d.rincian;
     final keterangan = terbaca
-        ? [for (final (_, nilai) in rincian.take(4)) nilai].join(', ')
+        ? d.ringkasan.join(', ')
         : gagal
-        ? d.alasanGagal ??
-              'Isinya belum terbaca. Baca ulang, atau isi sendiri.'
+        ? d.alasanGagal ?? 'Isinya belum terbaca. Baca ulang, atau isi sendiri.'
         : 'Sedang dibaca';
     final tambahan = d.asal == 'chat'
         ? 'Lampiran chat, dihapus otomatis bila 30 hari tak dipakai'

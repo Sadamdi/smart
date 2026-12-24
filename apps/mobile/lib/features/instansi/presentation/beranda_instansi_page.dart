@@ -97,26 +97,29 @@ class _Isi extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: Metrik(
-                angka: '${r.totalDosen}',
-                label: 'Data dosen',
-                ikon: Icons.groups_2_outlined,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Metrik(
+                  angka: '${r.totalDosen}',
+                  label: 'Data dosen',
+                  ikon: Icons.groups_2_outlined,
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Metrik(
-                angka: '$lengkap%',
-                label: 'Profil lengkap',
-                keterangan: '${r.profilLengkap} dari ${r.totalDosen}',
-                ikon: Icons.task_alt_rounded,
-                warna: Warna.sukses,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Metrik(
+                  angka: '$lengkap%',
+                  label: 'Profil lengkap',
+                  keterangan: '${r.profilLengkap} dari ${r.totalDosen}',
+                  ikon: Icons.task_alt_rounded,
+                  warna: Warna.sukses,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         PintasanInstansi(

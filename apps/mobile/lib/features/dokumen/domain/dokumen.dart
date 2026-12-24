@@ -27,17 +27,13 @@ class Dokumen {
   /// Penjelasan server mengapa berkas tidak terbaca, dalam bahasa pengguna.
   String? get alasanGagal => hasilBaca?['alasan_gagal'] as String?;
 
-  /// Ringkasan nilai yang terbaca (IPK, semester, skor bahasa) untuk ditampilkan.
-  List<String> get ringkasan {
-    final h = hasilBaca ?? const <String, dynamic>{};
-    return [
-      if (h['ipk'] != null) 'IPK ${h['ipk']}',
-      if (h['semester'] != null) 'Semester ${h['semester']}',
-      if (h['skor_bahasa'] is Map)
-        for (final e in (h['skor_bahasa'] as Map).entries)
-          '${'${e.key}'.toUpperCase()} ${e.value}',
-    ];
-  }
+  /// Empat nilai terpenting untuk kartu. Angka diberi nama karena "3.82" saja tidak menjelaskan apa pun.
+  List<String> get ringkasan => [
+    for (final (label, nilai)
+        in rincian.where((r) => r.$1 != 'Jenis kampus').take(4))
+      _angka.hasMatch(nilai) ? '$label $nilai' : nilai,
+  ];
+  static final _angka = RegExp(r'^[\d.,]+$');
 
   factory Dokumen.fromJson(Map<String, dynamic> j) => Dokumen(
     id: j['id'] as String,
@@ -66,8 +62,7 @@ String pesanTerapkan(List<String> terisi, String? catatan) {
   ];
   return [
     if (nama.isNotEmpty) 'Terisi di profil: ${nama.join(', ')}.',
-    if (nama.isEmpty && catatan == null)
-      'Tidak ada kolom profil kosong yang bisa diisi. Data profil yang sudah ada tidak ditimpa.',
+    if (nama.isEmpty && catatan == null) 'Tidak ada kolom profil kosong yang bisa diisi. Data profil yang sudah ada tidak ditimpa.',
     ?catatan,
   ].join(' ');
 }
