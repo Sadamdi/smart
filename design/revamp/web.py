@@ -127,7 +127,7 @@ def profil():
 
 def notifikasi():
     d = "".join(mini(j, k, bulatik(n, c), None) for n, c, j, k in [("jam", "er", "Unggulan ditutup 3 hari lagi", "Transkrip belum diunggah"), ("bintang", "", "3 beasiswa baru cocok", "Lihat di Rekomendasi"), ("cek", "ok", "Transkrip selesai dibaca", "IPK 3,62 ditambahkan ke profil"), ("kalender", "", "Tugas besok", "Minta surat rekomendasi")])
-    return kop("Notifikasi", "2 belum dibaca", tbl("Tandai semua dibaca", "cek", "dua")) + kol(d, kosong("amplop", "Pengingat lewat surel", "Atur kapan kamu ingin diingatkan.", "Atur pengingat"), lebar=[2, 1])
+    return kop("Notifikasi", "2 belum dibaca", tbl("Tandai semua dibaca", "cek", "dua")) + kol(d, kosong("amplop", "Pengingat lewat email", "Atur kapan kamu ingin diingatkan.", "Atur pengingat"), lebar=[2, 1])
 
 
 def memori():
@@ -137,7 +137,7 @@ def memori():
 
 
 def pengaturan():
-    a = kartu("<small>Tema</small>" + chips(["Ikuti sistem", "Terang", "Gelap"]) + f"<div class=mini><div class=isi><b>Pengingat surel</b></div>{saklar(True)}</div><div class=mini><div class=isi><b>Pengingat di peramban</b></div>{saklar(False)}</div>", "Tampilan dan pengingat")
+    a = kartu("<small>Tema</small>" + chips(["Ikuti sistem", "Terang", "Gelap"]) + f"<div class=mini><div class=isi><b>Pengingat email</b></div>{saklar(True)}</div><div class=mini><div class=isi><b>Notifikasi di aplikasi</b></div>{saklar(False)}</div>", "Tampilan dan pengingat")
     b = kartu(kolom("Email", "adam@contoh.ac.id") + kolom("Kata sandi lama", "••••••••") + kolom("Kata sandi baru", "Minimal 8 karakter") + tbl("Simpan", "cek", "", True), "Akun")
     c = kartu(tbl("Ekspor data", "unggah", "dua", True) + "<div style='height:10px'></div>" + tbl("Keluar", "keluar", "dua", True) + "<div style='height:10px'></div>" + tbl("Hapus akun", None, "bahaya", True), "Data milikmu")
     return kop("Pengaturan") + kol(a, b, c)
