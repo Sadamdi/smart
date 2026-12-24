@@ -179,6 +179,10 @@ const _kode = {
   'malta': 'mt',
   'siprus': 'cy',
   'cyprus': 'cy',
+  'azerbaijan': 'az',
+  'georgia': 'ge',
+  'makau': 'mo',
+  'macau': 'mo',
 };
 
 /// Alamat logo: situs penyelenggara lebih dulu, karena tautan resmi kadang menuju laman informasi pihak ketiga.
@@ -196,7 +200,10 @@ String? urlLogo(String tautan) {
   return 'https://www.google.com/s2/favicons?sz=128&domain=${Uri.encodeQueryComponent(h)}';
 }
 
+/// Kode negara dua huruf (ISO 3166), dipakai bendera dan bola dunia.
+String? kodeNegara(String negara) => _kode[negara.trim().toLowerCase()];
+
 String? urlBendera(String negara) {
-  final k = _kode[negara.trim().toLowerCase()];
+  final k = kodeNegara(negara);
   return k == null ? null : 'https://flagcdn.com/w80/$k.png';
 }
