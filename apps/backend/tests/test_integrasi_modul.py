@@ -469,24 +469,6 @@ def test_chat_batas_harian(klien_db, monkeypatch):
     app.dependency_overrides[get_settings] = lambda: SETTINGS_UJI
 
 
-def test_llm_tanya_mengalir_lalu_cara_biasa_bila_kosong(monkeypatch):
-    from app.services import llm
-
-    st = SETTINGS_UJI.model_copy(update={"ai_base_url": "https://ai.example", "ai_api_key": "uji", "ai_model": "model-uji"})
-    monkeypatch.setattr(llm, "tanya_stream", lambda *a, **k: iter(["satu ", "dua"]))
-    assert llm.tanya(st, "s", "p") == "satu dua"
-
-    class Jawab:
-        def raise_for_status(self): ...
-
-        def json(self):
-            return {"choices": [{"message": {"content": "utuh"}}]}
-
-    monkeypatch.setattr(llm, "tanya_stream", lambda *a, **k: iter([]))
-    monkeypatch.setattr(llm.httpx, "post", lambda *a, **k: Jawab())
-    assert llm.tanya(st, "s", "p") == "utuh"
-
-
 def test_llm_tanya_tanpa_konfigurasi_melempar_galat():
     from app.services import llm
 

@@ -47,7 +47,7 @@ def tanya(settings: Settings, sistem: str, pesan: str, timeout: float = 30.0, ga
 
 
 def _tanya_mengalir(settings: Settings, sistem: str, pesan: str, timeout: float) -> str:
-    """Jawaban utuh lewat aliran. Sebagian gerbang menahan jawaban panjang sampai habis waktu bila tidak dialirkan. Kosong bila
+    """Jawaban utuh lewat aliran. Sebagian gerbang menahan jawaban panjang bila tidak dialirkan. Kosong bila
     gerbangnya tidak mendukung aliran, sehingga pemanggil memakai cara biasa."""
     habis, potongan = time.monotonic() + timeout, []
     for teks in tanya_stream(settings, sistem, pesan, timeout=min(timeout, 60)):
