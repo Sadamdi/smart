@@ -60,3 +60,15 @@ def test_menu_panjang_tidak_menutupi_nama_program():
     d = laman.Dokumen("Menu nomor " * 300 + "Cendekia Global Scholarship", menu + RESMI)
     assert temuan_portal.laman_program("Cendekia Global Scholarship", d)
     assert not temuan_portal.laman_program("Samudra Marine Fellowship", d)
+
+
+def test_penyelenggara_bukan_tanggal():
+    f = temuan_portal.penyelenggara_dari
+    assert f("Merit Scholarships at Contoh College", "March 1, 2027") == "Contoh College"
+    assert f("Merit Scholarships at Contoh College", "Applications accepted year-round") == "Contoh College"
+    assert f("Cendekia Fellowship", "Yayasan Contoh | Yayasan Lain") == "Yayasan Contoh"
+    assert f("Cendekia Fellowship", None) is None
+    assert (
+        temuan_portal.nama_program("Merit Scholarship at Contoh College (Full Tuition)")
+        == "Merit Scholarship at Contoh College"
+    )

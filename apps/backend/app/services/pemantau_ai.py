@@ -234,11 +234,21 @@ def _angka(v: object, lo: float, hi: float) -> float | None:
     return x if lo <= x <= hi else None
 
 
+# angka yang hanya preferensi, syarat mempertahankan beasiswa, atau nilai berskala selain 4 bukan batas pendaftar
+_BUKAN_BATAS = re.compile(
+    r"preference|preferably|preferred|diutamakan|prioritas|retain|maintain|mempertahankan|out of (4[.,][35]|5|7|10|100)\b"
+    r"|/ ?(4[.,][35]|5|7|10|100)\b|skala (4[.,][35]|5|7|10|100)\b",
+    re.IGNORECASE,
+)
+
+
 def syarat_valid(item: object, teks: str) -> tuple[str, dict] | None:
     """Mengubah satu syarat dari AI menjadi (jenis, nilai_batas) bila bentuknya benar dan kutipannya ada di laman."""
     if not isinstance(item, dict) or not ada_kutipan(item.get("kutipan"), teks):
         return None
     jenis, nilai = item.get("jenis"), item.get("nilai")
+    if jenis in ("ipk_minimum", "usia_maksimum") and _BUKAN_BATAS.search(str(item.get("kutipan"))):
+        return None
     if jenis == "ipk_minimum":
         x = _angka(nilai, 0, 4)
         return (jenis, {"nilai": x}) if x is not None else None
@@ -268,6 +278,16 @@ def syarat_valid(item: object, teks: str) -> tuple[str, dict] | None:
     if jenis == "lainnya" and isinstance(nilai, str) and nilai.strip():
         return (jenis, {"teks": nilai.strip()[:500]})
     return None
+
+
+def selaraskan_jenjang(nama: str, jenjang: list[str] | None) -> list[str] | None:
+    """Ijazah yang diminta sering tertulis sebagai jenjang beasiswanya. Bila nama program jelas menyebut jenjang yang lebih
+    tinggi (misalnya PhD Scholarship tercatat S2), yang dipakai jenjang pada namanya."""
+    urutan = {"D3": 0, "D4": 1, "S1": 1, "S2": 2, "S3": 3, "pascadoktoral": 4}
+    di_nama = jenjang_dari_nama(nama)
+    if jenjang and di_nama and max(urutan[j] for j in jenjang) < min(urutan[j] for j in di_nama):
+        return di_nama
+    return jenjang
 
 
 def _jenjang_sah(v: object) -> list[str] | None:
@@ -459,7 +479,7 @@ def validasi_beasiswa(
     if not b.manfaat and isinstance(data.get("manfaat"), str):
         b.manfaat = data["manfaat"].strip()[:2000] or None
     if not b.jenjang:
-        b.jenjang = _jenjang_sah(data.get("jenjang"))
+        b.jenjang = selaraskan_jenjang(b.nama, _jenjang_sah(data.get("jenjang")))
     syarat = list(data.get("_syarat", []))
     syarat += [s for s in (syarat_valid(x, teks) for x in (data.get("persyaratan") or [])[:30]) if s]
     if b.jenjang and not any(j == "jenjang" for j, _ in syarat):
@@ -571,7 +591,7 @@ def validasi_tanpa_ai(sesi: Session, settings: Settings, hari_ini: date, batas: 
     antre = sesi.scalars(
         select(Beasiswa)
         .where(Beasiswa.status == "menunggu_validasi", Beasiswa.divalidasi_ai_pada.is_(None), Beasiswa.rincian.is_(None))
-        .order_by(Beasiswa.dibuat_pada, Beasiswa.id)
+        .order_by(Beasiswa.dibuat_pada.desc(), Beasiswa.id)  # temuan baru tenggatnya paling dekat
         .limit(batas)
     ).all()
     indeks = indeks_ganda(sesi, ("terbit",)) if antre else None
@@ -599,7 +619,7 @@ def validasi_antrean(sesi: Session, settings: Settings, hari_ini: date, batas: i
         sesi.scalars(
             select(Beasiswa)
             .where(Beasiswa.status == "menunggu_validasi", Beasiswa.divalidasi_ai_pada.is_(None))
-            .order_by(Beasiswa.dibuat_pada, Beasiswa.id)
+            .order_by(Beasiswa.dibuat_pada.desc(), Beasiswa.id)  # temuan baru tenggatnya paling dekat
             .limit(batas)
         )
     )
