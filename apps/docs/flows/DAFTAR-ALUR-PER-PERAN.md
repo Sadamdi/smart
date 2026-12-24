@@ -2,9 +2,11 @@
 
 | Atribut | Nilai |
 | --- | --- |
-| **Tanggal uji** | 2026-12-24 |
+| **Versi** | v1.24.0, cabang `adam/audit-alur` |
+| **Tanggal** | 2026-12-24 |
 | **Status** | In Progress |
-| **Versi yang diuji** | cabang `adam/audit-alur`, calon v1.24.0 |
+| **Author** | Tim SMART |
+| **Sumber bisnis** | Arahan pengguna 24 Desember 2026 |
 | **Desain** | `design/smart-ui.figcraft`, 21 alur |
 | **Last Updated** | 2026-12-24 |
 
