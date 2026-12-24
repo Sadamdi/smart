@@ -298,6 +298,12 @@ def keamanan():
             + k("Ganti email", "<p class=ket>Email saat ini: adam@contoh.ac.id</p>" + JARAK + kolom("Email baru", "nama@kampus.ac.id", None, True) + kolom("Kata sandi saat ini", "Wajib diisi", None, True) + tbl("Ganti email", None, "", True)))
 
 
+def hapus_akun():
+    """Dipakai setelah Privasi. Tombol merah baru aktif sesudah HAPUS diketik."""
+    return lembar(interaksi.privasi(), "<h2>Hapus akun dan data?</h2><p class=ket>Profil, dokumen, percakapan, memori, dan foto dihapus dari server dan ponsel ini. Tidak dapat dikembalikan.</p>" + JARAK
+                  + kolom("Ketik HAPUS untuk melanjutkan", "HAPUS") + tbl("Hapus akun", None, "bahaya", True) + "<div style='height:10px'></div>" + ke(tbl("Batal", None, "dua", True), "Privasi", TURUN))
+
+
 def akun_instansi():
     """Admin instansi tidak diminta mengisi profil akademik, jadi halamannya hanya identitas dan menu."""
     kepala = "<div class=kartu><div class=kep><span class=ava>RC</span><div class=isi><b>Rina Contoh</b><small>rina@kampus.ac.id</small></div></div>" + JARAK + "<p class=ket>Admin instansi. Akun ini mengelola data dosen, jadi tidak memerlukan profil akademik.</p></div>" + JARAK
@@ -332,7 +338,7 @@ GANTI_HP = {"Pengaturan": hp_pengaturan, "Dokumen": dokumen, "Periksa hasil baca
 GANTI_WEB = {"Antrean validasi": lambda: w_kerangka("Antrean validasi", w_antrean()), "Dokumen": lambda: web.kerangka("umum", "Dokumen", w_dokumen()), "Data dosen": lambda: web.kerangka("instansi", "Data dosen", w_data_dosen(), web.AI), "Unggah massal": lambda: web.kerangka("instansi", "Unggah massal", w_unggah(), web.AI)}
 HP = [("Masuk", n, hp_auth(n)) for n in ISI] + [("Email", n, surat(n)) for n in SURAT] + [
     ("Admin", "Admin instansi, kosong", instansi_kosong), ("Admin", "Tambah dosen", isi_dosen()), ("Admin", "Ubah dosen", isi_dosen(True)), ("Admin", "Instansi admin", adm_instansi), ("Admin", "Undang admin", adm_undang),
-    ("Admin", "Undangan terkirim", adm_terkirim), ("Admin", "Kode siap dikirim", adm_kode), ("Admin", "Beranda admin sistem", beranda_admin), ("Admin", "Akun admin instansi", akun_instansi), ("Admin", "Cabut admin", adm_cabut), ("Admin", "Lupa sandi admin", adm_lupa), ("Mahasiswa", "Email dan kata sandi", keamanan)]
+    ("Admin", "Undangan terkirim", adm_terkirim), ("Admin", "Kode siap dikirim", adm_kode), ("Admin", "Beranda admin sistem", beranda_admin), ("Admin", "Akun admin instansi", akun_instansi), ("Admin", "Cabut admin", adm_cabut), ("Admin", "Lupa sandi admin", adm_lupa), ("Mahasiswa", "Email dan kata sandi", keamanan), ("Mahasiswa", "Hapus akun", hapus_akun)]
 WEB = [("Masuk", n, web_auth(n)) for n in ISI] + [("Email", n, surat(n)) for n in SURAT] + [
     ("Admin", "Pengaturan admin instansi", w_akun_instansi),
     ("Admin", "Tambah dosen", w_form_dosen), ("Admin", "Instansi dan admin", lambda: w_kerangka("Instansi", w_instansi())), ("Admin", "Undang admin", w_undang), ("Admin", "Undangan terkirim", w_terkirim), ("Admin", "Kode siap dikirim", w_kode), ("Admin", "Cabut admin", w_cabut),
@@ -357,8 +363,8 @@ ALUR += [
      [],
      [("Antrean validasi", "Klik Tambah beasiswa"), ("Tambah beasiswa", "Isi data, syarat, dan berkas"), ("Periksa beasiswa", "Periksa lalu terbitkan")]),
     ("Keamanan akun", "Ganti kata sandi atau email selalu meminta kata sandi saat ini dan mengakhiri sesi di perangkat lain",
-     [("Pengaturan", "Ketuk Email dan kata sandi"), ("Email dan kata sandi", "Isi lalu simpan")],
-     [("Pengaturan", "Isi formulir lalu simpan")]),
+     [("Pengaturan", "Ketuk Email dan kata sandi"), ("Email dan kata sandi", "Isi lalu simpan"), ("Privasi", "Unduh data atau hapus akun"), ("Hapus akun", "Ketik HAPUS, baru tombolnya aktif")],
+     [("Pengaturan", "Isi formulir lalu simpan"), ("Privasi", "Unduh data, atau ketik HAPUS untuk menghapus akun")]),
     ("Akun admin instansi", "Tanpa profil akademik: hanya nama, foto, keamanan, dan keluar",
      [("Admin instansi", "Ketuk ikon akun"), ("Akun admin instansi", "Ubah nama atau foto")],
      [("Ringkasan instansi", "Buka Pengaturan"), ("Pengaturan admin instansi", "Ubah nama atau foto")]),
