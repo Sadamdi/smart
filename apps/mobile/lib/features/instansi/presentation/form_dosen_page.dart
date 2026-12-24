@@ -28,23 +28,19 @@ class _FormDosenPageState extends State<FormDosenPage> {
   late final _minat = TextEditingController(
     text: widget.dosen?.minatRiset.join(', '),
   );
-  late String? _jabatan = _dikenal(
+  late String? _jabatan = pilihanDikenal(
     widget.dosen?.jabatanFungsional,
     jabatanFungsional,
   );
-  late String? _pendidikan = _dikenal(
+  late String? _pendidikan = pilihanDikenal(
     widget.dosen?.pendidikanTerakhir,
     pendidikanTerakhir,
   );
-  late String? _target = _dikenal(widget.dosen?.jenjangTarget, [
+  late String? _target = pilihanDikenal(widget.dosen?.jenjangTarget, [
     for (final j in jenjangTarget) j.nilai,
   ]);
   bool _sibuk = false;
   String? _galat;
-
-  /// Pilihan di luar daftar akan membuat kolom pilihan gagal dibangun.
-  static String? _dikenal(String? v, List<String> pilihan) =>
-      pilihan.contains(v) ? v : null;
 
   @override
   void dispose() {

@@ -112,8 +112,14 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
     'scholar': TextEditingController(text: widget.awal?.tautanScholar),
     'sinta': TextEditingController(text: widget.awal?.tautanSinta),
   };
-  late String? _jabatan = widget.awal?.jabatanFungsional;
-  late String? _pendidikan = widget.awal?.pendidikanTerakhir;
+  late String? _jabatan = pilihanDikenal(
+    widget.awal?.jabatanFungsional,
+    jabatanFungsional,
+  );
+  late String? _pendidikan = pilihanDikenal(
+    widget.awal?.pendidikanTerakhir,
+    pendidikanTerakhir,
+  );
   late String? _target = widget.awal?.jenjangTarget;
   late DateTime? _lahir = widget.awal?.tanggalLahir;
   late String? _status = widget.awal?.statusKepegawaian;
