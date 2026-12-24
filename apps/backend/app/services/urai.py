@@ -341,12 +341,21 @@ _BUKAN_TENGGAT = re.compile(
     r"\b(opens?|opening|starts?|dibuka|mulai|results?|hasil|pengumuman|accept|interview|wawancara)\b", re.IGNORECASE
 )
 
+# pengumuman kantor atau kampus tutup saat libur, bukan penutupan pendaftaran
+_LIBUR = re.compile(
+    r"(winter|christmas|holiday|year-end|spring) (break|closure|recess|shutdown)|\bholidays?\b|business hours"
+    r"|campus clos|closed (through|for)"
+    r"|\boffices? (is|are|will be|will) clos|reopen|hours resume|libur (natal|akhir|nasional|bersama)|cuti bersama",
+    re.IGNORECASE,
+)
+
 
 def cari_tenggat(blok: list[Blok], hari_ini: date) -> date | None:
     """Batas pendaftaran, hanya bila tidak meragukan: semua kalimat batas menunjuk satu tanggal, dan laman tidak menyebut
     tanggal mendatang lain yang lebih awal (bisa jadi itulah batas yang sebenarnya)."""
     calon: set[date] = set()
     semua: set[date] = set()
+    blok = [b for b in blok if not _LIBUR.search(b.teks)]
     for i, b in enumerate(blok):
         semua |= {d for d, _ in tanggal_pada(b.teks)}
         teks = b.teks
@@ -368,6 +377,8 @@ def tenggat_lewat(blok: list[Blok], hari_ini: date) -> date | None:
     tahun mendatang, atau pendaftaran sepanjang tahun."""
     batas: set[date] = set()
     for b in blok:
+        if _LIBUR.search(b.teks):
+            continue
         if any(d >= hari_ini for d, _ in tanggal_pada(b.teks)):
             return None
         if re.search(
