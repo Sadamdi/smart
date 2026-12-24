@@ -169,6 +169,7 @@ def test_lupa_sandi_terkirim_otomatis(klien, admin, pos):
     tidak = klien.post(f"{B}/auth/lupa-sandi", json={"email": "tidak-ada@example.com"})
     assert ada.json() == tidak.json() and ada.json()["data"] == {"otomatis": True}
     assert [s["ke"] for s in pos.surat] == ["mahasiswa@example.com"]
+    assert ["Akun", "mahasiswa@example.com"] in pos.surat[0]["rincian"] and pos.surat[0]["catatan"]["nada"] == "awas"
     lama = pos.surat[0]["kode"]
     assert pos.surat[0]["tautan"].endswith(f"/kode#{lama}")
 
@@ -206,4 +207,4 @@ def test_hasil_pengajuan_terkirim(klien, admin, pos):
     p = klien.post(f"{B}/instansi/pengajuan", headers=h, json=isian).json()["data"]
     jawaban = {"setujui": False, "catatan": "Lampirkan surat tugas"}
     klien.post(f"{B}/admin/pengajuan-peran/{p['id']}/putuskan", headers=admin, json=jawaban)
-    assert pos.surat[-1]["ke"] == "staf@contoh.ac.id" and "Lampirkan surat tugas" in pos.surat[-1]["isi"][-1]
+    assert pos.surat[-1]["ke"] == "staf@contoh.ac.id" and ["Catatan admin", "Lampirkan surat tugas"] in pos.surat[-1]["rincian"]
