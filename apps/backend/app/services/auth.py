@@ -6,6 +6,7 @@ from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.ratelimit import PembatasPercobaan
 from app.core.security import AKSES, PENYEGAR, baca_klaim, buat_token, cek_sandi, hash_sandi
 from app.models import Pengguna
+from app.models.tables import preferensi_awal
 from app.repositories.pengguna import PenggunaRepo
 from app.schemas.pengguna import PERAN_DAFTAR, DaftarIn, GantiEmailIn, GantiSandiIn, MasukIn, TokenOut
 from app.services import foto
@@ -41,7 +42,7 @@ def daftar(repo: PenggunaRepo, data: DaftarIn, settings: Settings) -> tuple[Peng
         nama=data.nama,
         peran=peran,
         versi_token=0,
-        preferensi_notifikasi={"email": True, "push": True},
+        preferensi_notifikasi=preferensi_awal(),
     )
     pengguna = repo.tambah(pengguna)
     return pengguna, token_untuk(pengguna, settings)
