@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.services.chat import tanpa_blok_sumber
+from app.services.chat import tanpa_baris_tautan, tanpa_blok_sumber
 
 
 @pytest.mark.parametrize(
@@ -21,3 +21,11 @@ from app.services.chat import tanpa_blok_sumber
 )
 def test_blok_sumber_di_akhir_dibuang(jawaban, harap):
     assert tanpa_blok_sumber(jawaban) == harap
+
+
+def test_baris_tautan_dibuang_kecuali_diminta():
+    isi = "- **CSC**\n  - Tenggat: 2027-01-13\n  - Tautan: https://a.b/c.htm\n- **ISRSF**\n  - **Laman resmi:** [ISRSF](https://d.e)"
+    assert tanpa_baris_tautan(isi, "beasiswa S3 untuk dosen") == "- **CSC**\n  - Tenggat: 2027-01-13\n- **ISRSF**"
+    assert tanpa_baris_tautan(isi, "minta link pendaftarannya") == isi
+    kalimat = "Daftar lewat https://a.b sebelum tenggat."
+    assert tanpa_baris_tautan(kalimat, "cara daftar") == kalimat

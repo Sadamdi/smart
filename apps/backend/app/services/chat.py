@@ -34,6 +34,7 @@ SISTEM = (
     "perbaikan yang realistis. "
     "Jika data tidak memuat jawabannya, katakan datanya belum ada dan sarankan memeriksa tautan resmi. "
     "Jangan menulis daftar sumber atau baris 'Sumber:'; aplikasi sudah menampilkan sumbernya sendiri di bawah jawaban. "
+    "Tulis alamat laman hanya bila pengguna memintanya. "
     "Jangan pernah menyatakan pengguna pasti diterima atau ditolak; estimasi peluang hanya perkiraan. "
     "Jangan mengarang tenggat, syarat, atau nominal."
 )
@@ -49,6 +50,22 @@ _BLOK_SUMBER = re.compile(
 def tanpa_blok_sumber(jawaban: str) -> str:
     bersih = re.sub(r"\s*(\(Dijawab model AI di ponsel)", r"\n\n\1", _BLOK_SUMBER.sub("", jawaban)).strip()
     return bersih or jawaban
+
+
+_BARIS_TAUTAN = re.compile(
+    r"^[ \t>]*(?:[-*\u2022]|\d+[.)])?[ \t]*[*_]*(?:tautan|link|laman)(?:[ \t]+(?:resmi|pendaftaran))?[ \t]*[*_]*[ \t]*:"
+    r"[ \t*_]*(?:\[[^\]\n]*\]\([^)\n]*\)|<?https?://\S+)[ \t]*(?:\n|\Z)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_MINTA_TAUTAN = re.compile(r"\b(?:tautan|link|laman|url|alamat|web\w*|situs|daftar(?:nya)? di ?mana)", re.IGNORECASE)
+
+
+def tanpa_baris_tautan(jawaban: str, pesan: str) -> str:
+    """Membuang baris yang hanya berisi alamat laman, karena alamat itu sudah ada di tombol sumber. Bila pengguna memang
+    menanyakan tautannya, jawaban dibiarkan."""
+    if _MINTA_TAUTAN.search(pesan):
+        return jawaban
+    return _BARIS_TAUTAN.sub("", jawaban).strip() or jawaban
 
 
 DOKUMEN_MAKS = 3
@@ -342,7 +359,7 @@ def simpan(
     c = Percakapan(
         pengguna_id=p.id,
         pesan=pesan,
-        jawaban=tanpa_blok_sumber(jawaban),
+        jawaban=tanpa_baris_tautan(tanpa_blok_sumber(jawaban), pesan) if rujukan else tanpa_blok_sumber(jawaban),
         rujukan_beasiswa_id=rujukan,
         sesi_id=sesi_id,
     )
