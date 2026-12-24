@@ -10,7 +10,7 @@
 | **Tipe** | Feature |
 | **Module** | backend, web, docs |
 | **Branch** | `adam/email-template` |
-| **PR / Commit** | Menyusul |
+| **PR / Commit** | #185, #186 |
 | **Last Updated** | 2026-12-24 |
 
 ## 1. Tujuan
@@ -30,7 +30,9 @@ Menyalakan pengiriman email lewat Gmail SMART dan membuat semua surat mudah diba
 
 - [x] Template dan isi surat
 - [x] Tes backend dan web
-- [ ] Pasang di produksi dan uji kirim setiap jenis surat
+- [x] Pasang di produksi dan uji kirim setiap jenis surat
+- [x] Pengingat tenggat lewat email mati secara bawaan, untuk akun lama dan akun baru
+- [ ] Pasang bawaan untuk akun baru di produksi
 
 ## 4. Dokumen terkait
 

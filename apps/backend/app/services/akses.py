@@ -19,6 +19,7 @@ from app.core.kolom import sidik
 from app.core.ratelimit import PembatasPercobaan
 from app.core.security import hash_sandi
 from app.models import Instansi, KodeAkses, LogAudit, Pengguna
+from app.models.tables import preferensi_awal
 from app.repositories.instansi import InstansiRepo
 from app.schemas.akses import (
     AdminInstansiRingkas,
@@ -232,7 +233,7 @@ def terima_baru(repo: InstansiRepo, data: TerimaUndanganIn, settings: Settings) 
         nama=data.nama,
         peran="mahasiswa",
         versi_token=0,
-        preferensi_notifikasi={"email": True, "push": True},
+        preferensi_notifikasi=preferensi_awal(),
     )
     repo.tambah(p)
     _jadikan_admin(repo, p, k)
