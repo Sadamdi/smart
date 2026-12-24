@@ -316,3 +316,11 @@ def test_nama_berkas_pendek_untuk_checklist():
         "Passport Home Page",
         "Transkrip nilai",
     ]
+
+
+def test_pengumuman_libur_kampus_bukan_tenggat():
+    libur = "<h3>Winter Break Campus Closure</h3><p>The campus will close at noon Dec. 23. Business hours resume Monday, Jan. 4, 2027.</p>"
+    hari = date(2026, 12, 25)
+    assert urai.cari_tenggat(urai.pecah(libur)[1], hari) is None
+    blok = urai.pecah(libur + "<p>Application deadline: 1 March 2027</p>")[1]
+    assert urai.cari_tenggat(blok, hari) == date(2027, 3, 1)

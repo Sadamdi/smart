@@ -20,7 +20,7 @@ from app.services.perawatan import jenjang_dari_nama
 from app.services.validasi_aturan import Petunjuk
 
 _NAMA_TAMBAHAN = re.compile(
-    r"\s*[\[(](fully|partially)?[- ]?(funded|paid)[^\])]*[\])]|\s*[|–—-]\s*((fully|partially)[- ])?funded.*$"
+    r"\s*[\[(]((fully|partially)?[- ]?(funded|paid)|full tuition)[^\])]*[\])]|\s*[|–—-]\s*((fully|partially)[- ])?funded.*$"
     r"|\s*\((beasiswa penuh|apply now)[^)]*\)"
     r"|^(call for applications?|apply( now)?( for)?( the)?|applications? open( for)?|now open)\s*[:\-–]?\s*",
     re.IGNORECASE,
@@ -77,6 +77,15 @@ def nama_program(judul: str) -> str:
     if (m := re.search(r"\s+(in|at) (the )?[A-Z][\w ]{2,20}$", nama)) and negara_di_nama(m.group(0)):
         nama = nama[: m.start()]
     return rapikan_nama(nama) or judul
+
+
+def penyelenggara_dari(nama: str, mentah: str | None) -> str | None:
+    """Penyelenggara dari baris keterangan artikel; bila isinya tanggal atau kosong, dari "... at Nama Universitas"."""
+    calon = re.split(r" \| |;", mentah or "")[0][:150].strip(" .")
+    if not calon or urai.tanggal_pada(calon) or re.search(r"accepted|year-round|deadline", calon, re.IGNORECASE):
+        m = re.search(r"\bat (?:the )?([A-Z].{4,100})$", nama)
+        calon = re.split(r"\s+(?:20\d\d|[–—-])", m.group(1))[0] if m else ""
+    return rapikan_penyelenggara(calon) or None
 
 
 def _keterangan(blok: list[urai.Blok]) -> dict[str, str]:
@@ -140,7 +149,7 @@ def baca_artikel(html: str, url: str) -> Temuan | None:
     if not (tautan := tautan_resmi(html, url, nama)):
         return None
     k = _keterangan(blok)
-    penyelenggara = rapikan_penyelenggara(re.split(r" \| |;", k.get("penyelenggara", ""))[0][:150].strip(" .")) or None
+    penyelenggara = penyelenggara_dari(nama, k.get("penyelenggara"))
     return Temuan(
         nama,
         tautan,

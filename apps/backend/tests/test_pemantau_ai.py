@@ -265,3 +265,25 @@ def test_pantau_laman_kosong_dicatat_gagal(monkeypatch):
     with pytest.raises(laman.LamanGagal, match="kosong"):
         pemantau_ai.pantau_sumber(MagicMock(), S, s, HARI)
     assert s.status_terakhir == "gagal"
+
+
+def test_jenjang_tidak_tertukar_dengan_ijazah_yang_diminta():
+    f = pemantau_ai.selaraskan_jenjang
+    assert f("Contoh University PhD Scholarships", ["S2"]) == ["S3"]
+    assert f("Contoh Master's Scholarships", ["S1"]) == ["S2"]
+    assert f("Contoh Graduate Scholarship", ["S3"]) == ["S3"]  # lebih tinggi dari nama yang umum: tetap
+    assert f("Beasiswa Contoh", ["S1"]) == ["S1"]
+
+
+def test_preferensi_dan_skala_lain_bukan_batas():
+    for kutipan, jenis, nilai in [
+        ("preference is given to applicants under 30 years of age", "usia_maksimum", 30),
+        ("weighted average grade of at least 3.5 out of 5", "ipk_minimum", 3.5),
+        ("scholars must maintain a GPA of 3.0 every semester", "ipk_minimum", 3.0),
+    ]:
+        assert pemantau_ai.syarat_valid({"jenis": jenis, "nilai": nilai, "kutipan": kutipan}, kutipan) is None
+    k = "minimum GPA of 3.0 out of 4.0 is required"
+    assert pemantau_ai.syarat_valid({"jenis": "ipk_minimum", "nilai": 3.0, "kutipan": k}, k) == (
+        "ipk_minimum",
+        {"nilai": 3.0},
+    )
