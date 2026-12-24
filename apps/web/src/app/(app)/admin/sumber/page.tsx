@@ -9,6 +9,7 @@ import { BantuanAdmin } from "@/components/BantuanAdmin";
 import { JudulHalaman, TautanTombol, cx } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { useSumber } from "@/lib/hooks";
+import type { Sumber } from "@/lib/types";
 
 const STATUS: Record<string, string> = { berhasil: "Berhasil", gagal: "Gagal", belum_pernah: "Belum pernah diperiksa" };
 
@@ -59,10 +60,21 @@ function SaklarAktif({ id, aktif }: { id: string; aktif: boolean }) {
       aria-label={aktif ? "Nonaktifkan sumber" : "Aktifkan sumber"}
       onClick={ubah}
       disabled={sibuk}
-      className={cx("relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:opacity-60", aktif ? "border-primary bg-primary" : "border-line bg-c2")}
+      className={cx("relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-150 before:absolute before:-inset-2 disabled:opacity-60", aktif ? "border-primary bg-primary" : "border-line bg-c2")}
     >
       <span className={cx("inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-150", aktif ? "translate-x-6" : "translate-x-1")} />
     </button>
+  );
+}
+
+function StatusSumber({ s }: { s: Sumber }) {
+  return (
+    <span>
+      <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-bold", s.status_terakhir === "gagal" ? "bg-danger-soft text-danger-ink" : s.status_terakhir === "berhasil" ? "bg-ok-soft text-ok" : "bg-c2 text-navy")}>
+        {STATUS[s.status_terakhir] ?? s.status_terakhir}
+      </span>
+      {(s.gagal_beruntun ?? 0) > 1 && <span className="ml-2 text-xs text-muted">{s.gagal_beruntun} kali berturut-turut</span>}
+    </span>
   );
 }
 
@@ -78,9 +90,32 @@ export default function KelolaSumber() {
       </BantuanAdmin>
       <Tampil kueri={kueri} kosong={<KosongState ikon={Database} judul="Belum ada sumber" pesan="Tambahkan laman resmi beasiswa untuk dipantau." aksi={<TautanTombol href="/admin/sumber/baru">Tambah sumber</TautanTombol>} />}>
         {(daftar) => (
-          <div className="overflow-x-auto rounded-kartu border border-c4/60 bg-card shadow-kartu">
+          <>
+          <ul className="divide-y divide-c4/60 rounded-kartu bg-card shadow-kartu md:hidden">
+            {daftar.map((s) => (
+              <li key={s.id} className="p-4 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-navy">{s.nama}</p>
+                    <p className="truncate text-xs text-muted">{s.url}</p>
+                  </div>
+                  <SaklarAktif id={s.id} aktif={s.aktif} />
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3">
+                  <StatusSumber s={s} />
+                  <span className="ml-auto flex items-center">
+                    {s.jenis === "pantau_otomatis" && <TombolPantau id={s.id} />}
+                    <Link href={`/admin/sumber/${s.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline">
+                      Ubah
+                    </Link>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-kartu bg-card shadow-kartu md:block">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="bg-c1 text-[11px] uppercase tracking-wide text-muted">
+              <thead className="bg-c1 text-xs text-muted">
                 <tr>
                   <th scope="col" className="px-4 py-3">Nama</th>
                   <th className="px-4 py-3">Jenis</th>
@@ -98,12 +133,7 @@ export default function KelolaSumber() {
                     </td>
                     <td className="px-4 py-3">{JENIS_SUMBER[s.jenis] ?? s.jenis}</td>
                     <td className="px-4 py-3">
-                      <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-bold", s.status_terakhir === "gagal" ? "bg-danger-soft text-danger-ink" : s.status_terakhir === "berhasil" ? "bg-ok-soft text-ok" : "bg-c2 text-navy")}>
-                        {STATUS[s.status_terakhir] ?? s.status_terakhir}
-                      </span>
-                      {(s.gagal_beruntun ?? 0) > 1 && (
-                        <span className="ml-2 text-xs text-muted">{s.gagal_beruntun} kali berturut-turut</span>
-                      )}
+                      <StatusSumber s={s} />
                     </td>
                     <td className="px-4 py-3">
                       <SaklarAktif id={s.id} aktif={s.aktif} />
@@ -119,6 +149,7 @@ export default function KelolaSumber() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Tampil>
     </div>

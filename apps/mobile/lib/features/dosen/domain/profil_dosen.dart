@@ -9,6 +9,10 @@ const jabatanFungsional = [
   'Profesor',
 ];
 const pendidikanTerakhir = ['S1', 'S2', 'S3'];
+
+/// Nilai di luar daftar pilihan membuat kolom pilihan gagal dibangun, jadi dianggap belum diisi.
+String? pilihanDikenal(String? v, Iterable<String> pilihan) =>
+    pilihan.contains(v) ? v : null;
 const jenjangTarget = [
   (nilai: 'S2', label: 'S2'),
   (nilai: 'S3', label: 'S3'),

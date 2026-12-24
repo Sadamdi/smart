@@ -67,15 +67,15 @@ class TerapkanOut(BaseModel):
 @router.post(
     "", status_code=201, summary="Unggah dokumen (maksimal 10 MB, disimpan di server)", response_model=Amplop[DokumenOut]
 )
-async def unggah(
+def unggah(
     sesi: SesiDep,
     p: SaatIni,
     settings: SettingsDep,
-    jenis: Annotated[Literal["cv", "sertifikat", "pengalaman_organisasi"], Form()],
+    jenis: Annotated[Literal["cv", "transkrip", "sertifikat", "pengalaman_organisasi"], Form()],
     berkas: Annotated[UploadFile, File()],
     asal: Annotated[Literal["profil", "chat"], Form()] = "profil",
 ) -> Amplop[DokumenOut]:
-    isi = await berkas.read(settings.upload_maks_byte + 1)
+    isi = berkas.file.read(settings.upload_maks_byte + 1)
     if not berkas.filename:
         raise ValidationFailed("Nama berkas kosong")
     d = layanan.simpan(sesi, p, jenis, berkas.filename, isi, settings, asal)
@@ -139,6 +139,15 @@ def berkas_asli(dokumen_id: uuid.UUID, sesi: SesiDep, p: SaatIni, settings: Sett
 @router.put("/{dokumen_id}/hasil-baca", summary="Koreksi hasil baca", response_model=Amplop[DokumenOut])
 def koreksi(dokumen_id: uuid.UUID, data: HasilBacaIn, sesi: SesiDep, p: SaatIni) -> Amplop[DokumenOut]:
     d = layanan.koreksi(sesi, p, dokumen_id, data.hasil_baca)
+    sesi.commit()
+    return Amplop(data=DokumenOut.model_validate(d))
+
+
+@router.post(
+    "/{dokumen_id}/baca-ulang", summary="Baca lagi berkas yang tersimpan di server", response_model=Amplop[DokumenOut]
+)
+def baca_ulang(dokumen_id: uuid.UUID, sesi: SesiDep, p: SaatIni, settings: SettingsDep) -> Amplop[DokumenOut]:
+    d = layanan.baca_ulang(sesi, p, dokumen_id, settings)
     sesi.commit()
     return Amplop(data=DokumenOut.model_validate(d))
 

@@ -317,6 +317,13 @@ ThemeData buatTema({bool googleFonts = true, Palet w = Palet.terang}) {
       selectedColor: w.primary,
       side: BorderSide(color: w.container4),
       shape: const StadiumBorder(),
+      checkmarkColor: Warna.putih,
+      // Bawaan Material memakai teks gelap pada chip terpilih, padahal latarnya biru.
+      labelStyle: TextStyle(
+        color: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? Warna.putih : w.ink,
+        ),
+      ),
     ),
     dividerTheme: DividerThemeData(color: w.container4, space: 1),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),

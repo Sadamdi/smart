@@ -96,7 +96,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<ApiS
   // Perubahan lama yang masih menunggu harus sampai lebih dulu, supaya tidak menimpa perubahan yang baru ini.
   if (metode !== "GET" && bacaKeadaan().antrean.length) await sambungkan();
   try {
-    const r = await terautentikasi<T>(path, init);
+    const r = await terautentikasi<T>(path, init).catch(async (e) => {
+      // Satu bacaan yang gagal sesaat belum berarti luring; coba sekali lagi sebelum memakai salinan.
+      if (metode !== "GET" || !(e instanceof ApiError) || e.code !== "NETWORK" || !navigator.onLine || bacaKeadaan().status === "luring") throw e;
+      await new Promise((lanjut) => setTimeout(lanjut, 600));
+      return terautentikasi<T>(path, init);
+    });
     if (metode === "GET") void simpanSalinan(path, r.data, r.meta);
     tandaiTersambung();
     return r;
@@ -141,7 +146,7 @@ export const kirim = <T>(path: string, method: string, body?: unknown) =>
   api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 /** Mengambil berkas biner (mis. dokumen asli) dengan token; menyegarkan token satu kali bila perlu. */
-export async function unduhBerkas(path: string): Promise<Blob> {
+export async function unduhBerkas(path: string, pesanGagal = "Berkas asli tidak tersimpan di server."): Promise<Blob> {
   const ambil = () => fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${tokenStore.akses() ?? ""}` } });
   let res: Response;
   try {
@@ -150,7 +155,7 @@ export async function unduhBerkas(path: string): Promise<Blob> {
   } catch {
     throw new ApiError("NETWORK", "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0);
   }
-  if (!res.ok) throw new ApiError("NOT_FOUND", "Berkas asli tidak tersimpan di server.", res.status);
+  if (!res.ok) throw new ApiError("NOT_FOUND", pesanGagal, res.status);
   return res.blob();
 }
 

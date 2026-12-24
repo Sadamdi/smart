@@ -109,6 +109,10 @@ export function MasukanSandi({ className, ...p }: Omit<ComponentProps<"input">, 
   );
 }
 
+export function KotakTeks({ className, ...p }: ComponentProps<"textarea">) {
+  return <textarea {...p} className={cx(KONTROL, className)} />;
+}
+
 export function Pilihan({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select {...p} className={cx(KONTROL, className)}>

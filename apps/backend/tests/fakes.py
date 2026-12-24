@@ -2,7 +2,7 @@
 
 import uuid
 from collections import Counter
-from datetime import date
+from datetime import UTC, date, datetime
 
 from app.core.errors import Conflict
 from app.models import (
@@ -10,6 +10,7 @@ from app.models import (
     BerkasWajib,
     DosenInstansi,
     Instansi,
+    KodeAkses,
     LogAudit,
     PengajuanPeran,
     Pengguna,
@@ -79,6 +80,7 @@ class InstansiRepoPalsu:
         self.pengguna_repo = pengguna_repo
         self.instansi_data: dict[uuid.UUID, Instansi] = {}
         self.pengajuan_data: list[PengajuanPeran] = []
+        self.kode_data: dict[uuid.UUID, KodeAkses] = {}
         self.audit: list[LogAudit] = []
 
     def instansi_bernama(self, nama: str):
@@ -100,12 +102,45 @@ class InstansiRepoPalsu:
     def daftar_pengajuan(self, status: str | None):
         return [p for p in self.pengajuan_data if status is None or p.status == status]
 
+    def pengguna_beremail(self, email: str):
+        return self.pengguna_repo.by_email(email)
+
+    def semua_instansi(self):
+        return sorted(self.instansi_data.values(), key=lambda i: i.nama.lower())
+
+    def para_admin_instansi(self):
+        return [p for p in self.pengguna_repo.data.values() if p.peran == "admin_instansi"]
+
+    def jumlah_dosen(self):
+        return {}
+
+    def kode(self, kode_id: uuid.UUID):
+        return self.kode_data.get(kode_id)
+
+    def kode_bersidik(self, kode_sidik: str):
+        return next((k for k in self.kode_data.values() if k.kode_sidik == kode_sidik), None)
+
+    def daftar_kode(self, jenis: str):
+        return [k for k in self.kode_data.values() if k.jenis == jenis and not (k.dipakai_pada or k.dicabut_pada)]
+
+    def kode_terbuka(self, jenis: str, email: str):
+        kini = datetime.now(UTC)
+        return [
+            k
+            for k in self.daftar_kode(jenis)
+            if k.email == email and (k.kedaluwarsa_pada is None or k.kedaluwarsa_pada > kini)
+        ]
+
     def tambah(self, *objek: object) -> None:
         for o in objek:
             if isinstance(o, Instansi):
                 self.instansi_data[o.id] = o
             elif isinstance(o, PengajuanPeran):
                 self.pengajuan_data.append(o)
+            elif isinstance(o, KodeAkses):
+                self.kode_data[o.id] = o
+            elif isinstance(o, Pengguna):
+                self.pengguna_repo.data[o.id] = o
             elif isinstance(o, LogAudit):
                 self.audit.append(o)
 

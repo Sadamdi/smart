@@ -97,49 +97,52 @@ class _Isi extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: Metrik(
-                angka: '${r.totalDosen}',
-                label: 'Data dosen',
-                ikon: Icons.groups_2_outlined,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Metrik(
+                  angka: '${r.totalDosen}',
+                  label: 'Data dosen',
+                  ikon: Icons.groups_2_outlined,
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Metrik(
-                angka: '$lengkap%',
-                label: 'Profil lengkap',
-                keterangan: '${r.profilLengkap} dari ${r.totalDosen}',
-                ikon: Icons.task_alt_rounded,
-                warna: Warna.sukses,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Metrik(
+                  angka: '$lengkap%',
+                  label: 'Profil lengkap',
+                  keterangan: '${r.profilLengkap} dari ${r.totalDosen}',
+                  ikon: Icons.task_alt_rounded,
+                  warna: Warna.sukses,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         PintasanInstansi(
           ikon: Icons.upload_file_rounded,
           judul: 'Unggah data dosen',
-          keterangan: 'CSV atau XLSX, diperiksa dulu sebelum disimpan.',
+          keterangan: 'Excel atau CSV, diperiksa dulu sebelum disimpan.',
           onTap: () => context.push('/instansi/unggah'),
         ),
         const SizedBox(height: 8),
         PintasanInstansi(
           ikon: Icons.list_alt_rounded,
           judul: 'Lihat data dosen',
-          keterangan: 'Cari, periksa, atau hapus data yang sudah tersimpan.',
+          keterangan: 'Cari, tambah, perbaiki, atau unduh semuanya.',
           onTap: () => context.push('/instansi/dosen'),
         ),
         const SizedBox(height: 16),
         if (r.totalDosen == 0)
           KosongState(
             judul: 'Belum ada data dosen',
-            pesan: 'Unggah berkas CSV atau XLSX berisi data dosen untuk melihat ringkasan di sini.',
+            pesan: 'Isi data dosen dulu, satu per satu atau sekaligus lewat Excel. Setelah itu ringkasannya tampil di sini.',
             ikon: Icons.groups_2_outlined,
-            labelAksi: 'Unggah sekarang',
-            aksi: () => context.push('/instansi/unggah'),
+            labelAksi: 'Mulai isi data',
+            aksi: () => context.push('/instansi/dosen'),
           )
         else ...[
           DaftarJumlah(

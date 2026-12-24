@@ -50,7 +50,15 @@ export function FormMasuk({ onSelesai }: { onSelesai?: () => void }) {
           {galat}
         </p>
       )}
-      <Tombol type="submit" className="w-full" disabled={!siap || f.formState.isSubmitting}>
+      <p className="!mt-1 flex justify-between text-sm">
+        <Link href="/lupa-sandi" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
+          Lupa kata sandi
+        </Link>
+        <Link href="/kode" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
+          Punya kode
+        </Link>
+      </p>
+      <Tombol type="submit" className="!mt-2 w-full" disabled={!siap || f.formState.isSubmitting}>
         {f.formState.isSubmitting ? "Memproses" : "Masuk"}
       </Tombol>
       <p className="text-center text-sm text-ink">

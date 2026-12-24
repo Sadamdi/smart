@@ -4,6 +4,7 @@ import { CloudOff, Inbox, RefreshCw, Sparkles, type LucideIcon } from "lucide-re
 import type { ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { JamPasir } from "./Ilustrasi";
+import { Nyala } from "./Nyala";
 import { Tombol } from "./ui";
 
 /** Skeleton berbentuk kartu: status dibacakan sekali, bentuknya menahan tata letak agar tidak melompat. */
@@ -57,8 +58,11 @@ export function KosongState({ judul, pesan, aksi, ikon: Ikon = Inbox, ilustrasi 
       {ilustrasi ? (
         <span className="mb-3">{ilustrasi}</span>
       ) : (
-        <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-c2 text-primary">
-          <Ikon className="h-7 w-7" aria-hidden />
+        <span className="relative mb-3 block">
+          <Nyala mimik={{ rasa: "lirik", panjang: 13 }} className="h-28 w-28" />
+          <span className="absolute -right-1 bottom-1 flex h-10 w-10 items-center justify-center rounded-full bg-c3 text-primary ring-4 ring-card">
+            <Ikon className="h-5 w-5" aria-hidden />
+          </span>
         </span>
       )}
       <p className="text-base font-bold text-navy">{judul}</p>

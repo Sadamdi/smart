@@ -176,6 +176,9 @@ export type Laporan = {
   jumlah_sumber: number;
   jumlah_mahasiswa: number;
   divalidasi_ai?: number;
+  jumlah_dosen?: number;
+  pengajuan_menunggu?: number;
+  lupa_sandi_menunggu?: number;
 };
 export type PengaturanAdmin = { auto_validasi_ai: boolean };
 

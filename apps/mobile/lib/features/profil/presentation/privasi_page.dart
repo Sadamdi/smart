@@ -54,23 +54,7 @@ class _PrivasiPageState extends State<PrivasiPage> {
   Future<void> _hapus() async {
     final yakin = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Hapus akun dan data?'),
-        content: const Text(
-          'Profil, dokumen, percakapan, memori, dan foto dihapus dari server dan ponsel ini. Tidak dapat dikembalikan.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: Warna.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus akun'),
-          ),
-        ],
-      ),
+      builder: (_) => const _YakinHapusAkun(),
     );
     if (yakin != true || !mounted) return;
     await _jalankan(() async {
@@ -123,6 +107,57 @@ class _PrivasiPageState extends State<PrivasiPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Penghapusan permanen baru dapat ditekan sesudah HAPUS diketik, sama seperti di web.
+class _YakinHapusAkun extends StatefulWidget {
+  const _YakinHapusAkun();
+
+  @override
+  State<_YakinHapusAkun> createState() => _YakinHapusAkunState();
+}
+
+class _YakinHapusAkunState extends State<_YakinHapusAkun> {
+  var _isi = '';
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Hapus akun dan data?'),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Profil, dokumen, percakapan, memori, dan foto dihapus dari server dan ponsel ini. Tidak dapat dikembalikan.',
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            key: const Key('ketik-hapus'),
+            textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              labelText: 'Ketik HAPUS untuk melanjutkan',
+            ),
+            onChanged: (v) => setState(() => _isi = v.trim()),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Batal'),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: Warna.error),
+          onPressed: _isi == 'HAPUS'
+              ? () => Navigator.pop(context, true)
+              : null,
+          child: const Text('Hapus akun'),
+        ),
+      ],
     );
   }
 }

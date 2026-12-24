@@ -23,6 +23,32 @@ BeasiswaRingkas _beasiswa({DateTime? tenggat}) => BeasiswaRingkas(
 );
 
 void main() {
+  for (final (nama, w) in [('terang', Palet.terang), ('gelap', Palet.gelap)]) {
+    testWidgets('chip terpilih memakai teks putih di tema $nama', (t) async {
+      await t.pumpWidget(
+        MaterialApp(
+          theme: buatTema(googleFonts: false, w: w),
+          home: Scaffold(
+            body: Wrap(
+              children: [
+                for (final p in [true, false])
+                  ChoiceChip(
+                    label: Text('$p'),
+                    selected: p,
+                    onSelected: (_) {},
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      Color? warna(String s) =>
+          DefaultTextStyle.of(t.element(find.text(s))).style.color;
+      expect(warna('true'), Warna.putih);
+      expect(warna('false'), w.ink);
+    });
+  }
+
   group('PitaTenggat', () {
     test('nada mengikuti sisa hari', () {
       expect(nadaTenggat(null), NadaTenggat.kosong);

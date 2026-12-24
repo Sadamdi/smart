@@ -1,42 +1,66 @@
 "use client";
-import { Eye, FileText, Trash2 } from "lucide-react";
+import { Eye, FileText, LockKeyhole, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { KoreksiHasilBaca } from "@/components/KoreksiHasilBaca";
 import { KolomUnggah } from "@/components/KolomUnggah";
 import { KosongState, Tampil, pesanGalat } from "@/components/state";
 import { ChipFilter, JudulBagian, JudulHalaman, Kartu, Lencana, Metrik, Tombol } from "@/components/ui";
 import { api, kirim, unduhBerkas } from "@/lib/api";
-import { kunci, useAksi, useDokumen } from "@/lib/hooks";
+import { ringkasHasil } from "@/lib/hasilBaca";
+import { kunci, useAksi, useDokumen, usePenyimpanan, useSaya } from "@/lib/hooks";
 import { tanggalIndo } from "@/lib/format";
 import { pesanTerapkan } from "@/lib/profil";
 import type { Dokumen } from "@/lib/types";
 
-type HasilTerapkan = { kolom_terisi: string[]; catatan?: string | null };
+const ukuran = (b: number) => (b < 1024 * 1024 ? `${Math.round(b / 1024)} KB` : `${(b / 1024 / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`);
 
-const JENIS: Record<string, string> = { cv: "CV", sertifikat: "Sertifikat", pengalaman_organisasi: "Pengalaman organisasi" };
-const STATUS: Record<string, string> = { selesai: "Terbaca", gagal: "Gagal dibaca, isi manual", diproses: "Diproses" };
-const LABEL_HASIL: Record<string, string> = {
-  ipk: "IPK",
-  semester: "Semester",
-  skor_bahasa: "Skor bahasa",
-  pengalaman_organisasi: "Organisasi",
-};
-
-function ringkasHasil(h?: Record<string, unknown> | null) {
-  if (!h) return [];
-  return Object.entries(h)
-    .filter(([k]) => k in LABEL_HASIL)
-    .map(([k, v]) => [
-      LABEL_HASIL[k],
-      typeof v === "object" && v !== null && !Array.isArray(v)
-        ? Object.entries(v as Record<string, unknown>).map(([a, b]) => `${a.toUpperCase()} ${b}`).join(", ")
-        : Array.isArray(v)
-          ? v.join("; ")
-          : String(v),
-    ]);
+/** Pemakaian ruang, supaya batasnya terlihat sebelum unggahan ditolak. Yang dibersihkan hanya lampiran chat dan memori tak terpakai. */
+function RuangDokumen() {
+  const r = usePenyimpanan().data;
+  const [info, setInfo] = useState<string | null>(null);
+  const bersihkan = useAksi(() => kirim<{ dokumen_dihapus: number; memori_dihapus: number }>("/me/dokumen/penyimpanan/bersihkan", "POST"), kunci.dokumen, ["memori"]);
+  if (!r) return null;
+  return (
+    <Kartu>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <p className="text-sm font-semibold text-navy">
+            Ruang terpakai {ukuran(r.terpakai_byte)} dari {ukuran(r.maks_byte)}
+          </p>
+          <div role="progressbar" aria-label="Ruang dokumen terpakai" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(r.persen, 100)} className="mt-2 h-2 overflow-hidden rounded-full bg-c3">
+            <div className={`h-full rounded-full ${r.persen >= 80 ? "bg-danger-fill" : "bg-fill"}`} style={{ width: `${Math.min(r.persen, 100)}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            {r.dokumen_profil} dokumen profil dan {r.dokumen_chat} lampiran chat. Dokumen profil tidak pernah dihapus otomatis.
+          </p>
+        </div>
+        <Tombol
+          varian="sekunder"
+          disabled={bersihkan.isPending}
+          onClick={() =>
+            bersihkan.mutate(undefined, {
+              onSuccess: ({ data: h }) => setInfo(h.dokumen_dihapus || h.memori_dihapus ? `Dibersihkan: ${h.dokumen_dihapus} lampiran chat dan ${h.memori_dihapus} butir memori.` : "Tidak ada yang perlu dibersihkan."),
+              onError: (e) => setInfo(pesanGalat(e).pesan),
+            })
+          }
+        >
+          Bersihkan
+        </Tombol>
+      </div>
+      {info && (
+        <p role="status" className="mt-3 text-sm text-ink">
+          {info}
+        </p>
+      )}
+    </Kartu>
+  );
 }
 
-function BarisDokumen({ d }: { d: Dokumen }) {
+type HasilTerapkan = { kolom_terisi: string[]; catatan?: string | null };
+
+const JENIS: Record<string, string> = { cv: "CV", transkrip: "Transkrip nilai", sertifikat: "Sertifikat", pengalaman_organisasi: "Pengalaman organisasi" };
+const STATUS: Record<string, string> = { selesai: "Terbaca", gagal: "Belum terbaca", diproses: "Diproses" };
+function BarisDokumen({ d, peran }: { d: Dokumen; peran?: string }) {
   const [koreksi, setKoreksi] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [membuka, setMembuka] = useState(false);
@@ -69,9 +93,10 @@ function BarisDokumen({ d }: { d: Dokumen }) {
   };
   const hapus = useAksi(() => kirim(`/me/dokumen/${d.id}`, "DELETE"), kunci.dokumen);
   const simpan = useAksi((hasil: Record<string, unknown>) => kirim(`/me/dokumen/${d.id}/hasil-baca`, "PUT", { hasil_baca: hasil }), kunci.dokumen);
+  const bacaUlang = useAksi(() => kirim(`/me/dokumen/${d.id}/baca-ulang`, "POST"), kunci.dokumen);
   const terapkan = useAksi(() => kirim<HasilTerapkan>(`/me/dokumen/${d.id}/terapkan-ke-profil`, "POST"), kunci.saya, kunci.dosen, ["rekomendasi"]);
   const ringkas = ringkasHasil(d.hasil_baca);
-  const galat = hapus.error ?? simpan.error ?? terapkan.error;
+  const galat = hapus.error ?? simpan.error ?? terapkan.error ?? bacaUlang.error;
 
   return (
     <li className="p-5">
@@ -105,25 +130,29 @@ function BarisDokumen({ d }: { d: Dokumen }) {
         <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           {ringkas.map(([k, v]) => (
             <div key={k} className="flex gap-2">
-              <dt className="text-muted">{k}:</dt>
-              <dd className="text-navy">{v}</dd>
+              <dt className="shrink-0 text-muted">{k}</dt>
+              <dd className="min-w-0 break-words font-semibold text-navy">{v}</dd>
             </div>
           ))}
         </dl>
       )}
-      {d.status_baca === "gagal" && <p className="mt-2 text-sm text-ink">Isi berkas tidak dapat dibaca otomatis. Anda dapat mengisi hasilnya secara manual.</p>}
+      {d.status_baca === "gagal" && <p className="mt-3 rounded-[14px] bg-danger-soft px-4 py-3 text-sm text-danger-ink">{String(d.hasil_baca?.alasan_gagal ?? "Isi berkas tidak dapat dibaca otomatis.")} Datanya juga bisa diisi sendiri lewat Isi manual.</p>}
       {galatBuka && <p role="alert" className="mt-2 text-sm text-danger">{galatBuka}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <Tombol varian="sekunder" onClick={lihatAsli} disabled={membuka || !d.ada_berkas}>
-          <Eye className="mr-1 h-4 w-4" aria-hidden />
+          <Eye className="h-4 w-4" aria-hidden />
           {d.ada_berkas ? (membuka ? "Membuka" : "Lihat berkas") : "Berkas tidak tersimpan"}
         </Tombol>
         <Tombol varian="sekunder" onClick={() => setKoreksi(!koreksi)}>
-          {koreksi ? "Tutup koreksi" : "Koreksi hasil baca"}
+          {koreksi ? "Tutup" : ringkas.length ? "Koreksi" : "Isi manual"}
         </Tombol>
+        {d.ada_berkas && ringkas.length === 0 && (
+          <Tombol varian="sekunder" disabled={bacaUlang.isPending} onClick={() => bacaUlang.mutate(undefined)}>
+            <RefreshCw className="h-4 w-4" aria-hidden /> {bacaUlang.isPending ? "Membaca" : "Baca ulang"}
+          </Tombol>
+        )}
         {ringkas.length > 0 && (
           <Tombol
-            varian="hantu"
             disabled={terapkan.isPending}
             onClick={() =>
               terapkan.mutate(undefined, {
@@ -148,13 +177,14 @@ function BarisDokumen({ d }: { d: Dokumen }) {
           {pesanGalat(galat).pesan}
         </p>
       )}
-      {koreksi && <KoreksiHasilBaca dokumen={d} sibuk={simpan.isPending} onBatal={() => setKoreksi(false)} onSimpan={(h) => simpan.mutate(h, { onSuccess: () => setKoreksi(false) })} />}
+      {koreksi && <KoreksiHasilBaca dokumen={d} peran={peran} sibuk={simpan.isPending} onBatal={() => setKoreksi(false)} onSimpan={(h) => simpan.mutate(h, { onSuccess: () => setKoreksi(false) })} />}
     </li>
   );
 }
 
 export default function DokumenSaya() {
   const kueri = useDokumen();
+  const peran = useSaya().data?.peran;
   const [jenis, setJenis] = useState("cv");
   const [saring, setSaring] = useState<string | null>(null);
   const unggah = useAksi(
@@ -170,7 +200,7 @@ export default function DokumenSaya() {
 
   return (
     <div className="halaman-masuk space-y-6">
-      <JudulHalaman judul="Dokumen Saya" deskripsi="Unggah CV atau sertifikat. Sistem membaca nilai penting, lalu Anda dapat memeriksa dan menerapkannya ke profil." />
+      <JudulHalaman judul="Dokumen Saya" deskripsi={peran === "dosen" ? "Unggah CV atau berkas pendukung. SMART membacanya untuk mengisi profil akademik." : "Unggah CV, transkrip, atau sertifikat. SMART membacanya untuk mengisi profil."} />
       <Kartu>
         <JudulBagian>Unggah dokumen</JudulBagian>
         <p id="label-jenis" className="mb-2 text-sm font-semibold text-navy">
@@ -183,7 +213,13 @@ export default function DokumenSaya() {
             </ChipFilter>
           ))}
         </div>
-        <KolomUnggah onPilih={(f) => unggah.mutate(f)} sibuk={unggah.isPending} />
+        <KolomUnggah onPilih={(f) => unggah.mutate(f)} sibuk={unggah.isPending} teksSibuk="Membaca, bisa sampai satu menit" />
+        <p className="mt-3 flex items-start gap-2 text-xs text-muted">
+          <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden />
+          <span>
+            Berkas disimpan terkunci dan hanya bisa dibuka akunmu. Untuk PDF, DOCX, dan TXT, nomor identitas, email, dan telepon disamarkan sebelum dibaca AI. Foto dan hasil pindaian dibaca AI apa adanya, jadi tutup dulu bagian yang tidak ingin dibagikan.
+          </span>
+        </p>
         {unggah.isError && (
           <p role="alert" className="mt-2 text-sm text-danger">
             {pesanGalat(unggah.error).pesan}
@@ -195,6 +231,7 @@ export default function DokumenSaya() {
         <Metrik label="Terbaca" nilai={kueri.data ? d.filter((x) => x.status_baca === "selesai").length : "-"} nada="utama" memuat={kueri.isPending} />
         <Metrik label="Isi manual" nilai={kueri.data ? d.filter((x) => x.status_baca === "gagal").length : "-"} memuat={kueri.isPending} />
       </div>
+      <RuangDokumen />
       <section>
         <JudulBagian>Berkas tersimpan</JudulBagian>
         {d.length > 0 && (
@@ -217,7 +254,7 @@ export default function DokumenSaya() {
             <KosongState
               ikon={FileText}
               judul="Belum ada dokumen"
-              pesan="Pilih jenis dokumen, lalu unggah CV atau sertifikat di kotak atas. Sistem akan membaca nilai pentingnya untuk mengisi profil lebih cepat."
+              pesan="Pilih jenis dokumen, lalu unggah berkasnya di kotak atas. Isinya dipakai untuk mengisi profil lebih cepat."
             />
           }
         >
@@ -226,7 +263,7 @@ export default function DokumenSaya() {
               {daftar
                 .filter((x) => saring === null || x.jenis === saring)
                 .map((x) => (
-                  <BarisDokumen key={x.id} d={x} />
+                  <BarisDokumen key={x.id} d={x} peran={peran} />
                 ))}
             </ul>
           )}

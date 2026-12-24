@@ -166,7 +166,9 @@ def ekstrak_minat_dan_kepribadian(settings: Settings, teks: str, nama: str | Non
             _SISTEM_EKSTRAK,
             'Dari teks berikut keluarkan JSON {"minat": [teks singkat], "kepribadian": [teks singkat]} '
             "maksimal 5 butir tiap daftar. Kepribadian adalah ciri kerja yang terlihat dari bukti (contoh: memimpin tim, "
-            "konsisten berorganisasi), bukan tebakan.\n\n" + samarkan(teks[:8000], nama),
+            "konsisten berorganisasi), bukan tebakan. Jangan mengulang lomba, sertifikat, organisasi, pendidikan, semester, "
+            "atau IPK karena sudah dicatat terpisah; kosongkan daftarnya bila tidak ada bukti ciri kerja.\n\n"
+            + samarkan(teks[:8000], nama),
             timeout=60,
         )
         data = json.loads(jawab[jawab.find("{") : jawab.rfind("}") + 1])

@@ -5,11 +5,11 @@ jatuh tempo dipantau menurut jadwalnya, dan menebak jenjang dari nama program bi
 import re
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import Beasiswa, Sumber
+from app.models import Beasiswa, KodeAkses, Sumber
 from app.rekomendasi.kelayakan import program_pascadoktoral
 
 
@@ -31,6 +31,13 @@ def tandai_kedaluwarsa(sesi: Session, hari_ini: date) -> int:
         b.status = "kedaluwarsa"
     sesi.flush()
     return len(baris)
+
+
+def bersihkan_kode_akses(sesi: Session, kini: datetime, hari: int = 30) -> None:
+    """Kode yang selesai atau kedaluwarsa lebih dari [hari] dihapus karena memuat email; jejaknya tetap di log_audit."""
+    batas = kini - timedelta(days=hari)
+    selesai = or_(KodeAkses.dipakai_pada < batas, KodeAkses.dicabut_pada < batas, KodeAkses.kedaluwarsa_pada < batas)
+    sesi.execute(delete(KodeAkses).where(selesai))
 
 
 # Sumber yang gagal dibaca sebanyak ini berturut-turut dinonaktifkan otomatis. Dengan jadwal mingguan, itu berarti sekitar

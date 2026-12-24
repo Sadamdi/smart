@@ -168,7 +168,7 @@ def memori_rinci():
 
 
 def pengaturan():
-    d = "".join(mini(j, k, bulatik(n)) for n, j, k in [("atur", "Tampilan", "Ikuti sistem"), ("obrol", "Asisten", "Sumber jawaban dan mode luring"), ("lonceng", "Pengingat", "Surel dan notifikasi"), ("orang", "Ganti email", "adam@contoh.ac.id"), ("perisai", "Ganti kata sandi", "Terakhir diubah bulan lalu"), ("unggah", "Ekspor data", "Unduh semua data milikmu")])
+    d = "".join(mini(j, k, bulatik(n)) for n, j, k in [("atur", "Tampilan", "Ikuti sistem"), ("obrol", "Asisten", "Sumber jawaban dan mode luring"), ("lonceng", "Pengingat", "Email dan notifikasi"), ("orang", "Ganti email", "adam@contoh.ac.id"), ("perisai", "Ganti kata sandi", "Terakhir diubah bulan lalu"), ("unggah", "Ekspor data", "Unduh semua data milikmu")])
     return atas("Pengaturan") + d + "<div style='height:10px'></div>" + tbl("Keluar", "keluar", "dua", True) + "<div style='height:10px'></div>" + tbl("Hapus akun", None, "bahaya", True) + "<small class=tgh style='margin-top:14px'>Versi 1.20.0</small>"
 
 
@@ -191,7 +191,7 @@ def beranda_dosen():
 
 def profil_dosen():
     return (atas("Profil dosen") + "<div class=angka><div>" + ik("berkas") + "<b>12</b><small>Publikasi</small></div><div>" + ik("grafik") + "<b>48</b><small>Sitasi</small></div></div><div style='height:14px'></div>"
-            + kolom("NIDN", "0000000000") + kolom("Jabatan fungsional", "Lektor") + kolom("Pendidikan terakhir", "S2 Informatika") + kolom("Jenjang target", "S3") + kolom("Minat riset", "Pembelajaran mesin")
+            + kolom("NIDN", "0000000000") + kolom("Jabatan fungsional", "Lektor") + kolom("Pendidikan terakhir", "S2") + kolom("Jenjang target", "S3") + kolom("Minat riset", "Pembelajaran mesin")
             + tbl("Ambil publikasi saya", "unggah", "dua", True) + "<div style='height:10px'></div>" + tbl("Simpan", "cek", "", True))
 
 
@@ -228,7 +228,7 @@ LAYAR = [
 ]
 # layar dengan kepala berwarna menggambar bilah status sendiri
 TANPA_STATUS = {"Kalender", "Kalender sebulan"}
-GELAP = ["Memori Pintar", "Memori Pintar, rincian", "Beranda", "Rekomendasi, kartu", "Jelajah luar negeri", "Detail", "Persiapan pendaftaran", "Kalender", "Kalender sebulan", "Asisten", "Akun", "Masuk", "Beranda dosen", "Admin sistem"]
+GELAP = ["Memori Pintar", "Memori Pintar, rincian", "Beranda", "Rekomendasi, kartu", "Jelajah luar negeri", "Detail", "Persiapan pendaftaran", "Kalender", "Kalender sebulan", "Asisten", "Akun", "Masuk", "Beranda dosen", "Admin sistem", "Lupa sandi", "Kode: undangan", "Dokumen", "Data dosen", "Instansi admin"]
 
 CSS = """
 .memo.mati{opacity:.55}.memo small+b{margin:1px 0}.memo-kepala{display:flex;gap:12px;align-items:center;margin-bottom:6px}.lembar{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:28px 28px 0 0;padding:22px 20px 26px;box-shadow:0 -10px 40px rgba(3,10,30,.35)}.mentah{font-size:12px;color:var(--sub);background:var(--bg);border-radius:14px;padding:12px;margin:12px 0}

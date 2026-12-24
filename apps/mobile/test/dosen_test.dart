@@ -354,6 +354,27 @@ void main() {
     expect(find.text('Profil Lanjutan'), findsNothing);
   });
 
+  testWidgets('tab Profil tetap terbuka bila data lama di luar pilihan', (
+    t,
+  ) async {
+    final s = ServerPalsu(
+      _rute(
+        profil: {
+          ..._profilDosen,
+          'pendidikan_terakhir': 'S2 Informatika',
+          'jabatan_fungsional': 'Staf',
+        },
+      ),
+    );
+    _layarTinggi(t);
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Profil'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.byKey(const Key('jenjang-target')), findsOneWidget);
+  });
+
   testWidgets('beranda dosen meringkas profil yang sudah terisi', (t) async {
     _layarTinggi(t);
     final s = ServerPalsu(

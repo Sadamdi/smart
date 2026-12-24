@@ -19,6 +19,11 @@ Awalan semua jalur: `/api/v1`. Peran: P = publik, M = mahasiswa, A = admin. Konv
 | POST | /auth/refresh | P | Tukar token penyegar |
 | POST | /auth/logout | M, A | Cabut token penyegar |
 | POST | /auth/ganti-kata-sandi | M, A | Ganti kata sandi |
+| POST | /auth/lupa-sandi | P | Meminta kode atur ulang (`email`). Selalu 202, terdaftar atau tidak; `otomatis` menandai email dikirim sendiri oleh SMART |
+| POST | /auth/kode/periksa | P | Memeriksa `kode`; membalas `jenis`, `email`, `nama_instansi`, `sudah_punya_akun`, `kedaluwarsa_pada` |
+| POST | /auth/atur-ulang-sandi | P | `kode` dan `kata_sandi_baru`; membalas token dan mengakhiri sesi lain |
+| POST | /auth/undangan/daftar | P | `kode`, `nama`, `kata_sandi`; membuat akun admin instansi |
+| POST | /auth/undangan/terima | Semua | `kode`; mengubah peran akun yang sedang masuk |
 | GET | /me | M, A | Akun dan profil |
 | PUT | /me/profil | M | Ubah profil |
 | PUT | /me/preferensi-notifikasi | M | Ubah preferensi email dan push |
@@ -30,11 +35,12 @@ Awalan semua jalur: `/api/v1`. Peran: P = publik, M = mahasiswa, A = admin. Konv
 
 | Metode | Jalur | Peran | Fungsi |
 | --- | --- | --- | --- |
-| POST | /me/dokumen | M | Unggah (multipart; jenis, berkas; maksimal 5 MB) |
+| POST | /me/dokumen | M | Unggah (multipart; berkas maksimal 10 MB; jenis `cv`, `transkrip`, `sertifikat`, atau `pengalaman_organisasi`). Bila gagal terbaca, `hasil_baca.alasan_gagal` memuat sebabnya |
 | GET | /me/dokumen | M | Daftar dokumen dan status baca |
 | GET | /me/dokumen/{id} | M | Detail dan hasil baca |
 | PUT | /me/dokumen/{id}/hasil-baca | M | Koreksi hasil baca |
 | POST | /me/dokumen/{id}/terapkan-ke-profil | M | Isi kolom profil yang kosong; dosen ke `profil_dosen`. Balasan memuat `kolom_terisi` dan `catatan` |
+| POST | /me/dokumen/{id}/baca-ulang | M | Membaca lagi berkas yang tersimpan |
 | DELETE | /me/dokumen/{id} | M | Hapus |
 | POST | /me/foto | Semua | Ganti foto profil (multipart `berkas`); membalas data pengguna dengan `foto_pada` |
 | GET | /me/foto | Semua | Foto profil sendiri (JPEG) |
@@ -100,12 +106,33 @@ Item rekomendasi: `beasiswa` ringkas, `kategori`, `alasan[]`, `catatan_kekuranga
 | PUT | /admin/beasiswa/{id} | A | Perbaiki data |
 | POST | /admin/beasiswa/{id}/terbitkan | A | Terbitkan |
 | POST | /admin/beasiswa/{id}/tolak | A | Tolak dengan alasan |
-| POST | /admin/beasiswa | A | Input manual (sumber `input_manual`) |
+| POST | /admin/beasiswa | A | Input manual (sumber `input_manual`), masuk antrean; 409 bila nama yang sama sudah terbit atau di antrean |
 | GET | /admin/sumber | A | Daftar sumber dan status terakhir |
 | POST | /admin/sumber | A | Tambah sumber |
 | PUT | /admin/sumber/{id} | A | Ubah, aktif atau nonaktif, jadwal |
 | POST | /admin/sumber/{id}/jalankan | A | Pemicu pemantauan sekarang |
-| GET | /admin/laporan | A | Ringkasan sistem: jumlah beasiswa per status, hasil putaran pemantau, pengguna aktif |
+| GET | /admin/laporan | A | Ringkasan sistem: jumlah beasiswa per status, hasil putaran pemantau, pengguna aktif, `pengajuan_menunggu`, `lupa_sandi_menunggu` |
+| GET | /admin/instansi | A | Instansi beserta admin, undangan, dan jumlah dosennya |
+| POST | /admin/instansi/undangan | A | Mengundang admin (`email`, `nama_instansi`, `jenis`, `domain_surel`); `kode` hanya ada di balasan ini, `terkirim` menandai emailnya sudah dikirim |
+| POST | /admin/instansi/admin/{id}/cabut | A | Mencabut peran (`alasan`, `peran_baru`) |
+| GET | /admin/lupa-sandi | A | Permintaan atur ulang kata sandi |
+| POST | /admin/lupa-sandi/{id}/terbitkan | A | Membuat kode dan mengirimnya; kode lama batal. Balasan sama dengan undangan |
+| DELETE | /admin/kode-akses/{id} | A | Membatalkan undangan atau menutup permintaan |
+
+## Data dosen instansi
+
+Peran: admin instansi. Data dibatasi pada instansi akun yang masuk.
+
+| Metode | Jalur | Fungsi |
+| --- | --- | --- |
+| GET | /instansi/ringkasan | Jumlah dan sebaran data dosen |
+| GET | /instansi/dosen | Daftar berhalaman dan pencarian |
+| POST | /instansi/dosen | Menambah satu dosen |
+| PUT | /instansi/dosen/{id} | Mengubah satu dosen |
+| DELETE | /instansi/dosen/{id} | Menghapus satu dosen |
+| GET | /instansi/dosen/templat | Templat kosong, `bentuk` `xlsx` atau `csv` |
+| GET | /instansi/dosen/ekspor | Semua data dalam bentuk templat (XLSX) |
+| POST | /instansi/dosen/unggah | Memeriksa berkas; `simpan=true` untuk menyimpan. Pratinjau memuat `sudah_ada` |
 
 ## Infrastruktur
 

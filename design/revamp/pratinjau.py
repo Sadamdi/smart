@@ -20,5 +20,5 @@ h.write_text(f"<!doctype html><meta charset=utf-8><link rel=stylesheet href='htt
 kolom = 4 if jenis == "hp" else 2
 lebar, tinggi = ((390, 844) if jenis == "hp" else (1280, 800))
 subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--virtual-time-budget=8000", f"--force-device-scale-factor={1 if jenis == 'hp' else .7}",
-                f"--window-size={kolom * (lebar + 14) + 24},{-(-len(daftar) // kolom) * (tinggi + 14) + 24}", f"--screenshot={keluar}", h.as_uri()], capture_output=True, timeout=120)
+                f"--window-size={kolom * (lebar + 14) + 24},{-(-len(daftar) // kolom) * (tinggi + 34) + 24}", f"--screenshot={keluar}", h.as_uri()], capture_output=True, timeout=120)
 print([n for n, _ in daftar])

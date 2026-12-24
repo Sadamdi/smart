@@ -646,7 +646,11 @@ class _KartuChecklist extends StatelessWidget {
                   Expanded(
                     child: Text(data.beasiswa.nama, style: t.titleSmall),
                   ),
-                  Lencana('${data.jumlahSelesai}/$total siap'),
+                  Lencana(
+                    total == 0
+                        ? 'Berkas belum tercatat'
+                        : '${data.jumlahSelesai}/$total siap',
+                  ),
                 ],
               ),
             ),

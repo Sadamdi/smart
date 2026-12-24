@@ -6,7 +6,7 @@ from dasar import B, LOGO, thumb, maskot, tulisan, art, baris, bulatik, chips, i
 MENU = {
     "umum": [("rumah", "Beranda"), ("bintang", "Rekomendasi"), ("cari", "Jelajah"), ("simpan", "Tersimpan"), ("kalender", "Kalender"), ("obrol", "Asisten"), ("berkas", "Dokumen"), ("orang", "Profil"), ("atur", "Pengaturan")],
     "instansi": [("grafik", "Ringkasan"), ("orang", "Data dosen"), ("unggah", "Unggah massal"), ("atur", "Pengaturan")],
-    "admin": [("grafik", "Dashboard"), ("cek", "Antrean validasi"), ("dunia", "Sumber"), ("orang", "Pengajuan peran"), ("berkas", "Laporan"), ("atur", "Pengaturan")],
+    "admin": [("grafik", "Dashboard"), ("cek", "Antrean validasi"), ("dunia", "Sumber"), ("berkas", "Laporan"), ("orang", "Pengajuan peran"), ("gedung", "Instansi"), ("kunci", "Lupa sandi"), ("atur", "Pengaturan")],
 }
 
 
@@ -127,7 +127,7 @@ def profil():
 
 def notifikasi():
     d = "".join(mini(j, k, bulatik(n, c), None) for n, c, j, k in [("jam", "er", "Unggulan ditutup 3 hari lagi", "Transkrip belum diunggah"), ("bintang", "", "3 beasiswa baru cocok", "Lihat di Rekomendasi"), ("cek", "ok", "Transkrip selesai dibaca", "IPK 3,62 ditambahkan ke profil"), ("kalender", "", "Tugas besok", "Minta surat rekomendasi")])
-    return kop("Notifikasi", "2 belum dibaca", tbl("Tandai semua dibaca", "cek", "dua")) + kol(d, kosong("amplop", "Pengingat lewat surel", "Atur kapan kamu ingin diingatkan.", "Atur pengingat"), lebar=[2, 1])
+    return kop("Notifikasi", "2 belum dibaca", tbl("Tandai semua dibaca", "cek", "dua")) + kol(d, kosong("amplop", "Pengingat lewat email", "Atur kapan kamu ingin diingatkan.", "Atur pengingat"), lebar=[2, 1])
 
 
 def memori():
@@ -137,7 +137,7 @@ def memori():
 
 
 def pengaturan():
-    a = kartu("<small>Tema</small>" + chips(["Ikuti sistem", "Terang", "Gelap"]) + f"<div class=mini><div class=isi><b>Pengingat surel</b></div>{saklar(True)}</div><div class=mini><div class=isi><b>Pengingat di peramban</b></div>{saklar(False)}</div>", "Tampilan dan pengingat")
+    a = kartu("<small>Tema</small>" + chips(["Ikuti sistem", "Terang", "Gelap"]) + f"<div class=mini><div class=isi><b>Pengingat email</b></div>{saklar(True)}</div><div class=mini><div class=isi><b>Notifikasi di aplikasi</b></div>{saklar(False)}</div>", "Tampilan dan pengingat")
     b = kartu(kolom("Email", "adam@contoh.ac.id") + kolom("Kata sandi lama", "••••••••") + kolom("Kata sandi baru", "Minimal 8 karakter") + tbl("Simpan", "cek", "", True), "Akun")
     c = kartu(tbl("Ekspor data", "unggah", "dua", True) + "<div style='height:10px'></div>" + tbl("Keluar", "keluar", "dua", True) + "<div style='height:10px'></div>" + tbl("Hapus akun", None, "bahaya", True), "Data milikmu")
     return kop("Pengaturan") + kol(a, b, c)
@@ -185,7 +185,7 @@ def ajukan():
 
 
 def admin():
-    perlu = kartu("".join(mini(j, k, bulatik(n, c)) for n, c, j, k in [("cek", "er", "12 beasiswa perlu diperiksa", "Antrean validasi"), ("dunia", "er", "3 sumber gagal dipantau", "Kelola sumber"), ("orang", "", "2 pengajuan peran menunggu", "Pengajuan")]), "Perlu tindakan")
+    perlu = kartu("".join(mini(j, k, bulatik(n, c)) for n, c, j, k in [("cek", "er", "12 beasiswa perlu diperiksa", "Antrean validasi"), ("dunia", "er", "3 sumber gagal dipantau", "Kelola sumber"), ("orang", "", "2 pengajuan admin instansi", "Pengajuan peran"), ("kunci", "", "1 permintaan lupa kata sandi", "Kirim kode")]), "Perlu tindakan")
     return kop("Dashboard admin", "", tbl("Buka antrean validasi", "cek")) + angka([("cek", "409", "Beasiswa terbit"), ("jam", "12", "Menunggu validasi"), ("dunia", "86", "Sumber terpantau"), ("orang", "64", "Mahasiswa terdaftar")]) + "<div style='height:14px'></div>" + kol(perlu, kartu(bar([("Terbit", 409, 80), ("Antre", 12, 12), ("Ditolak", 94, 24)]), "Beasiswa per status"), lebar=[1.6, 1])
 
 
@@ -250,7 +250,7 @@ LAYAR = [
     ("Admin", "Ajukan admin instansi", lambda: kerangka("umum", "Pengaturan", ajukan())),
     A("Dashboard admin", "Dashboard", admin), A("Antrean validasi", "Antrean validasi", antrean), A("Periksa beasiswa", "Antrean validasi", antrean_detail), A("Sumber", "Sumber", sumber), A("Tambah sumber", "Sumber", sumber_form), A("Pengajuan peran", "Pengajuan peran", pengajuan), A("Laporan", "Laporan", laporan),
 ]
-GELAP = ["Memori Pintar", "Beranda", "Rekomendasi", "Kalender", "Dashboard admin"]
+GELAP = ["Memori Pintar", "Beranda", "Rekomendasi", "Kalender", "Dashboard admin", "Dokumen", "Unggah massal", "Instansi dan admin", "Tambah beasiswa"]
 
 CSS = """
 .mini.mati{opacity:.55}

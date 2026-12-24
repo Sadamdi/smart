@@ -12,7 +12,7 @@ BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def test_model_memuat_21_tabel():
     assert set(Base.metadata.tables) == set(TABEL_SMART)
-    assert len(TABEL_SMART) == 21
+    assert len(TABEL_SMART) == 22
 
 
 def test_kolom_inti_ada():

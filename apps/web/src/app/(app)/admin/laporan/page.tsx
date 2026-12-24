@@ -2,9 +2,9 @@
 import { BantuanAdmin } from "@/components/BantuanAdmin";
 import { Tampil } from "@/components/state";
 import { BarProgres, JudulHalaman, Kartu, Metrik } from "@/components/ui";
+import { STATUS_BEASISWA } from "@/lib/admin";
 import { useLaporan } from "@/lib/hooks";
 
-const BEASISWA: Record<string, string> = { menunggu_validasi: "Menunggu validasi", terbit: "Terbit", kedaluwarsa: "Kedaluwarsa", ditolak: "Ditolak" };
 const SUMBER: Record<string, string> = { berhasil: "Berhasil", gagal: "Gagal", belum_pernah: "Belum pernah diperiksa" };
 
 function Sebaran({ judul, data, label }: { judul: string; data: Record<string, number>; label: Record<string, string> }) {
@@ -48,7 +48,7 @@ export default function Laporan() {
               <Metrik label="Mahasiswa terdaftar" nilai={l.jumlah_mahasiswa} />
             </div>
             <div className="grid gap-6 lg:grid-cols-2">
-              <Sebaran judul="Beasiswa per status" data={l.beasiswa_per_status} label={BEASISWA} />
+              <Sebaran judul="Beasiswa per status" data={l.beasiswa_per_status} label={STATUS_BEASISWA} />
               <Sebaran judul="Pemeriksaan sumber terakhir" data={l.sumber_per_status} label={SUMBER} />
             </div>
           </div>

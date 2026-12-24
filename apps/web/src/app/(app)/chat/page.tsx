@@ -1,9 +1,11 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Download, MessageCircle, Paperclip, Pencil, Plus, RotateCcw, SendHorizonal, Square, Trash2, Upload, X } from "lucide-react";
+import { BarChart3, Download, MessageCircle, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, SendHorizonal, Square, Trash2, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GelembungChat } from "@/components/GelembungChat";
+import { Lembar } from "@/components/Lembar";
+import { LembarYakin, type Yakin } from "@/components/LembarYakin";
 import { PratinjauLampiran } from "@/components/PratinjauLampiran";
 import { SumberJawaban } from "@/components/SumberJawaban";
 import { TeksMarkdown } from "@/components/TeksMarkdown";
@@ -26,6 +28,7 @@ const SARAN_UMUM = ["Beasiswa apa yang tenggatnya paling dekat?", "Berkas apa ya
 const SARAN = {
   mahasiswa: [...SARAN_UMUM, "Beasiswa S2 apa yang sesuai dengan IPK saya?"],
   dosen: [...SARAN_UMUM, "Beasiswa S3 apa yang sesuai dengan bidang ilmu saya?"],
+  admin_instansi: ["Beasiswa S3 apa yang dibuka untuk dosen?", "Beasiswa apa yang tenggatnya paling dekat?", "Apa syarat umum beasiswa S3 luar negeri?"],
 };
 
 export default function Asisten() {
@@ -50,6 +53,8 @@ export default function Asisten() {
 
   const statistik = useStatistikChat();
   const [lihatStat, setLihatStat] = useState(false);
+  /** HP: daftar percakapan dan alatnya ada di lembar, supaya obrolan langsung terlihat. */
+  const [laci, setLaci] = useState(false);
   const [lampiran, setLampiran] = useState<{ id: string; nama: string }[]>([]);
   const [mengunggah, setMengunggah] = useState(false);
   const [cadangan, setCadangan] = useState<unknown[] | null>(null);
@@ -63,6 +68,7 @@ export default function Asisten() {
     return kirim("/chat/riwayat", "DELETE");
   }, segar);
   const pulihkan = useAksi((butir: unknown[]) => kirim<{ dipulihkan: number }>("/chat/impor", "POST", { butir }), segar);
+  const [yakin, setYakin] = useState<Yakin | null>(null);
   const hapusSatu = useAksi((id: string) => kirim(`/chat/riwayat/${id}`, "DELETE"), segar);
 
   async function lampirkan(f: File | undefined) {
@@ -107,6 +113,7 @@ export default function Asisten() {
 
   function pilihSesi(id: string) {
     if (menunggu) return;
+    setLaci(false);
     setPilihan(id);
     setGalat(null);
     setLampiran([]);
@@ -114,23 +121,41 @@ export default function Asisten() {
 
   function sesiBaru() {
     if (menunggu) return;
+    setLaci(false);
     setPilihan(null);
     setGalat(null);
     setLampiran([]);
   }
 
-  async function gantiNama(s: SesiChat) {
-    const baru = window.prompt("Nama percakapan", s.judul)?.trim();
-    if (!baru) return;
-    await kirim(`/chat/sesi/${s.id}`, "PATCH", { judul: baru });
-    void qc.invalidateQueries({ queryKey: ["chat", "sesi"] });
+  /** Laci riwayat ditutup dulu supaya hanya ada satu lembar di layar. */
+  function tanya(y: Yakin) {
+    setLaci(false);
+    setYakin(y);
   }
 
-  async function hapusSesi(s: SesiChat) {
-    if (menunggu || !window.confirm(`Hapus percakapan "${s.judul}" beserta isinya?`)) return;
-    await kirim(`/chat/sesi/${s.id}`, "DELETE");
-    if (s.id === sesiId) setPilihan(null);
-    void qc.invalidateQueries({ queryKey: ["chat"] });
+  const gantiNama = (s: SesiChat) =>
+    tanya({
+      judul: "Ganti nama percakapan",
+      aksi: "Simpan nama",
+      isian: { label: "Nama percakapan", nilai: s.judul, maks: 120 },
+      jalankan: async (judul) => {
+        await kirim(`/chat/sesi/${s.id}`, "PATCH", { judul });
+        void qc.invalidateQueries({ queryKey: ["chat", "sesi"] });
+      },
+    });
+
+  function hapusSesi(s: SesiChat) {
+    if (menunggu) return;
+    tanya({
+      judul: "Hapus percakapan",
+      pesan: `Percakapan "${s.judul}" beserta isinya akan dihapus dan tidak dapat dikembalikan.`,
+      aksi: "Hapus percakapan",
+      jalankan: async () => {
+        await kirim(`/chat/sesi/${s.id}`, "DELETE");
+        if (s.id === sesiId) setPilihan(null);
+        void qc.invalidateQueries({ queryKey: ["chat"] });
+      },
+    });
   }
 
   useEffect(() => {
@@ -200,14 +225,12 @@ export default function Asisten() {
   const saranModel = useSaranChat(sesiId, daftar.length > 0 && !menunggu && tersedia !== false);
   const saranLanjutan = (saranModel.data ?? []).slice(0, 4);
 
-  return (
-    <div className="halaman-masuk">
-      <JudulHalaman
-        judul="Asisten"
-        deskripsi="Tanyakan syarat, tenggat, atau berkas beasiswa. Jawaban memakai data beasiswa yang tercatat di SMART."
-        aksi={
-          <div className="flex flex-wrap gap-2">
-            <Tombol varian="hantu" onClick={() => setLihatStat((v) => !v)} aria-expanded={lihatStat}>
+  const aksiRiwayat = (
+    <>
+            <Tombol varian="hantu" onClick={() => {
+              setLihatStat((v) => !v);
+              setLaci(false);
+            }} aria-expanded={lihatStat}>
               <BarChart3 className="h-4 w-4" aria-hidden /> Statistik
             </Tombol>
             <Tombol varian="hantu" onClick={unduhCadangan} disabled={daftarSesi.length === 0}>
@@ -217,11 +240,53 @@ export default function Asisten() {
               <Upload className="h-4 w-4" aria-hidden /> Pulihkan
             </Tombol>
             {daftarSesi.length > 0 && (
-              <Tombol varian="hantu" onClick={() => hapus.mutate()} disabled={hapus.isPending}>
+              <Tombol varian="hantu" onClick={() => tanya({
+                judul: "Hapus semua percakapan",
+                pesan: `${daftarSesi.length} percakapan beserta isinya akan dihapus dan tidak dapat dikembalikan. Tekan Cadangkan lebih dulu bila masih ingin menyimpannya.`,
+                aksi: "Hapus semua",
+                jalankan: () => hapus.mutateAsync(),
+              })}>
                 <Trash2 className="h-4 w-4" aria-hidden /> Hapus riwayat
               </Tombol>
             )}
-          </div>
+    </>
+  );
+  const daftarPercakapan = (
+    <>
+        <Tombol type="button" onClick={sesiBaru} disabled={!!menunggu} className="w-full">
+          <Plus className="h-4 w-4" aria-hidden /> Percakapan baru
+        </Tombol>
+        <ul className="mt-3 space-y-1 overflow-y-auto md:max-h-[50vh]">
+          {daftarSesi.length === 0 && <li className="px-2 py-1 text-xs text-muted">Belum ada percakapan.</li>}
+          {daftarSesi.map((s) => (
+            <li key={s.id} className={`group flex items-center gap-1 rounded-[12px] ${s.id === sesiId ? "bg-c2" : "hover:bg-c2/60"}`}>
+              <button type="button" onClick={() => pilihSesi(s.id)} aria-current={s.id === sesiId ? "true" : undefined} className="min-h-11 min-w-0 flex-1 truncate px-3 py-2 text-left text-sm font-medium text-navy">
+                {s.judul}
+              </button>
+              <button type="button" aria-label={`Ganti nama ${s.judul}`} onClick={() => gantiNama(s)} className="flex h-11 w-9 shrink-0 items-center justify-center text-muted hover:text-ink">
+                <Pencil className="h-4 w-4" aria-hidden />
+              </button>
+              <button type="button" aria-label={`Hapus ${s.judul}`} onClick={() => hapusSesi(s)} className="flex h-11 w-9 shrink-0 items-center justify-center text-muted hover:text-danger">
+                <Trash2 className="h-4 w-4" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+    </>
+  );
+
+  return (
+    <div className="halaman-masuk">
+      <JudulHalaman
+        judul="Asisten"
+        deskripsi="Tanyakan syarat, tenggat, atau berkas beasiswa. Jawaban memakai data beasiswa yang tercatat di SMART."
+        aksi={
+          <>
+            <div className="hidden flex-wrap gap-2 md:flex">{aksiRiwayat}</div>
+            <Tombol varian="sekunder" className="md:hidden" onClick={() => setLaci(true)}>
+              <MessagesSquare className="h-4 w-4" aria-hidden /> Percakapan
+            </Tombol>
+          </>
         }
       />
       <input ref={pulihRef} type="file" accept="application/json,.json" hidden aria-label="Berkas cadangan" onChange={(e) => void pulihDariBerkas(e.target.files?.[0])} />
@@ -318,27 +383,15 @@ export default function Asisten() {
         </p>
       )}
       <div className="grid gap-4 md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_15rem]">
-      <aside aria-label="Daftar percakapan" className="h-fit rounded-kartu border border-c4/60 bg-card p-3 shadow-kartu">
-        <Tombol type="button" onClick={sesiBaru} disabled={!!menunggu} className="w-full">
-          <Plus className="h-4 w-4" aria-hidden /> Percakapan baru
-        </Tombol>
-        <ul className="mt-3 max-h-[50vh] space-y-1 overflow-y-auto">
-          {daftarSesi.length === 0 && <li className="px-2 py-1 text-xs text-muted">Belum ada percakapan.</li>}
-          {daftarSesi.map((s) => (
-            <li key={s.id} className={`group flex items-center gap-1 rounded-[12px] ${s.id === sesiId ? "bg-c2" : "hover:bg-c2/60"}`}>
-              <button type="button" onClick={() => pilihSesi(s.id)} aria-current={s.id === sesiId ? "true" : undefined} className="min-h-11 flex-1 truncate px-3 py-2 text-left text-sm font-medium text-navy">
-                {s.judul}
-              </button>
-              <button type="button" aria-label={`Ganti nama ${s.judul}`} onClick={() => void gantiNama(s)} className="p-1.5 text-muted hover:text-ink">
-                <Pencil className="h-3.5 w-3.5" aria-hidden />
-              </button>
-              <button type="button" aria-label={`Hapus ${s.judul}`} onClick={() => void hapusSesi(s)} className="p-1.5 text-muted hover:text-danger">
-                <Trash2 className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
+      <aside aria-label="Daftar percakapan" className="hidden h-fit rounded-kartu bg-card p-3 shadow-kartu md:block">
+        {daftarPercakapan}
       </aside>
+      {laci && (
+        <Lembar judul="Percakapan" tutup={() => setLaci(false)}>
+          {daftarPercakapan}
+          <div className="mt-4 flex flex-wrap gap-1 border-t border-c4/60 pt-3">{aksiRiwayat}</div>
+        </Lembar>
+      )}
       <Kartu className="flex min-h-[420px] flex-col overflow-hidden !p-0">
         <p className="border-b border-c4/60 px-4 py-2 text-sm font-bold text-navy sm:px-6">{sesiAktif?.judul ?? "Percakapan baru"}</p>
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6" style={{ maxHeight: "60vh" }} aria-live="polite">
@@ -357,7 +410,7 @@ export default function Asisten() {
                 </button>
               )}
               <div className="mt-6 flex flex-wrap justify-center gap-2">
-                {SARAN[saya?.peran === "dosen" ? "dosen" : "mahasiswa"].map((s) => (
+                {(SARAN[saya?.peran as keyof typeof SARAN] ?? SARAN.mahasiswa).map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -383,8 +436,13 @@ export default function Asisten() {
                 )}
                 {pisahLampiran(c.pesan).teks}
               </GelembungChat>
-              <button type="button" aria-label="Hapus percakapan ini" onClick={() => hapusSatu.mutate(c.id)} className="ml-auto block text-xs text-muted underline">
-                Hapus
+              <button type="button" aria-label="Hapus pertanyaan ini beserta jawabannya" onClick={() => tanya({
+                judul: "Hapus pertanyaan ini",
+                pesan: "Pertanyaan dan jawabannya akan dihapus dari percakapan.",
+                aksi: "Hapus",
+                jalankan: () => hapusSatu.mutateAsync(c.id),
+              })} className="ml-auto flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-c2 hover:text-danger">
+                <Trash2 className="h-4 w-4" aria-hidden />
               </button>
               {c.jawaban && (
                 <GelembungChat dari="asisten">
@@ -477,6 +535,7 @@ export default function Asisten() {
       </aside>
       </div>
       <p className="mt-3 text-xs text-muted">Nama, surel, telepon, dan nomor identitas disamarkan sebelum dikirim ke layanan AI. Berkas yang bisa dilampirkan: PDF, Word (.docx), teks, dan gambar PNG atau JPG; audio dan video belum didukung. Asisten mencatat sendiri hal penting dari percakapan ke Memori Pintar (atur di menu Memori Pintar). Jawaban asisten bukan jaminan diterima pada beasiswa mana pun.</p>
+      {yakin && <LembarYakin y={yakin} tutup={() => setYakin(null)} />}
     </div>
   );
 }

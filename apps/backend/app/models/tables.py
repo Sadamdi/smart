@@ -94,7 +94,7 @@ class Pengguna(IdMixin, WaktuMixin, Base):
 class DokumenPengguna(IdMixin, WaktuMixin, Base):
     __tablename__ = "dokumen_pengguna"
     __table_args__ = (
-        CheckConstraint("jenis in ('cv','sertifikat','pengalaman_organisasi')", name="jenis"),
+        CheckConstraint("jenis in ('cv','transkrip','sertifikat','pengalaman_organisasi')", name="jenis"),
         CheckConstraint("status_baca in ('menunggu','selesai','gagal')", name="status_baca"),
         CheckConstraint("asal in ('profil','chat')", name="asal"),
         Index("ix_dokumen_pengguna_pengguna_id", "pengguna_id"),
@@ -483,6 +483,35 @@ class PengajuanPeran(IdMixin, WaktuMixin, Base):
     catatan_keputusan: Mapped[str | None] = mapped_column(Rahasia("pengajuan_peran.catatan_keputusan"))
 
 
+class KodeAkses(IdMixin, WaktuMixin, Base):
+    """Kode sekali pakai untuk undangan admin instansi dan atur ulang kata sandi.
+
+    Hanya sidik kodenya yang disimpan. Permintaan lupa kata sandi yang belum dijawab admin belum punya kode."""
+
+    __tablename__ = "kode_akses"
+    __table_args__ = (
+        CheckConstraint("jenis in ('undangan_admin_instansi','atur_ulang_sandi')", name="jenis"),
+        UniqueConstraint("kode_sidik", name="uq_kode_akses_kode_sidik"),
+        Index("ix_kode_akses_jenis_email", "jenis", "email_sidik"),
+    )
+
+    jenis: Mapped[str] = mapped_column(Text, nullable=False)
+    email: Mapped[str] = mapped_column(Rahasia("kode_akses.email"), nullable=False)
+    email_sidik: Mapped[str] = mapped_column(Text, nullable=False)
+    kode_sidik: Mapped[str | None] = mapped_column(Text)
+    instansi_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("instansi.id", ondelete="CASCADE"))
+    pengguna_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("pengguna.id", ondelete="CASCADE"))
+    dibuat_oleh: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("pengguna.id", ondelete="SET NULL"))
+    kedaluwarsa_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    dipakai_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    dicabut_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @validates("email")
+    def _sidik_email(self, _: str, nilai: str) -> str:
+        self.email_sidik = sidik(nilai, "email")
+        return nilai
+
+
 class LogAudit(IdMixin, Base):
     """Jejak tindakan berhak tinggi (persetujuan peran, unggah massal, perubahan sumber). Hanya ditambah, tidak diubah."""
 
@@ -523,4 +552,5 @@ TABEL_SMART = [
     "pengajuan_peran",
     "log_audit",
     "dosen_instansi",
+    "kode_akses",
 ]

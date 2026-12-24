@@ -12,6 +12,7 @@ import '../../../core/widgets/state_widgets.dart';
 import '../../dosen/domain/profil_dosen.dart';
 import '../data/instansi_repository.dart';
 import '../domain/instansi.dart';
+import 'form_dosen_page.dart';
 import 'instansi_controller.dart';
 import 'komponen_instansi.dart';
 
@@ -82,6 +83,34 @@ class _DosenInstansiPageState extends State<DosenInstansiPage> {
     _tunda = Timer(const Duration(milliseconds: 350), () => _muat(ulang: true));
   }
 
+  Future<void> _formulir([DosenInstansi? d]) async {
+    final pesan = ScaffoldMessenger.of(context);
+    final jadi = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => FormDosenPage(dosen: d)),
+    );
+    if (jadi != true || !mounted) return;
+    pesan.showSnackBar(
+      SnackBar(
+        content: Text(d == null ? 'Dosen ditambahkan.' : 'Data dosen diperbarui.'),
+      ),
+    );
+    Get.find<InstansiController>().ringkasan.muat();
+    await _muat(ulang: true);
+  }
+
+  Future<void> _ekspor() async {
+    final pesan = ScaffoldMessenger.of(context);
+    try {
+      if (await _repo.simpanSemuaDosen()) {
+        pesan.showSnackBar(
+          const SnackBar(content: Text('Data dosen disimpan sebagai Excel.')),
+        );
+      }
+    } catch (e) {
+      pesan.showSnackBar(SnackBar(content: Text(pesanGalat(e))));
+    }
+  }
+
   Future<void> _hapus(DosenInstansi d) async {
     final pesan = ScaffoldMessenger.of(context);
     final ya = await showDialog<bool>(
@@ -132,10 +161,15 @@ class _DosenInstansiPageState extends State<DosenInstansiPage> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _formulir,
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text('Tambah dosen'),
+      ),
       body: RefreshIndicator(
         onRefresh: () => _muat(ulang: true),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
             TextField(
               key: const Key('cari-dosen'),
@@ -152,7 +186,17 @@ class _DosenInstansiPageState extends State<DosenInstansiPage> {
             if (_butir.isNotEmpty || !_memuat)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text('$_total data', style: t.bodySmall),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('$_total data', style: t.bodySmall)),
+                    if (_total > 0)
+                      TextButton.icon(
+                        onPressed: _ekspor,
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: const Text('Unduh Excel'),
+                      ),
+                  ],
+                ),
               ),
             if (_galat != null && _butir.isEmpty)
               GalatState(
@@ -167,7 +211,7 @@ class _DosenInstansiPageState extends State<DosenInstansiPage> {
                     ? 'Belum ada data dosen'
                     : 'Tidak ada yang cocok',
                 pesan: _cari.text.trim().isEmpty
-                    ? 'Unggah berkas CSV atau XLSX untuk menambahkan data dosen.'
+                    ? 'Tambahkan satu per satu, atau unggah banyak sekaligus lewat Excel.'
                     : 'Coba kata kunci lain.',
                 ikon: Icons.groups_2_outlined,
               )
@@ -177,6 +221,7 @@ class _DosenInstansiPageState extends State<DosenInstansiPage> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: KartuDosenInstansi(
                     dosen: d,
+                    onUbah: d.id == null ? null : () => _formulir(d),
                     onHapus: d.id == null ? null : () => _hapus(d),
                   ),
                 ),
@@ -196,9 +241,19 @@ class _DosenInstansiPageState extends State<DosenInstansiPage> {
 }
 
 class KartuDosenInstansi extends StatelessWidget {
-  const KartuDosenInstansi({super.key, required this.dosen, this.onHapus});
+  const KartuDosenInstansi({
+    super.key,
+    required this.dosen,
+    this.onUbah,
+    this.onHapus,
+    this.pratinjau = false,
+  });
 
   final DosenInstansi dosen;
+  final VoidCallback? onUbah;
+
+  /// Menandai baris baru atau yang memperbarui data lama sebelum disimpan.
+  final bool pratinjau;
   final VoidCallback? onHapus;
 
   @override
@@ -223,12 +278,22 @@ class KartuDosenInstansi extends StatelessWidget {
                 Text(d.nama, style: t.titleSmall),
                 const SizedBox(height: 2),
                 Text(rincian, style: t.bodySmall),
-                if (d.jenjangTarget != null || d.bidangIlmu != null) ...[
+                if (pratinjau ||
+                    d.jenjangTarget != null ||
+                    d.bidangIlmu != null) ...[
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
+                      if (pratinjau)
+                        d.sudahAda
+                            ? const Lencana('Diperbarui')
+                            : Lencana(
+                                'Baru',
+                                latar: Warna.suksesSoft,
+                                warna: Warna.sukses,
+                              ),
                       if (d.jenjangTarget != null)
                         Lencana(
                           'Target ${labelJenjangTarget(d.jenjangTarget) ?? d.jenjangTarget}',
@@ -241,6 +306,12 @@ class KartuDosenInstansi extends StatelessWidget {
               ],
             ),
           ),
+          if (onUbah != null)
+            IconButton(
+              tooltip: 'Ubah ${d.nama}',
+              onPressed: onUbah,
+              icon: Icon(Icons.edit_outlined, color: Warna.primary),
+            ),
           if (onHapus != null)
             IconButton(
               tooltip: 'Hapus ${d.nama}',
