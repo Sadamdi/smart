@@ -1,6 +1,6 @@
 part of 'auth_pages.dart';
 
-/// Meminta kode atur ulang kata sandi. Kodenya dikirim admin ke email akun, karena SMART belum mengirim email sendiri.
+/// Meminta kode atur ulang kata sandi. Kodenya dikirim otomatis ke email akun, atau oleh admin bila email mati.
 class LupaSandiPage extends StatefulWidget {
   const LupaSandiPage({super.key});
 
@@ -15,6 +15,7 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
   final _c = Get.find<AuthController>();
   late final _isian = Listenable.merge([_email, _fEmail]);
   bool _terkirim = false;
+  bool _otomatis = false;
 
   @override
   void initState() {
@@ -32,9 +33,12 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
   Future<void> _minta() async {
     if (!_kunci.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    if (await _c.mintaAturUlang(_email.text.trim()) && mounted) {
-      setState(() => _terkirim = true);
-    }
+    final otomatis = await _c.mintaAturUlang(_email.text.trim());
+    if (otomatis == null || !mounted) return;
+    setState(() {
+      _terkirim = true;
+      _otomatis = otomatis;
+    });
   }
 
   @override
@@ -46,7 +50,7 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
         listenable: _isian,
         builder: (context, _) => _Kerangka(
           judul: _terkirim
-              ? 'Permintaan tercatat'
+              ? (_otomatis ? 'Periksa emailmu' : 'Permintaan tercatat')
               : 'Tenang, bisa diatur ulang',
           subjudul: 'Data dan beasiswa tersimpanmu tetap ada.',
           kembali: (label: 'Kembali masuk', aksi: () => context.go('/masuk')),
@@ -98,12 +102,14 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Bila ${_email.text.trim()} terdaftar, admin SMART mengirim kodenya ke email itu. Ini dikerjakan orang, jadi bisa memakan waktu sampai satu hari kerja.',
+          _otomatis
+              ? 'Bila ${_email.text.trim()} terdaftar, tautan untuk membuat kata sandi baru segera sampai di email itu. Tautannya berlaku 24 jam.'
+              : 'Bila ${_email.text.trim()} terdaftar, admin SMART mengirim kodenya ke email itu. Ini dikerjakan orang, jadi bisa memakan waktu sampai satu hari kerja.',
           style: t.bodyMedium,
         ),
         const SizedBox(height: 10),
         Text(
-          'Periksa juga folder spam. Admin tidak pernah meminta kata sandimu.',
+          '${_otomatis ? 'Belum ada setelah beberapa menit? Periksa folder spam, lalu minta lagi.' : 'Periksa juga folder spam.'} SMART tidak pernah meminta kata sandimu.',
           style: t.bodyMedium,
         ),
         const SizedBox(height: 18),
@@ -119,7 +125,7 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
   }
 }
 
-/// Memakai kode dari admin: menerima undangan admin instansi atau membuat kata sandi baru.
+/// Memakai kode dari email: menerima undangan admin instansi atau membuat kata sandi baru.
 class KodePage extends StatefulWidget {
   const KodePage({super.key});
 
@@ -248,7 +254,7 @@ class _KodePageState extends State<KodePage> {
         decoration: const InputDecoration(
           labelText: 'Kode',
           hintText: 'ABCDE-FGHJK-LMNPQ-RSTUV',
-          helperText: 'Ada di email dari admin SMART.',
+          helperText: 'Ada di email dari SMART.',
           prefixIcon: Icon(Icons.key_outlined),
         ),
         validator: (v) =>

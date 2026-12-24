@@ -37,8 +37,11 @@ class AuthRepository {
     return _simpanSesi(r.data as Map<String, dynamic>);
   }
 
-  Future<void> mintaAturUlang(String email) =>
-      _api.post('/auth/lupa-sandi', body: {'email': email});
+  /// True bila kodenya dikirim otomatis, false bila admin yang mengirim.
+  Future<bool> mintaAturUlang(String email) async {
+    final r = await _api.post('/auth/lupa-sandi', body: {'email': email});
+    return (r.data as Map?)?['otomatis'] == true;
+  }
 
   Future<IsiKode> periksaKode(String kode) async {
     final r = await _api.post('/auth/kode/periksa', body: {'kode': kode});

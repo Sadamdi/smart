@@ -63,7 +63,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                             horizontal: 16,
                           ),
                           title: Text(
-                            'Pengingat lewat surel',
+                            'Pengingat lewat email',
                             style: _judulBaris(t),
                           ),
                           value: p.notifEmail,
@@ -77,7 +77,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                             horizontal: 16,
                           ),
                           title: Text(
-                            'Pengingat push di ponsel',
+                            'Notifikasi di aplikasi',
                             style: _judulBaris(t),
                           ),
                           value: p.notifPush,

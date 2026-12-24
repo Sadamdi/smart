@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_mobile/features/admin/presentation/admin_page.dart';
+import 'package:smart_mobile/features/admin/presentation/kelola_akses.dart';
+import 'package:smart_mobile/features/auth/domain/kode_akses.dart';
 
 import 'helpers.dart';
 
@@ -93,13 +95,7 @@ Map<String, Penangan> _rute({int menunggu = 2}) => {
     _kode('r1', 'atur_ulang_sandi', 'lupa@uji.ac.id', 'diminta'),
   ]),
   'POST /admin/lupa-sandi/r1/terbitkan': (o) => Balasan.ok(
-    _kode(
-      'r1',
-      'atur_ulang_sandi',
-      'lupa@uji.ac.id',
-      'aktif',
-      kode: _kodeUji,
-    ),
+    _kode('r1', 'atur_ulang_sandi', 'lupa@uji.ac.id', 'aktif', kode: _kodeUji),
   ),
   'POST /admin/beasiswa/a2/terbitkan': (o) => Balasan.ok({}),
   'PUT /admin/sumber/s1': (o) => Balasan.ok({}),
@@ -213,27 +209,28 @@ void main() {
     expect(surat, isNot(contains('+')));
   });
 
-  testWidgets('instansi: cabut admin wajib beralasan, undangan bisa dibatalkan', (
-    t,
-  ) async {
-    final s = await _buka(t);
-    await keTab(t, 'Instansi');
-    await t.tap(find.text('Cabut'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Cabut peran'));
-    await t.pumpAndSettle();
-    expect(s.hitung('POST /admin/instansi/admin/p1/cabut'), 0);
-    await t.enterText(find.byKey(const Key('alasan-cabut')), 'Pindah tugas');
-    await t.tap(find.text('Cabut peran'));
-    await t.pumpAndSettle();
-    expect(s.terakhir('POST /admin/instansi/admin/p1/cabut').data, {
-      'alasan': 'Pindah tugas',
-      'peran_baru': 'dosen',
-    });
-    await t.tap(find.text('Batalkan'));
-    await t.pumpAndSettle();
-    expect(s.hitung('DELETE /admin/kode-akses/k1'), 1);
-  });
+  testWidgets(
+    'instansi: cabut admin wajib beralasan, undangan bisa dibatalkan',
+    (t) async {
+      final s = await _buka(t);
+      await keTab(t, 'Instansi');
+      await t.tap(find.text('Cabut'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Cabut peran'));
+      await t.pumpAndSettle();
+      expect(s.hitung('POST /admin/instansi/admin/p1/cabut'), 0);
+      await t.enterText(find.byKey(const Key('alasan-cabut')), 'Pindah tugas');
+      await t.tap(find.text('Cabut peran'));
+      await t.pumpAndSettle();
+      expect(s.terakhir('POST /admin/instansi/admin/p1/cabut').data, {
+        'alasan': 'Pindah tugas',
+        'peran_baru': 'dosen',
+      });
+      await t.tap(find.text('Batalkan'));
+      await t.pumpAndSettle();
+      expect(s.hitung('DELETE /admin/kode-akses/k1'), 1);
+    },
+  );
 
   testWidgets('lupa sandi: ringkasan mengantar ke tab dan kode dibuat', (
     t,
@@ -248,4 +245,26 @@ void main() {
     expect(find.text('Kode siap dikirim'), findsOneWidget);
     expect(find.text(_kodeUji), findsOneWidget);
   });
+
+  testWidgets(
+    'undangan yang sudah terkirim menyimpan kodenya di balik tombol',
+    (t) async {
+      final k = KodeAkses.fromJson({
+        ..._kode(
+          'k9',
+          undanganAdmin,
+          'baru@uji.ac.id',
+          'aktif',
+          kode: _kodeUji,
+        ),
+        'terkirim': true,
+      });
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: LembarKode(k))));
+      expect(find.text('Undangan terkirim'), findsOneWidget);
+      expect(find.text(_kodeUji), findsNothing);
+      await t.tap(find.text('Emailnya tidak sampai? Kirim sendiri'));
+      await t.pumpAndSettle();
+      expect(find.text(_kodeUji), findsOneWidget);
+    },
+  );
 }

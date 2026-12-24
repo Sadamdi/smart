@@ -1,4 +1,4 @@
-/// Kode sekali pakai dari admin: undangan admin instansi atau atur ulang kata sandi.
+/// Kode sekali pakai lewat email: undangan admin instansi atau atur ulang kata sandi.
 library;
 
 const undanganAdmin = 'undangan_admin_instansi';
@@ -42,6 +42,7 @@ class KodeAkses {
     this.dibuat,
     this.berlakuSampai,
     this.kode,
+    this.terkirim = false,
   });
 
   factory KodeAkses.fromJson(Map<String, dynamic> j) => KodeAkses(
@@ -54,6 +55,7 @@ class KodeAkses {
     dibuat: DateTime.tryParse('${j['dibuat_pada']}'),
     berlakuSampai: DateTime.tryParse('${j['kedaluwarsa_pada']}'),
     kode: j['kode'] as String?,
+    terkirim: (j['terkirim'] ?? false) as bool,
   );
 
   final String id;
@@ -65,6 +67,9 @@ class KodeAkses {
   final DateTime? dibuat;
   final DateTime? berlakuSampai;
   final String? kode;
+
+  /// False: email mati atau gagal, admin mengirim kodenya sendiri.
+  final bool terkirim;
 
   bool get undangan => jenis == undanganAdmin;
 }

@@ -71,12 +71,9 @@ class AuthController extends GetxController {
     }
   }
 
-  Future<bool> mintaAturUlang(String email) async =>
-      await _coba(() async {
-        await _repo.mintaAturUlang(email);
-        return true;
-      }) ??
-      false;
+  /// Null bila gagal; selain itu, apakah kodenya dikirim otomatis.
+  Future<bool?> mintaAturUlang(String email) =>
+      _coba(() => _repo.mintaAturUlang(email));
 
   Future<IsiKode?> periksaKode(String kode) =>
       _coba(() => _repo.periksaKode(kode));

@@ -19,7 +19,7 @@ void _pesan(BuildContext context, String teks) => ScaffoldMessenger.of(context)
   ..removeCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(teks)));
 
-/// Kode hanya tampil sekali, jadi jalan mengirimnya harus langsung terlihat.
+/// Kode hanya tampil sekali. Bila emailnya tidak terkirim otomatis, jalan mengirimnya harus langsung terlihat.
 Future<void> tampilkanKode(BuildContext context, KodeAkses k) =>
     showModalBottomSheet<void>(
       context: context,
@@ -39,6 +39,7 @@ class LembarKode extends StatefulWidget {
 
 class _LembarKodeState extends State<LembarKode> {
   String? _tersalin;
+  late bool _kirimSendiri = !widget.k.terkirim;
 
   Future<void> _salin(String apa, String teks) async {
     await Clipboard.setData(ClipboardData(text: teks));
@@ -59,58 +60,78 @@ class _LembarKodeState extends State<LembarKode> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              k.undangan ? 'Undangan siap dikirim' : 'Kode siap dikirim',
+              '${k.undangan ? 'Undangan' : 'Kode'} ${k.terkirim ? 'terkirim' : 'siap dikirim'}',
               style: t.titleLarge,
             ),
             const SizedBox(height: 6),
             Text(
-              'Kirim hanya ke ${k.email}. Penerima membuat kata sandinya sendiri.',
+              '${k.terkirim ? 'SMART sudah mengirimnya ke' : 'Kirim hanya ke'} ${k.email}. Penerima membuat kata sandinya sendiri.',
               style: t.bodyMedium,
             ),
             const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
-              decoration: BoxDecoration(
-                color: Warna.container2,
-                borderRadius: BorderRadius.circular(Jari.kartu),
+            if (k.terkirim) ...[
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Selesai'),
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SelectableText(
-                  kode,
-                  key: const Key('kode-baru'),
-                  style: t.titleLarge?.copyWith(letterSpacing: 1),
+              if (!_kirimSendiri)
+                TextButton(
+                  onPressed: () => setState(() => _kirimSendiri = true),
+                  child: const Text('Emailnya tidak sampai? Kirim sendiri'),
+                )
+              else
+                const SizedBox(height: 14),
+            ],
+            if (_kirimSendiri) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 18,
+                  horizontal: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: Warna.container2,
+                  borderRadius: BorderRadius.circular(Jari.kartu),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SelectableText(
+                    kode,
+                    key: const Key('kode-baru'),
+                    style: t.titleLarge?.copyWith(letterSpacing: 1),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: () => Get.find<PembukaTautan>().buka(suratKode(k)),
-              icon: const Icon(Icons.mail_outline),
-              label: const Text('Tulis email ke penerima'),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                for (final (i, (apa, teks)) in [
-                  ('tautan', tautanKode(kode)),
-                  ('kode', kode),
-                ].indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _salin(apa, teks),
-                      child: Text(_tersalin == apa ? 'Tersalin' : 'Salin $apa'),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: () => Get.find<PembukaTautan>().buka(suratKode(k)),
+                icon: const Icon(Icons.mail_outline),
+                label: const Text('Tulis email ke penerima'),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (final (i, (apa, teks)) in [
+                    ('tautan', tautanKode(kode)),
+                    ('kode', kode),
+                  ].indexed) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _salin(apa, teks),
+                        child: Text(
+                          _tersalin == apa ? 'Tersalin' : 'Salin $apa',
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Kode ini hanya ditampilkan sekali${sampai == null ? '' : ' dan berlaku sampai ${formatTanggal(sampai.toLocal())}'}. Bila hilang, buat yang baru; yang lama otomatis tidak berlaku.',
-              style: t.bodySmall,
-            ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Kode ini hanya ditampilkan sekali${sampai == null ? '' : ' dan berlaku sampai ${formatTanggal(sampai.toLocal())}'}. Bila hilang, buat yang baru; yang lama otomatis tidak berlaku.',
+                style: t.bodySmall,
+              ),
+            ],
           ],
         ),
       ),
@@ -626,6 +647,7 @@ class _TabLupaSandiState extends State<TabLupaSandi>
       padding: const EdgeInsets.all(16),
       children: [
         widget.bantuan('Cara menjawab dengan aman', const [
+          'Kode biasanya terkirim otomatis. Yang bertanda Perlu kode belum terkirim, jadi buat dan kirim sendiri.',
           'Kirim kodenya hanya ke email yang tertera, walaupun pemohon meminta ke tempat lain. Hanya pemilik email itu yang berhak.',
           'Kode berlaku 24 jam dan sekali pakai. Setelah dipakai, semua sesi lama akun itu berakhir.',
         ]),

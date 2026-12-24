@@ -71,6 +71,20 @@ void main() {
     expect(find.text('Halo lagi!'), findsOneWidget);
   });
 
+  testWidgets('kode yang dikirim otomatis menyuruh memeriksa email', (t) async {
+    final s = ServerPalsu({
+      'POST /auth/lupa-sandi': (o) => Balasan.ok({'otomatis': true}),
+    });
+    await _buka(t, s, '/lupa-sandi');
+    await t.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'rina@uji.ac.id',
+    );
+    await _tekan(t, 'Minta kode');
+    expect(find.text('Periksa emailmu'), findsOneWidget);
+    expect(find.textContaining('admin SMART mengirim'), findsNothing);
+  });
+
   testWidgets('kode atur ulang membuat kata sandi baru', (t) async {
     final s = ServerPalsu({
       ..._rute(jenis: 'atur_ulang_sandi', punyaAkun: true),
