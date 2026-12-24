@@ -6,7 +6,16 @@ import pathlib
 import subprocess
 
 SINI = pathlib.Path(__file__).resolve().parent
-NAVY, BIRU, MUDA, KUNING, PUTIH = "#0b2a66", "#1f5fd1", "#cfdfff", "#ffb627", "#ffffff"
+NAVY, BIRU, MUDA, KUNING, PUTIH = "#14206a", "#5b57d9", "#e2deff", "#ffb627", "#ffffff"
+TOGA_MALAM = "#c9c3ff"  # toga di atas latar gelap
+
+
+def gradien(nama, henti, x1=0.0, y1=0.0, x2=0.0, y2=1.0):
+    return f"<linearGradient id='{nama}' x1='{x1}' y1='{y1}' x2='{x2}' y2='{y2}'>" + "".join(f"<stop offset='{o}' stop-color='{w}'/>" for o, w in henti) + "</linearGradient>"
+
+
+GRADIEN = "<defs>" + gradien("nbadan", ((0, "#5f8dff"), (1, "#5a3fc0")), x2=.7) + gradien("nsayap", ((0, "#f1ecff"), (1, "#b9b1ff")), x2=.4) + gradien("nlentera", ((0, "#ffd36b"), (1, "#ff9a5c"))) + "</defs>"
+LANGIT = "<defs>" + gradien("nlangit", ((0, "#14206a"), (.62, "#6a3fb0"), (1, "#c9588f"))) + "</defs>"
 
 
 def nyala(rasa="senang", topi=NAVY):
@@ -17,13 +26,13 @@ def nyala(rasa="senang", topi=NAVY):
         "bingung": f"<circle cx='82' cy='104' r='12' fill='{PUTIH}'/><circle cx='118' cy='104' r='12' fill='{PUTIH}'/><circle cx='80' cy='100' r='6' fill='{NAVY}'/><circle cx='116' cy='100' r='6' fill='{NAVY}'/><path d='M90 126Q96 121 101 126T112 126' fill='none' stroke='{PUTIH}' stroke-width='4' stroke-linecap='round'/>",
     }[rasa]
     return (
-        f"<circle cx='100' cy='164' r='30' fill='#ffe7b0'/>"
+        f"{GRADIEN}<circle cx='100' cy='164' r='30' fill='#ffe7b0'/>"
         f"<path d='M84 52Q78 26 62 22M116 52Q122 26 138 22' fill='none' stroke='{BIRU}' stroke-width='5' stroke-linecap='round'/><circle cx='62' cy='22' r='7' fill='{KUNING}'/><circle cx='138' cy='22' r='7' fill='{KUNING}'/>"
-        f"<path d='M70 98C30 66 12 92 24 112C34 128 58 122 70 112Z' fill='{MUDA}'/><path d='M130 98C170 66 188 92 176 112C166 128 142 122 130 112Z' fill='{MUDA}'/>"
-        f"<path d='M78 138Q100 190 122 138Z' fill='{KUNING}'/>"
-        f"<path d='M58 104C58 76 76 62 100 62S142 76 142 104C142 134 124 150 100 150S58 134 58 104Z' fill='{BIRU}'/>"
+        f"<path d='M70 98C30 66 12 92 24 112C34 128 58 122 70 112Z' fill='url(#nsayap)'/><path d='M130 98C170 66 188 92 176 112C166 128 142 122 130 112Z' fill='url(#nsayap)'/>"
+        f"<path d='M78 138Q100 190 122 138Z' fill='url(#nlentera)'/>"
+        f"<path d='M58 104C58 76 76 62 100 62S142 76 142 104C142 134 124 150 100 150S58 134 58 104Z' fill='url(#nbadan)'/>"
         f"{mata}"
-        f"<path d='M76 66V76Q100 66 124 76V66Z' fill='{topi}'/><path d='M100 34 148 54 100 72 52 54Z' fill='{topi}' stroke='#7ea2f0' stroke-width='3' stroke-linejoin='round'/>"
+        f"<path d='M76 66V76Q100 66 124 76V66Z' fill='{topi}'/><path d='M100 34 148 54 100 72 52 54Z' fill='{topi}' stroke='#9d92f2' stroke-width='3' stroke-linejoin='round'/>"
         f"<path d='M142 57V82' fill='none' stroke='{KUNING}' stroke-width='4' stroke-linecap='round'/><circle cx='142' cy='86' r='6' fill='{KUNING}'/>"
     )
 
@@ -69,7 +78,7 @@ def jejak(titik=KUNING):
     k = t + 62
     return (f"<path d='M{r + 30} 24C{r + 34} 6 {r + 58} 2 {r + 62} 14S{t + 48} 30 {k - 6} 20' fill='none' stroke='{titik}' stroke-width='5' stroke-linecap='round' stroke-dasharray='0.1 12'/>"
             f"<circle cx='{k + 4}' cy='18' r='17' fill='{titik}' opacity='.25'/>"
-            f"<path d='M{k + 2} 12C{k - 8} -4 {k - 20} 6 {k - 4} 17ZM{k + 6} 12C{k + 16} -4 {k + 28} 6 {k + 12} 17Z' fill='#7ea2f0'/>"
+            f"<path d='M{k + 2} 12C{k - 8} -4 {k - 20} 6 {k - 4} 17ZM{k + 6} 12C{k + 16} -4 {k + 28} 6 {k + 12} 17Z' fill='#9d92f2'/>"
             f"<circle cx='{k + 4}' cy='18' r='9' fill='{titik}'/>")
 
 
@@ -87,14 +96,14 @@ BERKAS = {
     "nyala.svg": svg(nyala(), 200, 200),
     "nyala-girang.svg": svg(nyala("girang"), 200, 200),
     "nyala-bingung.svg": svg(nyala("bingung"), 200, 200),
-    "ikon.svg": svg(f"<g transform='translate(-12 -14) scale(1.12)'>{nyala()}</g>", 200, 200, MUDA, 46),
+    "ikon.svg": svg(f"{LANGIT}<rect width='200' height='200' rx='46' fill='url(#nlangit)'/><g transform='translate(4 4) scale(.96)'>{nyala(topi=TOGA_MALAM).replace(BIRU, '#a79cf5')}</g>", 200, 200),
     "tulisan.svg": svg(huruf(NAVY), 430, 130),
     "tulisan-putih.svg": svg(huruf(PUTIH), 430, 130),
     **{f"huruf-{i}.svg": svg(bagian(i, NAVY), 430, 130) for i in range(len(HURUF))},
     **{f"huruf-putih-{i}.svg": svg(bagian(i, PUTIH), 430, 130) for i in range(len(HURUF))},
     "jejak.svg": svg(jejak(), 430, 130),
     "logo.svg": svg(f"<g transform='translate(0 0) scale(.75)'>{nyala()}</g><g transform='translate(162 22)'>{huruf(NAVY)}</g>", 600, 160),
-    "logo-gelap.svg": svg(f"<g transform='scale(.75)'>{nyala(topi='#a9c3ff')}</g><g transform='translate(162 22)'>{huruf(PUTIH)}</g>", 600, 160),
+    "logo-gelap.svg": svg(f"<g transform='scale(.75)'>{nyala(topi=TOGA_MALAM)}</g><g transform='translate(162 22)'>{huruf(PUTIH)}</g>", 600, 160),
 }
 
 

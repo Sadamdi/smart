@@ -1,6 +1,7 @@
 """Layar pelengkap dan urutan per alur. Data di layar adalah contoh."""
 
 import akses
+import dasbor
 import interaksi
 import mobil
 import sambut
@@ -13,7 +14,9 @@ from mobil import atas
 
 
 def layar_pembuka():
-    return f"<div class=tgh style='padding-top:220px'>{maskot(210, 'girang')}<div class=merk>{tulisan(200)}</div><p class=ket>Beasiswa yang tepat untukmu</p></div>"
+    """Satu dunia dengan layar masuk: langit senja, Nyala menyala, lalu nama muncul."""
+    return (dasbor.laut_hero(390, 844, 195, 330, 170, ((60, 120, 2), (320, 150, 1.6), (40, 300, 1.5), (352, 360, 1.8), (96, 520, 1.4)), 230) + sambut.status()
+            + sambut.tempat(sambut.nyala(230, "girang"), 80, 215, 230, "Nyala") + sambut.tempat(tulisan(220, "#ffffff"), 85, 478, 220) + sambut.tempat("Beasiswa yang tepat untukmu", 20, 562, 350, "", 0, "kcl tgh"))
 
 
 def percakapan():
@@ -89,11 +92,12 @@ HP = [
 
 
 def w_pembuka():
-    return f"<div class=tgh style='position:absolute;left:0;right:0;top:220px'><div style='display:flex;justify-content:center'>{maskot(220, 'girang')}</div><div style='display:flex;justify-content:center'>{tulisan(260)}</div><p>Beasiswa yang tepat untukmu</p></div>"
+    return (dasbor.laut_hero(1280, 800, 640, 290, 170, ((160, 120, 2), (420, 210, 1.6), (900, 130, 1.8), (1120, 260, 2), (250, 420, 1.5)), 210)
+            + sambut.tempat(sambut.nyala(240, "girang"), 520, 165, 240, "Nyala") + sambut.tempat(tulisan(260, "#ffffff"), 510, 440, 260) + sambut.tempat("Beasiswa yang tepat untukmu", 440, 540, 400, "", 0, "kcl tgh"))
 
 
 def modal(dasar, isi):
-    return dasar + f"<div class=tirai style='position:absolute;inset:0;background:rgba(5,16,40,.5)'></div><div class=kartu style='position:absolute;left:380px;top:110px;width:520px'>{isi}</div>"
+    return dasar + f"<div class=tirai style='position:absolute;inset:0;background:rgba(10,8,40,.5)'></div><div class=kartu style='position:absolute;left:380px;top:110px;width:520px'>{isi}</div>"
 
 
 def umum(menu_aktif, fn, siapa=("AD", "Adam", "Mahasiswa")):
@@ -127,14 +131,16 @@ W = [
 CSS = ".ajak{text-align:center;font-size:13px;margin-top:16px}.galat{display:flex;gap:8px;align-items:center;background:var(--errs);color:var(--err);border-radius:14px;padding:12px;margin-top:12px;margin-bottom:8px}"
 
 mobil.LAYAR = mobil.LAYAR + HP + sambut.HP
-mobil.TANPA_STATUS |= {n for _, n, _ in sambut.HP}
+mobil.TANPA_STATUS |= {"Layar pembuka"} | {n for _, n, _ in sambut.HP}
 web.LAYAR = interaksi.pasang(web.LAYAR + W + sambut.WEB, interaksi.GANTI_WEB, interaksi.W)
 mobil.LAYAR = interaksi.pasang(mobil.LAYAR, interaksi.GANTI_HP, interaksi.HP)
 mobil.LAYAR = interaksi.pasang(mobil.LAYAR, akses.GANTI_HP, akses.HP)
 web.LAYAR = interaksi.pasang(web.LAYAR, akses.GANTI_WEB, akses.WEB)
+mobil.LAYAR = interaksi.pasang(mobil.LAYAR, dasbor.GANTI_HP, dasbor.HP)
+web.LAYAR = interaksi.pasang(web.LAYAR, dasbor.GANTI_WEB, dasbor.WEB)
 mobil.LAYAR = [(g, n, akses.dengan_bantuan(f) if n.startswith("Masuk") else f) for g, n, f in mobil.LAYAR]
 web.LAYAR = [(g, n, akses.dengan_bantuan(f) if n.startswith("Masuk") else f) for g, n, f in web.LAYAR]
-mobil.TANPA_STATUS |= akses.NAMA_HP
+mobil.TANPA_STATUS |= akses.NAMA_HP | (dasbor.NAMA_HP - {"Asisten: menjawab", "Asisten: gagal"})
 
 # ---------- Alur: (judul, keterangan, langkah HP, langkah web); langkah = (nama layar, tindakan) ----------
 
@@ -163,5 +169,5 @@ ALUR = [
      [("Keadaan layar", "Memuat, kosong, galat")]),
 ]
 
-ALUR = ALUR[:1] + akses.ALUR[:1] + ALUR[1:5] + akses.ALUR[1:] + ALUR[5:-1] + interaksi.ALUR + ALUR[-1:]
-CSS += interaksi.CSS + sambut.CSS + akses.CSS
+ALUR = ALUR[:1] + akses.ALUR[:1] + ALUR[1:5] + akses.ALUR[1:] + ALUR[5:-1] + dasbor.ALUR + interaksi.ALUR + ALUR[-1:]
+CSS += interaksi.CSS + sambut.CSS + akses.CSS + dasbor.CSS

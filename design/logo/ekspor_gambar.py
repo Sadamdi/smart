@@ -6,7 +6,7 @@ AKAR = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(AKAR / "design/tema"))
 from buat_tema2 import ART  # noqa: E402
 
-WARNA = {"a1": "#2f6fe0", "a2": "#ffb627", "a3": "#cfdfff", "a4": "#0b2a66"}
+WARNA = {"a1": "#5a45b4", "a2": "#ffb627", "a3": "#dcd8ff", "a4": "#14206a"}
 for tujuan in (AKAR / "apps/web/public/gambar", AKAR / "apps/mobile/assets/gambar"):
     tujuan.mkdir(parents=True, exist_ok=True)
     for nama, isi in ART.items():

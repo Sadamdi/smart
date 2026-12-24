@@ -7,7 +7,7 @@ prototipe FigCraft. data-geser sama, tetapi pemicunya seretan.
 import mobil
 import web
 from bola import bola
-from dasar import B, art, bulatik, chips, ik, jd, kolom, mini, saklar, tbl
+from dasar import B, DN, art, bulatik, chips, ik, jd, kolom, mini, saklar, tbl
 from mobil import atas, kepala, nav
 
 PUSH = "push|left|300|easeOut"
@@ -68,13 +68,13 @@ def pilih_tampilan(aktif):
 # ---------- Kartu bertumpuk ----------
 
 
-def logo_besar(b, w=92):
+def logo_besar(b, w=84):
     return f"<span class=lgb style='width:{w}px;height:{w}px;color:{b[6]}'>{b[0]}</span>"
 
 
 def muka(b, alasan=True, cap=""):
-    a = "".join(f"<div class='alasan {c}'>{ik(n, 16)}<span>{t}</span></div>" for n, c, t in [("cek", "", "Bidangmu, Informatika, termasuk prioritas"), ("cek", "", "IPK 3,62 di atas batas 3,00"), ("kurang", "kr", "Skor IELTS belum ada")]) if alasan else ""
-    return (f"<div class=gbr2>{logo_besar(b)}<span class=stempel>{b[4]} dari {b[5]} syarat</span>{cap}</div><small>{b[2]}</small><h1>{b[1]}</h1>{a}" + chips([f"{b[3]} hari lagi", "S2", "Luar negeri"], 9))
+    a = "".join(f"<div class='alasan {c}'>{ik(n, 16)}<span>{t}</span></div>" for n, c, t in [("cek", "", "Bidangmu, Informatika, termasuk prioritas"), ("cek", "", "IPK 3,62 di atas batas 3,25"), ("kurang", "kr", "Transkrip belum diunggah")]) if alasan else ""
+    return (f"<div class=gbr2>{logo_besar(b)}<span class=stempel style='left:10px;top:10px;font-size:11px'>{b[4]} dari {b[5]} syarat</span>{cap}</div><small>{b[2]}</small><h1>{b[1]}</h1>{a}" + chips([f"{b[3]} hari lagi", "S1", "Dalam negeri"], 9))
 
 
 def tumpuk(depan, berikut, ketiga, putar=0, x=0, cap=""):
@@ -88,25 +88,41 @@ def aksi_kartu(tuju="Kartu: digeser"):
             + ke(f"<span>{ik('panah', 26)}</span><small>Detail</small>", "Detail") + "</div>")
 
 
-def kepala_rek(aktif):
-    return f"<div class=bar><h2 class=isi>Untukmu</h2><span class=bulat>{ik('saring')}</span></div>" + pilih_tampilan(aktif)
+def kepala_rek(aktif="Kartu"):
+    """Judul dan titik tiga saja. Wilayah dan urutan ada di titik tiga, Kartu atau Daftar ada di Pengaturan."""
+    return ("<div class=bar style='margin-bottom:4px;gap:4px'><h1>Untukmu</h1>" + ke(ik("titik", 22), "Rekomendasi: atur", NAIK, "width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--pri)")
+            + f"<span class=isi></span><span class=bulat>{ik('lonceng')}</span></div>" + ke("<small style='margin:-6px 0 12px;font-size:13px'>Dalam negeri, paling sesuai</small>", "Rekomendasi: atur", NAIK) + chips(["Semua 136", "Memenuhi 15", "Hampir 80"]).replace("class=cip", "class=cip style='margin:0 0 14px;flex-wrap:nowrap'"))
+
+
+def _pilihan(judul, opsi, aktif):
+    return f"<small style='margin:14px 0 8px;font-weight:600'>{judul}</small><div class=opsi>" + "".join(f"<div class='{'on' if i == aktif else ''}'>{ik(n, 20)}<b>{t}</b>{ik('cek', 18) if i == aktif else ''}</div>" for i, (n, t) in enumerate(opsi)) + "</div>"
+
+
+def rek_atur():
+    return (rekomendasi() + "<div class=tirai></div><div class=lbr><i class=gag></i><h2>Atur rekomendasi</h2>" + _pilihan("Wilayah", [("gedung", "Dalam negeri"), ("dunia", "Luar negeri")], 0)
+            + _pilihan("Urutkan", [("bintang", "Paling sesuai"), ("jam", "Tenggat terdekat")], 0) + ke(f"{ik('kartu2', 18)}<span class=isi>Tampilan kartu atau daftar ada di Pengaturan</span>{ik('panah', 16)}", "Pengaturan", MORF, "display:flex;gap:10px;align-items:center;margin:18px 0 16px;color:var(--sub);font-size:13px") + ke(tbl("Terapkan", None, "", True), "Rekomendasi, kartu", LARUT) + "</div>")
 
 
 def rekomendasi():
-    return kepala_rek("Kartu") + tumpuk(B[1], B[0], B[2]) + "<small class=hit>Kartu 1 dari 12</small>" + aksi_kartu() + nav(1)
+    return kepala_rek("Kartu") + tumpuk(DN[0], DN[1], DN[2]) + "<small class=hit>Kartu 1 dari 12</small>" + aksi_kartu() + nav(1)
 
 
 def kartu_geser():
-    return kepala_rek("Kartu") + tumpuk(B[1], B[0], B[2], 9, 110, "<span class=cap>Simpan</span>") + "<small class=hit>Kartu 1 dari 12</small>" + aksi_kartu("Kartu: berikutnya") + nav(1)
+    return kepala_rek("Kartu") + tumpuk(DN[0], DN[1], DN[2], 9, 110, "<span class=cap>Simpan</span>") + "<small class=hit>Kartu 1 dari 12</small>" + aksi_kartu("Kartu: berikutnya") + nav(1)
 
 
 def kartu_berikut():
-    return kepala_rek("Kartu") + tumpuk(B[0], B[2], B[3]) + "<small class=hit>Kartu 2 dari 12</small>" + aksi_kartu() + nav(1) + f"<div class=snek>{ik('simpan', 18)}<span class=isi>Australia Awards disimpan</span>" + ke("<b>Urungkan</b>", "Rekomendasi, kartu", MORF) + "</div>"
+    return kepala_rek("Kartu") + tumpuk(DN[1], DN[2], DN[3]) + "<small class=hit>Kartu 2 dari 12</small>" + aksi_kartu() + nav(1) + f"<div class=snek>{ik('simpan', 18)}<span class=isi>Beasiswa Unggulan disimpan</span>" + ke("<b>Urungkan</b>", "Rekomendasi, kartu", MORF) + "</div>"
 
 
 def rek_daftar():
-    d = "".join(ke(web_baris(b), "Detail") for b in [B[1], B[0], B[2], B[3]])
-    return kepala_rek("Daftar") + chips(["Memenuhi 12", "Hampir 7", "Belum 4"]) + d + nav(1)
+    d = "".join(ke(web_baris(b), "Detail") for b in DN)
+    return kepala_rek("Daftar") + d + nav(1)
+
+
+def rek_habis():
+    return (kepala_rek() + "<div style='height:50px'></div>" + mobil.kosong("bintang", "Semua kartu sudah kamu lihat", "4 disimpan, 8 dilewati. Kartu baru muncul saat ada beasiswa yang sesuai.", "Lihat yang disimpan")
+            + "<p class=tautan style='text-align:center;margin-top:18px'>Tampilkan lagi yang dilewati</p>" + nav(1))
 
 
 def web_baris(b):
@@ -135,8 +151,8 @@ def tutor2():
 
 
 def tutor3():
-    sorot = f"<div class=sorot>{pilih_tampilan('Kartu')}</div>"
-    return panduan(3, "Lebih suka membaca daftar?", "Kartu untuk memilih satu per satu. Daftar untuk membandingkan banyak sekaligus. Pilihanmu diingat.", sorot, "Rekomendasi, kartu", "Mulai")
+    sorot = f"<div class=sorot style='left:12px;right:auto;top:40px'><div class=bar style='margin:0;min-height:0;gap:4px'><h1>Untukmu</h1>{ik('titik', 22)}</div></div>"
+    return panduan(3, "Atur dari titik tiga", "Ganti wilayah dan urutan kapan saja. Lebih suka daftar? Ubah tampilannya di Pengaturan.", sorot, "Rekomendasi, kartu", "Mulai")
 
 
 # ---------- Beranda ke Cari ----------
@@ -291,11 +307,11 @@ def privasi():
 HP = [
     ("Mahasiswa", "Cari", cari_buka), ("Mahasiswa", "Cari: hasil", cari_hasil), ("Mahasiswa", "Bola dunia: terbang", lambda: jelajah_ln(True)), ("Mahasiswa", "Pilih negara", pilih_negara), ("Mahasiswa", "Jelajah: Jepang", jelajah_jp),
     ("Mahasiswa", "Panduan 1", tutor1), ("Mahasiswa", "Panduan 2", tutor2), ("Mahasiswa", "Panduan 3", tutor3), ("Mahasiswa", "Kartu: digeser", kartu_geser), ("Mahasiswa", "Kartu: berikutnya", kartu_berikut),
-    ("Mahasiswa", "Rekomendasi, daftar", rek_daftar), ("Mahasiswa", "Asisten: mulai", chat_mulai), ("Mahasiswa", "Asisten: sumber", chat_sumber), ("Mahasiswa", "Foto: pilih", foto_pilih), ("Mahasiswa", "Foto: atur", foto_atur),
+    ("Mahasiswa", "Rekomendasi, daftar", rek_daftar), ("Mahasiswa", "Rekomendasi: atur", rek_atur), ("Mahasiswa", "Asisten: mulai", chat_mulai), ("Mahasiswa", "Asisten: sumber", chat_sumber), ("Mahasiswa", "Foto: pilih", foto_pilih), ("Mahasiswa", "Foto: atur", foto_atur),
     ("Mahasiswa", "Akun, dengan foto", lambda: akun(True)), ("Luring", "Luring", luring), ("Luring", "Antrean perubahan", antrean), ("Luring", "Menyinkronkan", menyinkron), ("Luring", "Data berbeda", bentrok_b), ("Luring", "Dua versi", dua_versi),
     ("Luring", "Tersinkron", tersinkron), ("Luring", "Privasi", privasi),
 ]
-GANTI_HP = {"Beranda": beranda, "Rekomendasi, kartu": rekomendasi, "Jelajah luar negeri": jelajah_ln, "Asisten": chat, "Akun": akun}
+GANTI_HP = {"Beranda": beranda, "Rekomendasi, habis": rek_habis, "Rekomendasi, kartu": rekomendasi, "Jelajah luar negeri": jelajah_ln, "Asisten": chat, "Akun": akun}
 
 # ---------- Web ----------
 
@@ -335,7 +351,7 @@ def w_jelajah_jp():
 def w_tumpuk(depan, b1, b2, putar=0, x=0, cap=""):
     bel = lambda b, k: f"<div class='bel {k}'><span>{b[0]}</span><b>{b[1]}</b><small>{b[3]} hari</small></div>"  # noqa: E731
     isi = (f"<div class=gbr2>{logo_besar(depan, 120)}<span class=stempel>{depan[4]} dari {depan[5]} syarat</span>{cap}</div><div class=isi><small>{depan[2]}</small><h1>{depan[1]}</h1>"
-           + "".join(f"<div class='alasan {c}'>{ik(n, 16)}<span>{t}</span></div>" for n, c, t in [("cek", "", "Bidangmu termasuk prioritas"), ("cek", "", "IPK 3,62 di atas batas 3,00"), ("kurang", "kr", "Skor IELTS belum ada")]) + chips([f"{depan[3]} hari lagi", "S2", "Luar negeri"], 9) + "</div>")
+           + "".join(f"<div class='alasan {c}'>{ik(n, 16)}<span>{t}</span></div>" for n, c, t in [("cek", "", "Bidangmu termasuk prioritas"), ("cek", "", "IPK 3,62 di atas batas 3,25"), ("kurang", "kr", "Transkrip belum diunggah")]) + chips([f"{depan[3]} hari lagi", "S1", "Dalam negeri"], 9) + "</div>")
     return f"<div class='tpk wtpk'>{bel(b2, 'b2')}{bel(b1, 'b1')}<div class=muka data-putar='{putar}' data-nama='Kartu {depan[0]}' data-ke='Kartu: digeser|{MORF}' data-geser=1 style='left:{x}px'>{isi}</div></div>"
 
 
@@ -344,29 +360,37 @@ def w_tombol(tuju="Kartu: digeser"):
     return "<div class=wtbs>" + k("Lewati", "balik", "dua", "Panah kiri", "Kartu: berikutnya") + k("Simpan", "simpan", "", "Panah kanan", tuju) + k("Buka detail", "panah", "dua", "Enter", "Detail") + "</div>"
 
 
+def kop_rek():
+    return ("<div class=kop><div class=isi><div style='display:flex;gap:6px;align-items:center'><h1>Untukmu</h1>" + ke(ik("titik", 22), "Rekomendasi: atur", LARUT, "color:var(--pri)") + "</div><small style='font-size:13px'>Dalam negeri, paling sesuai</small></div></div>")
+
+
+def w_rek_atur():
+    return w_rekomendasi() + "<div class='kartu wat'>" + _pilihan("Wilayah", [("gedung", "Dalam negeri"), ("dunia", "Luar negeri")], 0) + _pilihan("Urutkan", [("bintang", "Paling sesuai"), ("jam", "Tenggat terdekat")], 0) + "</div>"
+
+
 def w_rek(isi):
-    return kop("Rekomendasi untukmu", "12 beasiswa memenuhi syaratmu", pilih_tampilan("Kartu").replace("Rekomendasi, kartu", "Rekomendasi")) + chips(["Memenuhi 12", "Hampir 7", "Belum 4"]) + isi
+    return kop_rek() + chips(["Memenuhi 12", "Hampir 7", "Belum 4"]) + isi
 
 
 def w_rekomendasi():
-    return w_rek(w_tumpuk(B[1], B[0], B[2]) + "<small class=hit>Kartu 1 dari 12. Seret kartu, tekan tombol, atau pakai papan ketik.</small>" + w_tombol())
+    return w_rek(w_tumpuk(DN[0], DN[1], DN[2]) + "<small class=hit>Kartu 1 dari 12. Seret kartu, tekan tombol, atau pakai papan ketik.</small>" + w_tombol())
 
 
 def w_geser():
-    return w_rek(w_tumpuk(B[1], B[0], B[2], 6, 220, "<span class=cap>Simpan</span>") + "<small class=hit>Kartu 1 dari 12. Seret kartu, tekan tombol, atau pakai papan ketik.</small>" + w_tombol("Kartu: berikutnya"))
+    return w_rek(w_tumpuk(DN[0], DN[1], DN[2], 6, 220, "<span class=cap>Simpan</span>") + "<small class=hit>Kartu 1 dari 12. Seret kartu, tekan tombol, atau pakai papan ketik.</small>" + w_tombol("Kartu: berikutnya"))
 
 
 def w_berikut():
-    return w_rek(w_tumpuk(B[0], B[2], B[3]) + "<small class=hit>Kartu 2 dari 12. Seret kartu, tekan tombol, atau pakai papan ketik.</small>" + w_tombol()) + f"<div class='snek wsnek'>{ik('simpan', 18)}<span class=isi>Australia Awards disimpan</span>{ke('<b>Urungkan</b>', 'Rekomendasi', MORF)}</div>"
+    return w_rek(w_tumpuk(DN[1], DN[2], DN[3]) + "<small class=hit>Kartu 2 dari 12. Seret kartu, tekan tombol, atau pakai papan ketik.</small>" + w_tombol()) + f"<div class='snek wsnek'>{ik('simpan', 18)}<span class=isi>Beasiswa Unggulan disimpan</span>{ke('<b>Urungkan</b>', 'Rekomendasi', MORF)}</div>"
 
 
 def w_daftar():
-    return kop("Rekomendasi untukmu", "12 beasiswa memenuhi syaratmu", pilih_tampilan("Daftar").replace("Rekomendasi, kartu", "Rekomendasi")) + chips(["Memenuhi 12", "Hampir 7", "Belum 4"]) + kol("".join(web_baris(b) for b in B), "".join(web_baris(b) for b in JP))
+    return kop_rek() + chips(["Memenuhi 12", "Hampir 7", "Belum 4"]) + kol("".join(web_baris(b) for b in DN[:2]), "".join(web_baris(b) for b in DN[2:]))
 
 
 def w_panduan():
     langkah = "".join(f"<div class=pl>{g}<b>{j}</b><small>{k}</small></div>" for g, j, k in [
-        (f"<i class=ok>{ik('simpan', 24)}</i>", "Seret ke kanan", "Simpan. Tenggatnya masuk Kalender."), (f"<i>{ik('balik', 24)}</i>", "Seret ke kiri", "Lewati. Bisa dimunculkan lagi."), (f"<i>{ik('daftar', 24)}</i>", "Kartu atau Daftar", "Ganti di kanan atas kapan saja.")])
+        (f"<i class=ok>{ik('simpan', 24)}</i>", "Seret ke kanan", "Simpan. Tenggatnya masuk Kalender."), (f"<i>{ik('balik', 24)}</i>", "Seret ke kiri", "Lewati. Bisa dimunculkan lagi."), (f"<i>{ik('daftar', 24)}</i>", "Titik tiga di samping judul", "Ganti wilayah dan urutan.")])
     return web.kerangka("umum", "Rekomendasi", w_rekomendasi()) + f"<div class=tirai></div><div class='kartu wpand'><h2>Cara memilih beasiswa</h2><div class=pls>{langkah}</div>{ke(tbl('Mulai', 'cek'), 'Rekomendasi', LARUT, 'display:inline-block')}</div>"
 
 
@@ -413,21 +437,22 @@ def u(menu, fn):
 
 W = [
     ("Mahasiswa", "Cari", lambda: w_palet("")), ("Mahasiswa", "Cari: hasil", lambda: w_palet("jepang")), ("Mahasiswa", "Bola dunia: terbang", u("Jelajah", lambda: w_jelajah_ln(True))), ("Mahasiswa", "Jelajah: Jepang", u("Jelajah", w_jelajah_jp)),
-    ("Mahasiswa", "Panduan kartu", w_panduan), ("Mahasiswa", "Kartu: digeser", u("Rekomendasi", w_geser)), ("Mahasiswa", "Kartu: berikutnya", u("Rekomendasi", w_berikut)), ("Mahasiswa", "Rekomendasi, daftar", u("Rekomendasi", w_daftar)),
+    ("Mahasiswa", "Panduan kartu", w_panduan), ("Mahasiswa", "Rekomendasi: atur", u("Rekomendasi", w_rek_atur)), ("Mahasiswa", "Kartu: digeser", u("Rekomendasi", w_geser)), ("Mahasiswa", "Kartu: berikutnya", u("Rekomendasi", w_berikut)), ("Mahasiswa", "Rekomendasi, daftar", u("Rekomendasi", w_daftar)),
     ("Mahasiswa", "Asisten: mulai", u("Asisten", w_mulai)), ("Mahasiswa", "Asisten: sumber", w_sumber), ("Mahasiswa", "Foto profil", w_foto), ("Luring", "Luring", u("Beranda", w_luring)), ("Luring", "Dua versi", w_versi), ("Luring", "Tersinkron", u("Beranda", w_sinkron)), ("Luring", "Privasi", u("Pengaturan", w_privasi)),
 ]
 GANTI_WEB = {"Beranda": u("Beranda", w_beranda), "Rekomendasi": u("Rekomendasi", w_rekomendasi), "Jelajah luar negeri": u("Jelajah", w_jelajah_ln), "Asisten": u("Asisten", w_asisten)}
 
 CSS = """
+.opsi{display:flex;gap:10px}.opsi>div{flex:1;display:flex;gap:8px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:13px 11px;font-size:13px;white-space:nowrap}.opsi>div b{flex:1;font-size:13px}.opsi .on{border-color:var(--pri);background:var(--a3);color:var(--pri)}.wat{position:absolute;left:28px;top:84px;width:420px;z-index:5;box-shadow:0 18px 50px rgba(28,24,96,.28)}
 .bdr{display:flex;align-items:center;justify-content:center;background:var(--line);border-radius:5px;flex:none}
 .ngrs{display:flex;gap:8px}.ngr{flex:1;text-align:center;background:var(--card);border-radius:16px;padding:10px 2px 8px;border:2px solid var(--card)}.ngr i{display:flex;height:28px;align-items:center;justify-content:center;color:var(--pri)}.ngr small{font-size:11px;margin-top:5px}.ngr em{font-style:normal;font-size:13px;font-weight:700}.ngr.on{border-color:var(--pri)}
 .bngr{display:flex;gap:14px;align-items:center;height:50px;border-bottom:1px solid var(--line)}.bngr b{font-size:15px}
 .terpilih{display:flex;gap:14px;align-items:center;background:var(--a3);border-radius:18px;padding:14px;margin-top:14px}.terpilih b{font-size:18px}
 .segi{display:flex;background:var(--a3);border-radius:16px;padding:4px;margin-bottom:12px;width:100%}.segi>div{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;height:40px;border-radius:12px;color:var(--sub);padding:0 18px}.segi>div.on{background:var(--card);color:var(--pri)}.kop .segi{width:auto;margin:0}
-.tpk{position:relative;height:472px;margin-top:4px}.bel{position:absolute;display:flex;gap:8px;align-items:flex-start;border-radius:26px;height:120px;padding:9px 18px;color:#fff}.bel small{color:inherit;opacity:.8;margin-left:auto}.bel b{font-size:12px}.bel span{font-size:12px;font-weight:800}
-.b2{left:28px;right:28px;top:0;background:var(--a4)}.b1{left:14px;right:14px;top:34px;background:var(--a1)}
-.muka{position:absolute;top:68px;width:350px;height:400px;background:var(--card);border-radius:26px;padding:14px;box-shadow:0 12px 28px rgba(11,31,68,.16)}.muka h1{font-size:22px}
-.gbr2{background:var(--bg);border-radius:18px;height:140px;display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:12px}.lgb{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:24px;font-size:30px;font-weight:800;border:1px solid var(--line)}
+.tpk{position:relative;height:456px;margin-top:4px}.bel{position:absolute;display:flex;gap:8px;align-items:flex-start;border-radius:26px;height:120px;padding:9px 18px;color:#fff}.bel small{color:inherit;opacity:.8;margin-left:auto}.bel b{font-size:12px}.bel span{font-size:12px;font-weight:800}
+.b2{left:28px;right:28px;top:0;background-image:linear-gradient(125deg,#0f1b5c 0%,#4b49c4 100%)}.b1{left:14px;right:14px;top:34px;background-image:linear-gradient(125deg,#4a2f92 0%,#a04a96 100%)}
+.muka{position:absolute;top:68px;width:350px;height:384px;background:var(--card);border-radius:26px;padding:14px;box-shadow:0 12px 28px rgba(28,24,96,.16)}.muka h1{font-size:22px}
+.gbr2{background-image:linear-gradient(125deg,#1b2576 0%,#5a379f 60%,#b04e92 100%);border-radius:18px;height:140px;display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:12px}.lgb{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:24px;font-size:30px;font-weight:800;border:1px solid var(--line)}
 .cap{position:absolute;right:12px;top:12px;background:#178a55;color:#fff;border-radius:12px;padding:6px 14px;font-size:15px;font-weight:800}
 .hit{text-align:center;margin-top:8px}
 .snek{position:absolute;left:20px;right:20px;bottom:92px;background:var(--fg);color:var(--bg);border-radius:16px;padding:14px 16px;display:flex;gap:10px;align-items:center}
@@ -437,12 +462,12 @@ CSS = """
 .kcari{display:flex;gap:10px;align-items:center}.kcari .cari{flex:1}.fokus{border:2px solid var(--pri)}
 .rw{display:flex;gap:12px;align-items:center;height:42px;color:var(--sub)}.rw .isi{color:var(--fg)}
 .ngcs{display:flex;flex-wrap:wrap;gap:8px}.ngc{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:600;font-size:13px}
-.ketik{position:absolute;left:0;right:0;bottom:0;height:250px;background:var(--a3);padding:12px 4px}.ketik>div{display:flex;justify-content:center;gap:5px;margin-bottom:9px}.ketik i{width:33px;height:44px;border-radius:8px;background:var(--card);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:17px}.ketik i.cr{width:96px;background:var(--pri);color:var(--onpri);font-weight:700;font-size:14px}
+.ketik{position:absolute;left:0;right:0;bottom:0;height:250px;background:var(--a3);padding:12px 4px}.ketik>div{display:flex;justify-content:center;gap:5px;margin-bottom:9px}.ketik i{width:33px;height:44px;border-radius:8px;background:var(--card);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:17px}.ketik i.cr{width:96px;background:var(--pri);background-image:var(--tombol);color:var(--onpri);font-weight:700;font-size:14px}
 .mulai{height:430px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}.mulai b{color:var(--pri)}.wmulai{height:380px}
 .smb{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:12px;padding:9px 12px;margin-top:12px;color:var(--pri)}.asal{display:flex;gap:6px;color:var(--sub);align-items:center;margin-left:4px}
-.kam{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:15px;background:var(--pri);color:var(--onpri);display:flex;align-items:center;justify-content:center;border:2px solid var(--card)}
+.kam{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:15px;background:var(--pri);background-image:var(--tombol);color:var(--onpri);display:flex;align-items:center;justify-content:center;border:2px solid var(--card)}
 .foto{display:block;flex:none}.potong{display:flex;align-items:center;justify-content:center;background:var(--a4);border-radius:28px;height:350px;margin:6px 0 18px}
-.geserz{display:flex;gap:12px;align-items:center;margin-bottom:14px}.rel{flex:1;height:6px;border-radius:3px;background:var(--a3);position:relative}.rel i{position:absolute;left:55%;top:-9px;width:24px;height:24px;border-radius:12px;background:var(--pri)}
+.geserz{display:flex;gap:12px;align-items:center;margin-bottom:14px}.rel{flex:1;height:6px;border-radius:3px;background:var(--a3);position:relative}.rel i{position:absolute;left:55%;top:-9px;width:24px;height:24px;border-radius:12px;background:var(--pri);background-image:var(--tombol)}
 .pita{display:flex;gap:10px;align-items:center;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:13px;background:var(--a3);color:var(--fg)}.pita b{color:var(--pri);font-size:13px;flex:none}.pita.ok{background:var(--oks)}.pita.ok svg{color:var(--ok)}.pita.bentrok{background:var(--errs)}.pita.bentrok svg{color:var(--err)}
 .versi{flex:1}.versi b{display:block;font-size:30px;margin:6px 0}
 kbd{font-family:Inter;font-size:11px;font-weight:600;color:var(--sub);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:3px 7px;white-space:nowrap}
@@ -478,7 +503,7 @@ ALUR = [
      [("Jelajah luar negeri", "Putar bola dunia, ketuk angka negaranya"), ("Bola dunia: terbang", "Bola berputar, busur emas dari Indonesia, 650 ms"), ("Pilih negara", "Atau pilih dari daftar"), ("Jelajah: Jepang", "Saringan aktif, tekan silang untuk kembali")],
      [("Jelajah luar negeri", "Seret bola dunia, klik negara atau petaknya"), ("Bola dunia: terbang", "Bola berputar ke negara itu, 650 ms"), ("Jelajah: Jepang", "Tekan Semua negara untuk kembali")]),
     ("Kartu yang bisa digeser", "Kartu tampak bertumpuk. Panduan muncul sekali saat pertama dibuka dan bisa dibuka lagi dari menu",
-     [("Panduan 1", "Jari bergerak ke kanan dua kali"), ("Panduan 2", "Jari bergerak ke kiri"), ("Panduan 3", "Tombol tampilan disorot"), ("Rekomendasi, kartu", "Seret kartu"), ("Kartu: digeser", "Miring mengikuti jari, cap Simpan muncul"), ("Kartu: berikutnya", "Kartu di belakang naik, bisa diurungkan"), ("Rekomendasi, daftar", "Tekan Daftar")],
+     [("Panduan 1", "Jari bergerak ke kanan dua kali"), ("Panduan 2", "Jari bergerak ke kiri"), ("Panduan 3", "Titik tiga disorot"), ("Rekomendasi: atur", "Pilih wilayah dan urutan"), ("Rekomendasi, kartu", "Seret kartu"), ("Kartu: digeser", "Miring mengikuti jari, cap Simpan muncul"), ("Kartu: berikutnya", "Kartu di belakang naik, bisa diurungkan"), ("Rekomendasi, daftar", "Tekan Daftar")],
      [("Panduan kartu", "Muncul sekali"), ("Rekomendasi", "Seret atau pakai papan ketik"), ("Kartu: digeser", "Miring mengikuti tetikus"), ("Kartu: berikutnya", "Kartu di belakang naik"), ("Rekomendasi, daftar", "Tekan Daftar")]),
     ("Mulai bertanya", "Selalu mulai kosong dan polos, walau ada riwayat",
      [("Asisten: mulai", "Ketuk Mulai bertanya, kolom ketik aktif"), ("Asisten", "Pesan pertama mengisi layar"), ("Daftar percakapan", "Atau buka riwayat")],
