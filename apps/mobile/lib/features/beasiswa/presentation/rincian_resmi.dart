@@ -109,6 +109,7 @@ class _Lipat extends StatelessWidget {
       initiallyExpanded: buka,
       tilePadding: EdgeInsets.zero,
       childrenPadding: const EdgeInsets.only(bottom: 12),
+      expandedAlignment: Alignment.centerLeft,
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       title: Text(jumlah > 0 ? '$judul ($jumlah)' : judul, style: t.titleSmall),
       children: isi,
