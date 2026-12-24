@@ -172,6 +172,7 @@ void main() {
     () async {
       final m = await _siap(tmp);
       m.layaniTulis('POST', '/beasiswa/a/interaksi', {'aksi': 'simpan'});
+      await m.penulisanSelesai;
       final m2 = MesinLokal(tmp, false);
       await m2.muat(
         teksWilayah: File('assets/data/wilayah.json').readAsStringSync(),

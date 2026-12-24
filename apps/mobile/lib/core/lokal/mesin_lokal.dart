@@ -128,6 +128,10 @@ class MesinLokal {
 
   Future<void> _rantai = Future.value();
 
+  /// Selesai setelah semua penulisan berkas yang sudah diminta sampai ke penyimpanan.
+  @visibleForTesting
+  Future<void> get penulisanSelesai => _rantai;
+
   /// Penulisan diurutkan supaya dua perubahan beruntun pada berkas yang sama tidak saling menimpa terbalik.
   Future<void> _tulis(String nama, Object? isi) {
     final teks = jsonEncode(isi);
