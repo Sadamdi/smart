@@ -282,6 +282,8 @@ def susun(layar):
     for no, judul, ket, jalur in bagian:
         for jenis, lebar, tinggi, jarak in (("mobile", 390, 844, 130), ("web", 1280, 800, 170)):
             langkah = jalur[jenis]
+            if not langkah:  # alur yang hanya ada di satu platform
+                continue
             for nama, _ in langkah:
                 dipakai.add((jenis, nama))
             w = 80 + len(langkah) * lebar + (len(langkah) - 1) * jarak

@@ -1,9 +1,11 @@
 """Layar pelengkap dan urutan per alur. Data di layar adalah contoh."""
 
+import akses
 import interaksi
 import mobil
 import sambut
 import web
+from akses import tab_admin
 from dasar import B, art, bulatik, chips, ik, kolom, kosong, lg, maskot, mini, saklar, tbl, tulisan
 from mobil import atas
 
@@ -40,10 +42,6 @@ def memori_tambah():
 
 def dua_langkah():
     return atas("Verifikasi dua langkah") + "<p class=ket style='margin:0 0 16px'>Masukkan kode dari aplikasi autentikator untuk membuka panel admin.</p>" + kolom("Kode verifikasi", "6 angka", "perisai", True) + tbl("Verifikasi", None, "", True)
-
-
-def tab_admin(i):
-    return "<div class=cip>" + "".join(f"<span class='{'on' if n == i else ''}'>{t}</span>" for n, t in enumerate(["Ringkasan", "Antrean", "Sumber", "Pengajuan"])) + "</div>"
 
 
 def adm_antrean():
@@ -132,6 +130,11 @@ mobil.LAYAR = mobil.LAYAR + HP + sambut.HP
 mobil.TANPA_STATUS |= {n for _, n, _ in sambut.HP}
 web.LAYAR = interaksi.pasang(web.LAYAR + W + sambut.WEB, interaksi.GANTI_WEB, interaksi.W)
 mobil.LAYAR = interaksi.pasang(mobil.LAYAR, interaksi.GANTI_HP, interaksi.HP)
+mobil.LAYAR = interaksi.pasang(mobil.LAYAR, akses.GANTI_HP, akses.HP)
+web.LAYAR = interaksi.pasang(web.LAYAR, akses.GANTI_WEB, akses.WEB)
+mobil.LAYAR = [(g, n, akses.dengan_bantuan(f) if n.startswith("Masuk") else f) for g, n, f in mobil.LAYAR]
+web.LAYAR = [(g, n, akses.dengan_bantuan(f) if n.startswith("Masuk") else f) for g, n, f in web.LAYAR]
+mobil.TANPA_STATUS |= akses.NAMA_HP
 
 # ---------- Alur: (judul, keterangan, langkah HP, langkah web); langkah = (nama layar, tindakan) ----------
 
@@ -150,8 +153,8 @@ ALUR = [
      [("Masuk", "Masuk sebagai dosen"), ("Beranda dosen", "Buka Profil"), ("Profil dosen", "Isi data, ambil publikasi"), ("Rekomendasi, kartu", "Lihat studi lanjut"), ("Detail", "Tekan Saya akan daftar"), ("Persiapan pendaftaran", "Siapkan berkas")],
      [("Masuk", "Masuk sebagai dosen"), ("Beranda dosen", "Buka Profil"), ("Profil dosen", "Ambil publikasi"), ("Rekomendasi", "Lihat studi lanjut"), ("Detail", "Tekan Saya akan daftar")]),
     ("Admin kampus", "Dari pengajuan sampai data dosen terpantau",
-     [("Ajukan instansi", "Isi dan kirim"), ("Pengajuan terkirim", "Menunggu admin sistem"), ("Admin instansi", "Disetujui, buka Unggah massal"), ("Unggah: pilih berkas", "Pilih CSV atau XLSX"), ("Unggah: pratinjau", "Periksa, simpan"), ("Data dosen", "Cari dan periksa")],
-     [("Ajukan admin instansi", "Isi dan kirim"), ("Ringkasan instansi", "Buka Unggah massal"), ("Unggah massal", "Periksa, simpan"), ("Data dosen", "Cari dan periksa")]),
+     [("Ajukan instansi", "Isi dan kirim"), ("Pengajuan terkirim", "Menunggu admin sistem"), ("Admin instansi", "Disetujui, buka Unggah massal"), ("Unggah: pilih berkas", "Ambil templat Excel, isi, pilih berkas"), ("Unggah: pratinjau", "Periksa, simpan"), ("Data dosen", "Cari, tambah, ubah, unduh Excel"), ("Tambah dosen", "Isi satu dosen, simpan")],
+     [("Ajukan admin instansi", "Isi dan kirim"), ("Ringkasan instansi", "Buka Unggah massal"), ("Unggah massal", "Periksa, simpan"), ("Data dosen", "Cari, tambah, ubah, unduh Excel"), ("Tambah dosen", "Isi satu dosen, simpan")]),
     ("Admin sistem", "Dari sumber dipantau sampai beasiswa terbit",
      [("Pengaturan", "Tekan Panel admin"), ("Verifikasi dua langkah", "Masukkan kode"), ("Admin sistem", "Buka Sumber"), ("Sumber admin", "Pantau sekarang"), ("Antrean admin", "Buka butir"), ("Periksa data", "Perbaiki, tekan Terbitkan"), ("Pengajuan admin", "Setujui atau tolak")],
      [("Verifikasi dua langkah", "Masukkan kode"), ("Dashboard admin", "Buka Sumber"), ("Sumber", "Pantau atau tambah"), ("Tambah sumber", "Simpan"), ("Antrean validasi", "Tekan Periksa"), ("Periksa beasiswa", "Terbitkan"), ("Pengajuan peran", "Setujui atau tolak"), ("Laporan", "Pantau hasil")]),
@@ -160,5 +163,5 @@ ALUR = [
      [("Keadaan layar", "Memuat, kosong, galat")]),
 ]
 
-ALUR = ALUR[:-1] + interaksi.ALUR + ALUR[-1:]
-CSS += interaksi.CSS + sambut.CSS
+ALUR = ALUR[:1] + akses.ALUR[:1] + ALUR[1:5] + akses.ALUR[1:] + ALUR[5:-1] + interaksi.ALUR + ALUR[-1:]
+CSS += interaksi.CSS + sambut.CSS + akses.CSS

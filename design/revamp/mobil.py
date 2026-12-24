@@ -228,7 +228,7 @@ LAYAR = [
 ]
 # layar dengan kepala berwarna menggambar bilah status sendiri
 TANPA_STATUS = {"Kalender", "Kalender sebulan"}
-GELAP = ["Memori Pintar", "Memori Pintar, rincian", "Beranda", "Rekomendasi, kartu", "Jelajah luar negeri", "Detail", "Persiapan pendaftaran", "Kalender", "Kalender sebulan", "Asisten", "Akun", "Masuk", "Beranda dosen", "Admin sistem"]
+GELAP = ["Memori Pintar", "Memori Pintar, rincian", "Beranda", "Rekomendasi, kartu", "Jelajah luar negeri", "Detail", "Persiapan pendaftaran", "Kalender", "Kalender sebulan", "Asisten", "Akun", "Masuk", "Beranda dosen", "Admin sistem", "Lupa sandi", "Kode: undangan", "Dokumen", "Data dosen", "Instansi admin"]
 
 CSS = """
 .memo.mati{opacity:.55}.memo small+b{margin:1px 0}.memo-kepala{display:flex;gap:12px;align-items:center;margin-bottom:6px}.lembar{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:28px 28px 0 0;padding:22px 20px 26px;box-shadow:0 -10px 40px rgba(3,10,30,.35)}.mentah{font-size:12px;color:var(--sub);background:var(--bg);border-radius:14px;padding:12px;margin:12px 0}
