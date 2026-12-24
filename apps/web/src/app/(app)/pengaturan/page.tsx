@@ -5,6 +5,7 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { KepalaAkun } from "@/components/FotoProfil";
 import { pesanGalat } from "@/components/state";
 import { useTema } from "@/components/Tema";
 import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, TautanTombol, Tombol, cx } from "@/components/ui";
@@ -13,7 +14,7 @@ import { kirim } from "@/lib/api";
 import { kunci, useAksi, useSaya } from "@/lib/hooks";
 import { JALUR_AJUKAN } from "@/lib/navigasi";
 import { tokenStore } from "@/lib/token";
-import type { TokenOut } from "@/lib/types";
+import type { Pengguna, TokenOut } from "@/lib/types";
 
 const skemaSandi = z
   .object({
@@ -175,6 +176,43 @@ function GantiEmail() {
   );
 }
 
+/** Admin instansi tidak punya halaman profil akademik, jadi foto dan namanya diatur di sini. */
+function NamaDanFoto({ saya }: { saya: Pengguna }) {
+  const [nama, setNama] = useState(saya.nama);
+  const ubah = useAksi((n: string) => kirim("/me/profil", "PUT", { nama: n }), kunci.saya);
+  const bersih = nama.trim();
+  return (
+    <Kartu>
+      <h2 className="mb-4 text-lg font-bold text-navy">Nama dan foto</h2>
+      <KepalaAkun pengguna={saya} />
+      <form
+        className="mt-5 max-w-md space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          ubah.mutate(bersih);
+        }}
+      >
+        <Medan label="Nama lengkap">
+          <Masukan autoComplete="name" maxLength={200} value={nama} onChange={(e) => setNama(e.target.value)} />
+        </Medan>
+        <Tombol type="submit" disabled={ubah.isPending || !bersih || bersih === saya.nama}>
+          Simpan nama
+        </Tombol>
+        {ubah.isSuccess && bersih === saya.nama && (
+          <p role="status" className="text-sm text-ok">
+            Nama disimpan.
+          </p>
+        )}
+        {ubah.isError && (
+          <p role="alert" className="text-sm text-danger">
+            {pesanGalat(ubah.error).pesan}
+          </p>
+        )}
+      </form>
+    </Kartu>
+  );
+}
+
 export default function Pengaturan() {
   const saya = useSaya().data;
   const pref = useAksi((v: { email: boolean; push: boolean }) => kirim("/me/preferensi-notifikasi", "PUT", v), kunci.saya);
@@ -186,6 +224,7 @@ export default function Pengaturan() {
     <div className="halaman-masuk space-y-6">
       <JudulHalaman judul="Pengaturan" deskripsi="Tampilan, pengingat, keamanan akun, dan data pribadi Anda." />
       <div className="gap-6 lg:columns-2 2xl:columns-3 [&>*]:mb-6 [&>*]:break-inside-avoid">
+      {saya?.peran === "admin_instansi" && <NamaDanFoto saya={saya} />}
       <Tampilan />
       <Kartu>
         <h2 className="mb-1 text-lg font-bold text-navy">Preferensi pengingat</h2>
