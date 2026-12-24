@@ -17,6 +17,16 @@ void main() {
     expect(BeasiswaRingkas.fromJson(b.toJson()).jenjang, 'S1, S2');
   });
 
+  test('jenis tautan menentukan tulisan tombol', () {
+    final j = {'id': '1', 'nama': 'A', 'tautan_resmi': 'https://uji.id'};
+    expect(BeasiswaRingkas.fromJson(j).jenisTautan, 'beasiswa');
+    final b = BeasiswaRingkas.fromJson({...j, 'jenis_tautan': 'situs'});
+    expect(b.toJson()['jenis_tautan'], 'situs');
+    expect(labelTautan(b.jenisTautan).tombol, 'Buka Situs Penyelenggara');
+    expect(labelTautan('informasi').catatan, contains('artikel'));
+    expect(labelTautan('beasiswa').catatan, isNull);
+  });
+
   test('BeasiswaDetail fromJson lalu toJson', () {
     final j = {
       'id': '1',
