@@ -1,5 +1,6 @@
 import base64
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ValidationFailed
 from app.models import Beasiswa, BerkasWajib, Persyaratan
+from app.rekomendasi.lokasi import provinsi_penyelenggara
 from app.rekomendasi.wilayah import negara_kanonik
 
 
@@ -18,6 +20,7 @@ class FilterBeasiswa:
     jenjang: str | None = None
     negara: str | None = None
     wilayah: str | None = None  # "dalam" atau "luar" negeri
+    provinsi: str | None = None  # provinsi kantor penyelenggara, hanya beasiswa dalam negeri
 
 
 @dataclass
@@ -37,6 +40,7 @@ class BeasiswaRepo(Protocol):
     def daftar(self, filter_: FilterBeasiswa, kursor: str | None, batas: int, hari_ini: date) -> HalamanBeasiswa: ...
     def detail(self, beasiswa_id: uuid.UUID, hari_ini: date) -> DetailBeasiswa | None: ...
     def per_negara(self, hari_ini: date) -> list[tuple[str, int]]: ...
+    def per_provinsi(self, hari_ini: date) -> list[tuple[str, int]]: ...
 
 
 def kodekan_kursor(tenggat: date | None, beasiswa_id: uuid.UUID) -> str:
@@ -100,6 +104,9 @@ class BeasiswaRepoSql:
         saring = saring_wilayah(filter_.wilayah)
         if saring is not None:
             stmt = stmt.where(saring)
+        if filter_.provinsi:
+            peta = self._provinsi(hari_ini)
+            stmt = stmt.where(Beasiswa.id.in_([i for i, p in peta.items() if p == filter_.provinsi]))
         if kursor:
             tgl, ident = baca_kursor(kursor)
             stmt = stmt.where(tuple_(_urut_tenggat(), Beasiswa.id) > tuple_(tgl, ident))
@@ -129,3 +136,14 @@ class BeasiswaRepoSql:
             .order_by(jumlah.desc(), Beasiswa.negara)
         )
         return [(n, int(j)) for n, j in self.sesi.execute(stmt)]
+
+    def _provinsi(self, hari_ini: date) -> dict[uuid.UUID, str | None]:
+        """Dihitung per permintaan: beasiswa dalam negeri hanya ratusan baris dan fungsinya memakai tembolok."""
+        stmt = select(Beasiswa.id, Beasiswa.nama, Beasiswa.penyelenggara, Beasiswa.tautan_resmi).where(
+            *_terlihat(hari_ini), saring_wilayah("dalam")
+        )
+        return {i: provinsi_penyelenggara(n, p, t) for i, n, p, t in self.sesi.execute(stmt)}
+
+    def per_provinsi(self, hari_ini: date) -> list[tuple[str, int]]:
+        hitung = Counter(p for p in self._provinsi(hari_ini).values() if p)
+        return sorted(hitung.items(), key=lambda x: (-x[1], x[0]))

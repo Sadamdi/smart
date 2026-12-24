@@ -25,12 +25,29 @@ UKUR = r"""
 const hex = c => { const m = c.match(/[\d.]+/g); if (!m) return null; const a = m.length > 3 ? +m[3] : 1; if (a === 0) return null;
   const h = v => Math.round(v).toString(16).padStart(2, '0'); return '#' + h(+m[0]) + h(+m[1]) + h(+m[2]) + (a < 1 ? h(a * 255) : ''); };
 const r2 = v => Math.round(v * 100) / 100;
+// Gradien: henti CSS boleh tidak rata, FigCraft membaginya rata, jadi warnanya diambil ulang tiap sepersepuluh.
+const rata = h => { if (h.length === 2) return h.map(x => x[0]);
+  const s = h.map(([c, p]) => [c.match(/[0-9a-f]{2}/g).map(v => parseInt(v, 16)), p]);
+  return [...Array(11)].map((_, i) => { const p = i * 10; let k = s.findIndex(x => x[1] >= p); if (k < 0) k = s.length - 1; const [b, q] = s[k], [a, o] = s[Math.max(k - 1, 0)], t = q === o ? 1 : (p - o) / (q - o);
+    return '#' + [0, 1, 2].map(j => Math.round(a[j] + (b[j] - a[j]) * t).toString(16).padStart(2, '0')).join(''); }); };
+function gradien(citra, w, h) {
+  const m = citra.match(/^linear-gradient\(([\d.]+deg)?,?\s*(.*)\)$/); if (!m) return null;
+  const a = (m[1] ? parseFloat(m[1]) : 180) * Math.PI / 180, henti = [...m[2].matchAll(/(rgba?\([^)]*\))\s*([\d.]+)?%?/g)];
+  const n = henti.length, d = [Math.sin(a), -Math.cos(a)], l = (Math.abs(w * d[0]) + Math.abs(h * d[1])) / 2;
+  return {type: 'linearGradient', stops: rata(henti.map((x, i) => [hex(x[1]), x[2] === undefined ? i * 100 / (n - 1) : +x[2]])), from: [r2(.5 - d[0] * l / w), r2(.5 - d[1] * l / h)], to: [r2(.5 + d[0] * l / w), r2(.5 + d[1] * l / h)]};
+}
+function isian(e, f) {
+  const m = f.match(/url\("?#([^")]+)"?\)/); if (!m) return hex(f);
+  const g = e.ownerSVGElement.querySelector('#' + m[1]) || document.getElementById(m[1]); if (!g) return null;
+  const v = k => g[k].baseVal.value;
+  return {type: 'linearGradient', stops: [...g.querySelectorAll('stop')].map(s => hex(getComputedStyle(s).stopColor)), from: [v('x1'), v('y1')], to: [v('x2'), v('y2')]};
+}
 function ukur(layar) {
   const O = layar.getBoundingClientRect(), out = [], tekan = [];
   const kotak = (x, y, w, h, s) => out.push({t: 'k', x: r2(x), y: r2(y), w: r2(w), h: r2(h), ...s});
   function bentuk(e) {
     const m = e.getScreenCTM(); if (!m) return; const s = Math.hypot(m.a, m.b), tx = m.e - O.left, ty = m.f - O.top, g = getComputedStyle(e);
-    const gaya = {fill: g.fill === 'none' ? null : hex(g.fill), stroke: g.stroke === 'none' ? null : hex(g.stroke), sw: r2(parseFloat(g.strokeWidth) * s), op: +g.opacity};
+    const gaya = {fill: g.fill === 'none' ? null : isian(e, g.fill), stroke: g.stroke === 'none' ? null : hex(g.stroke), sw: r2(parseFloat(g.strokeWidth) * s), op: +g.opacity};
     if (g.strokeDasharray !== 'none') gaya.dash = g.strokeDasharray.split(/[ ,]+/).map(v => r2(parseFloat(v) * s));
     const n = e.tagName.toLowerCase(), b = e.getBBox();
     if (n === 'path') out.push({t: 'p', d: e.getAttribute('d'), x: r2(tx + b.x * s - b.x), y: r2(ty + b.y * s - b.y), w: r2(b.width * s), h: r2(b.height * s), ...gaya});
@@ -51,9 +68,9 @@ function ukur(layar) {
   function elemen(e) {
     const g = getComputedStyle(e), q = e.getBoundingClientRect();
     if (e.tagName.toLowerCase() === 'svg') {
-      const latar = hex(g.backgroundColor);  // Gambar berlatar menjadi bingkai yang memotong isinya.
+      const latar = gradien(g.backgroundImage, q.width, q.height) || hex(g.backgroundColor);  // Gambar berlatar menjadi bingkai yang memotong isinya.
       if (latar) out.push({t: 'g', nama: 'Pemandangan', putar: 0, fill: latar, x: r2(q.left - O.left), y: r2(q.top - O.top), w: r2(q.width), h: r2(q.height)});
-      e.querySelectorAll('path,rect,circle,ellipse').forEach(bentuk);
+      e.querySelectorAll('path,rect,circle,ellipse').forEach(x => { if (!x.closest('defs')) bentuk(x); });
       if (latar) out.push({t: '/g'});
       return;
     }
@@ -62,7 +79,7 @@ function ukur(layar) {
     if (nav) { const n = e.parentElement.getBoundingClientRect(); tekan.push({nav, x: r2(n.left - O.left), y: r2(n.top - O.top), w: r2(n.width), h: r2(n.height)}); }
     if (D.nama && e !== layar) out.push({t: 'g', nama: D.nama, putar: +D.putar, x: r2(q.left - O.left), y: r2(q.top - O.top), w: r2(q.width), h: r2(q.height)});
     if (e !== layar && q.width && q.height) {
-      const fill = hex(g.backgroundColor), bw = parseFloat(g.borderTopWidth), semua = bw && g.borderTopStyle !== 'none' && parseFloat(g.borderLeftWidth) === bw;
+      const fill = gradien(g.backgroundImage, q.width, q.height) || hex(g.backgroundColor), bw = parseFloat(g.borderTopWidth), semua = bw && g.borderTopStyle !== 'none' && parseFloat(g.borderLeftWidth) === bw;
       const rad = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map(k => Math.min(parseFloat(g[k]) || 0, q.width / 2, q.height / 2));
       const bayang = g.boxShadow !== 'none';
       if (fill || semua || bayang) kotak(q.left - O.left, q.top - O.top, q.width, q.height, {fill, r: rad, stroke: semua ? hex(g.borderTopColor) : null, sw: bw, dash: g.borderTopStyle === 'dashed' ? [6, 5] : null, shadow: bayang ? g.boxShadow : null});
@@ -76,7 +93,7 @@ function ukur(layar) {
     if (D.nama && e !== layar) out.push({t: '/g'});
   }
   elemen(layar);
-  return {nama: layar.dataset.nama, grup: layar.dataset.grup, jenis: layar.dataset.jenis, gelap: +layar.dataset.gelap, w: O.width, h: O.height, fill: hex(getComputedStyle(layar).backgroundColor), isi: out, tekan};
+  return {nama: layar.dataset.nama, grup: layar.dataset.grup, jenis: layar.dataset.jenis, gelap: +layar.dataset.gelap, w: O.width, h: O.height, fill: gradien(getComputedStyle(layar).backgroundImage, O.width, O.height) || hex(getComputedStyle(layar).backgroundColor), isi: out, tekan};
 }
 document.fonts.ready.then(() => { document.getElementById('hasil').textContent = JSON.stringify([...document.querySelectorAll('.layar')].map(ukur)); });
 """
@@ -170,7 +187,7 @@ def isi_layar(induk, isi):
             tumpuk.pop(), geser.pop()
         elif e["t"] == "g":
             dx, dy = geser[-1]
-            tumpuk.append(add("frame.create", {"parent": tumpuk[-1], "x": e["x"] - dx, "y": e["y"] - dy, "width": e["w"], "height": e["h"], "name": e["nama"], "props": {"fill": e.get("fill") or "none", "clip": bool(e.get("fill")), "rotation": e["putar"]}}))
+            tumpuk.append(add("frame.create", {"parent": tumpuk[-1], "x": e["x"] - dx, "y": e["y"] - dy, "width": e["w"], "height": e["h"], "name": e["nama"], "props": {**cat(e.get("fill")), "clip": bool(e.get("fill")), "rotation": e["putar"]}}))
             geser.append((e["x"], e["y"]))
         else:
             dx, dy = geser[-1]
@@ -184,11 +201,16 @@ def prototipe(layar):
         nama_alur = [n for _, _, hp, w in [sambut.ALUR, *interaksi.ALUR] for n, _ in (hp if jenis == "mobile" else w)]
         urut = [n for n in dict.fromkeys([mulai, *nama_alur, "Detail", "Asisten"])]
         indeks = {s["nama"]: s for s in layar if s["jenis"] == jenis and not s["gelap"]}
+        for nama in urut:  # layar yang dituju dari layar mana pun ikut masuk, jadi tidak ada titik tekan yang buntu
+            for t in indeks[nama]["tekan"]:
+                tuju = navigasi.get(t["nav"]) if "nav" in t else t["ke"].split("|")[0]
+                if tuju in indeks and tuju not in urut:
+                    urut.append(tuju)
         halaman_p[jenis] = add_halaman("Prototipe HP" if jenis == "mobile" else "Prototipe web")
         bingkai = {}
         for i, nama in enumerate(urut):
             s = indeks[nama]
-            g = add("frame.create", {"x": (i % 7) * (lebar + 120), "y": (i // 7) * (tinggi + 160), "width": lebar, "height": tinggi, "name": nama, "props": {"fill": s["fill"], "clip": True}})
+            g = add("frame.create", {"x": (i % 7) * (lebar + 120), "y": (i // 7) * (tinggi + 160), "width": lebar, "height": tinggi, "name": nama, "props": {**cat(s["fill"]), "clip": True}})
             isi_layar(g, s["isi"])
             bingkai[nama] = g
         for nama, g in bingkai.items():
@@ -222,8 +244,13 @@ def add_halaman(nama):
     return kunci
 
 
+def cat(f):
+    """Warna rata atau gradien menjadi isian FigCraft."""
+    return {"fills": [f]} if isinstance(f, dict) else {"fill": f or "none"}
+
+
 def props_dari(e):
-    p = {"fill": e.get("fill") or "none"}
+    p = cat(e.get("fill"))
     if e.get("stroke") and e.get("sw"):
         p.update(stroke=e["stroke"], strokeWeight=e["sw"], strokeCap="round", strokeJoin="round")
     if e.get("dash"):
@@ -233,7 +260,7 @@ def props_dari(e):
     if e.get("r"):
         p["cornerRadius"] = e["r"]
     if e.get("shadow"):
-        p["effects"] = [{"type": "dropShadow", "offset": [0, 3], "radius": 12, "color": "#0B1F4414"}]
+        p["effects"] = [{"type": "dropShadow", "offset": [0, 3], "radius": 12, "color": "#1C186014"}]
     return p
 
 
@@ -258,7 +285,7 @@ def gambar(parent, e):
         {"parent": parent, "x": e["x"], "y": e["y"], "width": e["w"], "height": e["h"], "name": "Lingkaran" if e["t"] == "o" else "Kotak", "props": props_dari(e)})
 
 
-def teks_papan(induk, x, y, isi, ukuran, warna="#0b1f44", tebal="SemiBold"):
+def teks_papan(induk, x, y, isi, ukuran, warna="#14206a", tebal="SemiBold"):
     p = {"x": x, "y": y, "text": isi, "name": isi[:24], "props": {"fill": warna, "fontFamily": "Inter", "fontStyle": tebal, "fontSize": ukuran}}
     if induk is not None:
         p["parent"] = induk
@@ -266,8 +293,8 @@ def teks_papan(induk, x, y, isi, ukuran, warna="#0b1f44", tebal="SemiBold"):
 
 
 def panah(induk, x, y, panjang):
-    add("shape.rectangle", {"parent": induk, "x": x, "y": y - 2, "width": panjang - 14, "height": 4, "name": "Garis alur", "props": {"fill": "#1F5FD1"}})
-    add("vector.create", {"parent": induk, "path": "M0 0L16 11L0 22Z", "x": x + panjang - 16, "y": y - 11, "width": 16, "height": 22, "name": "Ujung panah", "props": {"fill": "#1F5FD1"}})
+    add("shape.rectangle", {"parent": induk, "x": x, "y": y - 2, "width": panjang - 14, "height": 4, "name": "Garis alur", "props": {"fill": "#5A45B4"}})
+    add("vector.create", {"parent": induk, "path": "M0 0L16 11L0 22Z", "x": x + panjang - 16, "y": y - 11, "width": 16, "height": 22, "name": "Ujung panah", "props": {"fill": "#5A45B4"}})
 
 
 def susun(layar):
@@ -289,7 +316,7 @@ def susun(layar):
             w = 80 + len(langkah) * lebar + (len(langkah) - 1) * jarak
             h = 190 + 2 * (tinggi + 60) + 40
             nama_papan = f"Alur {no} {'HP' if jenis == 'mobile' else 'Web'}"
-            f = add("frame.create", {"x": 0, "y": y, "width": w, "height": h, "name": nama_papan, "props": {"fill": "#E9EEF8", "clip": True}})
+            f = add("frame.create", {"x": 0, "y": y, "width": w, "height": h, "name": nama_papan, "props": {"fill": "#ECEAFB", "clip": True}})
             teks_papan(f, 40, 30, f"Alur {no}: {judul} ({'HP' if jenis == 'mobile' else 'web'})", 44, tebal="Bold")
             teks_papan(f, 40, 96, ket + ". Baris atas mode terang, baris bawah mode gelap.", 22, "#5b6b8c", "Medium")
             for gelap in (0, 1):
@@ -298,9 +325,9 @@ def susun(layar):
                     s = indeks[(jenis, gelap, nama)]
                     x = 40 + i * (lebar + jarak)
                     if not gelap:
-                        teks_papan(f, x, 144, f"{i + 1}. {aksi}", 20 if jenis == "web" else 18, "#1F5FD1", "Bold")
+                        teks_papan(f, x, 144, f"{i + 1}. {aksi}", 20 if jenis == "web" else 18, "#5A45B4", "Bold")
                     g = add("frame.create", {"parent": f, "x": x, "y": yy, "width": lebar, "height": tinggi, "name": f"{i + 1}. {nama}{' (gelap)' if gelap else ''}",
-                                             "props": {"fill": s["fill"], "clip": True, "cornerRadius": 28 if jenis == "mobile" else 12}})
+                                             "props": {**cat(s["fill"]), "clip": True, "cornerRadius": 28 if jenis == "mobile" else 12}})
                     isi_layar(g, s["isi"])
                     if i + 1 < len(langkah):
                         panah(f, x + lebar + 16, yy + tinggi / 2, jarak - 32)

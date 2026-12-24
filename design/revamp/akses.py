@@ -159,7 +159,7 @@ def w_data_dosen():
 
 
 def modal(dasar, isi, lebar=560, atas_=90):
-    return dasar + f"<div class=tirai style='position:absolute;inset:0;background:rgba(5,16,40,.5)'></div><div class=kartu style='position:absolute;left:{640 - lebar // 2}px;top:{atas_}px;width:{lebar}px'>{isi}</div>"
+    return dasar + f"<div class=tirai style='position:absolute;inset:0;background:rgba(10,8,40,.5)'></div><div class=kartu style='position:absolute;left:{640 - lebar // 2}px;top:{atas_}px;width:{lebar}px'>{isi}</div>"
 
 
 def w_form_dosen():
@@ -377,5 +377,5 @@ CSS = """
 .aks .tautan,.dua2 .tautan,.sy .tautan{margin:0}.aks{display:flex;align-items:center;gap:16px;margin-top:10px;font-size:13px}.aman{display:flex;gap:10px;margin:12px 2px 14px;color:var(--ok)}.aman small{line-height:17px}
 .lkh{display:flex;gap:10px;align-items:center;margin-bottom:8px}.lkh i{width:28px;height:28px;border-radius:14px;background:var(--a3);color:var(--a1);font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center}
 .dua2{display:flex;gap:12px;align-items:center;margin:12px 0}.dua2 .btn{flex:1}.kode{background:var(--a3);border-radius:18px;padding:20px 10px;text-align:center;font-weight:700;font-size:17px;letter-spacing:.5px;margin:14px 0}
-.cip .cp{background:var(--card);border-radius:17px;padding:8px 14px;font-size:12.5px;border:1px solid var(--line)}.cip .cp.on{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.cip .cp{background:var(--card);border-radius:17px;padding:8px 14px;font-size:12.5px;border:1px solid var(--line)}.cip .cp.on{background:var(--pri);background-image:var(--tombol);color:var(--onpri);border-color:var(--pri)}
 """

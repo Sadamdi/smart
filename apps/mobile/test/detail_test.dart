@@ -9,6 +9,71 @@ import 'helpers.dart';
 void main() {
   siapkanGet();
   testWidgets(
+    'rincian laman resmi tampil per bagian dan sumbernya dapat dibuka',
+    (t) async {
+      t.view.physicalSize = const Size(360 * 2, 2600 * 2);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      final dibuka = <Uri>[];
+      pasangGetUji(
+        ServerPalsu({
+          'GET /beasiswa/1': (o) => Balasan.ok({
+            ...beasiswaJson('1', 'Beasiswa Satu'),
+            'manfaat': 'Ringkasan lama',
+            'rincian': {
+              'bahasa': 'en',
+              'manfaat': ['Full tuition fees'],
+              'syarat': [
+                {'judul': '', 'teks': 'Indonesian citizen'},
+                {
+                  'judul': 'Applicants are not eligible if they',
+                  'teks': 'Hold a US residence permit',
+                },
+              ],
+              'jadwal': [
+                {'waktu': 'July to August, 2027', 'teks': 'Results announced'},
+              ],
+              'lainnya': [
+                {
+                  'judul': 'Reminder',
+                  'butir': ['No other government scholarship'],
+                },
+              ],
+              'sumber': ['https://www.contoh.example/beasiswa'],
+              'dibaca_pada': '2026-12-25T00:00:00Z',
+            },
+          }),
+          'GET /me/tersimpan': (o) => Balasan.ok([]),
+          'GET /me/checklist': (o) => Balasan.ok([]),
+        }),
+        bukaTautan: (u) async {
+          dibuka.add(u);
+          return true;
+        },
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          theme: buatTema(googleFonts: false),
+          home: const DetailPage(id: '1'),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Full tuition fees'), findsOneWidget);
+      expect(find.text('Ringkasan lama'), findsNothing);
+      expect(find.text('Syarat lengkap (2)'), findsOneWidget);
+      expect(find.text('Applicants are not eligible if they'), findsOneWidget);
+      expect(find.text('July to August, 2027'), findsOneWidget);
+      expect(find.text('No other government scholarship'), findsNothing);
+      await t.tap(find.text('Reminder'));
+      await t.pumpAndSettle();
+      expect(find.text('No other government scholarship'), findsOneWidget);
+      await t.tap(find.text('contoh.example'));
+      await t.pumpAndSettle();
+      expect(dibuka.single.path, '/beasiswa');
+    },
+  );
+
+  testWidgets(
     'detail menampilkan syarat dan berkas, membuka tautan resmi, mencatat klik',
     (t) async {
       t.view.physicalSize = const Size(390 * 2, 1600 * 2);

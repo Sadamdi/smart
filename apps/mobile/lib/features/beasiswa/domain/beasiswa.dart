@@ -1,4 +1,5 @@
 import '../../../core/format.dart';
+import 'rincian.dart';
 
 /// API mengirim jenjang sebagai daftar (mis. [S1, S2]); ditampilkan sebagai "S1, S2".
 String? teksJenjang(Object? v) {
@@ -267,8 +268,11 @@ class BeasiswaDetail {
     this.dasarPeluang,
     this.tingkatPersaingan,
     this.statistik = const [],
+    this.rincian,
   });
 
+  /// Isi laman resmi. Null bila lamannya belum dapat dibaca.
+  final RincianBeasiswa? rincian;
   final List<String> alasanPeluang;
   final String? dasarPeluang;
 
@@ -308,6 +312,7 @@ class BeasiswaDetail {
       for (final x in (j['statistik_seleksi'] as List? ?? []))
         StatistikSeleksi.fromJson(x as Map<String, dynamic>),
     ],
+    rincian: RincianBeasiswa.dari(j['rincian']),
   );
 
   /// Bentuk datar seperti respons API: kolom ringkasan berada di tingkat atas.
@@ -322,6 +327,7 @@ class BeasiswaDetail {
     'kategori': kategori,
     'alasan': alasan,
     'catatan_kekurangan': catatanKekurangan,
+    if (rincian case final r?) 'rincian': r.toJson(),
   };
 }
 

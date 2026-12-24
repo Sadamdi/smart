@@ -5,7 +5,7 @@ import tempfile
 
 from PIL import Image
 
-from buat_logo import MUDA, nyala, svg
+from buat_logo import BIRU, TOGA_MALAM, nyala, svg
 
 SINI = pathlib.Path(__file__).resolve().parent
 AKAR = SINI.parent.parent
@@ -28,7 +28,7 @@ def besar(isi):
 def main():
     penuh = render(besar((SINI / "ikon.svg").read_text(encoding="utf-8")))
     # lapisan depan ikon adaptif: maskot di zona aman, latar diberikan Android
-    depan = render(besar(svg(f"<g transform='translate(36 36) scale(.64)'>{nyala()}</g>", 200, 200)))
+    depan = render(besar(svg(f"<g transform='translate(36 36) scale(.64)'>{nyala(topi=TOGA_MALAM).replace(BIRU, '#a79cf5')}</g>", 200, 200)))
     res = AKAR / "apps/mobile/android/app/src/main/res"
     for nama, k in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.items():
         for berkas, gbr, dp in (("ic_launcher.png", penuh, 48), ("ic_launcher_foreground.png", depan, 108)):
@@ -37,7 +37,6 @@ def main():
             gbr.resize(ukuran, Image.LANCZOS).save(tujuan)
     penuh.resize((64, 64), Image.LANCZOS).save(AKAR / "apps/web/src/app/favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
     penuh.resize((512, 512), Image.LANCZOS).save(SINI / "ikon-512.png")
-    print("latar adaptif yang disarankan:", MUDA)
 
 
 if __name__ == "__main__":

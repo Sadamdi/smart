@@ -164,6 +164,8 @@ class Beasiswa(IdMixin, WaktuMixin, Base):
     negara: Mapped[str | None] = mapped_column(Text)
     jenjang: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     manfaat: Mapped[str | None] = mapped_column(Text)
+    # manfaat, syarat, berkas, cara mendaftar, jadwal, kuota, kontak, catatan, sumber, dibaca_pada (services/rincian.py)
+    rincian: Mapped[dict | None] = mapped_column(JSONB)
     tenggat: Mapped[date | None] = mapped_column(Date)
     tautan_resmi: Mapped[str] = mapped_column(Text, nullable=False)
     # domain penyelenggara (mis. "u-tokyo.ac.jp") untuk logo; diisi bila tautan resmi mengarah ke portal informasi

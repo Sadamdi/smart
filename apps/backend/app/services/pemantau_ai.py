@@ -16,6 +16,7 @@ import json
 import logging
 import re
 import time
+from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from urllib.parse import urlparse
@@ -356,6 +357,16 @@ def tautan_detail(teks: str, nama: str, dasar: str) -> str | None:
     return terbaik if skor_terbaik >= 0.6 else None
 
 
+def _data_dari_ai(sesi: Session, settings: Settings, b: Beasiswa, teks: str) -> dict:
+    pesan = PROMPT_DETAIL.format(nama=b.nama, url=b.tautan_resmi, jenis=sorted(_JENIS_SYARAT), teks=teks)
+    try:
+        return _json_dari(tanya_ai(sesi, settings, SISTEM, pesan, timeout=90))
+    except ValidationFailed:
+        # Satu percobaan ulang: AI kadang menambah teks atau memotong JSON.
+        pesan += "\n\nPENTING: balas hanya satu objek JSON yang valid dan lengkap, tanpa teks atau penjelasan lain."
+        return _json_dari(tanya_ai(sesi, settings, SISTEM, pesan, timeout=90))
+
+
 def validasi_beasiswa(
     sesi: Session,
     settings: Settings,
@@ -363,18 +374,25 @@ def validasi_beasiswa(
     hari_ini: date,
     teks: str | None = None,
     indeks: IndeksGanda | None = None,
+    pakai_ai: bool = True,
+    data: dict | None = None,
 ) -> str:
-    """Memvalidasi satu beasiswa dengan AI. Hasilnya 'terbit', 'kedaluwarsa', 'ditolak', atau 'menunggu'.
+    """Memvalidasi satu beasiswa: dengan aturan bila lamannya jelas (validasi_aturan), selain itu dengan AI.
+    Hasilnya 'terbit', 'kedaluwarsa', 'ditolak', atau 'menunggu'; 'butuh_ai' bila pakai_ai salah dan aturan tidak cukup.
+    `data` diisi bila lamannya sudah dibaca dengan aturan oleh pemanggil (temuan_portal).
 
     Bila `indeks` (beasiswa terbit) diberikan, beasiswa yang ternyata program yang sama dengan yang sudah terbit ditolak
     sebagai ganda, karena nama resminya baru diketahui setelah laman dibaca.
 
     Melempar UpstreamUnavailable bila layanan AI mati (beasiswa tidak ditandai sudah diproses, jadi dicoba lagi nanti).
     """
+    from app.services import validasi_aturan
+
     tautan_baru: str | None = None
     if teks is None:
         try:
-            penuh = laman.ambil_teks(b.tautan_resmi, maks=POTONGAN * POTONGAN_MAKS)
+            dokumen = laman.ambil_dokumen(b.tautan_resmi, maks=POTONGAN * POTONGAN_MAKS)
+            penuh = dokumen.teks
             teks = _cuplikan(penuh, b.nama)
             if alamat_umum(b.tautan_resmi) or b.nama.lower()[:40] not in penuh.lower():
                 # Beranda atau laman daftar, walau menyebut namanya: ikuti tautan yang jangkarnya cocok dengan nama itu.
@@ -386,6 +404,8 @@ def validasi_beasiswa(
                         isi = ""
                     if len(isi) >= 80 and isi_memuat_program(b.nama, isi):
                         teks, tautan_baru = _cuplikan(isi, b.nama), detail
+            if tautan_baru is None and not (b.alasan_ditandai or "").startswith("Dari peta situs"):
+                data = validasi_aturan.baca(b, dokumen, hari_ini)
         except laman.LamanGagal as exc:
             if exc.permanen:  # laman menolak robot: keluar dari daftar dan tidak dicoba lagi
                 b.status = "ditolak"
@@ -393,27 +413,11 @@ def validasi_beasiswa(
             return _selesai(b, "menunggu", f"Validasi AI: {exc}. Perlu diperiksa admin.")
     if len(teks) < 80:
         return _selesai(b, "menunggu", "Validasi AI: isi laman terlalu sedikit untuk dibaca. Perlu diperiksa admin.")
-    jawaban = tanya_ai(
-        sesi,
-        settings,
-        SISTEM,
-        PROMPT_DETAIL.format(nama=b.nama, url=b.tautan_resmi, jenis=sorted(_JENIS_SYARAT), teks=teks),
-        timeout=90,
-    )
-    try:
-        data = _json_dari(jawaban)
-    except ValidationFailed:
-        # Satu percobaan ulang: AI kadang menambah teks atau memotong JSON.
-        jawaban = tanya_ai(
-            sesi,
-            settings,
-            SISTEM,
-            PROMPT_DETAIL.format(nama=b.nama, url=b.tautan_resmi, jenis=sorted(_JENIS_SYARAT), teks=teks)
-            + "\n\nPENTING: balas hanya satu objek JSON yang valid dan lengkap, tanpa teks atau penjelasan lain.",
-            timeout=90,
-        )
+    if data is None and not pakai_ai:
+        return "butuh_ai"
+    if data is None:
         try:
-            data = _json_dari(jawaban)
+            data = _data_dari_ai(sesi, settings, b, teks)
         except ValidationFailed as exc:
             return _selesai(b, "menunggu", f"Validasi AI: {exc.message}. Perlu diperiksa admin.")
     if data.get("ini_beasiswa") is not True:
@@ -456,7 +460,8 @@ def validasi_beasiswa(
         b.manfaat = data["manfaat"].strip()[:2000] or None
     if not b.jenjang:
         b.jenjang = _jenjang_sah(data.get("jenjang"))
-    syarat = [s for s in (syarat_valid(x, teks) for x in (data.get("persyaratan") or [])[:30]) if s]
+    syarat = list(data.get("_syarat", []))
+    syarat += [s for s in (syarat_valid(x, teks) for x in (data.get("persyaratan") or [])[:30]) if s]
     if b.jenjang and not any(j == "jenjang" for j, _ in syarat):
         syarat.append(("jenjang", {"nilai": list(b.jenjang)}))  # jenjang beasiswa menjadi syarat terukur
     _simpan_syarat(sesi, b, syarat, (data.get("berkas") or [])[:15])
@@ -473,7 +478,7 @@ def validasi_beasiswa(
             b.status = "ditolak"
             return _selesai(b, "ditolak", f"Program yang sama sudah terbit ({sama}). Tidak dimasukkan lagi.")
 
-    tenggat = tenggat_terverifikasi(data.get("tenggat"), data.get("kutipan_tenggat"), teks)
+    tenggat = data.get("_tenggat") or tenggat_terverifikasi(data.get("tenggat"), data.get("kutipan_tenggat"), teks)
     if b.tenggat is None and tenggat is not None:
         b.tenggat = tenggat
     if b.tenggat is None:
@@ -558,6 +563,30 @@ def _selesai(b: Beasiswa, hasil: str, alasan: str | None) -> str:
     b.alasan_ditandai = alasan
     b.tanggal_diperiksa = b.divalidasi_ai_pada = datetime.now(UTC)
     return hasil
+
+
+def validasi_tanpa_ai(sesi: Session, settings: Settings, hari_ini: date, batas: int = 15) -> Counter[str]:
+    """Putaran pertama untuk beasiswa baru: yang lamannya jelas langsung selesai tanpa AI, sisanya menunggu giliran AI.
+    Tiap beasiswa hanya dicoba sekali di sini; tandanya rincian yang tidak kosong lagi."""
+    antre = sesi.scalars(
+        select(Beasiswa)
+        .where(Beasiswa.status == "menunggu_validasi", Beasiswa.divalidasi_ai_pada.is_(None), Beasiswa.rincian.is_(None))
+        .order_by(Beasiswa.dibuat_pada, Beasiswa.id)
+        .limit(batas)
+    ).all()
+    indeks = indeks_ganda(sesi, ("terbit",)) if antre else None
+    hitung: Counter[str] = Counter()
+    for b in antre:
+        try:
+            hasil = validasi_beasiswa(sesi, settings, b, hari_ini, indeks=indeks, pakai_ai=False)
+        except Exception:
+            sesi.rollback()
+            logger.exception("Validasi tanpa AI gagal")
+            hasil = "butuh_ai"
+        b.rincian = {"dicoba_pada": datetime.now(UTC).isoformat()}
+        sesi.commit()
+        hitung[hasil] += 1
+    return hitung
 
 
 def validasi_antrean(sesi: Session, settings: Settings, hari_ini: date, batas: int = 5) -> dict[str, int]:

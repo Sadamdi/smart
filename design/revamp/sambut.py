@@ -6,10 +6,11 @@ formulir terasa berada di depan laut yang sama. Nyala adalah satu-satunya sumber
 
 from dasar import IKON, VAR_TERANG, chips, ik, kolom, tbl, tulisan
 from interaksi import LARUT, MORF, bendera, ke
+from warna import FAJAR, MAWAR, NILA, PLUM, SUB, UNGU, langit
+from warna import NAVY as MALAM
 
 BIRU, NAVY, KUNING, MUDA, PUTIH = "#1f5fd1", "#0b2a66", "#ffb627", "#cfdfff", "#ffffff"
-LAUT = ("#123a86", "#17489f")  # ombak jauh, ombak tengah
-SUB = "#c6d6f8"
+LAUT = ("oj", "ot")  # gradien ombak jauh dan ombak tengah
 IKON["gembok"] = ("M5.500 10.500h13v9.500h-13Z", "M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2")
 IKON["surat"] = ("M3.500 5.500h17v13h-17Z", "M4 7l8 6 8-6")
 IKON.setdefault("lihat", ("M3 12c2.500-4.500 5.500-6.500 9-6.500s6.500 2 9 6.500c-2.500 4.500-5.500 6.500-9 6.500S5.500 16.500 3 12Z", "M12 9.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5Z"))
@@ -35,16 +36,26 @@ def nyala(w, rasa="senang", kacamata=False):
     """Topi berwarna muda karena latarnya selalu laut malam. Dosen memakai kacamata."""
     kc = f"<circle cx='82' cy='102' r='17' fill='none' stroke='{KUNING}' stroke-width='4'/><circle cx='118' cy='102' r='17' fill='none' stroke='{KUNING}' stroke-width='4'/><path d='M99 100Q100 98 101 100' fill='none' stroke='{KUNING}' stroke-width='4'/>" if kacamata else ""
     return (f"<svg width={w} height={w} viewBox='0 0 200 200'><circle cx='100' cy='164' r='30' fill='#ffe7b0'/>"
-            f"<path d='M84 52Q78 26 62 22M116 52Q122 26 138 22' fill='none' stroke='#5b8ff0' stroke-width='5' stroke-linecap='round'/><circle cx='62' cy='22' r='7' fill='{KUNING}'/><circle cx='138' cy='22' r='7' fill='{KUNING}'/>"
-            f"<path d='M70 98C30 66 12 92 24 112C34 128 58 122 70 112Z' fill='{MUDA}'/><path d='M130 98C170 66 188 92 176 112C166 128 142 122 130 112Z' fill='{MUDA}'/><path d='M78 138Q100 190 122 138Z' fill='{KUNING}'/>"
-            f"<path d='M58 104C58 76 76 62 100 62S142 76 142 104C142 134 124 150 100 150S58 134 58 104Z' fill='#2f6fe0'/>{_mata(rasa)}{kc}"
-            f"<path d='M76 66V76Q100 66 124 76V66Z' fill='#a9c3ff'/><path d='M100 34 148 54 100 72 52 54Z' fill='#a9c3ff'/><path d='M142 57V82' fill='none' stroke='{KUNING}' stroke-width='4' stroke-linecap='round'/><circle cx='142' cy='86' r='6' fill='{KUNING}'/></svg>")
+            f"<path d='M84 52Q78 26 62 22M116 52Q122 26 138 22' fill='none' stroke='#8f86f0' stroke-width='5' stroke-linecap='round'/><circle cx='62' cy='22' r='7' fill='{KUNING}'/><circle cx='138' cy='22' r='7' fill='{KUNING}'/>"
+            f"<path d='M70 98C30 66 12 92 24 112C34 128 58 122 70 112Z' fill='url(#sayap)'/><path d='M130 98C170 66 188 92 176 112C166 128 142 122 130 112Z' fill='url(#sayap)'/><path d='M78 138Q100 190 122 138Z' fill='url(#lentera)'/>"
+            f"<path d='M58 104C58 76 76 62 100 62S142 76 142 104C142 134 124 150 100 150S58 134 58 104Z' fill='url(#badan)'/>{_mata(rasa)}{kc}"
+            f"<path d='M76 66V76Q100 66 124 76V66Z' fill='url(#topi)'/><path d='M100 34 148 54 100 72 52 54Z' fill='url(#topi)'/><path d='M142 57V82' fill='none' stroke='{KUNING}' stroke-width='4' stroke-linecap='round'/><circle cx='142' cy='86' r='6' fill='{KUNING}'/></svg>")
 
 
 # ---------- Laut ----------
 
 
+GRADIEN = ("<defs>" + "".join(f"<linearGradient id='{i}' x1='0' y1='0' x2='{x}' y2='{y}'><stop offset='0' stop-color='{a}'/><stop offset='1' stop-color='{b}'/></linearGradient>" for i, x, y, a, b in
+           (("oj", 0, 1, PLUM, NILA), ("ot", 0, 1, UNGU, MALAM), ("badan", .7, 1, "#5f8dff", "#5a3fc0"), ("sayap", .4, 1, "#f1ecff", "#b9b1ff"), ("lentera", 0, 1, "#ffd36b", "#ff9a5c"), ("topi", 1, 1, "#dcd8ff", "#a79cf5"))) + "</defs>")
+
+
+def ufuk(w, y, tinggi=46):
+    """Cahaya pink tipis di atas permukaan air."""
+    return "".join(f"<ellipse cx='{w * .62:.0f}' cy='{y}' rx='{w * k:.0f}' ry='{tinggi * k * 1.3:.0f}' fill='{FAJAR}' opacity='{o}'/>" for k, o in ((.62, .1), (.44, .13), (.27, .16)))
+
+
 def ombak(w, y, tinggi, puncak, dasar, warna, geser=0.0):
+    warna = f"url(#{warna})" if warna in LAUT else warna
     p, x = w / puncak, -w / puncak * geser
     d = f"M{x:.1f} {y}"
     while x < w:
@@ -55,14 +66,14 @@ def ombak(w, y, tinggi, puncak, dasar, warna, geser=0.0):
 
 def adegan(w, h, cx, cy, r, tepi="var(--bg)", bintang=(), air=84):
     """Langit, cahaya Nyala, dua ombak, pantulan cahaya, dan ombak terdekat yang menjadi tepi lembar."""
-    cahaya = "".join(f"<circle cx='{cx}' cy='{cy}' r='{r * k:.0f}' fill='{c}' opacity='{o}'/>" for k, c, o in ((1.9, "#2f6fe0", .14), (1.35, "#4f86ee", .16), (.85, "#8fb4ff", .2)))
+    cahaya = "".join(f"<circle cx='{cx}' cy='{cy}' r='{r * k:.0f}' fill='{c}' opacity='{o}'/>" for k, c, o in ((1.75, "#ff9dbd", .08), (1.3, "#ffc48a", .11), (.85, "#ffdf9e", .16)))
     pantul = "".join(f"<rect x='{cx - p / 2:.0f}' y='{h - air + 22 + i * 11}' width='{p}' height='4' rx='2' fill='{KUNING}' opacity='{o}'/>" for i, (p, o) in enumerate(((96, .5), (58, .35), (28, .22))))
     titik = "".join(f"<circle cx='{x}' cy='{y}' r='{s}' fill='{SUB}' opacity='.55'/>" for x, y, s in bintang)
     dekat = ombak(w, h - 14, 9, 1.5, h + 2, tepi, .2) if tepi else ""
-    return f"<svg class=laut width={w} height={h} viewBox='0 0 {w} {h}'>{titik}{cahaya}{ombak(w, h - air, 9, 2.2, h, LAUT[0], .35)}{ombak(w, h - air + 28, 9, 1.8, h, LAUT[1], .7)}{pantul}{dekat}</svg>"
+    return f"<svg class=laut style='background-image:{langit(round((h - air) / h * 100))}' width={w} height={h} viewBox='0 0 {w} {h}'>{GRADIEN}{titik}{ufuk(w, h - air)}{cahaya}{ombak(w, h - air, 9, 2.2, h, LAUT[0], .35)}{ombak(w, h - air + 28, 9, 1.8, h, LAUT[1], .7)}{pantul}{dekat}</svg>"
 
 
-BINTANG = ((40, 214, 1.8), (318, 108, 1.6), (352, 196, 1.3), (30, 306, 1.4), (360, 318, 1.8), (232, 66, 1.3))
+BINTANG = ((22, 262, 1.8), (318, 108, 1.6), (352, 196, 1.3), (30, 306, 1.4), (360, 318, 1.8), (232, 66, 1.3))
 
 
 def tempat(isi, x, y, w=None, nama="", putar=0, kelas=""):
@@ -213,16 +224,16 @@ ALUR = ("Kenalan, masuk, dan daftar", "Layar awal memperagakan manfaat. Nyala me
         [("Layar pembuka", "Situs dibuka"), ("Daftar", "Pilih peran, isi data"), ("Daftar: dosen", "Nyala berkacamata"), ("Masuk", "Isi email"), ("Masuk: sandi", "Nyala memejamkan mata"), ("Masuk: galat", "Bila salah, ulangi"), ("Beranda", "Berhasil masuk")])
 
 CSS = """
-.laut{position:absolute;left:0;top:0;background:var(--a4)}.stat.putih{color:#fff;z-index:2}.stat.putih i{background:#fff}.tpt{position:absolute}
-.jdl h1{color:#fff;font-size:30px;line-height:36px;margin:16px 0 6px}.jdl p{color:#c6d6f8;font-size:14px;margin:0;max-width:270px}.kcl{color:#c6d6f8;font-size:13px}
-.ubin{display:flex;gap:9px;align-items:center;background:#fff;color:#0b1f44;border-radius:14px;height:44px;padding:0 12px;font-size:13px}
-.ktk{background:#fff;color:#0b1f44;border-radius:20px;padding:14px}.ktk small{color:#5b6b8c;font-size:12px}.prs{display:flex;gap:9px;align-items:center;margin-top:10px;font-size:14px;color:#178a55}.prs b{color:#0b1f44;font-size:14px}.prs small{margin-left:auto}.prs.kr{color:#b36b00}
+.laut{position:absolute;left:0;top:0;background-color:var(--a4)}.stat.putih{color:#fff;z-index:2}.stat.putih i{background:#fff}.tpt{position:absolute}
+.jdl h1{color:#fff;font-size:30px;line-height:36px;margin:16px 0 6px}.jdl p{color:#d5d6ff;font-size:14px;margin:0;max-width:270px}.kcl{color:#d5d6ff;font-size:13px}
+.ubin{display:flex;gap:9px;align-items:center;background:#fff;color:#151a4a;border-radius:14px;height:44px;padding:0 12px;font-size:13px}
+.ktk{background:#fff;color:#151a4a;border-radius:20px;padding:14px}.ktk small{color:#5d608a;font-size:12px}.prs{display:flex;gap:9px;align-items:center;margin-top:10px;font-size:14px;color:#178a55}.prs b{color:#151a4a;font-size:14px}.prs small{margin-left:auto}.prs.kr{color:#b36b00}
 .mgg{display:flex;gap:4px}.mgg>div{flex:1;text-align:center;padding:6px 0;border-radius:11px}.mgg small{display:block}.mgg b{font-size:14px}.mgg .kini{background:#ffb627}.mgg .kini small{color:#2a1c00}
 .pgt{display:flex;gap:11px;align-items:center;background:#ffb627;color:#2a1c00}.pgt b{display:block;font-size:14px}.pgt small{color:#4a3500}
 .bwh{position:absolute;left:24px;right:24px;bottom:26px}.bwh h1{font-size:25px;line-height:31px;margin:0 0 8px}.bwh p{color:var(--sub);font-size:14px;line-height:21px;margin:0;height:42px}
-.ttk{display:flex;gap:7px;margin:18px 0 16px}.ttk i{width:8px;height:8px;border-radius:4px;background:var(--line)}.ttk i.on{width:26px;background:var(--pri)}.pnl .ttk i{background:#3a5ba0}.pnl .ttk i.on{background:#ffb627}
+.ttk{display:flex;gap:7px;margin:18px 0 16px}.ttk i{width:8px;height:8px;border-radius:4px;background:var(--line)}.ttk i.on{width:26px;background:var(--pri);background-image:var(--tombol)}.pnl .ttk i{background:#6a5cc0}.pnl .ttk i.on{background:#ffb627}
 .lbr3{position:absolute;left:0;right:0;bottom:0;padding:8px 24px 0;background:var(--bg)}.fks>div{border:2px solid var(--pri)!important}
-.thp{display:flex;gap:6px;margin:0 0 16px}.thp i{flex:1;height:5px;border-radius:3px;background:var(--line)}.thp i.on{background:var(--pri)}
+.thp{display:flex;gap:6px;margin:0 0 16px}.thp i{flex:1;height:5px;border-radius:3px;background:var(--line)}.thp i.on{background:var(--pri);background-image:var(--tombol)}
 .prns{display:flex;gap:12px;margin-bottom:16px}.prn{flex:1;position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px}.prn i{display:block;color:var(--pri);margin-bottom:8px}.prn b{display:block;font-size:14px;line-height:19px}.prn small{display:block;margin-top:3px}.prn.pilih{border-color:var(--pri);background:var(--a3)}.prn>svg{position:absolute;right:12px;top:14px;color:var(--pri)}
 .galat+div{margin-top:12px}
 .pnl{position:absolute;left:0;top:0;width:600px;height:800px;overflow:hidden;background:var(--a4)}.pnl .jdl h1{font-size:40px;line-height:46px;margin:0 0 12px}.pnl .jdl p{font-size:16px;line-height:25px;max-width:420px}

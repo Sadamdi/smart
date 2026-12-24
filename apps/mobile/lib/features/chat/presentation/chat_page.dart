@@ -36,6 +36,7 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void initState() {
     super.initState();
+    _pendengarKembali = ever(_c.pesanKembali, _isiKembali);
     _c.buka();
     unawaited(_siapkanModelAkun());
     // Model AI luring dimuat di latar belakang hanya bila mode luring aktif atau jaringan putus, bukan saat aplikasi dibuka.
@@ -60,8 +61,17 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
+  late final Worker _pendengarKembali;
+
+  void _isiKembali(String? teks) {
+    if (teks == null || _isi.text.isNotEmpty) return; // ketikan baru tidak ditimpa
+    _isi.text = teks;
+    _isi.selection = TextSelection.collapsed(offset: teks.length);
+  }
+
   @override
   void dispose() {
+    _pendengarKembali.dispose();
     _gulir.dispose();
     _isi.dispose();
     _fokus.dispose();
@@ -167,8 +177,11 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _kirimPesan() async {
-    final ok = await _c.kirim(_isi.text.trim());
-    if (ok) _isi.clear();
+    final teks = _isi.text.trim();
+    if (teks.isEmpty || _c.mengirim.value) return;
+    // Dikosongkan sekarang juga: membuat sesi baru bisa memakan beberapa detik dan teksnya sudah tampil di gelembung.
+    _isi.clear();
+    await _c.kirim(teks);
   }
 
   Widget _gelembung(
@@ -551,13 +564,16 @@ class _ChatPageState extends State<ChatPage> {
                             ))
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: ChipFilter(
-                        label: q,
-                        terpilih: false,
-                        onTap: () {
-                          _isi.text = q;
-                          _kirimPesan();
-                        },
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 300),
+                        child: ChipFilter(
+                          label: q,
+                          terpilih: false,
+                          onTap: () {
+                            _isi.text = q;
+                            _kirimPesan();
+                          },
+                        ),
                       ),
                     ),
                 ],
@@ -654,7 +670,7 @@ class _ChatPageState extends State<ChatPage> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
-                    onPressed: kirim ? _c.batalkan : _kirimPesan,
+                    onPressed: kirim ? _c.hentikan : _kirimPesan,
                     icon: Icon(kirim ? Icons.stop_rounded : Icons.send),
                   ),
                 ],

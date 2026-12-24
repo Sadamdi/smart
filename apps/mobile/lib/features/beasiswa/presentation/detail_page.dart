@@ -18,6 +18,7 @@ import '../../rekomendasi/domain/rekomendasi.dart';
 import '../domain/beasiswa.dart';
 import 'tombol_jelaskan_ai.dart';
 import 'detail_controller.dart';
+import 'rincian_resmi.dart';
 import 'simpan_aksi.dart';
 import 'tersimpan_controller.dart';
 
@@ -281,7 +282,12 @@ class _Isi extends StatelessWidget {
               _Bagian(
                 judul: 'Syarat dan kelayakanmu',
                 anak: detail.persyaratan.isEmpty
-                    ? Text('Persyaratan belum tercatat.', style: t.bodyMedium)
+                    ? Text(
+                        detail.rincian?.syarat.isEmpty ?? true
+                            ? 'Persyaratan belum tercatat.'
+                            : 'Belum ada syarat yang dapat dinilai otomatis. Baca syarat lengkapnya di bawah.',
+                        style: t.bodyMedium,
+                      )
                     : Column(
                         children: [
                           for (final p in detail.persyaratan) _BarisSyarat(p),
@@ -299,19 +305,32 @@ class _Isi extends StatelessWidget {
                     style: t.bodyMedium?.copyWith(fontSize: 13, height: 1.5),
                   ),
                 ),
-              _Bagian(
-                judul: 'Manfaat',
-                anak: Text(
-                  (detail.manfaat ?? '').trim().isEmpty
-                      ? 'Rincian manfaat belum tercatat. Lihat laman resmi.'
-                      : detail.manfaat!,
-                  style: t.bodyMedium?.copyWith(fontSize: 13, height: 1.5),
+              if (detail.rincian == null ||
+                  (detail.rincian!.manfaat.isEmpty &&
+                      (detail.manfaat ?? '').trim().isNotEmpty))
+                _Bagian(
+                  judul: 'Manfaat',
+                  anak: Text(
+                    (detail.manfaat ?? '').trim().isEmpty
+                        ? 'Rincian manfaat belum tercatat. Lihat laman resmi.'
+                        : detail.manfaat!,
+                    style: t.bodyMedium?.copyWith(fontSize: 13, height: 1.5),
+                  ),
                 ),
-              ),
+              if (detail.rincian case final r?)
+                _Bagian(
+                  judul: 'Rincian dari laman resmi',
+                  anak: RincianResmi(r),
+                ),
               _Bagian(
                 judul: 'Berkas wajib',
                 anak: detail.berkasWajib.isEmpty
-                    ? Text('Daftar berkas belum tercatat.', style: t.bodyMedium)
+                    ? Text(
+                        detail.rincian?.berkas.isEmpty ?? true
+                            ? 'Laman resmi belum mencantumkan daftar berkas.'
+                            : 'Lihat bagian Dokumen yang diminta pada rincian laman resmi.',
+                        style: t.bodyMedium,
+                      )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
