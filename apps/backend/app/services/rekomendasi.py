@@ -14,6 +14,7 @@ from app.rekomendasi.kelayakan import ProfilKelayakan, dengan_jenjang_beasiswa
 from app.rekomendasi.konfigurasi import VERSI_MODEL
 from app.rekomendasi.mesin import HasilRekomendasi, MasukanBeasiswa, susun
 from app.rekomendasi.peringkat import muat, skor_tersimpan, urut_ulang
+from app.rekomendasi.tautan import jenis_tautan
 from app.rekomendasi.wilayah import provinsi_kanonik
 from app.repositories.beasiswa import saring_wilayah
 from app.schemas.dosen import pendidikan_baku
@@ -355,6 +356,7 @@ def sinkron(sesi: Session, hari_ini: date) -> list[dict]:
                 "jenjang": b.jenjang,
                 "tenggat": b.tenggat.isoformat() if b.tenggat else None,
                 "tautan_resmi": b.tautan_resmi,
+                "jenis_tautan": jenis_tautan(b.tautan_resmi, b.nama),
                 "situs_penyelenggara": b.situs_penyelenggara,
                 "manfaat": b.manfaat,
                 "tanggal_diperiksa": b.tanggal_diperiksa.isoformat() if b.tanggal_diperiksa else None,

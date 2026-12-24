@@ -43,6 +43,7 @@ Angka pada kolom FigCraft adalah nomor alur di berkas desain.
 | Isi profil, IPK di luar batas ditolak, data bertahan | `[x] layar` | `[x] uji` | 5 |
 | Foto profil: pilih, potong, simpan | `[x] layar` | `[x] layar` | 19 |
 | Jelajah: pencarian, jenjang, dalam dan luar negeri, negara dengan bendera | `[x] layar` | `[x] layar` | 3, 15 |
+| Bola dunia: putar, perbesar, ketuk negara, terbang ke daftarnya | `[x] layar` | `[x] layar` | 3, 15 |
 | Rekomendasi: kartu yang digeser, lewati, simpan, dan tampilan daftar | `[x] layar` | `[x] layar` | 16 |
 | Detail, simpan, Tersimpan, sampai Persiapan pendaftaran | `[x] layar` | `[x] layar` | 3 |
 | Kalender: tenggat, tambah tugas, tandai selesai | `[x] layar` | `[x] layar` | 3 |

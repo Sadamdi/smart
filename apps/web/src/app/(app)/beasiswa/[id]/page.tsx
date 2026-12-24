@@ -12,7 +12,7 @@ import { kirim } from "@/lib/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { kunci, useAksi, useChecklist, useDetail, useTersimpan } from "@/lib/hooks";
 import type { Tersimpan } from "@/lib/types";
-import { LABEL_SYARAT, labelSisa, nilaiBatas, sisaHari, tanggalIndo } from "@/lib/format";
+import { LABEL_SYARAT, labelSisa, labelTautan, nilaiBatas, sisaHari, tanggalIndo } from "@/lib/format";
 
 const RENCANA: Record<string, string> = {
   akan_daftar: "Akan mendaftar",
@@ -97,7 +97,7 @@ export default function DetailBeasiswa() {
               kelas,
             )}
           >
-            Buka laman resmi <ExternalLink className="h-4 w-4" aria-hidden />
+            {labelTautan(b.jenis_tautan).tombol} <ExternalLink className="h-4 w-4" aria-hidden />
           </a>
         );
 
@@ -304,13 +304,14 @@ export default function DetailBeasiswa() {
                 )}
 
                 <Kartu className="hidden lg:block">
-                  <JudulBagian>Laman resmi</JudulBagian>
+                  <JudulBagian>Pendaftaran</JudulBagian>
                   <p className="mb-3 text-xs text-muted">Pendaftaran dilakukan di laman penyelenggara. SMART tidak mengirim pendaftaran.</p>
                   {lamanResmi("w-full")}
+                  {labelTautan(b.jenis_tautan).catatan && <p className="mt-2 text-xs text-ink">{labelTautan(b.jenis_tautan).catatan}</p>}
                   <p className="mt-3 text-xs text-muted">Terakhir diperiksa: {tanggalIndo(b.tanggal_diperiksa)}</p>
                 </Kartu>
                 <p className="text-xs text-muted lg:hidden">
-                  Pendaftaran dilakukan di laman penyelenggara. SMART tidak mengirim pendaftaran. Terakhir diperiksa: {tanggalIndo(b.tanggal_diperiksa)}.
+                  {labelTautan(b.jenis_tautan).catatan} Pendaftaran dilakukan di laman penyelenggara. SMART tidak mengirim pendaftaran. Terakhir diperiksa: {tanggalIndo(b.tanggal_diperiksa)}.
                 </p>
               </div>
             </div>

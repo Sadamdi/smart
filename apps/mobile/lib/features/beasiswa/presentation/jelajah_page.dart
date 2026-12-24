@@ -12,6 +12,7 @@ import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../domain/beasiswa.dart';
+import 'bola_dunia.dart';
 import 'jelajah_controller.dart';
 import 'pilih_negara.dart';
 import 'simpan_aksi.dart';
@@ -92,6 +93,12 @@ class _JelajahPageState extends State<JelajahPage> {
             TabWilayah(nilai: s.wilayah, onPilih: c.pilihWilayah),
             if (s.wilayah == 'luar') ...[
               const SizedBox(height: 12),
+              if (s.negara == null &&
+                  s.q.isEmpty &&
+                  s.daftarNegara.isNotEmpty) ...[
+                BolaDunia(daftar: s.daftarNegara, onPilih: c.pilihNegara),
+                const SizedBox(height: 12),
+              ],
               if (s.daftarNegara.isNotEmpty || s.negara != null)
                 NegaraTujuanStrip(
                   daftar: s.daftarNegara,

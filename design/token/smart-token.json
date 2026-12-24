@@ -33,6 +33,8 @@
     "hero-a": { "terang": "#0b2a66", "gelap": "#081a45" },
     "hero-b": { "terang": "#0b2a66", "gelap": "#081a45" },
     "hero-datar": { "terang": "#0b2a66", "gelap": "#081a45", "catatan": "latar hero tanpa gradasi (mobile)" },
+    "laut": { "terang": "#d9e6ff", "gelap": "#12234a", "catatan": "laut pada bola dunia" },
+    "darat": { "terang": "#aebfe3", "gelap": "#33497c", "catatan": "negara tanpa beasiswa pada bola dunia" },
     "on-hero": { "terang": "#ffffff", "gelap": "#ffffff" },
     "on-hero-muted": { "terang": "#c6d6f8", "gelap": "#c6d6f8" }
   },

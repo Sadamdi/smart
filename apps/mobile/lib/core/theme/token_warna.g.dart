@@ -59,6 +59,12 @@ class TokenTerang {
 
   /// Latar hero tanpa gradasi (mobile).
   static const heroDatar = Color(0xFF0B2A66);
+
+  /// Laut pada bola dunia.
+  static const laut = Color(0xFFD9E6FF);
+
+  /// Negara tanpa beasiswa pada bola dunia.
+  static const darat = Color(0xFFAEBFE3);
   static const onHero = Color(0xFFFFFFFF);
   static const onHeroMuted = Color(0xFFC6D6F8);
 }
@@ -120,6 +126,12 @@ class TokenGelap {
 
   /// Latar hero tanpa gradasi (mobile).
   static const heroDatar = Color(0xFF081A45);
+
+  /// Laut pada bola dunia.
+  static const laut = Color(0xFF12234A);
+
+  /// Negara tanpa beasiswa pada bola dunia.
+  static const darat = Color(0xFF33497C);
   static const onHero = Color(0xFFFFFFFF);
   static const onHeroMuted = Color(0xFFC6D6F8);
 }

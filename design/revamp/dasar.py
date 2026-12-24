@@ -11,6 +11,7 @@ from buat_logo import huruf, nyala  # noqa: E402
 IKON.update({
     "atur": ("M12 8.500a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z", "M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"),
     "tambah": ("", "M12 5v14M5 12h14"),
+    "minus": ("", "M5 12h14"),
     "alat": ("", "M14.500 5.500a4 4 0 0 0-5 5L4 16v4h4l5.500-5.500a4 4 0 0 0 5-5l-2.800 2.800-3.200-.8-.8-3.200Z"),
     "tutup": ("", "M6 6l12 12M18 6 6 18"),
     "kunci": ("M8 11a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9Z", "M11.200 12.300 19.500 4M16 7.500l2.500 2.500M8 15.500v.01"),
@@ -30,8 +31,8 @@ IKON.update({
     "luring": ("M7 3.500h10v17H7Z", "M10.500 17.500h3"),
 })
 
-VAR_TERANG = dict(logo="#0b2a66", topi="#0b2a66", bg="#f5f8ff", fg="#0b1f44", sub="#5b6b8c", card="#ffffff", pri="#1f5fd1", onpri="#ffffff", a1="#2f6fe0", a2="#ffb627", a3="#cfdfff", a4="#0b2a66", line="#dbe4f5", ok="#178a55", oks="#d8f3e5", err="#d13b3b", errs="#fde3e3")
-VAR_GELAP = dict(VAR_TERANG, logo="#ffffff", topi="#a9c3ff", bg="#0b1428", fg="#e9efff", sub="#96a6c8", card="#14203b", pri="#5b8ff0", onpri="#061230", a1="#6e9cf5", a3="#1f3260", a4="#081a45", line="#263657", ok="#5fd39a", oks="#123527", err="#ff8b84", errs="#3d1d24")
+VAR_TERANG = dict(logo="#0b2a66", topi="#0b2a66", bg="#f5f8ff", fg="#0b1f44", sub="#5b6b8c", card="#ffffff", pri="#1f5fd1", onpri="#ffffff", a1="#2f6fe0", a2="#ffb627", a3="#cfdfff", a4="#0b2a66", line="#dbe4f5", ok="#178a55", oks="#d8f3e5", err="#d13b3b", errs="#fde3e3", laut="#d9e6ff", darat="#aebfe3")
+VAR_GELAP = dict(VAR_TERANG, logo="#ffffff", topi="#a9c3ff", bg="#0b1428", fg="#e9efff", sub="#96a6c8", card="#14203b", pri="#5b8ff0", onpri="#061230", a1="#6e9cf5", a3="#1f3260", a4="#081a45", line="#263657", ok="#5fd39a", oks="#123527", err="#ff8b84", errs="#3d1d24", laut="#12234a", darat="#33497c")
 
 
 def ik(n, s=22, kelas=""):

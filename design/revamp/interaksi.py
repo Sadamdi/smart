@@ -6,6 +6,7 @@ prototipe FigCraft. data-geser sama, tetapi pemicunya seretan.
 
 import mobil
 import web
+from bola import bola
 from dasar import B, art, bulatik, chips, ik, jd, kolom, mini, saklar, tbl
 from mobil import atas, kepala, nav
 
@@ -171,9 +172,26 @@ def cari_hasil():
 # ---------- Jelajah negara ----------
 
 
-def jelajah_ln():
+BERDATA = {"us", "au", "be", "gb", "jp", "fr", "de", "nl", "fi", "hu", "kr", "cn", "sg", "sa", "tr", "tw", "my", "bn", "in", "nz", "ca", "se", "at", "it", "es", "th"}
+PIN_ASIA = [("jp", 9), ("cn", 21), ("sa", 9), ("au", 31), ("bn", 14), ("in", 9)]
+
+
+def bola_negara(ukuran, terbang=False):
+    """Bola dunia, tombol perbesar, dan negara yang sedang di tengah. Saat terbang, busur emas menuju negara yang diketuk."""
+    if terbang:
+        b = bola(ukuran, 132, 24, BERDATA, [("jp", 9)], "jp", ("id", "jp"))
+        ket = f"{bendera('jp', 30)}<div class=isi><b>Menuju Jepang</b><small>9 beasiswa</small></div>"
+    else:
+        b = ke(bola(ukuran, 112, 14, BERDATA, PIN_ASIA), "Bola dunia: terbang", MORF)
+        ket = f"{bendera('jp', 30)}<div class=isi><b>Jepang</b><small>9 beasiswa</small></div>{ik('panah', 18)}"
+    ket = f"<div class=bket>{ket}</div>" if terbang else ke(ket, "Bola dunia: terbang", MORF).replace("<div ", "<div class=bket ", 1)
+    zum = f"<div class=bzum><span>{ik('tambah', 20)}</span><span>{ik('minus', 20)}</span></div>"
+    return f"<div class=bwadah>{b}<div class=bbaris>{ket}{zum}</div></div>"
+
+
+def jelajah_ln(terbang=False):
     return (atas("Jelajah", "simpan", False) + ke(mobil.cari("Cari nama, kampus, atau negara"), "Cari", MORF) + "<div class=tab><span>Dalam negeri</span><span class=on>Luar negeri</span></div>"
-            + f"<div class=jd><b>Negara tujuan</b>{ke('Lihat 22 negara', 'Pilih negara', NAIK, 'color:var(--a1);font-weight:700;font-size:13px')}</div>" + strip() + jd("230 beasiswa", "Tenggat") + "".join(ke(web_baris(b), "Detail") for b in [B[1], JP[0], JP[1]]) + nav(2))
+            + bola_negara(290, terbang) + f"<div class=jd><b>Negara tujuan</b>{ke('Lihat 35 negara', 'Pilih negara', NAIK, 'color:var(--a1);font-weight:700;font-size:13px')}</div>" + strip() + "<div style='height:14px'></div>" + ke(web_baris(JP[0]), "Detail") + nav(2))
 
 
 def pilih_negara():
@@ -271,7 +289,7 @@ def privasi():
 
 
 HP = [
-    ("Mahasiswa", "Cari", cari_buka), ("Mahasiswa", "Cari: hasil", cari_hasil), ("Mahasiswa", "Pilih negara", pilih_negara), ("Mahasiswa", "Jelajah: Jepang", jelajah_jp),
+    ("Mahasiswa", "Cari", cari_buka), ("Mahasiswa", "Cari: hasil", cari_hasil), ("Mahasiswa", "Bola dunia: terbang", lambda: jelajah_ln(True)), ("Mahasiswa", "Pilih negara", pilih_negara), ("Mahasiswa", "Jelajah: Jepang", jelajah_jp),
     ("Mahasiswa", "Panduan 1", tutor1), ("Mahasiswa", "Panduan 2", tutor2), ("Mahasiswa", "Panduan 3", tutor3), ("Mahasiswa", "Kartu: digeser", kartu_geser), ("Mahasiswa", "Kartu: berikutnya", kartu_berikut),
     ("Mahasiswa", "Rekomendasi, daftar", rek_daftar), ("Mahasiswa", "Asisten: mulai", chat_mulai), ("Mahasiswa", "Asisten: sumber", chat_sumber), ("Mahasiswa", "Foto: pilih", foto_pilih), ("Mahasiswa", "Foto: atur", foto_atur),
     ("Mahasiswa", "Akun, dengan foto", lambda: akun(True)), ("Luring", "Luring", luring), ("Luring", "Antrean perubahan", antrean), ("Luring", "Menyinkronkan", menyinkron), ("Luring", "Data berbeda", bentrok_b), ("Luring", "Dua versi", dua_versi),
@@ -303,9 +321,10 @@ def w_palet(teks):
     return dasar + f"<div class=tirai></div><div class='kartu palet'>{kotak}{isi}<div class=pkaki><kbd>Panah</kbd><small>pilih</small><kbd>Enter</kbd><small>buka</small></div></div>"
 
 
-def w_jelajah_ln():
+def w_jelajah_ln(terbang=False):
     petak = "".join((ke(i, "Jelajah: Jepang") if k == "jp" else f"<div>{i}</div>").replace("<div", "<div class=petak", 1) for k, i in [(k, f"{bendera(k, 40)}<div class=isi><b>{n}</b><small>{j} beasiswa</small></div>") for k, n, j in NEGARA])
-    return kop("Jelajah beasiswa", "230 beasiswa luar negeri di 22 negara", wcari()) + "<div class=tab><span>Dalam negeri</span><span class=on>Luar negeri</span></div><div class=petaks>" + petak + f"</div>{jd('Tenggat terdekat', 'Semua 22 negara')}" + kol(web_baris(B[1]) + web_baris(JP[1]) + web_baris(JP[2]), web_baris(JP[0]) + web_baris(B[0]) + web_baris(JP[3]))
+    kanan = f"<div class=jd style='margin-top:0'><b>Mau ke negara mana?</b></div><div class='petaks dua2'>{petak}</div><div class=petakb>{tbl('Semua 35 negara', None, 'dua', True)}</div>"
+    return kop("Jelajah beasiswa", "Putar bola dunia, lalu klik negara tujuanmu", wcari()) + f"<div class=tab><span>Dalam negeri</span><span class=on>Luar negeri</span></div><div class=bweb>{bola_negara(440, terbang)}<div class=isi>{kanan}</div></div>"
 
 
 def w_jelajah_jp():
@@ -393,7 +412,7 @@ def u(menu, fn):
 
 
 W = [
-    ("Mahasiswa", "Cari", lambda: w_palet("")), ("Mahasiswa", "Cari: hasil", lambda: w_palet("jepang")), ("Mahasiswa", "Jelajah: Jepang", u("Jelajah", w_jelajah_jp)),
+    ("Mahasiswa", "Cari", lambda: w_palet("")), ("Mahasiswa", "Cari: hasil", lambda: w_palet("jepang")), ("Mahasiswa", "Bola dunia: terbang", u("Jelajah", lambda: w_jelajah_ln(True))), ("Mahasiswa", "Jelajah: Jepang", u("Jelajah", w_jelajah_jp)),
     ("Mahasiswa", "Panduan kartu", w_panduan), ("Mahasiswa", "Kartu: digeser", u("Rekomendasi", w_geser)), ("Mahasiswa", "Kartu: berikutnya", u("Rekomendasi", w_berikut)), ("Mahasiswa", "Rekomendasi, daftar", u("Rekomendasi", w_daftar)),
     ("Mahasiswa", "Asisten: mulai", u("Asisten", w_mulai)), ("Mahasiswa", "Asisten: sumber", w_sumber), ("Mahasiswa", "Foto profil", w_foto), ("Luring", "Luring", u("Beranda", w_luring)), ("Luring", "Dua versi", w_versi), ("Luring", "Tersinkron", u("Beranda", w_sinkron)), ("Luring", "Privasi", u("Pengaturan", w_privasi)),
 ]
@@ -428,6 +447,11 @@ CSS = """
 .versi{flex:1}.versi b{display:block;font-size:30px;margin:6px 0}
 kbd{font-family:Inter;font-size:11px;font-weight:600;color:var(--sub);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:3px 7px;white-space:nowrap}
 .wc{width:360px;height:46px}.palet{position:absolute;left:320px;top:70px;width:640px}.palet .mini,.palet .brs{background:var(--bg);box-shadow:none;margin:10px 0 0}.palet .ngc{background:var(--bg)}.pkaki{display:flex;gap:8px;align-items:center;margin-top:14px}
+.bwadah{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:12px}.bola{position:relative}.bola svg{display:block}
+.pin{position:absolute;min-width:28px;height:28px;border-radius:14px;background:var(--card);color:var(--fg);border:2px solid var(--pri);font-size:12px;line-height:24px;text-align:center}
+.bbaris{display:flex;gap:8px;align-items:center;width:100%;margin-top:10px}.bzum{display:flex;gap:8px}.bzum span{width:48px;height:48px;border-radius:14px;background:var(--card);color:var(--pri);display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+.bket{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 14px;flex:1}.bket b{font-size:14px}
+.bweb{display:flex;gap:28px;align-items:flex-start;margin-top:6px}.bweb .bwadah{width:480px;flex:none}.dua2{margin-top:0}.dua2 .petak{width:210px}.petakb{margin-top:10px;width:430px}
 .petaks{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.petak{width:188px;display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:12px}.petak b{font-size:13px}
 .wtpk{height:460px;width:760px;margin:4px auto 0}.wtpk .muka{width:760px;height:380px;top:76px;display:flex;gap:24px;padding:20px}.wtpk .gbr2{width:270px;height:340px;margin:0;flex:none}.wtpk .muka h1{font-size:27px;margin-top:4px}.wtpk .bel{padding:11px 24px}.wtpk .bel b,.wtpk .bel span{font-size:14px}.wtpk .b1{top:38px}
 .wtbs{display:flex;gap:18px;justify-content:center;margin-top:14px}.wtb{text-align:center}.wtb .btn{display:flex;margin-bottom:8px;min-width:150px}
@@ -444,15 +468,15 @@ def pasang(daftar, ganti, tambahan):
 NAV_HP = {"Beranda": "Beranda", "Rekomendasi": "Panduan 1", "Jelajah": "Jelajah luar negeri", "Asisten": "Asisten: mulai"}
 NAV_WEB = {"Beranda": "Beranda", "Rekomendasi": "Panduan kartu", "Jelajah": "Jelajah luar negeri", "Asisten": "Asisten: mulai", "Profil": "Foto profil", "Pengaturan": "Privasi"}
 # berpindah sendiri sesudah sekian milidetik
-OTOMATIS = {("mobile", "Menyinkronkan"): ("Data berbeda", 1800), ("mobile", "Layar pembuka"): ("Mulai 1", 1400), ("web", "Layar pembuka"): ("Daftar", 1400)}
+OTOMATIS = {("mobile", "Menyinkronkan"): ("Data berbeda", 1800), ("mobile", "Layar pembuka"): ("Mulai 1", 1400), ("mobile", "Bola dunia: terbang"): ("Jelajah: Jepang", 750), ("web", "Bola dunia: terbang"): ("Jelajah: Jepang", 750), ("web", "Layar pembuka"): ("Daftar", 1400)}
 
 ALUR = [
     ("Cari dari Beranda", "Kotak cari melebar dari tempatnya menjadi halaman Cari, bukan melompat ke halaman lain. Kembali membuatnya mengecil lagi",
      [("Beranda", "Ketuk kotak cari"), ("Cari", "Kotak naik 320 ms, papan ketik terbuka"), ("Cari: hasil", "Hasil muncul saat mengetik"), ("Jelajah: Jepang", "Ketuk negara atau beasiswa")],
      [("Beranda", "Klik kotak cari atau Ctrl K"), ("Cari", "Panel melayang, halaman tetap di belakang"), ("Cari: hasil", "Pilih dengan panah dan Enter"), ("Jelajah: Jepang", "Hasil terbuka")]),
     ("Negara tujuan", "Semua negara di basis data beserta bendera dan jumlah beasiswanya",
-     [("Jelajah luar negeri", "Geser bendera atau lihat semua"), ("Pilih negara", "Lembar naik dari bawah"), ("Jelajah: Jepang", "Saringan aktif, tekan silang untuk kembali")],
-     [("Jelajah luar negeri", "Klik petak negara"), ("Jelajah: Jepang", "Tekan Semua negara untuk kembali")]),
+     [("Jelajah luar negeri", "Putar bola dunia, ketuk angka negaranya"), ("Bola dunia: terbang", "Bola berputar, busur emas dari Indonesia, 650 ms"), ("Pilih negara", "Atau pilih dari daftar"), ("Jelajah: Jepang", "Saringan aktif, tekan silang untuk kembali")],
+     [("Jelajah luar negeri", "Seret bola dunia, klik negara atau petaknya"), ("Bola dunia: terbang", "Bola berputar ke negara itu, 650 ms"), ("Jelajah: Jepang", "Tekan Semua negara untuk kembali")]),
     ("Kartu yang bisa digeser", "Kartu tampak bertumpuk. Panduan muncul sekali saat pertama dibuka dan bisa dibuka lagi dari menu",
      [("Panduan 1", "Jari bergerak ke kanan dua kali"), ("Panduan 2", "Jari bergerak ke kiri"), ("Panduan 3", "Tombol tampilan disorot"), ("Rekomendasi, kartu", "Seret kartu"), ("Kartu: digeser", "Miring mengikuti jari, cap Simpan muncul"), ("Kartu: berikutnya", "Kartu di belakang naik, bisa diurungkan"), ("Rekomendasi, daftar", "Tekan Daftar")],
      [("Panduan kartu", "Muncul sekali"), ("Rekomendasi", "Seret atau pakai papan ketik"), ("Kartu: digeser", "Miring mengikuti tetikus"), ("Kartu: berikutnya", "Kartu di belakang naik"), ("Rekomendasi, daftar", "Tekan Daftar")]),
