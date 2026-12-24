@@ -36,6 +36,7 @@ class IsiBeranda extends StatefulWidget {
     required this.pesanLengkapi,
     this.tambahan = const [],
     this.segarkanTambahan,
+    this.spanduk,
   });
 
   final String nama;
@@ -54,6 +55,9 @@ class IsiBeranda extends StatefulWidget {
 
   /// Dimuat ulang bersama data beranda saat layar ditarik.
   final Future<void> Function()? segarkanTambahan;
+
+  /// Menggantikan ajakan melengkapi profil.
+  final Widget? spanduk;
 
   @override
   State<IsiBeranda> createState() => _IsiBerandaState();
@@ -102,7 +106,9 @@ class _IsiBerandaState extends State<IsiBeranda> {
               ),
             ),
             const SizedBox(height: 14),
-            if (kurang.isNotEmpty)
+            if (widget.spanduk case final spanduk?)
+              spanduk
+            else if (kurang.isNotEmpty)
               Spanduk(
                 judul: kurang.length == 1
                     ? 'Satu data lagi'
