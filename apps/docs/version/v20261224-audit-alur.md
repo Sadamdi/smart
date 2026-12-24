@@ -1,0 +1,73 @@
+# Audit alur setiap peran, kode akses, dan perapian layar
+
+| Atribut | Nilai |
+| --- | --- |
+| **Versi** | v1.24.0 |
+| **Tanggal** | 2026-12-24 |
+| **Status** | In Progress |
+| **Author** | Tim SMART |
+| **Sumber bisnis** | Arahan pengguna 24 Desember 2026; FR-SM-04, 05, 06, 14; `design/revamp/akses.py` |
+| **Tipe** | Feature / Fix / Migration |
+| **Module** | backend, web, mobile, design, docs |
+| **Branch** | `adam/audit-alur` |
+| **PR / Commit** | Diisi saat PR dibuat |
+| **Last Updated** | 2026-12-24 |
+
+## 1. Tujuan
+
+Mencoba setiap alur di setiap peran dari awal sampai akhir, memperbaiki yang rusak atau membingungkan, dan menambah alur yang belum ada beserta desainnya. Daftar hasilnya ada di `apps/docs/flows/DAFTAR-ALUR-PER-PERAN.md`.
+
+## 2. Ringkasan
+
+- Dokumen: foto dan PDF pindaian terbaca, alasan gagal ditampilkan, ada Baca ulang, Koreksi, dan Isi manual, jenis Transkrip nilai ditambahkan, dan profil dosen ikut terisi.
+- Data dosen: templat Excel dan CSV yang tidak merusak angka nol di depan, pratinjau menandai baris baru dan baris yang diperbarui, tambah dan ubah satu dosen, serta unduh semua data.
+- Admin instansi: selain mengajukan diri, admin sistem dapat mengundang dan mencabut admin instansi.
+- Lupa kata sandi: pengguna meminta kode, admin sistem membuatnya, pemilik akun membuat kata sandi sendiri.
+- Admin sistem dapat menambah beasiswa sendiri di web. Isian syarat memakai kolom biasa, bukan JSON.
+- HP: ganti kata sandi dan ganti email tersedia di Pengaturan.
+- Web: kotak bawaan peramban diganti lembar SMART, dan Hapus riwayat di Asisten meminta konfirmasi. Ruang penyimpanan dokumen terlihat.
+- Perubahan yang merusak: tidak. Migrasi 0021 hanya menambah tabel dan satu jenis dokumen.
+
+## 3. Rencana
+
+- [x] Backend, web, dan mobile
+- [x] Desain FigCraft dengan alur baru
+- [x] Migrasi 0021, diuji naik dan turun di basis data uji
+- [ ] Digabung ke `testing`
+- [ ] Dirilis bersama v1.24.0
+
+| Risiko | Dampak | Mitigasi |
+| --- | --- | --- |
+| Kode jatuh ke orang lain | Akun diambil alih | Kode dikirim hanya ke email akun, sekali pakai, berbatas waktu, dan hanya sidiknya yang disimpan |
+| Admin lambat menjawab lupa kata sandi | Pengguna menunggu | Jumlah permintaan tampil di beranda admin; email otomatis dapat dipasang bila SMTP tersedia |
+
+## 4. File yang diubah
+
+| File | Tipe | Ringkasan |
+| --- | --- | --- |
+| `apps/backend/app/services/akses.py`, `app/api/v1/akses.py` | Baru | Kode akses |
+| `apps/backend/app/services/dokumen.py` | Ubah | Pembacaan, alasan gagal, penerapan ke profil |
+| `apps/backend/app/services/dosen_instansi.py`, `berkas_tabel.py` | Ubah | Templat, ekspor, dan satu dosen |
+| `apps/backend/migrations/versions/0021_kode_akses.py` | Migrasi | Tabel `kode_akses`, jenis `transkrip` |
+| `apps/web/src/components/KelolaAkses.tsx`, `IsianBeasiswa.tsx`, `LembarYakin.tsx` | Baru | Kelola akses, isian beasiswa, konfirmasi |
+| `apps/mobile/lib/features/admin/presentation/kelola_akses.dart` | Baru | Tab Instansi dan Lupa sandi |
+| `apps/mobile/lib/features/pengaturan/presentation/keamanan_page.dart` | Baru | Email dan kata sandi |
+| `design/revamp/akses.py` | Baru | Layar dan alur baru di FigCraft |
+
+## 5. Sebelum dan sesudah
+
+| Aspek | Sebelum | Sesudah |
+| --- | --- | --- |
+| Lupa kata sandi | Tidak ada jalan keluar | Kode sekali pakai lewat admin |
+| Admin instansi | Hanya mengajukan diri | Mengajukan diri atau diundang; dapat dicabut |
+| Dokumen gagal dibaca | Hanya tertulis gagal | Sebabnya tampil beserta tindakan berikutnya |
+| Beasiswa di luar pemantau | Tidak dapat ditambah dari layar | Halaman Tambah beasiswa |
+| Hapus riwayat Asisten di web | Langsung menghapus | Meminta konfirmasi |
+
+## 6. Verifikasi
+
+Hasil akhir diisi setelah seluruh pemeriksaan dijalankan pada kode terakhir.
+
+## 7. Cara mundur
+
+Kembalikan kode ke rilis sebelumnya, lalu `alembic downgrade 0020`. Tabel `kode_akses` dihapus dan dokumen berjenis `transkrip` menjadi `cv`; berkasnya tidak hilang.

@@ -190,6 +190,20 @@ Berkas dokumen dan foto profil disimpan terenkripsi di luar basis data; `penggun
 
 `beasiswa.situs_penyelenggara` menyimpan domain resmi penyelenggara untuk logo.
 
+## Kode akses (migrasi 0021, 24 Desember 2026)
+
+Tabel `kode_akses` menyimpan undangan admin instansi dan permintaan atur ulang kata sandi.
+
+| Kolom | Isi |
+| --- | --- |
+| `jenis` | `undangan_admin_instansi` atau `atur_ulang_sandi` |
+| `email`, `email_sidik` | Email terenkripsi dan sidiknya untuk pencarian |
+| `kode_sidik` | Sidik HMAC kode, unik. Kosong selama permintaan belum dijawab admin |
+| `instansi_id`, `pengguna_id`, `dibuat_oleh` | Acuan ke instansi, pemilik akun, dan admin yang membuatnya |
+| `kedaluwarsa_pada`, `dipakai_pada`, `dicabut_pada` | Menentukan status kode |
+
+Migrasi yang sama menambah jenis dokumen `transkrip`. Jumlah tabel sekarang 22.
+
 ## Aturan migrasi
 
 1. Semua perubahan skema lewat Alembic; jangan mengubah basis data dengan tangan.

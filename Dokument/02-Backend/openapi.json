@@ -247,6 +247,406 @@
     ]
    }
   },
+  "/api/v1/auth/ganti-email": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Ganti email akun dengan konfirmasi kata sandi; token lama dicabut dan token baru dikembalikan",
+    "operationId": "ganti_email_api_v1_auth_ganti_email_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GantiEmailIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_TokenOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/kode/periksa": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Isi kode akses: untuk siapa dan sampai kapan",
+    "operationId": "periksa_api_v1_auth_kode_periksa_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__schemas__akses__KodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_PeriksaKodeOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/undangan/daftar": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Terima undangan admin instansi dengan akun baru",
+    "operationId": "terima_baru_api_v1_auth_undangan_daftar_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TerimaUndanganIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_TokenOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/undangan/terima": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Terima undangan admin instansi dengan akun yang sedang masuk",
+    "operationId": "terima_masuk_api_v1_auth_undangan_terima_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__schemas__akses__KodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/lupa-sandi": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Minta kode atur ulang kata sandi (jawaban selalu sama)",
+    "operationId": "lupa_sandi_api_v1_auth_lupa_sandi_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/atur-ulang-sandi": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Buat kata sandi baru dengan kode; semua sesi lama berakhir",
+    "operationId": "atur_ulang_api_v1_auth_atur_ulang_sandi_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AturUlangSandiIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_TokenOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/dua-langkah/status": {
+   "get": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Status verifikasi dua langkah sesi ini",
+    "operationId": "status_api_v1_auth_dua_langkah_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_StatusDuaLangkahOut_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/dua-langkah/mulai": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Buat rahasia TOTP baru (admin sistem)",
+    "operationId": "mulai_api_v1_auth_dua_langkah_mulai_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_MulaiDuaLangkahOut_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/dua-langkah/aktifkan": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Aktifkan dengan kode pertama; token baru dikembalikan",
+    "operationId": "aktifkan_api_v1_auth_dua_langkah_aktifkan_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__schemas__dua_langkah__KodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_TokenOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/dua-langkah/verifikasi": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Verifikasi sesi dengan kode; token baru dikembalikan",
+    "operationId": "verifikasi_api_v1_auth_dua_langkah_verifikasi_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__schemas__dua_langkah__KodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_TokenOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/me": {
    "get": {
     "tags": [
@@ -389,6 +789,93 @@
     ]
    }
   },
+  "/api/v1/me/foto": {
+   "get": {
+    "tags": [
+     "akun dan profil"
+    ],
+    "summary": "Foto profil milik sendiri",
+    "operationId": "ambil_foto_api_v1_me_foto_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "akun dan profil"
+    ],
+    "summary": "Pasang foto profil (JPG, PNG, atau WebP, maksimal 5 MB)",
+    "operationId": "pasang_foto_api_v1_me_foto_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_pasang_foto_api_v1_me_foto_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_PenggunaOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "akun dan profil"
+    ],
+    "summary": "Hapus foto profil",
+    "operationId": "hapus_foto_api_v1_me_foto_delete",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_PenggunaOut_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/me/ekspor": {
    "get": {
     "tags": [
@@ -413,6 +900,124 @@
       "HTTPBearer": []
      }
     ]
+   }
+  },
+  "/api/v1/me/dosen": {
+   "get": {
+    "tags": [
+     "dosen"
+    ],
+    "summary": "Profil akademik dosen (null bila belum diisi)",
+    "operationId": "ambil_api_v1_me_dosen_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Union_ProfilDosenOut__NoneType__"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "dosen"
+    ],
+    "summary": "Isi atau ubah profil akademik dosen",
+    "operationId": "simpan_api_v1_me_dosen_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfilDosenIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_ProfilDosenOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/dosen/publikasi": {
+   "post": {
+    "tags": [
+     "dosen"
+    ],
+    "summary": "Ambil ringkasan publikasi dari OpenAlex memakai ORCID atau ID OpenAlex",
+    "operationId": "segarkan_publikasi_api_v1_me_dosen_publikasi_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_ProfilDosenOut_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/referensi/wilayah": {
+   "get": {
+    "tags": [
+     "referensi"
+    ],
+    "summary": "Daftar negara dan provinsi Indonesia untuk pilihan domisili",
+    "description": "Tanpa autentikasi (data tetap). Kota diisi bebas oleh pengguna; provinsi hanya berlaku bila negara Indonesia.",
+    "operationId": "daftar_wilayah_api_v1_referensi_wilayah_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_ReferensiWilayahOut_"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/beasiswa": {
@@ -442,10 +1047,10 @@
          "type": "null"
         }
        ],
-       "description": "Cari pada nama atau penyelenggara",
+       "description": "Cari pada nama, penyelenggara, atau negara",
        "title": "Q"
       },
-      "description": "Cari pada nama atau penyelenggara"
+      "description": "Cari pada nama, penyelenggara, atau negara"
      },
      {
       "name": "jenjang",
@@ -455,7 +1060,7 @@
        "anyOf": [
         {
          "type": "string",
-         "pattern": "^(D3|D4|S1|S2|S3)$"
+         "pattern": "^(D3|D4|S1|S2|S3|pascadoktoral)$"
         },
         {
          "type": "null"
@@ -480,6 +1085,28 @@
        ],
        "title": "Negara"
       }
+     },
+     {
+      "name": "wilayah",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "dalam",
+          "luar"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "dalam atau luar negeri",
+       "title": "Wilayah"
+      },
+      "description": "dalam atau luar negeri"
      },
      {
       "name": "kursor",
@@ -517,7 +1144,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Amplop_list_BeasiswaRingkas__"
+         "$ref": "#/components/schemas/Amplop_list_BeasiswaKartu__"
         }
        }
       }
@@ -533,6 +1160,85 @@
       }
      }
     }
+   }
+  },
+  "/api/v1/beasiswa/sinkron": {
+   "get": {
+    "tags": [
+     "beasiswa"
+    ],
+    "summary": "Paket data beasiswa untuk mode luring",
+    "description": "Dengan ETag: perangkat yang datanya masih sama menerima 304 tanpa mengunduh ulang seluruh paket.",
+    "operationId": "sinkron_api_v1_beasiswa_sinkron_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "if-none-match",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-None-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/beasiswa/negara": {
+   "get": {
+    "tags": [
+     "beasiswa"
+    ],
+    "summary": "Negara yang punya beasiswa terbit beserta jumlahnya",
+    "operationId": "negara_tersedia_api_v1_beasiswa_negara_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_NegaraOut__"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/v1/beasiswa/{beasiswa_id}": {
@@ -616,6 +1322,91 @@
        ],
        "title": "Kategori"
       }
+     },
+     {
+      "name": "wilayah",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "dalam",
+          "luar"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "dalam atau luar negeri",
+       "title": "Wilayah"
+      },
+      "description": "dalam atau luar negeri"
+     },
+     {
+      "name": "batas",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 200,
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ambil hanya sekian teratas (Beranda memakai 1)",
+       "title": "Batas"
+      },
+      "description": "Ambil hanya sekian teratas (Beranda memakai 1)"
+     },
+     {
+      "name": "urut",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "peluang",
+        "tenggat",
+        "kecocokan"
+       ],
+       "type": "string",
+       "description": "kecocokan, tenggat (sesuai lalu terdekat), peluang",
+       "default": "kecocokan",
+       "title": "Urut"
+      },
+      "description": "kecocokan, tenggat (sesuai lalu terdekat), peluang"
+     },
+     {
+      "name": "min_peluang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 90,
+       "minimum": 0,
+       "description": "Hanya yang estimasi peluangnya minimal sekian persen",
+       "default": 0,
+       "title": "Min Peluang"
+      },
+      "description": "Hanya yang estimasi peluangnya minimal sekian persen"
+     },
+     {
+      "name": "tanpa_dilewati",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "Buang yang sudah dilewati di kartu",
+       "default": false,
+       "title": "Tanpa Dilewati"
+      },
+      "description": "Buang yang sudah dilewati di kartu"
      }
     ],
     "responses": {
@@ -649,6 +1440,33 @@
     ],
     "summary": "Jumlah rekomendasi per kategori",
     "operationId": "ringkasan_api_v1_rekomendasi_ringkasan_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "wilayah",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "dalam",
+          "luar"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Wilayah"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -659,13 +1477,18 @@
         }
        }
       }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
      }
-    },
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ]
+    }
    }
   },
   "/api/v1/rekomendasi/hitung-ulang": {
@@ -723,7 +1546,7 @@
     "tags": [
      "dokumen"
     ],
-    "summary": "Unggah dokumen (maksimal 5 MB)",
+    "summary": "Unggah dokumen (maksimal 10 MB, disimpan di server)",
     "operationId": "unggah_api_v1_me_dokumen_post",
     "requestBody": {
      "content": {
@@ -752,6 +1575,58 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/dokumen/penyimpanan": {
+   "get": {
+    "tags": [
+     "dokumen"
+    ],
+    "summary": "Pemakaian ruang dokumen",
+    "operationId": "penyimpanan_api_v1_me_dokumen_penyimpanan_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_PenyimpananOut_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/dokumen/penyimpanan/bersihkan": {
+   "post": {
+    "tags": [
+     "dokumen"
+    ],
+    "summary": "Bersihkan lampiran chat dan memori yang tak terpakai",
+    "operationId": "bersihkan_api_v1_me_dokumen_penyimpanan_bersihkan_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_dict_"
         }
        }
       }
@@ -858,6 +1733,47 @@
     }
    }
   },
+  "/api/v1/me/dokumen/{dokumen_id}/berkas": {
+   "get": {
+    "tags": [
+     "dokumen"
+    ],
+    "summary": "Unduh atau lihat berkas asli",
+    "operationId": "berkas_asli_api_v1_me_dokumen__dokumen_id__berkas_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dokumen_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dokumen Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/me/dokumen/{dokumen_id}/hasil-baca": {
    "put": {
     "tags": [
@@ -892,6 +1808,54 @@
       }
      }
     },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_DokumenOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/dokumen/{dokumen_id}/baca-ulang": {
+   "post": {
+    "tags": [
+     "dokumen"
+    ],
+    "summary": "Baca lagi berkas yang tersimpan di server",
+    "operationId": "baca_ulang_api_v1_me_dokumen__dokumen_id__baca_ulang_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dokumen_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dokumen Id"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -1068,6 +2032,80 @@
       }
      }
     }
+   }
+  },
+  "/api/v1/beasiswa/{beasiswa_id}/interaksi/lewati": {
+   "delete": {
+    "tags": [
+     "interaksi dan kalender"
+    ],
+    "summary": "Urungkan lewati",
+    "operationId": "urungkan_lewati_api_v1_beasiswa__beasiswa_id__interaksi_lewati_delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "beasiswa_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Beasiswa Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/lewati": {
+   "delete": {
+    "tags": [
+     "interaksi dan kalender"
+    ],
+    "summary": "Munculkan lagi semua kartu yang dilewati",
+    "operationId": "batal_lewati_api_v1_me_lewati_delete",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/v1/me/tersimpan": {
@@ -1574,6 +2612,51 @@
     ]
    }
   },
+  "/api/v1/chat/stream": {
+   "post": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Kirim pesan dan terima jawaban per potongan (SSE)",
+    "description": "Peristiwa: `token` ({t}), `selesai` (ChatOut), atau `galat` ({pesan}). Klien yang memutus koneksi membatalkan\njawaban; jawaban yang dibatalkan tidak disimpan ke riwayat.",
+    "operationId": "kirim_stream_api_v1_chat_stream_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChatIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/chat/riwayat": {
    "get": {
     "tags": [
@@ -1581,6 +2664,30 @@
     ],
     "summary": "Riwayat percakapan",
     "operationId": "riwayat_api_v1_chat_riwayat_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "sesi_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sesi Id"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -1588,6 +2695,599 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/Amplop_list_ChatOut__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Hapus riwayat percakapan",
+    "operationId": "hapus_api_v1_chat_riwayat_delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/chat/sesi": {
+   "get": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Daftar sesi chat (terbaru dahulu)",
+    "operationId": "daftar_sesi_api_v1_chat_sesi_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_SesiOut__"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Mulai sesi chat baru",
+    "operationId": "buat_sesi_api_v1_chat_sesi_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SesiBaruIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_SesiOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/chat/sesi/{sesi_id}": {
+   "patch": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Ubah judul sesi",
+    "operationId": "ubah_sesi_api_v1_chat_sesi__sesi_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "sesi_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Sesi Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SesiUbahIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_SesiOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Hapus sesi beserta isinya",
+    "operationId": "hapus_sesi_api_v1_chat_sesi__sesi_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "sesi_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Sesi Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/chat/saran": {
+   "get": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Saran pertanyaan lanjutan dari model",
+    "operationId": "saran_api_v1_chat_saran_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "sesi_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sesi Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_str__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/chat/statistik": {
+   "get": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Statistik isi dan pemakaian chatbot",
+    "operationId": "statistik_api_v1_chat_statistik_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_StatistikChatOut_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/chat/ekspor": {
+   "get": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Cadangan riwayat percakapan (JSON)",
+    "operationId": "ekspor_api_v1_chat_ekspor_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_ButirRiwayat__"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/chat/catat-lokal": {
+   "post": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Simpan percakapan yang dijawab model di ponsel dan pelajari memorinya",
+    "description": "Percakapan yang dijawab model di ponsel disalin ke riwayat server (aman diulang: butir yang sama dilewati) dan\npesan pengguna dipelajari untuk memori seperti pada jawaban server.",
+    "operationId": "catat_lokal_api_v1_chat_catat_lokal_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CatatLokalIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_dict_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/chat/impor": {
+   "post": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Pulihkan riwayat dari cadangan",
+    "operationId": "impor_api_v1_chat_impor_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ImporIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_dict_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/chat/riwayat/{percakapan_id}": {
+   "delete": {
+    "tags": [
+     "chatbot"
+    ],
+    "summary": "Hapus satu percakapan",
+    "operationId": "hapus_satu_api_v1_chat_riwayat__percakapan_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "percakapan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Percakapan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/memori/statistik": {
+   "get": {
+    "tags": [
+     "memori"
+    ],
+    "summary": "Ringkasan memori dan beban tambahannya",
+    "operationId": "statistik_api_v1_me_memori_statistik_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_StatistikOut_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/memori/pengaturan": {
+   "put": {
+    "tags": [
+     "memori"
+    ],
+    "summary": "Saklar utama memori (hidup atau mati)",
+    "operationId": "atur_api_v1_me_memori_pengaturan_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__api__v1__memori__PengaturanIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_StatistikOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/memori": {
+   "get": {
+    "tags": [
+     "memori"
+    ],
+    "summary": "Memori tentang pengguna (dari dokumen dan percakapan)",
+    "operationId": "daftar_api_v1_me_memori_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_MemoriOut__"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "memori"
+    ],
+    "summary": "Tambah butir memori manual",
+    "operationId": "tambah_api_v1_me_memori_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MemoriIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -1601,10 +3301,10 @@
    },
    "delete": {
     "tags": [
-     "chatbot"
+     "memori"
     ],
-    "summary": "Hapus riwayat percakapan",
-    "operationId": "hapus_api_v1_chat_riwayat_delete",
+    "summary": "Hapus seluruh memori",
+    "operationId": "hapus_semua_api_v1_me_memori_delete",
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -1622,6 +3322,110 @@
       "HTTPBearer": []
      }
     ]
+   }
+  },
+  "/api/v1/me/memori/{memori_id}": {
+   "patch": {
+    "tags": [
+     "memori"
+    ],
+    "summary": "Ubah isi atau hidupkan dan matikan satu butir",
+    "operationId": "ubah_api_v1_me_memori__memori_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "memori_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Memori Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UbahIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_MemoriOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "memori"
+    ],
+    "summary": "Hapus satu butir memori",
+    "operationId": "hapus_api_v1_me_memori__memori_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "memori_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Memori Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/admin/antrean-validasi": {
@@ -1761,6 +3565,54 @@
     ],
     "summary": "Terbitkan beasiswa",
     "operationId": "terbitkan_api_v1_admin_beasiswa__beasiswa_id__terbitkan_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "beasiswa_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Beasiswa Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_DetailAdmin_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/beasiswa/{beasiswa_id}/validasi-ai": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Validasi ulang satu beasiswa dengan AI (membaca laman resmi lalu menerbitkan bila terbukti)",
+    "operationId": "validasi_ai_satu_api_v1_admin_beasiswa__beasiswa_id__validasi_ai_post",
     "security": [
      {
       "HTTPBearer": []
@@ -2059,6 +3911,961 @@
      }
     ]
    }
+  },
+  "/api/v1/admin/pengaturan": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Pengaturan sistem (saklar validasi AI)",
+    "operationId": "pengaturan_api_v1_admin_pengaturan_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_PengaturanIn_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Nyalakan atau matikan validasi otomatis oleh AI",
+    "operationId": "ubah_pengaturan_api_v1_admin_pengaturan_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__api__v1__admin__PengaturanIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_PengaturanIn_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/validasi-ai/jalankan": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Validasi AI sekarang untuk beasiswa menunggu (sekali per beasiswa)",
+    "operationId": "validasi_ai_sekarang_api_v1_admin_validasi_ai_jalankan_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_dict_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/sumber/{sumber_id}/pantau": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Pantau sumber sekarang (AI membaca laman resmi)",
+    "operationId": "pantau_api_v1_admin_sumber__sumber_id__pantau_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "sumber_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Sumber Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_dict_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/instansi": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Instansi beserta admin, jumlah dosen, dan undangannya",
+    "operationId": "kelola_instansi_api_v1_admin_instansi_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_InstansiKelolaOut__"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/instansi/undangan": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Undang admin instansi; kode hanya tampil sekali",
+    "operationId": "undang_api_v1_admin_instansi_undangan_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UndanganIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_KodeBaruOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/instansi/admin/{pengguna_id}/cabut": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Cabut peran admin instansi",
+    "operationId": "cabut_admin_api_v1_admin_instansi_admin__pengguna_id__cabut_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "pengguna_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Pengguna Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CabutAdminIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/lupa-sandi": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Permintaan atur ulang kata sandi yang belum selesai",
+    "operationId": "daftar_lupa_sandi_api_v1_admin_lupa_sandi_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_KodeOut__"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/lupa-sandi/{kode_id}/terbitkan": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Terbitkan kode untuk dikirim ke email pemilik akun",
+    "operationId": "terbitkan_api_v1_admin_lupa_sandi__kode_id__terbitkan_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "kode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Kode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_KodeBaruOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/kode-akses/{kode_id}": {
+   "delete": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Cabut undangan atau permintaan kata sandi",
+    "operationId": "cabut_api_v1_admin_kode_akses__kode_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "kode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Kode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/instansi/pengajuan": {
+   "post": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Ajukan diri sebagai admin instansi",
+    "operationId": "ajukan_api_v1_instansi_pengajuan_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PengajuanIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_PengajuanOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/instansi/pengajuan/saya": {
+   "get": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Pengajuan admin instansi terakhir milik saya",
+    "operationId": "milik_saya_api_v1_instansi_pengajuan_saya_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Union_PengajuanOut__NoneType__"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/instansi/ringkasan": {
+   "get": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Ringkasan data dosen instansi saya",
+    "operationId": "ringkasan_api_v1_instansi_ringkasan_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_RingkasanInstansiOut_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/instansi/dosen": {
+   "get": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Daftar dosen instansi saya",
+    "operationId": "daftar_dosen_api_v1_instansi_dosen_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cari",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cari"
+      }
+     },
+     {
+      "name": "halaman",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 10000,
+       "minimum": 1,
+       "default": 1,
+       "title": "Halaman"
+      }
+     },
+     {
+      "name": "per_halaman",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 25,
+       "title": "Per Halaman"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_HalamanDosenOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Tambah satu dosen",
+    "operationId": "tambah_dosen_api_v1_instansi_dosen_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DosenInstansiIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_DosenInstansiOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/instansi/dosen/templat": {
+   "get": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Templat unggah massal data dosen (CSV atau XLSX)",
+    "operationId": "templat_api_v1_instansi_dosen_templat_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "bentuk",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "csv",
+        "xlsx"
+       ],
+       "type": "string",
+       "default": "csv",
+       "title": "Bentuk"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/instansi/dosen/ekspor": {
+   "get": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Unduh semua data dosen instansi saya (XLSX)",
+    "operationId": "ekspor_api_v1_instansi_dosen_ekspor_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/instansi/dosen/{dosen_id}": {
+   "put": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Ubah satu dosen",
+    "operationId": "ubah_dosen_api_v1_instansi_dosen__dosen_id__put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dosen_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dosen Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DosenInstansiIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_DosenInstansiOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Hapus satu data dosen instansi saya",
+    "operationId": "hapus_dosen_api_v1_instansi_dosen__dosen_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dosen_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dosen Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/instansi/dosen/unggah": {
+   "post": {
+    "tags": [
+     "instansi"
+    ],
+    "summary": "Pratinjau atau simpan unggahan massal CSV atau XLSX (maksimal 2 MB)",
+    "operationId": "unggah_dosen_api_v1_instansi_dosen_unggah_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "simpan",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Simpan"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_unggah_dosen_api_v1_instansi_dosen_unggah_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_HasilUnggahOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/pengajuan-peran": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Daftar pengajuan peran",
+    "operationId": "daftar_api_v1_admin_pengajuan_peran_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "menunggu",
+        "disetujui",
+        "ditolak",
+        "semua"
+       ],
+       "type": "string",
+       "default": "menunggu",
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_PengajuanOut__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/pengajuan-peran/{pengajuan_id}/putuskan": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Setujui atau tolak pengajuan",
+    "operationId": "putuskan_api_v1_admin_pengajuan_peran__pengajuan_id__putuskan_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "pengajuan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Pengajuan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KeputusanIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_PengajuanOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -2069,7 +4876,8 @@
       "type": "string",
       "enum": [
        "tenggat",
-       "tugas"
+       "tugas",
+       "rekomendasi"
       ],
       "title": "Jenis"
      },
@@ -2090,6 +4898,17 @@
      "selesai": {
       "type": "boolean",
       "title": "Selesai"
+     },
+     "kategori": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kategori"
      }
     },
     "type": "object",
@@ -2101,6 +4920,30 @@
      "selesai"
     ],
     "title": "AcaraOut"
+   },
+   "AdminInstansiRingkas": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "nama": {
+      "type": "string",
+      "title": "Nama"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nama",
+     "email"
+    ],
+    "title": "AdminInstansiRingkas"
    },
    "Amplop_BeasiswaDetail_": {
     "properties": {
@@ -2237,6 +5080,60 @@
     ],
     "title": "Amplop[DokumenOut]"
    },
+   "Amplop_DosenInstansiOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/DosenInstansiOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[DosenInstansiOut]"
+   },
+   "Amplop_HalamanDosenOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/HalamanDosenOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[HalamanDosenOut]"
+   },
    "Amplop_HasilDaftar_": {
     "properties": {
      "success": {
@@ -2263,6 +5160,33 @@
      "data"
     ],
     "title": "Amplop[HasilDaftar]"
+   },
+   "Amplop_HasilUnggahOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/HasilUnggahOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[HasilUnggahOut]"
    },
    "Amplop_InteraksiOut_": {
     "properties": {
@@ -2291,6 +5215,33 @@
     ],
     "title": "Amplop[InteraksiOut]"
    },
+   "Amplop_KodeBaruOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/KodeBaruOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[KodeBaruOut]"
+   },
    "Amplop_Kosong_": {
     "properties": {
      "success": {
@@ -2317,6 +5268,114 @@
      "data"
     ],
     "title": "Amplop[Kosong]"
+   },
+   "Amplop_MemoriOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/MemoriOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[MemoriOut]"
+   },
+   "Amplop_MulaiDuaLangkahOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/MulaiDuaLangkahOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[MulaiDuaLangkahOut]"
+   },
+   "Amplop_PengajuanOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/PengajuanOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[PengajuanOut]"
+   },
+   "Amplop_PengaturanIn_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/PengaturanIn-Output"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[PengaturanIn]"
    },
    "Amplop_PenggunaOut_": {
     "properties": {
@@ -2345,6 +5404,141 @@
     ],
     "title": "Amplop[PenggunaOut]"
    },
+   "Amplop_PenyimpananOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/PenyimpananOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[PenyimpananOut]"
+   },
+   "Amplop_PeriksaKodeOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/PeriksaKodeOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[PeriksaKodeOut]"
+   },
+   "Amplop_ProfilDosenOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/ProfilDosenOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[ProfilDosenOut]"
+   },
+   "Amplop_ReferensiWilayahOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/ReferensiWilayahOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[ReferensiWilayahOut]"
+   },
+   "Amplop_RingkasanInstansiOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/RingkasanInstansiOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[RingkasanInstansiOut]"
+   },
    "Amplop_RingkasanOut_": {
     "properties": {
      "success": {
@@ -2371,6 +5565,114 @@
      "data"
     ],
     "title": "Amplop[RingkasanOut]"
+   },
+   "Amplop_SesiOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/SesiOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[SesiOut]"
+   },
+   "Amplop_StatistikChatOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/StatistikChatOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[StatistikChatOut]"
+   },
+   "Amplop_StatistikOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/StatistikOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[StatistikOut]"
+   },
+   "Amplop_StatusDuaLangkahOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/StatusDuaLangkahOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[StatusDuaLangkahOut]"
    },
    "Amplop_StatusOut_": {
     "properties": {
@@ -2507,6 +5809,74 @@
     ],
     "title": "Amplop[TugasOut]"
    },
+   "Amplop_Union_PengajuanOut__NoneType__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PengajuanOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[Union[PengajuanOut, NoneType]]"
+   },
+   "Amplop_Union_ProfilDosenOut__NoneType__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProfilDosenOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[Union[ProfilDosenOut, NoneType]]"
+   },
    "Amplop_dict_": {
     "properties": {
      "success": {
@@ -2598,7 +5968,7 @@
     ],
     "title": "Amplop[list[AntreanItem]]"
    },
-   "Amplop_list_BeasiswaRingkas__": {
+   "Amplop_list_BeasiswaKartu__": {
     "properties": {
      "success": {
       "type": "boolean",
@@ -2607,7 +5977,7 @@
      },
      "data": {
       "items": {
-       "$ref": "#/components/schemas/BeasiswaRingkas"
+       "$ref": "#/components/schemas/BeasiswaKartu"
       },
       "type": "array",
       "title": "Data"
@@ -2627,7 +5997,38 @@
     "required": [
      "data"
     ],
-    "title": "Amplop[list[BeasiswaRingkas]]"
+    "title": "Amplop[list[BeasiswaKartu]]"
+   },
+   "Amplop_list_ButirRiwayat__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/ButirRiwayat"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[ButirRiwayat]]"
    },
    "Amplop_list_ChatOut__": {
     "properties": {
@@ -2722,6 +6123,130 @@
     ],
     "title": "Amplop[list[DokumenOut]]"
    },
+   "Amplop_list_InstansiKelolaOut__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/InstansiKelolaOut"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[InstansiKelolaOut]]"
+   },
+   "Amplop_list_KodeOut__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/KodeOut"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[KodeOut]]"
+   },
+   "Amplop_list_MemoriOut__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/MemoriOut"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[MemoriOut]]"
+   },
+   "Amplop_list_NegaraOut__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/NegaraOut"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[NegaraOut]]"
+   },
    "Amplop_list_NotifikasiOut__": {
     "properties": {
      "success": {
@@ -2753,6 +6278,37 @@
     ],
     "title": "Amplop[list[NotifikasiOut]]"
    },
+   "Amplop_list_PengajuanOut__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/PengajuanOut"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[PengajuanOut]]"
+   },
    "Amplop_list_RekomendasiOut__": {
     "properties": {
      "success": {
@@ -2783,6 +6339,37 @@
      "data"
     ],
     "title": "Amplop[list[RekomendasiOut]]"
+   },
+   "Amplop_list_SesiOut__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/SesiOut"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[SesiOut]]"
    },
    "Amplop_list_SumberOut__": {
     "properties": {
@@ -2845,6 +6432,37 @@
      "data"
     ],
     "title": "Amplop[list[TersimpanOut]]"
+   },
+   "Amplop_list_str__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[str]]"
    },
    "AntreanItem": {
     "properties": {
@@ -2909,6 +6527,17 @@
       "type": "string",
       "title": "Tautan Resmi"
      },
+     "situs_penyelenggara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Situs Penyelenggara"
+     },
      "status": {
       "type": "string",
       "title": "Status"
@@ -2939,8 +6568,78 @@
     ],
     "title": "AntreanItem"
    },
+   "AturUlangSandiIn": {
+    "properties": {
+     "kode": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 10,
+      "title": "Kode"
+     },
+     "kata_sandi_baru": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 8,
+      "title": "Kata Sandi Baru"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kode",
+     "kata_sandi_baru"
+    ],
+    "title": "AturUlangSandiIn"
+   },
    "BeasiswaDetail": {
     "properties": {
+     "kategori": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kategori"
+     },
+     "skor_kelayakan": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skor Kelayakan"
+     },
+     "syarat_terpenuhi": {
+      "type": "integer",
+      "title": "Syarat Terpenuhi",
+      "default": 0
+     },
+     "syarat_total": {
+      "type": "integer",
+      "title": "Syarat Total",
+      "default": 0
+     },
+     "luar_negeri": {
+      "type": "boolean",
+      "title": "Luar Negeri",
+      "default": false
+     },
+     "estimasi_peluang": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimasi Peluang"
+     },
      "id": {
       "type": "string",
       "format": "uuid",
@@ -3002,6 +6701,17 @@
       "type": "string",
       "title": "Tautan Resmi"
      },
+     "situs_penyelenggara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Situs Penyelenggara"
+     },
      "manfaat": {
       "anyOf": [
        {
@@ -3040,6 +6750,60 @@
       "type": "array",
       "title": "Berkas Wajib",
       "default": []
+     },
+     "alasan": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Alasan",
+      "default": []
+     },
+     "catatan_kekurangan": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Catatan Kekurangan",
+      "default": []
+     },
+     "alasan_peluang": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Alasan Peluang",
+      "default": []
+     },
+     "dasar_peluang": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dasar Peluang"
+     },
+     "statistik_seleksi": {
+      "items": {
+       "$ref": "#/components/schemas/StatistikSeleksi"
+      },
+      "type": "array",
+      "title": "Statistik Seleksi",
+      "default": []
+     },
+     "tingkat_persaingan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tingkat Persaingan"
      }
     },
     "type": "object",
@@ -3049,6 +6813,137 @@
      "tautan_resmi"
     ],
     "title": "BeasiswaDetail"
+   },
+   "BeasiswaKartu": {
+    "properties": {
+     "kategori": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kategori"
+     },
+     "skor_kelayakan": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skor Kelayakan"
+     },
+     "syarat_terpenuhi": {
+      "type": "integer",
+      "title": "Syarat Terpenuhi",
+      "default": 0
+     },
+     "syarat_total": {
+      "type": "integer",
+      "title": "Syarat Total",
+      "default": 0
+     },
+     "luar_negeri": {
+      "type": "boolean",
+      "title": "Luar Negeri",
+      "default": false
+     },
+     "estimasi_peluang": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimasi Peluang"
+     },
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "nama": {
+      "type": "string",
+      "title": "Nama"
+     },
+     "penyelenggara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Penyelenggara"
+     },
+     "negara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Negara"
+     },
+     "jenjang": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenjang"
+     },
+     "tenggat": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tenggat"
+     },
+     "tautan_resmi": {
+      "type": "string",
+      "title": "Tautan Resmi"
+     },
+     "situs_penyelenggara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Situs Penyelenggara"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nama",
+     "tautan_resmi"
+    ],
+    "title": "BeasiswaKartu"
    },
    "BeasiswaRingkas": {
     "properties": {
@@ -3112,6 +7007,17 @@
      "tautan_resmi": {
       "type": "string",
       "title": "Tautan Resmi"
+     },
+     "situs_penyelenggara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Situs Penyelenggara"
      }
     },
     "type": "object",
@@ -3165,12 +7071,27 @@
     ],
     "title": "BerkasWajibOut"
    },
+   "Body_pasang_foto_api_v1_me_foto_post": {
+    "properties": {
+     "berkas": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Berkas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "berkas"
+    ],
+    "title": "Body_pasang_foto_api_v1_me_foto_post"
+   },
    "Body_unggah_api_v1_me_dokumen_post": {
     "properties": {
      "jenis": {
       "type": "string",
       "enum": [
        "cv",
+       "transkrip",
        "sertifikat",
        "pengalaman_organisasi"
       ],
@@ -3180,6 +7101,15 @@
       "type": "string",
       "contentMediaType": "application/octet-stream",
       "title": "Berkas"
+     },
+     "asal": {
+      "type": "string",
+      "enum": [
+       "profil",
+       "chat"
+      ],
+      "title": "Asal",
+      "default": "profil"
      }
     },
     "type": "object",
@@ -3188,6 +7118,140 @@
      "berkas"
     ],
     "title": "Body_unggah_api_v1_me_dokumen_post"
+   },
+   "Body_unggah_dosen_api_v1_instansi_dosen_unggah_post": {
+    "properties": {
+     "berkas": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Berkas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "berkas"
+    ],
+    "title": "Body_unggah_dosen_api_v1_instansi_dosen_unggah_post"
+   },
+   "ButirRiwayat": {
+    "properties": {
+     "pesan": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Pesan"
+     },
+     "jawaban": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jawaban"
+     },
+     "waktu": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waktu"
+     },
+     "sesi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sesi"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pesan"
+    ],
+    "title": "ButirRiwayat"
+   },
+   "CabutAdminIn": {
+    "properties": {
+     "peran_baru": {
+      "type": "string",
+      "enum": [
+       "mahasiswa",
+       "dosen"
+      ],
+      "title": "Peran Baru",
+      "default": "dosen"
+     },
+     "alasan": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Alasan"
+     }
+    },
+    "type": "object",
+    "required": [
+     "alasan"
+    ],
+    "title": "CabutAdminIn"
+   },
+   "CatatLokalIn": {
+    "properties": {
+     "pesan": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Pesan"
+     },
+     "jawaban": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jawaban"
+     },
+     "waktu": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waktu"
+     },
+     "sesi_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sesi Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pesan"
+    ],
+    "title": "CatatLokalIn"
    },
    "CentangIn": {
     "properties": {
@@ -3209,6 +7273,28 @@
       "maxLength": 2000,
       "minLength": 1,
       "title": "Pesan"
+     },
+     "dokumen_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 3,
+      "title": "Dokumen Ids",
+      "default": []
+     },
+     "sesi_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sesi Id"
      }
     },
     "type": "object",
@@ -3223,6 +7309,18 @@
       "type": "string",
       "format": "uuid",
       "title": "Id"
+     },
+     "sesi_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sesi Id"
      },
      "pesan": {
       "type": "string",
@@ -3300,6 +7398,18 @@
       "maxLength": 128,
       "minLength": 8,
       "title": "Kata Sandi"
+     },
+     "peran": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Peran"
      }
     },
     "type": "object",
@@ -3317,6 +7427,54 @@
    },
    "DetailAdmin": {
     "properties": {
+     "kategori": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kategori"
+     },
+     "skor_kelayakan": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skor Kelayakan"
+     },
+     "syarat_terpenuhi": {
+      "type": "integer",
+      "title": "Syarat Terpenuhi",
+      "default": 0
+     },
+     "syarat_total": {
+      "type": "integer",
+      "title": "Syarat Total",
+      "default": 0
+     },
+     "luar_negeri": {
+      "type": "boolean",
+      "title": "Luar Negeri",
+      "default": false
+     },
+     "estimasi_peluang": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimasi Peluang"
+     },
      "id": {
       "type": "string",
       "format": "uuid",
@@ -3378,6 +7536,17 @@
       "type": "string",
       "title": "Tautan Resmi"
      },
+     "situs_penyelenggara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Situs Penyelenggara"
+     },
      "manfaat": {
       "anyOf": [
        {
@@ -3416,6 +7585,60 @@
       "type": "array",
       "title": "Berkas Wajib",
       "default": []
+     },
+     "alasan": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Alasan",
+      "default": []
+     },
+     "catatan_kekurangan": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Catatan Kekurangan",
+      "default": []
+     },
+     "alasan_peluang": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Alasan Peluang",
+      "default": []
+     },
+     "dasar_peluang": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dasar Peluang"
+     },
+     "statistik_seleksi": {
+      "items": {
+       "$ref": "#/components/schemas/StatistikSeleksi"
+      },
+      "type": "array",
+      "title": "Statistik Seleksi",
+      "default": []
+     },
+     "tingkat_persaingan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tingkat Persaingan"
      },
      "status": {
       "type": "string",
@@ -3477,6 +7700,16 @@
       "type": "string",
       "format": "date-time",
       "title": "Tanggal Unggah"
+     },
+     "ada_berkas": {
+      "type": "boolean",
+      "title": "Ada Berkas",
+      "default": false
+     },
+     "asal": {
+      "type": "string",
+      "title": "Asal",
+      "default": "profil"
      }
     },
     "type": "object",
@@ -3488,6 +7721,310 @@
      "tanggal_unggah"
     ],
     "title": "DokumenOut"
+   },
+   "DosenInstansiIn": {
+    "properties": {
+     "nama": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Nama"
+     },
+     "nidn_atau_nuptk": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Nidn Atau Nuptk"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "program_studi": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Program Studi"
+     },
+     "jabatan_fungsional": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jabatan Fungsional"
+     },
+     "pendidikan_terakhir": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pendidikan Terakhir"
+     },
+     "bidang_ilmu": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bidang Ilmu"
+     },
+     "minat_riset": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "maxLength": 80
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minat Riset"
+     },
+     "jenjang_target": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenjang Target"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nama",
+     "nidn_atau_nuptk"
+    ],
+    "title": "DosenInstansiIn",
+    "description": "Isian satu dosen. Aturan isinya sama dengan berkas unggahan dan diperiksa di layanan."
+   },
+   "DosenInstansiOut": {
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "nama": {
+      "type": "string",
+      "title": "Nama"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "jenis_identitas": {
+      "type": "string",
+      "title": "Jenis Identitas"
+     },
+     "nomor_identitas": {
+      "type": "string",
+      "title": "Nomor Identitas"
+     },
+     "program_studi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Program Studi"
+     },
+     "jabatan_fungsional": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jabatan Fungsional"
+     },
+     "pendidikan_terakhir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pendidikan Terakhir"
+     },
+     "bidang_ilmu": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bidang Ilmu"
+     },
+     "minat_riset": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minat Riset"
+     },
+     "jenjang_target": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenjang Target"
+     },
+     "diubah_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Diubah Pada"
+     },
+     "sudah_ada": {
+      "type": "boolean",
+      "title": "Sudah Ada",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "nama",
+     "jenis_identitas",
+     "nomor_identitas"
+    ],
+    "title": "DosenInstansiOut"
+   },
+   "EmailIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email"
+    ],
+    "title": "EmailIn"
+   },
+   "GalatBaris": {
+    "properties": {
+     "baris": {
+      "type": "integer",
+      "title": "Baris"
+     },
+     "kolom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kolom"
+     },
+     "pesan": {
+      "type": "string",
+      "title": "Pesan"
+     }
+    },
+    "type": "object",
+    "required": [
+     "baris",
+     "pesan"
+    ],
+    "title": "GalatBaris"
+   },
+   "GantiEmailIn": {
+    "properties": {
+     "email_baru": {
+      "type": "string",
+      "format": "email",
+      "title": "Email Baru"
+     },
+     "kata_sandi": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Kata Sandi"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email_baru",
+     "kata_sandi"
+    ],
+    "title": "GantiEmailIn"
    },
    "GantiSandiIn": {
     "properties": {
@@ -3523,6 +8060,37 @@
     },
     "type": "object",
     "title": "HTTPValidationError"
+   },
+   "HalamanDosenOut": {
+    "properties": {
+     "butir": {
+      "items": {
+       "$ref": "#/components/schemas/DosenInstansiOut"
+      },
+      "type": "array",
+      "title": "Butir"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "halaman": {
+      "type": "integer",
+      "title": "Halaman"
+     },
+     "per_halaman": {
+      "type": "integer",
+      "title": "Per Halaman"
+     }
+    },
+    "type": "object",
+    "required": [
+     "butir",
+     "total",
+     "halaman",
+     "per_halaman"
+    ],
+    "title": "HalamanDosenOut"
    },
    "HasilBacaIn": {
     "properties": {
@@ -3565,6 +8133,186 @@
     ],
     "title": "HasilDaftar"
    },
+   "HasilUnggahOut": {
+    "properties": {
+     "nama_berkas": {
+      "type": "string",
+      "title": "Nama Berkas"
+     },
+     "total_baris": {
+      "type": "integer",
+      "title": "Total Baris"
+     },
+     "baris_sah": {
+      "type": "integer",
+      "title": "Baris Sah"
+     },
+     "baru": {
+      "type": "integer",
+      "title": "Baru"
+     },
+     "diperbarui": {
+      "type": "integer",
+      "title": "Diperbarui"
+     },
+     "disimpan": {
+      "type": "boolean",
+      "title": "Disimpan"
+     },
+     "galat": {
+      "items": {
+       "$ref": "#/components/schemas/GalatBaris"
+      },
+      "type": "array",
+      "title": "Galat"
+     },
+     "peringatan": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Peringatan"
+     },
+     "pratinjau": {
+      "items": {
+       "$ref": "#/components/schemas/DosenInstansiOut"
+      },
+      "type": "array",
+      "title": "Pratinjau"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nama_berkas",
+     "total_baris",
+     "baris_sah",
+     "baru",
+     "diperbarui",
+     "disimpan",
+     "galat",
+     "peringatan",
+     "pratinjau"
+    ],
+    "title": "HasilUnggahOut"
+   },
+   "ImporIn": {
+    "properties": {
+     "butir": {
+      "items": {
+       "$ref": "#/components/schemas/ButirRiwayat"
+      },
+      "type": "array",
+      "maxItems": 500,
+      "title": "Butir"
+     }
+    },
+    "type": "object",
+    "required": [
+     "butir"
+    ],
+    "title": "ImporIn"
+   },
+   "InstansiKelolaOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "nama": {
+      "type": "string",
+      "title": "Nama"
+     },
+     "jenis": {
+      "type": "string",
+      "title": "Jenis"
+     },
+     "domain_surel": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain Surel"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "jumlah_dosen": {
+      "type": "integer",
+      "title": "Jumlah Dosen"
+     },
+     "admin": {
+      "items": {
+       "$ref": "#/components/schemas/AdminInstansiRingkas"
+      },
+      "type": "array",
+      "title": "Admin"
+     },
+     "undangan": {
+      "items": {
+       "$ref": "#/components/schemas/KodeOut"
+      },
+      "type": "array",
+      "title": "Undangan"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nama",
+     "jenis",
+     "status",
+     "jumlah_dosen",
+     "admin",
+     "undangan"
+    ],
+    "title": "InstansiKelolaOut"
+   },
+   "InstansiRingkas": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "nama": {
+      "type": "string",
+      "title": "Nama"
+     },
+     "jenis": {
+      "type": "string",
+      "title": "Jenis"
+     },
+     "domain_surel": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain Surel"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nama",
+     "jenis",
+     "status"
+    ],
+    "title": "InstansiRingkas"
+   },
    "InteraksiIn": {
     "properties": {
      "aksi": {
@@ -3572,7 +8320,8 @@
       "enum": [
        "klik",
        "simpan",
-       "rencana_daftar"
+       "rencana_daftar",
+       "lewati"
       ],
       "title": "Aksi"
      },
@@ -3629,6 +8378,227 @@
     ],
     "title": "InteraksiOut"
    },
+   "JumlahPerNilai": {
+    "properties": {
+     "nilai": {
+      "type": "string",
+      "title": "Nilai"
+     },
+     "jumlah": {
+      "type": "integer",
+      "title": "Jumlah"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nilai",
+     "jumlah"
+    ],
+    "title": "JumlahPerNilai"
+   },
+   "KeputusanIn": {
+    "properties": {
+     "setujui": {
+      "type": "boolean",
+      "title": "Setujui"
+     },
+     "catatan": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catatan"
+     }
+    },
+    "type": "object",
+    "required": [
+     "setujui"
+    ],
+    "title": "KeputusanIn"
+   },
+   "KodeBaruOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "jenis": {
+      "type": "string",
+      "enum": [
+       "undangan_admin_instansi",
+       "atur_ulang_sandi"
+      ],
+      "title": "Jenis"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "nama": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nama"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "diminta",
+       "aktif",
+       "dipakai",
+       "dicabut",
+       "kedaluwarsa"
+      ],
+      "title": "Status"
+     },
+     "nama_instansi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nama Instansi"
+     },
+     "dibuat_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dibuat Pada"
+     },
+     "kedaluwarsa_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kedaluwarsa Pada"
+     },
+     "kode": {
+      "type": "string",
+      "title": "Kode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "jenis",
+     "email",
+     "status",
+     "kode"
+    ],
+    "title": "KodeBaruOut",
+    "description": "Satu-satunya jawaban yang memuat kodenya. Server hanya menyimpan sidiknya."
+   },
+   "KodeOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "jenis": {
+      "type": "string",
+      "enum": [
+       "undangan_admin_instansi",
+       "atur_ulang_sandi"
+      ],
+      "title": "Jenis"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "nama": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nama"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "diminta",
+       "aktif",
+       "dipakai",
+       "dicabut",
+       "kedaluwarsa"
+      ],
+      "title": "Status"
+     },
+     "nama_instansi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nama Instansi"
+     },
+     "dibuat_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dibuat Pada"
+     },
+     "kedaluwarsa_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kedaluwarsa Pada"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "jenis",
+     "email",
+     "status"
+    ],
+    "title": "KodeOut"
+   },
    "Kosong": {
     "properties": {
      "pesan": {
@@ -3682,7 +8652,8 @@
           "D4",
           "S1",
           "S2",
-          "S3"
+          "S3",
+          "pascadoktoral"
          ]
         },
         "type": "array"
@@ -3773,6 +8744,73 @@
      "kata_sandi": "kata-sandi-panjang"
     }
    },
+   "MemoriIn": {
+    "properties": {
+     "jenis": {
+      "type": "string",
+      "maxLength": 20,
+      "title": "Jenis"
+     },
+     "isi": {
+      "type": "string",
+      "maxLength": 480,
+      "minLength": 1,
+      "title": "Isi"
+     }
+    },
+    "type": "object",
+    "required": [
+     "jenis",
+     "isi"
+    ],
+    "title": "MemoriIn"
+   },
+   "MemoriOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "jenis": {
+      "type": "string",
+      "title": "Jenis"
+     },
+     "isi": {
+      "type": "string",
+      "title": "Isi"
+     },
+     "sumber": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sumber"
+     },
+     "aktif": {
+      "type": "boolean",
+      "title": "Aktif",
+      "default": true
+     },
+     "dibuat_pada": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Dibuat Pada"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "jenis",
+     "isi",
+     "dibuat_pada"
+    ],
+    "title": "MemoriOut"
+   },
    "Meta": {
     "properties": {
      "kursor_berikut": {
@@ -3789,6 +8827,47 @@
     },
     "type": "object",
     "title": "Meta"
+   },
+   "MulaiDuaLangkahOut": {
+    "properties": {
+     "rahasia": {
+      "type": "string",
+      "title": "Rahasia"
+     },
+     "uri": {
+      "type": "string",
+      "title": "Uri"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rahasia",
+     "uri"
+    ],
+    "title": "MulaiDuaLangkahOut"
+   },
+   "NegaraOut": {
+    "properties": {
+     "negara": {
+      "type": "string",
+      "title": "Negara"
+     },
+     "jumlah": {
+      "type": "integer",
+      "title": "Jumlah"
+     },
+     "luar_negeri": {
+      "type": "boolean",
+      "title": "Luar Negeri"
+     }
+    },
+    "type": "object",
+    "required": [
+     "negara",
+     "jumlah",
+     "luar_negeri"
+    ],
+    "title": "NegaraOut"
    },
    "NotifikasiOut": {
     "properties": {
@@ -3836,6 +8915,250 @@
     ],
     "title": "NotifikasiOut"
    },
+   "Organisasi": {
+    "properties": {
+     "nama": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Nama"
+     },
+     "jabatan": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jabatan"
+     },
+     "tahun": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 2100.0,
+        "minimum": 1990.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tahun"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nama"
+    ],
+    "title": "Organisasi"
+   },
+   "PemohonRingkas": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "nama": {
+      "type": "string",
+      "title": "Nama"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "peran": {
+      "type": "string",
+      "title": "Peran"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nama",
+     "email",
+     "peran"
+    ],
+    "title": "PemohonRingkas"
+   },
+   "PengajuanIn": {
+    "properties": {
+     "nama_instansi": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 3,
+      "title": "Nama Instansi"
+     },
+     "jenis": {
+      "type": "string",
+      "enum": [
+       "perguruan_tinggi",
+       "lembaga",
+       "asosiasi"
+      ],
+      "title": "Jenis",
+      "default": "perguruan_tinggi"
+     },
+     "domain_surel": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain Surel"
+     },
+     "alasan": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 10,
+      "title": "Alasan"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nama_instansi",
+     "alasan"
+    ],
+    "title": "PengajuanIn"
+   },
+   "PengajuanOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "alasan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alasan"
+     },
+     "catatan_keputusan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catatan Keputusan"
+     },
+     "dibuat_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dibuat Pada"
+     },
+     "diputuskan_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Diputuskan Pada"
+     },
+     "instansi": {
+      "$ref": "#/components/schemas/InstansiRingkas"
+     },
+     "pemohon": {
+      "$ref": "#/components/schemas/PemohonRingkas"
+     },
+     "domain_surel_cocok": {
+      "type": "boolean",
+      "title": "Domain Surel Cocok"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "instansi",
+     "pemohon",
+     "domain_surel_cocok"
+    ],
+    "title": "PengajuanOut"
+   },
+   "Pengalaman": {
+    "properties": {
+     "nama": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Nama"
+     },
+     "peran": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Peran"
+     },
+     "tahun": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 2100.0,
+        "minimum": 1990.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tahun"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nama"
+    ],
+    "title": "Pengalaman"
+   },
+   "PengaturanIn-Output": {
+    "properties": {
+     "auto_validasi_ai": {
+      "type": "boolean",
+      "title": "Auto Validasi Ai"
+     }
+    },
+    "type": "object",
+    "required": [
+     "auto_validasi_ai"
+    ],
+    "title": "PengaturanIn"
+   },
    "PenggunaOut": {
     "properties": {
      "id": {
@@ -3850,6 +9173,18 @@
      "peran": {
       "type": "string",
       "title": "Peran"
+     },
+     "instansi_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instansi Id"
      },
      "nama": {
       "type": "string",
@@ -3877,6 +9212,28 @@
        }
       ],
       "title": "Kota Domisili"
+     },
+     "negara_domisili": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Negara Domisili"
+     },
+     "provinsi_domisili": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provinsi Domisili"
      },
      "kampus": {
       "anyOf": [
@@ -4003,10 +9360,59 @@
       ],
       "title": "Kewarganegaraan"
      },
+     "kondisi_khusus": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kondisi Khusus"
+     },
+     "catatan_tambahan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catatan Tambahan"
+     },
+     "profil_lanjutan": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profil Lanjutan"
+     },
      "preferensi_notifikasi": {
       "additionalProperties": true,
       "type": "object",
       "title": "Preferensi Notifikasi"
+     },
+     "foto_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Foto Pada"
      }
     },
     "type": "object",
@@ -4019,6 +9425,39 @@
     ],
     "title": "PenggunaOut",
     "description": "Profil yang boleh dilihat pemiliknya. Tidak memuat kata sandi, versi token, atau vektor."
+   },
+   "PenyimpananOut": {
+    "properties": {
+     "terpakai_byte": {
+      "type": "integer",
+      "title": "Terpakai Byte"
+     },
+     "maks_byte": {
+      "type": "integer",
+      "title": "Maks Byte"
+     },
+     "persen": {
+      "type": "integer",
+      "title": "Persen"
+     },
+     "dokumen_profil": {
+      "type": "integer",
+      "title": "Dokumen Profil"
+     },
+     "dokumen_chat": {
+      "type": "integer",
+      "title": "Dokumen Chat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "terpakai_byte",
+     "maks_byte",
+     "persen",
+     "dokumen_profil",
+     "dokumen_chat"
+    ],
+    "title": "PenyimpananOut"
    },
    "PerbaikiIn": {
     "properties": {
@@ -4069,7 +9508,8 @@
           "D4",
           "S1",
           "S2",
-          "S3"
+          "S3",
+          "pascadoktoral"
          ]
         },
         "type": "array"
@@ -4150,6 +9590,50 @@
     "type": "object",
     "title": "PerbaikiIn"
    },
+   "PeriksaKodeOut": {
+    "properties": {
+     "jenis": {
+      "type": "string",
+      "enum": [
+       "undangan_admin_instansi",
+       "atur_ulang_sandi"
+      ],
+      "title": "Jenis"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "nama_instansi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nama Instansi"
+     },
+     "sudah_punya_akun": {
+      "type": "boolean",
+      "title": "Sudah Punya Akun"
+     },
+     "kedaluwarsa_pada": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Kedaluwarsa Pada"
+     }
+    },
+    "type": "object",
+    "required": [
+     "jenis",
+     "email",
+     "sudah_punya_akun",
+     "kedaluwarsa_pada"
+    ],
+    "title": "PeriksaKodeOut"
+   },
    "PersyaratanOut": {
     "properties": {
      "jenis": {
@@ -4171,6 +9655,28 @@
      "dapat_dikejar": {
       "type": "boolean",
       "title": "Dapat Dikejar"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "catatan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catatan"
      }
     },
     "type": "object",
@@ -4197,6 +9703,614 @@
      "push"
     ],
     "title": "PreferensiNotifikasiIn"
+   },
+   "Prestasi": {
+    "properties": {
+     "nama": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Nama"
+     },
+     "tingkat": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "sekolah",
+         "kota",
+         "provinsi",
+         "nasional",
+         "internasional"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tingkat"
+     },
+     "tahun": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 2100.0,
+        "minimum": 1990.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tahun"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nama"
+    ],
+    "title": "Prestasi"
+   },
+   "ProfilDosenIn": {
+    "properties": {
+     "jenis_identitas": {
+      "type": "string",
+      "enum": [
+       "nidn",
+       "nuptk"
+      ],
+      "title": "Jenis Identitas"
+     },
+     "nomor_identitas": {
+      "type": "string",
+      "title": "Nomor Identitas"
+     },
+     "jabatan_fungsional": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jabatan Fungsional"
+     },
+     "pendidikan_terakhir": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pendidikan Terakhir"
+     },
+     "bidang_ilmu": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bidang Ilmu"
+     },
+     "minat_riset": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "maxLength": 80,
+         "minLength": 1
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minat Riset"
+     },
+     "jenjang_target": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "S2",
+         "S3",
+         "pascadoktoral"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenjang Target"
+     },
+     "orcid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Orcid"
+     },
+     "tanggal_lahir": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tanggal Lahir"
+     },
+     "status_kepegawaian": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "tetap_pns",
+         "tetap_non_pns",
+         "pppk",
+         "tidak_tetap"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Kepegawaian"
+     },
+     "jenis_kampus": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "negeri",
+         "swasta"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenis Kampus"
+     },
+     "ipk_terakhir": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 4.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ipk Terakhir"
+     },
+     "skor_bahasa": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "integer"
+          },
+          {
+           "type": "number"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skor Bahasa"
+     },
+     "tujuan_studi": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "dalam_negeri",
+         "luar_negeri",
+         "keduanya"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tujuan Studi"
+     },
+     "negara_tujuan": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "maxLength": 120,
+         "minLength": 1
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Negara Tujuan"
+     },
+     "tahun_mulai_mengabdi": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 2100.0,
+        "minimum": 1950.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tahun Mulai Mengabdi"
+     },
+     "openalex_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Openalex Id"
+     },
+     "tautan_scopus": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tautan Scopus"
+     },
+     "tautan_scholar": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tautan Scholar"
+     },
+     "tautan_sinta": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tautan Sinta"
+     }
+    },
+    "type": "object",
+    "required": [
+     "jenis_identitas",
+     "nomor_identitas"
+    ],
+    "title": "ProfilDosenIn",
+    "example": {
+     "bidang_ilmu": "Informatika",
+     "ipk_terakhir": "3.70",
+     "jenis_identitas": "nidn",
+     "jenis_kampus": "negeri",
+     "jenjang_target": "S3",
+     "minat_riset": [
+      "pemrosesan bahasa alami",
+      "sistem rekomendasi"
+     ],
+     "negara_tujuan": [
+      "Jepang"
+     ],
+     "nomor_identitas": "0012345678",
+     "skor_bahasa": {
+      "toefl": 550
+     },
+     "status_kepegawaian": "tetap_non_pns",
+     "tahun_mulai_mengabdi": 2018,
+     "tanggal_lahir": "1990-05-17",
+     "tujuan_studi": "luar_negeri"
+    }
+   },
+   "ProfilDosenOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "jenis_identitas": {
+      "type": "string",
+      "title": "Jenis Identitas"
+     },
+     "nomor_identitas": {
+      "type": "string",
+      "title": "Nomor Identitas"
+     },
+     "jabatan_fungsional": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jabatan Fungsional"
+     },
+     "pendidikan_terakhir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pendidikan Terakhir"
+     },
+     "bidang_ilmu": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bidang Ilmu"
+     },
+     "minat_riset": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minat Riset"
+     },
+     "jenjang_target": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenjang Target"
+     },
+     "orcid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Orcid"
+     },
+     "asal": {
+      "type": "string",
+      "title": "Asal"
+     },
+     "tanggal_lahir": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tanggal Lahir"
+     },
+     "status_kepegawaian": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Kepegawaian"
+     },
+     "jenis_kampus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenis Kampus"
+     },
+     "ipk_terakhir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ipk Terakhir"
+     },
+     "skor_bahasa": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skor Bahasa"
+     },
+     "tujuan_studi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tujuan Studi"
+     },
+     "negara_tujuan": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Negara Tujuan"
+     },
+     "tahun_mulai_mengabdi": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tahun Mulai Mengabdi"
+     },
+     "openalex_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Openalex Id"
+     },
+     "tautan_scopus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tautan Scopus"
+     },
+     "tautan_scholar": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tautan Scholar"
+     },
+     "tautan_sinta": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tautan Sinta"
+     },
+     "publikasi": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Publikasi"
+     },
+     "publikasi_diperbarui": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Publikasi Diperbarui"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "jenis_identitas",
+     "nomor_identitas",
+     "asal"
+    ],
+    "title": "ProfilDosenOut"
    },
    "ProfilIn": {
     "properties": {
@@ -4236,6 +10350,30 @@
        }
       ],
       "title": "Kota Domisili"
+     },
+     "negara_domisili": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Negara Domisili"
+     },
+     "provinsi_domisili": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provinsi Domisili"
      },
      "kampus": {
       "anyOf": [
@@ -4403,6 +10541,51 @@
        }
       ],
       "title": "Kewarganegaraan"
+     },
+     "kondisi_khusus": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "enum": [
+          "disabilitas",
+          "ekonomi_kurang_mampu",
+          "yatim_piatu",
+          "daerah_3t",
+          "penghafal_quran",
+          "anak_tenaga_kesehatan"
+         ]
+        },
+        "type": "array",
+        "maxItems": 10
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kondisi Khusus"
+     },
+     "catatan_tambahan": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catatan Tambahan"
+     },
+     "profil_lanjutan": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProfilLanjutan"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -4413,18 +10596,202 @@
      "jenis_kampus": "negeri",
      "jenjang": "S1",
      "kampus": "UIN Maulana Malik Ibrahim Malang",
+     "kota_domisili": "Malang",
      "minat": [
       "teknologi",
       "data"
      ],
+     "negara_domisili": "Indonesia",
+     "provinsi_domisili": "Jawa Timur",
      "semester": 5
     }
    },
+   "ProfilLanjutan": {
+    "properties": {
+     "provinsi_asal": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provinsi Asal"
+     },
+     "kota_asal": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kota Asal"
+     },
+     "sekolah_asal": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 150
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sekolah Asal"
+     },
+     "jenis_sekolah": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "SMA",
+         "SMK",
+         "MA",
+         "Pesantren",
+         "Lainnya"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenis Sekolah"
+     },
+     "jurusan_sekolah": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jurusan Sekolah"
+     },
+     "tahun_lulus": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 2100.0,
+        "minimum": 1990.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tahun Lulus"
+     },
+     "fakultas": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fakultas"
+     },
+     "organisasi": {
+      "items": {
+       "$ref": "#/components/schemas/Organisasi"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Organisasi",
+      "default": []
+     },
+     "prestasi": {
+      "items": {
+       "$ref": "#/components/schemas/Prestasi"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Prestasi",
+      "default": []
+     },
+     "sertifikat": {
+      "items": {
+       "$ref": "#/components/schemas/Sertifikat"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Sertifikat",
+      "default": []
+     },
+     "pengalaman": {
+      "items": {
+       "$ref": "#/components/schemas/Pengalaman"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Pengalaman",
+      "default": []
+     },
+     "keahlian": {
+      "items": {
+       "type": "string",
+       "maxLength": 120,
+       "minLength": 1
+      },
+      "type": "array",
+      "maxItems": 30,
+      "title": "Keahlian",
+      "default": []
+     },
+     "target_studi": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TargetStudi"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "ProfilLanjutan",
+    "description": "Profil lanjutan (opsional) untuk pencarian yang lebih terarah. Dikirim utuh; mengganti isi sebelumnya."
+   },
+   "ReferensiWilayahOut": {
+    "properties": {
+     "negara": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Negara"
+     },
+     "provinsi": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Provinsi"
+     },
+     "negara_asal": {
+      "type": "string",
+      "title": "Negara Asal"
+     }
+    },
+    "type": "object",
+    "required": [
+     "negara",
+     "provinsi",
+     "negara_asal"
+    ],
+    "title": "ReferensiWilayahOut"
+   },
    "RekomendasiOut": {
     "properties": {
-     "beasiswa": {
-      "$ref": "#/components/schemas/BeasiswaRingkas"
-     },
      "kategori": {
       "type": "string",
       "enum": [
@@ -4433,6 +10800,46 @@
        "belum_memenuhi"
       ],
       "title": "Kategori"
+     },
+     "skor_kelayakan": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skor Kelayakan"
+     },
+     "syarat_terpenuhi": {
+      "type": "integer",
+      "title": "Syarat Terpenuhi",
+      "default": 0
+     },
+     "syarat_total": {
+      "type": "integer",
+      "title": "Syarat Total",
+      "default": 0
+     },
+     "luar_negeri": {
+      "type": "boolean",
+      "title": "Luar Negeri",
+      "default": false
+     },
+     "estimasi_peluang": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimasi Peluang"
+     },
+     "beasiswa": {
+      "$ref": "#/components/schemas/BeasiswaRingkas"
      },
      "alasan": {
       "items": {
@@ -4463,14 +10870,88 @@
     },
     "type": "object",
     "required": [
-     "beasiswa",
      "kategori",
+     "beasiswa",
      "alasan",
      "catatan_kekurangan",
      "tenggat"
     ],
     "title": "RekomendasiOut",
-    "description": "Skor numerik sengaja tidak dikembalikan: sistem tidak menampilkan persen peluang."
+    "description": "Skor kelayakan (0 sampai 100) adalah seberapa banyak syarat terukur terpenuhi, bukan peluang diterima.\nBernilai None bila beasiswa belum punya syarat terukur."
+   },
+   "RingkasanInstansiOut": {
+    "properties": {
+     "instansi": {
+      "$ref": "#/components/schemas/InstansiRingkas"
+     },
+     "total_dosen": {
+      "type": "integer",
+      "title": "Total Dosen"
+     },
+     "profil_lengkap": {
+      "type": "integer",
+      "title": "Profil Lengkap"
+     },
+     "per_jenjang_target": {
+      "items": {
+       "$ref": "#/components/schemas/JumlahPerNilai"
+      },
+      "type": "array",
+      "title": "Per Jenjang Target"
+     },
+     "per_jabatan_fungsional": {
+      "items": {
+       "$ref": "#/components/schemas/JumlahPerNilai"
+      },
+      "type": "array",
+      "title": "Per Jabatan Fungsional"
+     },
+     "per_pendidikan_terakhir": {
+      "items": {
+       "$ref": "#/components/schemas/JumlahPerNilai"
+      },
+      "type": "array",
+      "title": "Per Pendidikan Terakhir"
+     },
+     "per_program_studi": {
+      "items": {
+       "$ref": "#/components/schemas/JumlahPerNilai"
+      },
+      "type": "array",
+      "title": "Per Program Studi"
+     },
+     "minat_teratas": {
+      "items": {
+       "$ref": "#/components/schemas/JumlahPerNilai"
+      },
+      "type": "array",
+      "title": "Minat Teratas"
+     },
+     "diperbarui_terakhir": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Diperbarui Terakhir"
+     }
+    },
+    "type": "object",
+    "required": [
+     "instansi",
+     "total_dosen",
+     "profil_lengkap",
+     "per_jenjang_target",
+     "per_jabatan_fungsional",
+     "per_pendidikan_terakhir",
+     "per_program_studi",
+     "minat_teratas"
+    ],
+    "title": "RingkasanInstansiOut"
    },
    "RingkasanOut": {
     "properties": {
@@ -4531,6 +11012,412 @@
      "token_penyegar"
     ],
     "title": "SegarkanIn"
+   },
+   "Sertifikat": {
+    "properties": {
+     "nama": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Nama"
+     },
+     "jenis": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "keahlian",
+         "bahasa",
+         "kepanitiaan",
+         "pelatihan",
+         "kompetensi",
+         "lainnya"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenis"
+     },
+     "penerbit": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Penerbit"
+     },
+     "tahun": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 2100.0,
+        "minimum": 1990.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tahun"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nama"
+    ],
+    "title": "Sertifikat"
+   },
+   "SesiBaruIn": {
+    "properties": {
+     "judul": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judul"
+     },
+     "klien_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Klien Id"
+     }
+    },
+    "type": "object",
+    "title": "SesiBaruIn"
+   },
+   "SesiOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "judul": {
+      "type": "string",
+      "title": "Judul"
+     },
+     "dibuat_pada": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Dibuat Pada"
+     },
+     "diubah_pada": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Diubah Pada"
+     },
+     "jumlah": {
+      "type": "integer",
+      "title": "Jumlah",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "judul",
+     "dibuat_pada",
+     "diubah_pada"
+    ],
+    "title": "SesiOut"
+   },
+   "SesiUbahIn": {
+    "properties": {
+     "judul": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Judul"
+     }
+    },
+    "type": "object",
+    "required": [
+     "judul"
+    ],
+    "title": "SesiUbahIn"
+   },
+   "StatistikChatOut": {
+    "properties": {
+     "jumlah": {
+      "type": "integer",
+      "title": "Jumlah"
+     },
+     "tujuh_hari": {
+      "type": "integer",
+      "title": "Tujuh Hari"
+     },
+     "pertama": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pertama"
+     },
+     "terakhir": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Terakhir"
+     },
+     "rata_panjang_jawaban": {
+      "type": "integer",
+      "title": "Rata Panjang Jawaban"
+     },
+     "jumlah_sesi": {
+      "type": "integer",
+      "title": "Jumlah Sesi",
+      "default": 0
+     },
+     "token_masuk": {
+      "type": "integer",
+      "title": "Token Masuk",
+      "default": 0
+     },
+     "token_keluar": {
+      "type": "integer",
+      "title": "Token Keluar",
+      "default": 0
+     },
+     "dijawab_server": {
+      "type": "integer",
+      "title": "Dijawab Server",
+      "default": 0
+     },
+     "dijawab_ponsel": {
+      "type": "integer",
+      "title": "Dijawab Ponsel",
+      "default": 0
+     },
+     "per_hari": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Per Hari",
+      "default": []
+     },
+     "topik": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Topik",
+      "default": []
+     },
+     "per_sesi": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Per Sesi",
+      "default": []
+     },
+     "beasiswa_teratas": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Beasiswa Teratas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "jumlah",
+     "tujuh_hari",
+     "pertama",
+     "terakhir",
+     "rata_panjang_jawaban",
+     "beasiswa_teratas"
+    ],
+    "title": "StatistikChatOut"
+   },
+   "StatistikOut": {
+    "properties": {
+     "memori_aktif": {
+      "type": "boolean",
+      "title": "Memori Aktif"
+     },
+     "jumlah": {
+      "type": "integer",
+      "title": "Jumlah"
+     },
+     "jumlah_dipakai": {
+      "type": "integer",
+      "title": "Jumlah Dipakai"
+     },
+     "perkiraan_token": {
+      "type": "integer",
+      "title": "Perkiraan Token"
+     },
+     "per_jenis": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Per Jenis"
+     }
+    },
+    "type": "object",
+    "required": [
+     "memori_aktif",
+     "jumlah",
+     "jumlah_dipakai",
+     "perkiraan_token",
+     "per_jenis"
+    ],
+    "title": "StatistikOut"
+   },
+   "StatistikSeleksi": {
+    "properties": {
+     "program": {
+      "type": "string",
+      "title": "Program"
+     },
+     "periode": {
+      "type": "string",
+      "title": "Periode"
+     },
+     "jenjang": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Jenjang",
+      "default": []
+     },
+     "kuota": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kuota"
+     },
+     "pendaftar": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pendaftar"
+     },
+     "diterima": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Diterima"
+     },
+     "rasio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rasio"
+     },
+     "keandalan": {
+      "type": "string",
+      "title": "Keandalan",
+      "default": "sedang"
+     },
+     "catatan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catatan"
+     },
+     "sumber": {
+      "type": "string",
+      "title": "Sumber"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "program",
+     "periode",
+     "sumber",
+     "url"
+    ],
+    "title": "StatistikSeleksi",
+    "description": "Data seleksi yang dipublikasikan: kuota, pendaftar, penerima, rasio, dan sumbernya."
+   },
+   "StatusDuaLangkahOut": {
+    "properties": {
+     "wajib": {
+      "type": "boolean",
+      "title": "Wajib"
+     },
+     "aktif": {
+      "type": "boolean",
+      "title": "Aktif"
+     },
+     "terverifikasi": {
+      "type": "boolean",
+      "title": "Terverifikasi"
+     }
+    },
+    "type": "object",
+    "required": [
+     "wajib",
+     "aktif",
+     "terverifikasi"
+    ],
+    "title": "StatusDuaLangkahOut"
    },
    "StatusOut": {
     "properties": {
@@ -4656,6 +11543,11 @@
      "aktif": {
       "type": "boolean",
       "title": "Aktif"
+     },
+     "gagal_beruntun": {
+      "type": "integer",
+      "title": "Gagal Beruntun",
+      "default": 0
      }
     },
     "type": "object",
@@ -4782,6 +11674,49 @@
     ],
     "title": "SyaratIn"
    },
+   "TargetStudi": {
+    "properties": {
+     "jenjang": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "D3",
+        "D4",
+        "S1",
+        "S2",
+        "S3"
+       ]
+      },
+      "type": "array",
+      "title": "Jenjang",
+      "default": []
+     },
+     "negara": {
+      "items": {
+       "type": "string",
+       "maxLength": 120,
+       "minLength": 1
+      },
+      "type": "array",
+      "maxItems": 10,
+      "title": "Negara",
+      "default": []
+     },
+     "bidang": {
+      "items": {
+       "type": "string",
+       "maxLength": 120,
+       "minLength": 1
+      },
+      "type": "array",
+      "maxItems": 10,
+      "title": "Bidang",
+      "default": []
+     }
+    },
+    "type": "object",
+    "title": "TargetStudi"
+   },
    "TerapkanOut": {
     "properties": {
      "kolom_terisi": {
@@ -4790,6 +11725,17 @@
       },
       "type": "array",
       "title": "Kolom Terisi"
+     },
+     "catatan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Catatan"
      }
     },
     "type": "object",
@@ -4797,6 +11743,35 @@
      "kolom_terisi"
     ],
     "title": "TerapkanOut"
+   },
+   "TerimaUndanganIn": {
+    "properties": {
+     "kode": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 10,
+      "title": "Kode"
+     },
+     "nama": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Nama"
+     },
+     "kata_sandi": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 8,
+      "title": "Kata Sandi"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kode",
+     "nama",
+     "kata_sandi"
+    ],
+    "title": "TerimaUndanganIn"
    },
    "TersimpanOut": {
     "properties": {
@@ -4952,6 +11927,78 @@
     "type": "object",
     "title": "TugasUbahIn"
    },
+   "UbahIn": {
+    "properties": {
+     "isi": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 480
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isi"
+     },
+     "aktif": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aktif"
+     }
+    },
+    "type": "object",
+    "title": "UbahIn"
+   },
+   "UndanganIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "nama_instansi": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 3,
+      "title": "Nama Instansi"
+     },
+     "jenis": {
+      "type": "string",
+      "enum": [
+       "perguruan_tinggi",
+       "lembaga",
+       "asosiasi"
+      ],
+      "title": "Jenis",
+      "default": "perguruan_tinggi"
+     },
+     "domain_surel": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain Surel"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "nama_instansi"
+    ],
+    "title": "UndanganIn"
+   },
    "ValidationError": {
     "properties": {
      "loc": {
@@ -4991,6 +12038,61 @@
      "type"
     ],
     "title": "ValidationError"
+   },
+   "app__api__v1__admin__PengaturanIn": {
+    "properties": {
+     "auto_validasi_ai": {
+      "type": "boolean",
+      "title": "Auto Validasi Ai"
+     }
+    },
+    "type": "object",
+    "required": [
+     "auto_validasi_ai"
+    ],
+    "title": "PengaturanIn"
+   },
+   "app__api__v1__memori__PengaturanIn": {
+    "properties": {
+     "aktif": {
+      "type": "boolean",
+      "title": "Aktif"
+     }
+    },
+    "type": "object",
+    "required": [
+     "aktif"
+    ],
+    "title": "PengaturanIn"
+   },
+   "app__schemas__akses__KodeIn": {
+    "properties": {
+     "kode": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 10,
+      "title": "Kode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kode"
+    ],
+    "title": "KodeIn"
+   },
+   "app__schemas__dua_langkah__KodeIn": {
+    "properties": {
+     "kode": {
+      "type": "string",
+      "pattern": "^\\d{3} ?\\d{3}$",
+      "title": "Kode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kode"
+    ],
+    "title": "KodeIn"
    }
   },
   "securitySchemes": {
