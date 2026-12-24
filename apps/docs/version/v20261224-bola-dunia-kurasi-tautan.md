@@ -10,7 +10,7 @@
 | **Tipe** | Feature / Fix |
 | **Module** | backend, web, mobile, design, docs |
 | **Branch** | `adam/tautan-globe` |
-| **PR / Commit** | Menyusul |
+| **PR / Commit** | #181, #182 |
 | **Last Updated** | 2026-12-24 |
 
 ## 1. Tujuan
@@ -31,7 +31,7 @@ Membuat pilihan negara tujuan mudah dilihat, menambah beasiswa dari negara yang 
 
 - [x] Backend, web, dan mobile
 - [x] Desain FigCraft
-- [ ] Terapkan perbaikan tautan dan kurasi ke data produksi
+- [x] Terapkan perbaikan tautan dan kurasi ke data produksi
 - [ ] Rilis web dan APK
 
 ## 4. Dokumen terkait
