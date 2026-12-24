@@ -109,7 +109,10 @@ class _DetailPageState extends State<DetailPage> {
                           onPressed: () =>
                               _bukaPortal(context, nilai.value!.ringkas),
                           icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                          label: const Text('Buka Laman Resmi'),
+                          label: Text(
+                            labelTautan(nilai.value!.ringkas.jenisTautan)
+                                .tombol,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -367,11 +370,19 @@ class _Isi extends StatelessWidget {
                 judul: 'Rencana pendaftaran',
                 anak: _RencanaDaftar(id: b.id, tersimpan: tersimpan),
               ),
+              if (labelTautan(b.jenisTautan).catatan case final catatan?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    catatan,
+                    style: t.bodySmall?.copyWith(color: Warna.ink),
+                  ),
+                ),
               if (detail.tanggalDiperiksa != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    'Diperiksa terakhir ${formatTanggal(detail.tanggalDiperiksa!)} dari laman sumber resmi. Pendaftaran dilakukan di laman resmi; SMART tidak mengurus pendaftaran.',
+                    'Diperiksa terakhir ${formatTanggal(detail.tanggalDiperiksa!)}. Pendaftaran dilakukan di laman penyelenggara; SMART tidak mengurus pendaftaran.',
                     style: t.bodySmall,
                   ),
                 ),

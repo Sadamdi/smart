@@ -27,6 +27,15 @@ export function labelSisa(iso?: string | null): string {
   return `${s} hari lagi`;
 }
 
+/** Tulisan tombol tautan yang jujur tentang tujuannya, dan catatan bila bukan laman beasiswanya langsung. */
+export function labelTautan(jenis?: string | null): { tombol: string; catatan: string | null } {
+  if (jenis === "informasi")
+    return { tombol: "Buka laman informasi", catatan: "Ini artikel di situs informasi beasiswa. Pastikan lagi ke penyelenggaranya sebelum mendaftar." };
+  if (jenis === "situs")
+    return { tombol: "Buka situs penyelenggara", catatan: "Laman khusus beasiswa ini belum ditemukan. Cari namanya di situs penyelenggara." };
+  return { tombol: "Buka laman resmi", catatan: null };
+}
+
 export const LABEL_KATEGORI: Record<string, string> = {
   memenuhi: "Memenuhi",
   hampir_memenuhi: "Hampir memenuhi",

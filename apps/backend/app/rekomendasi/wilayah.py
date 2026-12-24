@@ -132,6 +132,12 @@ NEGARA_UMUM: tuple[str, ...] = (
     "Kroasia",
     "Serbia",
     "Yunani",
+    "Luksemburg",
+    "Malta",
+    "Siprus",
+    "Azerbaijan",
+    "Georgia",
+    "Makau",
     "Fiji",
 )
 
@@ -197,6 +203,13 @@ _SINONIM_NEGARA: dict[str, str] = {
     "romania": "Rumania",
     "croatia": "Kroasia",
     "greece": "Yunani",
+    "luxembourg": "Luksemburg",
+    "cyprus": "Siprus",
+    "macau": "Makau",
+    "macao": "Makau",
+    "denmark": "Denmark",
+    "bulgaria": "Bulgaria",
+    "serbia": "Serbia",
     "rumania": "Rumania",
     "wni": "Indonesia",
 }

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.models import Beasiswa, BerkasWajib, KodeAkses, PengajuanPeran, Pengguna, Persyaratan, Sumber
 from app.rekomendasi.penyelenggara import situs_penyelenggara
+from app.rekomendasi.tautan import alamat_umum_portal
 
 HARI_MINIMAL_TERBIT = 3
 SUMBER_MANUAL_URL = "manual://smart"
@@ -68,6 +69,8 @@ def perbaiki(sesi: Session, beasiswa_id: uuid.UUID, data: dict, syarat: list[dic
 def periksa_boleh_terbit(b: Beasiswa, hari_ini: date) -> None:
     if not b.tautan_resmi or not b.tautan_resmi.startswith(("http://", "https://")):
         raise ValidationFailed("Tautan resmi wajib berupa alamat http atau https")
+    if alamat_umum_portal(b.tautan_resmi):
+        raise ValidationFailed("Tautan masih beranda atau daftar portal. Isi alamat laman beasiswanya")
     if b.tenggat is not None and b.tenggat < hari_ini + timedelta(days=HARI_MINIMAL_TERBIT):
         raise ValidationFailed(f"Tenggat paling cepat {HARI_MINIMAL_TERBIT} hari dari hari ini")
 

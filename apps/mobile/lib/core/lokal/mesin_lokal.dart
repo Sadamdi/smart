@@ -40,6 +40,7 @@ class HasilLokal {
     'jenjang': b['jenjang'],
     'tenggat': b['tenggat'],
     'tautan_resmi': b['tautan_resmi'],
+    'jenis_tautan': ?b['jenis_tautan'],
     'situs_penyelenggara': b['situs_penyelenggara'],
   };
 

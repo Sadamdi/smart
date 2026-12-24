@@ -68,6 +68,19 @@ class NegaraTujuan {
   );
 }
 
+/// Tulisan tombol tautan yang jujur tentang tujuannya, dan catatan bila bukan laman beasiswanya langsung.
+({String tombol, String? catatan}) labelTautan(String jenis) => switch (jenis) {
+  'informasi' => (
+    tombol: 'Buka Laman Informasi',
+    catatan: 'Ini artikel di situs informasi beasiswa. Pastikan lagi ke penyelenggaranya sebelum mendaftar.',
+  ),
+  'situs' => (
+    tombol: 'Buka Situs Penyelenggara',
+    catatan: 'Laman khusus beasiswa ini belum ditemukan. Cari namanya di situs penyelenggara.',
+  ),
+  _ => (tombol: 'Buka Laman Resmi', catatan: null),
+};
+
 class BeasiswaRingkas {
   const BeasiswaRingkas({
     required this.id,
@@ -77,6 +90,7 @@ class BeasiswaRingkas {
     this.jenjang,
     this.tenggat,
     required this.tautanResmi,
+    this.jenisTautan = 'beasiswa',
     this.situsPenyelenggara,
     this.kelayakan,
   });
@@ -88,6 +102,9 @@ class BeasiswaRingkas {
   final String? jenjang;
   final DateTime? tenggat;
   final String tautanResmi;
+
+  /// Tujuan tautannya: beasiswa (lamannya sendiri), informasi (artikel portal), atau situs (situs penyelenggara saja).
+  final String jenisTautan;
 
   /// Domain situs penyelenggara, asal logonya. Null bila tidak dikenal.
   final String? situsPenyelenggara;
@@ -101,6 +118,7 @@ class BeasiswaRingkas {
     jenjang: teksJenjang(j['jenjang']),
     tenggat: urai(j['tenggat'] as String?),
     tautanResmi: (j['tautan_resmi'] ?? '') as String,
+    jenisTautan: (j['jenis_tautan'] ?? 'beasiswa') as String,
     situsPenyelenggara: j['situs_penyelenggara'] as String?,
     kelayakan: Kelayakan.dari(j),
   );
@@ -113,6 +131,7 @@ class BeasiswaRingkas {
     'jenjang': jenjang?.split(', '),
     'tenggat': tenggat == null ? null : tanggalApi(tenggat!),
     'tautan_resmi': tautanResmi,
+    if (jenisTautan != 'beasiswa') 'jenis_tautan': jenisTautan,
     'situs_penyelenggara': ?situsPenyelenggara,
   };
 }

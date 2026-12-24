@@ -1,7 +1,9 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
+
+from app.rekomendasi.tautan import jenis_tautan
 
 
 class BeasiswaRingkas(BaseModel):
@@ -15,6 +17,12 @@ class BeasiswaRingkas(BaseModel):
     tenggat: date | None = None
     tautan_resmi: str
     situs_penyelenggara: str | None = None  # domain untuk logo bila tautan resmi mengarah ke portal informasi
+
+    @computed_field
+    @property
+    def jenis_tautan(self) -> str:
+        """beasiswa (laman programnya), informasi (artikel portal), atau situs (beranda atau laman daftar)."""
+        return jenis_tautan(self.tautan_resmi, self.nama)
 
 
 class NegaraOut(BaseModel):

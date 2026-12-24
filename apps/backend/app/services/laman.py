@@ -16,6 +16,8 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
+from app.rekomendasi.tautan import beranda
+
 USER_AGENT = "SMARTBot/1.0 (+proyek kuliah UIN Malang; pemantau beasiswa)"
 UKURAN_MAKS = 1_500_000
 TEKS_MAKS = 14000
@@ -66,6 +68,7 @@ class Jawaban:
     status_code: int
     jenis: str
     text: str
+    url: str = ""  # alamat akhir sesudah pengalihan
 
 
 def _unduh(klien: httpx.Client, url: str) -> Jawaban:
@@ -83,7 +86,7 @@ def _unduh(klien: httpx.Client, url: str) -> Jawaban:
                         break
                 jenis = r.headers.get("content-type", "")
                 teks = bytes(isi[:UKURAN_MAKS]).decode(r.encoding or "utf-8", errors="replace")
-                return Jawaban(r.status_code, jenis, teks)
+                return Jawaban(r.status_code, jenis, teks, url)
         except httpx.HTTPError as exc:
             raise LamanGagal("Laman tidak dapat dibuka") from exc
     raise LamanGagal("Terlalu banyak pengalihan")
@@ -147,6 +150,13 @@ def html_ke_teks(html: str, dasar: str, maks: int = TEKS_MAKS) -> str:
     return h[:maks]
 
 
+def dialihkan_ke_beranda(diminta: str, akhir: str) -> bool:
+    """Benar bila laman dalam dialihkan ke beranda situs yang sama: cara umum situs menyembunyikan laman yang dihapus."""
+    if not akhir or urlparse(diminta).netloc.removeprefix("www.") != urlparse(akhir).netloc.removeprefix("www."):
+        return False
+    return beranda(akhir) and not beranda(diminta)
+
+
 def ambil_mentah(url: str, klien: httpx.Client | None = None) -> str:
     """Mengambil isi mentah (misalnya sitemap XML) dengan penjaga yang sama seperti ambil_teks."""
     punya = klien is None
@@ -177,6 +187,8 @@ def ambil_teks(url: str, klien: httpx.Client | None = None, maks: int = TEKS_MAK
             raise LamanGagal(f"Laman mengembalikan status {r.status_code}", permanen=r.status_code in (401, 403))
         if "html" not in r.jenis and "text" not in r.jenis:
             raise LamanGagal("Isi laman bukan teks atau HTML")
+        if dialihkan_ke_beranda(url, r.url):
+            raise LamanGagal("Laman sudah tidak ada, dialihkan ke beranda")
         return html_ke_teks(r.text, url, maks)
     finally:
         if punya:
