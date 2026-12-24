@@ -54,7 +54,7 @@ Awalan semua jalur: `/api/v1`. Peran: P = publik, M = mahasiswa, A = admin. Konv
 | GET | /beasiswa/negara | M, A | Semua negara yang punya beasiswa terbit: `negara`, `jumlah`, `luar_negeri` |
 | GET | /beasiswa/provinsi | M, A | Provinsi kantor penyelenggara beasiswa dalam negeri: `provinsi`, `jumlah` |
 | GET | /beasiswa/sinkron | M, A | Paket beasiswa terbit untuk mode luring. Memakai `ETag`; `If-None-Match` yang sama dibalas 304 |
-| GET | /beasiswa/{id} | M, A | Detail beserta persyaratan, berkas wajib, tautan resmi, dan `rincian` dari laman resmi |
+| GET | /beasiswa/{id} | M, A | Detail beserta persyaratan, berkas wajib, tautan resmi, dan `rincian` dari laman resmi: `manfaat`, `syarat` (`judul`, `teks`), `berkas`, `cara_daftar`, `jadwal` (`waktu`, `teks`), `lainnya` (`judul`, `butir`), `kontak`, `bahasa`, `sumber`, `dibaca_pada`. Paket `/beasiswa/sinkron` tidak memuat `rincian` |
 
 Catatan nama jalur: jalur memakai bahasa Indonesia (`/beasiswa`) mengikuti nama tabel. Bila tim memilih bahasa Inggris, ubah seluruh tabel ini sekaligus dan catat di ADR.
 
