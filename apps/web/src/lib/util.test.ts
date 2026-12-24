@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { labelSisa, sisaHari, tanggalIndo } from "./format";
+import { labelSisa, labelTautan, sisaHari, tanggalIndo } from "./format";
 import { galatProfil, isianDariPengguna, kelengkapanProfil, muatanProfil } from "./profil";
 import { isianSyarat, muatanPerbaikan } from "./validasi";
 import type { Pengguna } from "./types";
@@ -7,6 +7,12 @@ import type { Pengguna } from "./types";
 const pengguna: Pengguna = { id: "1", email: "a@b.id", peran: "mahasiswa", nama: "Uji Coba", preferensi_notifikasi: {} };
 
 describe("format", () => {
+  it("tombol tautan jujur tentang tujuannya", () => {
+    expect(labelTautan("beasiswa")).toEqual({ tombol: "Buka laman resmi", catatan: null });
+    expect(labelTautan(undefined).tombol).toBe("Buka laman resmi");
+    expect(labelTautan("informasi").tombol).toBe("Buka laman informasi");
+    expect(labelTautan("situs").catatan).toContain("belum ditemukan");
+  });
   it("memformat tanggal Indonesia", () => {
     expect(tanggalIndo("2026-12-08")).toBe("8 Desember 2026");
     expect(tanggalIndo(null)).toBe("-");

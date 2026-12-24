@@ -59,6 +59,8 @@ export type BeasiswaRingkas = {
   jenjang?: string[] | null;
   tenggat?: string | null;
   tautan_resmi: string;
+  /** Ke mana tautannya mengarah: laman beasiswanya, artikel portal informasi, atau situs penyelenggara saja. */
+  jenis_tautan?: "beasiswa" | "informasi" | "situs";
   /** Penilaian untuk pengguna; ada di daftar Jelajah dan Detail. */
   kategori?: string | null;
   skor_kelayakan?: number | null;
