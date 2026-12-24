@@ -4,13 +4,13 @@
 | --- | --- |
 | **Versi** | v1.25.1 |
 | **Tanggal** | 2026-12-24 |
-| **Status** | In Progress |
+| **Status** | Released |
 | **Author** | Tim SMART |
 | **Sumber bisnis** | Arahan pengguna 24 Desember 2026; FR-SM-01 sampai 03 |
 | **Tipe** | Data |
 | **Module** | backend, docs |
 | **Branch** | `adam/kurasi-dunia-2` |
-| **PR / Commit** | #183 |
+| **PR / Commit** | #183, #184 |
 | **Last Updated** | 2026-12-24 |
 
 ## 1. Tujuan
@@ -30,7 +30,7 @@ Menambah beasiswa luar negeri yang terbuka untuk warga negara Indonesia, dan men
 
 - [x] Baca laman resmi dan catat kutipannya
 - [x] Simulasi terhadap data produksi
-- [ ] Terapkan ke data produksi
+- [x] Terapkan ke data produksi
 
 ## 4. Dokumen terkait
 
