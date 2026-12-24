@@ -89,6 +89,7 @@ def periksa(url: str, kenal, hari_ini: date) -> dict:
         return {"hasil": "bukan artikel beasiswa atau tanpa tautan resmi"}
     dasar = {
         "nama": t.nama,
+        "judul": t.judul,
         "artikel": url,
         "petunjuk": {**asdict(t.petunjuk), "tenggat": sorted(map(str, t.petunjuk.tenggat))},
     }
@@ -178,7 +179,8 @@ def terapkan(berkas: str, ya: bool) -> None:
         semua = pemantau_ai.indeks_ganda(sesi, ("menunggu_validasi", "terbit", "kedaluwarsa", "ditolak"))
         terbit = pemantau_ai.indeks_ganda(sesi, ("terbit",))
         for r in baris:
-            p = r["petunjuk"]
+            p, judul = r["petunjuk"], r.get("judul") or r["nama"]
+            r["nama"] = temuan_portal.nama_program(r["nama"])
             if semua.cari(r["nama"], p["penyelenggara"], r["tautan"]):
                 hitung["sudah ada"] += 1
                 continue
@@ -186,7 +188,7 @@ def terapkan(berkas: str, ya: bool) -> None:
                 sumber_id=sumber.id,
                 nama=r["nama"][:300],
                 penyelenggara=p["penyelenggara"],
-                negara=tebak_negara(r["nama"], p["penyelenggara"], r["tautan"], None),
+                negara=tebak_negara(judul, p["penyelenggara"], r["tautan"], None),
                 jenjang=p["jenjang"],
                 tautan_resmi=r["tautan"],
                 status="menunggu_validasi",
