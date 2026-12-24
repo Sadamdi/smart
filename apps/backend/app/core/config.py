@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     # model pemeringkat LightGBM; bila berkas tidak ada, urutan memakai skor gabungan aturan dan kemiripan
     model_peringkat_path: str = "data/model/peringkat.lgb"
 
+    # Email. Alamat situs web dipakai untuk tautan di surat dan rute pengantar /api/surel; kunci sama dengan di situs web.
+    # Kunci kosong: email mati, undangan dan kode kata sandi dikirim sendiri oleh admin.
+    web_url: str = "https://smart-web-three.vercel.app"
+    surel_kunci: str = ""
+
     upload_dir: str = "data/unggahan"
     upload_maks_byte: int = 10 * 1024 * 1024
     # Total berkas per pengguna di server, supaya penyimpanan tidak membengkak.

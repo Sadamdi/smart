@@ -49,6 +49,14 @@ def _tugas_kedaluwarsa() -> None:
         sesi.commit()
 
 
+def _tugas_pengingat() -> None:
+    from app.db import sesi_baru
+    from app.services import aktivitas as layanan
+
+    with sesi_baru() as sesi:
+        layanan.kirim_pengingat_surel(sesi, get_settings(), date.today())
+
+
 def _tugas_pantau() -> None:
     from app.db import sesi_baru
     from app.services import pemantau_ai
@@ -76,6 +84,7 @@ async def _siklus(_: FastAPI):
         # agar server satu proses tidak menjalankan ratusan sumber sekaligus.
         penjadwal.add_job(_tugas_pantau, "cron", hour="0-6", minute="*/20", max_instances=1, coalesce=True)
         penjadwal.add_job(_tugas_kedaluwarsa, "cron", hour=0, minute=10, max_instances=1, coalesce=True)
+        penjadwal.add_job(_tugas_pengingat, "cron", hour=7, minute=5, max_instances=1, coalesce=True)
         penjadwal.start()
     yield
     if penjadwal is not None:

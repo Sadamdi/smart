@@ -1,6 +1,6 @@
 """Kode akses sekali pakai: undangan admin instansi dan atur ulang kata sandi.
 
-SMART belum mengirim surel sendiri, jadi kode diterbitkan admin sistem lalu dikirim admin ke alamat email yang tertera.
+Kode dikirim otomatis ke email yang terikat. Bila email mati atau gagal, admin sistem yang mengirimkannya.
 Aturannya:
 - kode acak 100 bit, hanya ditampilkan sekali, dan server hanya menyimpan sidik berkuncinya;
 - terikat pada satu email, sekali pakai, punya batas waktu, dan bisa dicabut;
@@ -32,6 +32,7 @@ from app.schemas.akses import (
     UndanganIn,
 )
 from app.schemas.pengguna import TokenOut
+from app.services import surel
 from app.services.auth import token_untuk
 
 UNDANGAN, SANDI = "undangan_admin_instansi", "atur_ulang_sandi"
@@ -88,10 +89,14 @@ def _audit(pelaku_id: uuid.UUID | None, aksi: str, sasaran: str, sasaran_id: uui
     )
 
 
-def _terbitkan(repo: InstansiRepo, admin: Pengguna, k: KodeAkses, aksi: str) -> KodeBaruOut:
-    kode = _kode_baru()
+def _pasang(k: KodeAkses, kode: str) -> None:
     k.kode_sidik = _sidik_kode(kode)
     k.kedaluwarsa_pada = datetime.now(UTC) + MASA[k.jenis]
+
+
+def _terbitkan(repo: InstansiRepo, admin: Pengguna, k: KodeAkses, aksi: str) -> KodeBaruOut:
+    kode = _kode_baru()
+    _pasang(k, kode)
     k.dibuat_oleh = admin.id
     repo.tambah(k, _audit(admin.id, aksi, "kode_akses", k.id, instansi_id=k.instansi_id))
     repo.simpan()
@@ -108,7 +113,7 @@ def _ambil_aktif(repo: InstansiRepo, kode: str, jenis: str | None = None) -> Kod
 # ---------- admin sistem ----------
 
 
-def undang(repo: InstansiRepo, admin: Pengguna, data: UndanganIn) -> KodeBaruOut:
+def undang(repo: InstansiRepo, admin: Pengguna, data: UndanganIn, settings: Settings) -> KodeBaruOut:
     email = data.email.lower()
     pemilik = repo.pengguna_beremail(email)
     if pemilik is not None and pemilik.peran in ("admin", "admin_instansi"):
@@ -121,7 +126,9 @@ def undang(repo: InstansiRepo, admin: Pengguna, data: UndanganIn) -> KodeBaruOut
     for lama in repo.kode_terbuka(UNDANGAN, email):  # undangan ulang menggantikan yang lama
         lama.dicabut_pada = datetime.now(UTC)
     k = KodeAkses(id=uuid.uuid4(), jenis=UNDANGAN, email=email, instansi_id=instansi.id)
-    return _terbitkan(repo, admin, k, "undang_admin_instansi")
+    baru = _terbitkan(repo, admin, k, "undang_admin_instansi")
+    baru.terkirim = surel.undangan(settings, email, baru.kode, instansi.nama)
+    return baru
 
 
 def daftar(repo: InstansiRepo, jenis: str) -> list[KodeOut]:
@@ -130,13 +137,15 @@ def daftar(repo: InstansiRepo, jenis: str) -> list[KodeOut]:
     return [k for k in semua if k.status in ("diminta", "aktif", "kedaluwarsa")]
 
 
-def terbitkan_sandi(repo: InstansiRepo, admin: Pengguna, kode_id: uuid.UUID) -> KodeBaruOut:
+def terbitkan_sandi(repo: InstansiRepo, admin: Pengguna, kode_id: uuid.UUID, settings: Settings) -> KodeBaruOut:
     k = repo.kode(kode_id)
     if k is None or k.jenis != SANDI:
         raise NotFound("Permintaan tidak ditemukan")
     if status(k) in ("dipakai", "dicabut"):
         raise Conflict("Permintaan ini sudah selesai")
-    return _terbitkan(repo, admin, k, "terbitkan_kode_sandi")
+    baru = _terbitkan(repo, admin, k, "terbitkan_kode_sandi")
+    baru.terkirim = surel.kode_sandi(settings, k.email, baru.kode)
+    return baru
 
 
 def cabut(repo: InstansiRepo, admin: Pengguna, kode_id: uuid.UUID) -> None:
@@ -241,8 +250,8 @@ def terima_masuk(repo: InstansiRepo, pengguna: Pengguna, kode: str) -> None:
     repo.simpan()
 
 
-def minta_atur_ulang(repo: InstansiRepo, email: str) -> None:
-    """Mencatat permintaan. Pemanggil tidak pernah diberi tahu apakah emailnya terdaftar."""
+def minta_atur_ulang(repo: InstansiRepo, email: str) -> KodeAkses | None:
+    """Mencatat permintaan. Peminta tidak pernah diberi tahu apakah emailnya terdaftar."""
     email = email.lower()
     try:
         pembatas_lupa_sandi.periksa(email)
@@ -250,14 +259,30 @@ def minta_atur_ulang(repo: InstansiRepo, email: str) -> None:
         raise RateLimited("Permintaan untuk email ini sudah tercatat. Coba lagi satu jam lagi") from exc
     pembatas_lupa_sandi.catat_gagal(email)
     p = repo.pengguna_beremail(email)
-    if p is None or p.peran == "admin" or repo.kode_terbuka(SANDI, email):
-        return
+    if p is None or p.peran == "admin":
+        return None
+    if terbuka := repo.kode_terbuka(SANDI, email):
+        return terbuka[0]
     k = KodeAkses(id=uuid.uuid4(), jenis=SANDI, email=email, pengguna_id=p.id)
     repo.tambah(k, _audit(None, "minta_atur_ulang_sandi", "kode_akses", k.id))
     repo.simpan()
+    return k
 
 
-def atur_ulang(repo: InstansiRepo, data: AturUlangSandiIn, settings: Settings) -> TokenOut:
+def kirim_kode_sandi(repo: InstansiRepo, k: KodeAkses, settings: Settings) -> None:
+    """Dikerjakan sesudah jawaban terkirim, supaya lamanya jawaban tidak menunjukkan apakah emailnya terdaftar.
+
+    Kode baru berlaku hanya bila suratnya terkirim. Bila gagal, permintaannya tetap menunggu di halaman admin."""
+    kode = _kode_baru()
+    if not surel.kode_sandi(settings, k.email, kode):
+        return
+    _pasang(k, kode)
+    repo.tambah(_audit(None, "kirim_kode_sandi", "kode_akses", k.id))
+    repo.simpan()
+
+
+def atur_ulang(repo: InstansiRepo, data: AturUlangSandiIn, settings: Settings) -> tuple[str, TokenOut]:
+    """Email akun (untuk kabar perubahan) dan token sesi barunya."""
     k = _ambil_aktif(repo, data.kode, SANDI)
     p = repo.pengguna(k.pengguna_id) if k.pengguna_id else None
     if p is None or p.peran == "admin":
@@ -269,4 +294,4 @@ def atur_ulang(repo: InstansiRepo, data: AturUlangSandiIn, settings: Settings) -
     k.dipakai_pada = datetime.now(UTC)
     repo.tambah(_audit(p.id, "atur_ulang_sandi", "pengguna", p.id))
     repo.simpan()
-    return token_untuk(p, settings)
+    return p.email, token_untuk(p, settings)

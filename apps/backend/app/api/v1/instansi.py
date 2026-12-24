@@ -1,10 +1,11 @@
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
 from fastapi.responses import Response
 
 from app.api.deps import get_dosen_instansi_repo, get_instansi_repo, pengguna_saat_ini, wajib_admin, wajib_peran
+from app.core.config import Settings, get_settings
 from app.models import Pengguna
 from app.repositories.dosen_instansi import DosenInstansiRepo
 from app.repositories.instansi import InstansiRepo
@@ -19,11 +20,12 @@ from app.schemas.instansi import (
     PengajuanOut,
     RingkasanInstansiOut,
 )
-from app.services import berkas_tabel
+from app.services import berkas_tabel, surel
 from app.services import dosen_instansi as data_dosen
 from app.services import instansi as layanan
 
 RepoDep = Annotated[InstansiRepo, Depends(get_instansi_repo)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
 SaatIni = Annotated[Pengguna, Depends(pengguna_saat_ini)]
 Admin = Annotated[Pengguna, Depends(wajib_admin)]
 DosenRepoDep = Annotated[DosenInstansiRepo, Depends(get_dosen_instansi_repo)]
@@ -50,8 +52,12 @@ def daftar(repo: RepoDep, status: Status = "menunggu") -> Amplop[list[PengajuanO
 
 
 @router_admin.post("/{pengajuan_id}/putuskan", summary="Setujui atau tolak pengajuan")
-def putuskan(pengajuan_id: uuid.UUID, data: KeputusanIn, admin: Admin, repo: RepoDep) -> Amplop[PengajuanOut]:
-    return Amplop(data=layanan.putuskan(repo, admin, pengajuan_id, data))
+def putuskan(
+    pengajuan_id: uuid.UUID, data: KeputusanIn, admin: Admin, repo: RepoDep, settings: SettingsDep, latar: BackgroundTasks
+) -> Amplop[PengajuanOut]:
+    p = layanan.putuskan(repo, admin, pengajuan_id, data)
+    latar.add_task(surel.hasil_pengajuan, settings, p.pemohon.email, p.instansi.nama, data.setujui, p.catatan_keputusan)
+    return Amplop(data=p)
 
 
 @router.get("/ringkasan", summary="Ringkasan data dosen instansi saya")

@@ -1,10 +1,13 @@
 """Undangan admin instansi, pencabutan peran, dan lupa kata sandi dengan kode sekali pakai."""
 
+import json
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
+import httpx
 import pytest
 
-from app.services import akses
+from app.services import akses, surel
 from tests.conftest import daftarkan, kepala
 from tests.test_instansi import _admin_terverifikasi, _jam_beku  # noqa: F401
 
@@ -137,3 +140,70 @@ def test_hanya_admin_sistem(klien):
     assert klien.post(f"{B}/admin/instansi/undangan", headers=h, json=UNDANG).status_code == 403
     assert klien.get(f"{B}/admin/lupa-sandi", headers=h).status_code == 403
     assert klien.get(f"{B}/admin/instansi").status_code == 401
+
+
+# ---------- email otomatis ----------
+
+
+@pytest.fixture
+def pos(monkeypatch):
+    """Email hidup; pengantar di situs web diganti daftar permintaan yang diterimanya."""
+    from tests.conftest import SETTINGS_UJI
+
+    monkeypatch.setattr(SETTINGS_UJI, "surel_kunci", "kunci-uji-surel")
+    kotak = SimpleNamespace(surat=[], status=200)
+
+    def terima(alamat, content, headers, timeout):
+        assert alamat == f"{SETTINGS_UJI.web_url}/api/surel"
+        assert headers["X-Tanda"] == surel.tanda("kunci-uji-surel", headers["X-Waktu"], content)
+        kotak.surat.append(json.loads(content))
+        return httpx.Response(kotak.status, request=httpx.Request("POST", alamat))
+
+    monkeypatch.setattr(surel.httpx, "post", terima)
+    return kotak
+
+
+def test_lupa_sandi_terkirim_otomatis(klien, admin, pos):
+    daftarkan(klien)
+    ada = klien.post(f"{B}/auth/lupa-sandi", json={"email": "mahasiswa@example.com"})
+    tidak = klien.post(f"{B}/auth/lupa-sandi", json={"email": "tidak-ada@example.com"})
+    assert ada.json() == tidak.json() and ada.json()["data"] == {"otomatis": True}
+    assert [s["ke"] for s in pos.surat] == ["mahasiswa@example.com"]
+    lama = pos.surat[0]["kode"]
+    assert pos.surat[0]["tautan"].endswith(f"/kode#{lama}")
+
+    # minta lagi karena suratnya tidak ketemu: kode baru dikirim dan yang lama gugur
+    klien.post(f"{B}/auth/lupa-sandi", json={"email": "mahasiswa@example.com"})
+    baru = pos.surat[1]["kode"]
+    status = [klien.post(f"{B}/auth/kode/periksa", json={"kode": k}).status_code for k in (lama, baru)]
+    assert status == [404, 200]
+    r = klien.post(f"{B}/auth/atur-ulang-sandi", json={"kode": baru, "kata_sandi_baru": SANDI})
+    assert r.status_code == 200 and pos.surat[2]["judul"] == "Kata sandi SMART Anda diganti"
+
+
+def test_lupa_sandi_gagal_terkirim_menunggu_admin(klien, admin, pos):
+    daftarkan(klien)
+    pos.status = 502
+    assert klien.post(f"{B}/auth/lupa-sandi", json={"email": "mahasiswa@example.com"}).status_code == 202
+    daftar = klien.get(f"{B}/admin/lupa-sandi", headers=admin).json()["data"]
+    assert [d["status"] for d in daftar] == ["diminta"]
+    k = klien.post(f"{B}/admin/lupa-sandi/{daftar[0]['id']}/terbitkan", headers=admin).json()["data"]
+    assert k["terkirim"] is False and klien.post(f"{B}/auth/kode/periksa", json={"kode": k["kode"]}).status_code == 200
+
+
+def test_undangan_dan_kabar_akun_terkirim(klien, admin, pos):
+    u = _undang(klien, admin)
+    assert u["terkirim"] is True and pos.surat[0]["kode"] == u["kode"] and "Universitas Contoh" in pos.surat[0]["judul"]
+    h = kepala(daftarkan(klien)["token_akses"])
+    isian = {"email_baru": "baru@example.com", "kata_sandi": "kata-sandi-panjang"}
+    assert klien.post(f"{B}/auth/ganti-email", headers=h, json=isian).status_code == 200
+    assert (pos.surat[-1]["ke"], pos.surat[-1]["kode"]) == ("mahasiswa@example.com", None)
+
+
+def test_hasil_pengajuan_terkirim(klien, admin, pos):
+    h = kepala(daftarkan(klien, email="staf@contoh.ac.id")["token_akses"])
+    isian = {"nama_instansi": "Universitas Contoh", "alasan": "Saya mengelola data dosen kampus."}
+    p = klien.post(f"{B}/instansi/pengajuan", headers=h, json=isian).json()["data"]
+    jawaban = {"setujui": False, "catatan": "Lampirkan surat tugas"}
+    klien.post(f"{B}/admin/pengajuan-peran/{p['id']}/putuskan", headers=admin, json=jawaban)
+    assert pos.surat[-1]["ke"] == "staf@contoh.ac.id" and "Lampirkan surat tugas" in pos.surat[-1]["isi"][-1]

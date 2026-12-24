@@ -71,6 +71,15 @@ class KodeBaruOut(KodeOut):
     """Satu-satunya jawaban yang memuat kodenya. Server hanya menyimpan sidiknya."""
 
     kode: str
+    # False: email mati atau gagal, admin mengirim kodenya sendiri
+    terkirim: bool = False
+
+
+class LupaSandiOut(BaseModel):
+    """Sama untuk email yang terdaftar maupun tidak."""
+
+    # True: kode dikirim otomatis; False: admin yang mengirimnya
+    otomatis: bool
 
 
 class AdminInstansiRingkas(BaseModel):
