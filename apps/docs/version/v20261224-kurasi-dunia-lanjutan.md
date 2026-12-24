@@ -10,7 +10,7 @@
 | **Tipe** | Data |
 | **Module** | backend, docs |
 | **Branch** | `adam/kurasi-dunia-2` |
-| **PR / Commit** | Menyusul |
+| **PR / Commit** | #183 |
 | **Last Updated** | 2026-12-24 |
 
 ## 1. Tujuan
