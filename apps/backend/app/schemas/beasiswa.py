@@ -98,6 +98,11 @@ class JadwalRinci(BaseModel):
     teks: str
 
 
+class BagianRinci(BaseModel):
+    judul: str
+    butir: list[str]
+
+
 class RincianBeasiswa(BaseModel):
     """Isi laman resmi yang sudah dibuktikan dengan kutipannya. Bagian yang tidak tertulis di laman kosong."""
 
@@ -109,12 +114,10 @@ class RincianBeasiswa(BaseModel):
     kuota: str | None = None
     kontak: list[str] = []
     catatan: list[str] = []
+    lainnya: list[BagianRinci] = []  # bagian lain di laman resmi, dengan judul aslinya
     sumber: list[str] = []
+    bahasa: str | None = None  # "id", "en", atau "lain": isi dari pengurai aturan memakai bahasa lamannya
     dibaca_pada: datetime | None = None
-
-    @classmethod
-    def dari(cls, data: dict | None) -> "RincianBeasiswa | None":
-        return None if not data or data.get("gagal") else cls(**data)
 
 
 class BeasiswaDetail(BeasiswaRingkas, KelayakanKartu):

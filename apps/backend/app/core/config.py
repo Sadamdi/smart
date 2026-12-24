@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     # Batas panggilan AI per hari untuk pemantau sumber, validasi, dan pelengkapan data (terpisah dari kuota obrolan).
     # Bila habis, putaran berhenti dan dilanjutkan esok hari. 0 berarti tanpa batas.
     ai_batas_harian_pemantau: int = 400
+    # rincian memakai AI hanya selama pemakaian pemantau hari itu di bawah angka ini; sisanya untuk validasi (0 = bebas)
+    ai_batas_harian_rincian: int = 200
 
     # OpenAlex (data publikasi terbuka). Kunci opsional dan gratis; tanpa kunci kuota harian lebih kecil.
     openalex_api_key: str = ""

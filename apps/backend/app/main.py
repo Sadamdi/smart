@@ -30,12 +30,22 @@ API_PREFIX = "/api/v1"
 
 def _tugas_validasi() -> None:
     from app.db import sesi_baru
-    from app.services import pemantau_ai, rincian
+    from app.services import pemantau_ai
 
     with sesi_baru() as sesi:
         if pemantau_ai.auto_validasi_aktif(sesi):
             pemantau_ai.validasi_antrean(sesi, get_settings(), date.today(), batas=5)
-            rincian.lengkapi_rincian(sesi, get_settings(), date.today(), batas=5)
+
+
+def _tugas_rincian() -> None:
+    """Rincian dari laman resmi: pemeriksaan tanpa AI dulu, lalu sebagian kecil antrean AI."""
+    from app.db import sesi_baru
+    from app.services import pemantau_ai, rincian
+
+    with sesi_baru() as sesi:
+        rincian.periksa_laman(sesi, date.today(), batas=25)
+        if pemantau_ai.auto_validasi_aktif(sesi):
+            rincian.lengkapi_ai(sesi, get_settings(), date.today(), batas=5)
 
 
 def _tugas_kedaluwarsa() -> None:
@@ -81,6 +91,7 @@ async def _siklus(_: FastAPI):
 
         penjadwal = BackgroundScheduler(timezone="Asia/Jakarta")
         penjadwal.add_job(_tugas_validasi, "interval", minutes=10, max_instances=1, coalesce=True)
+        penjadwal.add_job(_tugas_rincian, "interval", minutes=10, max_instances=1, coalesce=True)
         # Pemantauan bertahap: tiap 20 menit pukul 00.00 sampai 06.59, beberapa sumber yang jatuh tempo per putaran,
         # agar server satu proses tidak menjalankan ratusan sumber sekaligus.
         penjadwal.add_job(_tugas_pantau, "cron", hour="0-6", minute="*/20", max_instances=1, coalesce=True)

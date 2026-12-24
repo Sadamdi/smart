@@ -30,6 +30,7 @@ from app.services import beasiswa as layanan
 from app.services import rekomendasi as layanan_rek
 from app.services.kartu import luar_negeri, peluang_untuk
 from app.services.rekomendasi import profil_dari
+from app.services.rincian import publik as rincian_publik
 
 logger = logging.getLogger(__name__)
 
@@ -166,7 +167,7 @@ def detail(beasiswa_id: uuid.UUID, pengguna: SaatIni, repo: RepoDep, profil: Pro
         data=BeasiswaDetail(
             **ringkas,
             manfaat=hasil.beasiswa.manfaat,
-            rincian=RincianBeasiswa.dari(hasil.beasiswa.rincian),
+            rincian=RincianBeasiswa(**rinci) if (rinci := rincian_publik(hasil.beasiswa.rincian)) else None,
             tanggal_diperiksa=hasil.beasiswa.tanggal_diperiksa,
             persyaratan=[
                 PersyaratanOut(

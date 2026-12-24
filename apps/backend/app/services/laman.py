@@ -198,8 +198,16 @@ def ambil_mentah(url: str, klien: httpx.Client | None = None) -> str:
             klien.close()
 
 
-def ambil_teks(url: str, klien: httpx.Client | None = None, maks: int = TEKS_MAKS) -> str:
-    """Mengambil laman, memeriksa robots.txt, dan mengembalikan teksnya."""
+@dataclass
+class Dokumen:
+    """Isi laman yang sudah diperiksa. html kosong bila lamannya PDF."""
+
+    teks: str
+    html: str = ""
+
+
+def ambil_dokumen(url: str, klien: httpx.Client | None = None, maks: int = TEKS_MAKS) -> Dokumen:
+    """Mengambil laman, memeriksa robots.txt, dan mengembalikan teks beserta HTML aslinya."""
     punya = klien is None
     klien = klien or httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=20, follow_redirects=False)
     try:
@@ -210,12 +218,17 @@ def ambil_teks(url: str, klien: httpx.Client | None = None, maks: int = TEKS_MAK
         if r.status_code >= 400:
             raise LamanGagal(f"Laman mengembalikan status {r.status_code}", permanen=r.status_code in (401, 403))
         if r.isi:
-            return pdf_ke_teks(r.isi, maks)
+            return Dokumen(pdf_ke_teks(r.isi, maks))
         if "html" not in r.jenis and "text" not in r.jenis:
             raise LamanGagal("Isi laman bukan teks atau HTML")
         if dialihkan_ke_beranda(url, r.url):
             raise LamanGagal("Laman sudah tidak ada, dialihkan ke beranda")
-        return html_ke_teks(r.text, url, maks)
+        return Dokumen(html_ke_teks(r.text, url, maks), r.text)
     finally:
         if punya:
             klien.close()
+
+
+def ambil_teks(url: str, klien: httpx.Client | None = None, maks: int = TEKS_MAKS) -> str:
+    """Teks laman saja, untuk pemanggil yang tidak memerlukan susunan HTML-nya."""
+    return ambil_dokumen(url, klien, maks).teks

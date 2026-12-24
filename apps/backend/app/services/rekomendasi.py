@@ -335,6 +335,7 @@ def sinkron(sesi: Session, hari_ini: date) -> list[dict]:
     from app.rekomendasi.lokasi import provinsi_penyelenggara
     from app.rekomendasi.peluang import tingkat_persaingan
     from app.services.kartu import luar_negeri
+    from app.services.rincian import publik as rincian_publik
 
     masukan = {m.id: m for m in _masukan(sesi, hari_ini)}
     hasil: list[dict] = []
@@ -360,7 +361,7 @@ def sinkron(sesi: Session, hari_ini: date) -> list[dict]:
                 "jenis_tautan": jenis_tautan(b.tautan_resmi, b.nama),
                 "situs_penyelenggara": b.situs_penyelenggara,
                 "manfaat": b.manfaat,
-                "rincian": None if (b.rincian or {}).get("gagal") else b.rincian,
+                "rincian": rincian_publik(b.rincian),
                 "provinsi": None if luar else provinsi_penyelenggara(b.nama, b.penyelenggara, b.tautan_resmi),
                 "tanggal_diperiksa": b.tanggal_diperiksa.isoformat() if b.tanggal_diperiksa else None,
                 "berkas_wajib": berkas.get(b.id, []),

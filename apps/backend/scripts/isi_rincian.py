@@ -1,5 +1,6 @@
-"""Membaca ulang laman resmi beasiswa terbit dan mengisi rincian lengkapnya. Pakai: python -m scripts.isi_rincian [--batas N]
-[--id UUID] [--ulang]. Tanpa --ulang hanya yang belum punya rincian. Berhenti sendiri saat kuota AI harian habis."""
+"""Mengisi atau memeriksa ulang rincian beasiswa terbit dari laman resminya. Pakai: python -m scripts.isi_rincian [--batas N]
+[--ai] [--id UUID] [--ulang]. Tanpa --ai hanya pengurai aturan yang bekerja; laman yang tidak bersusun masuk antrean AI.
+Dengan --ai antrean itu dikerjakan sampai jatah hariannya habis."""
 
 import argparse
 import uuid
@@ -17,6 +18,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--batas", type=int, default=20)
     p.add_argument("--id", type=uuid.UUID)
+    p.add_argument("--ai", action="store_true", help="kerjakan antrean AI")
     p.add_argument("--ulang", action="store_true", help="hapus tanda gagal agar dicoba lagi sekarang")
     a = p.parse_args()
     with sesi_baru() as sesi:
@@ -24,7 +26,10 @@ def main() -> None:
             b = sesi.get(Beasiswa, a.id)
             if b is None:
                 raise SystemExit("Beasiswa tidak ditemukan")
-            print(b.nama, rincian.isi_rincian(sesi, get_settings(), b, date.today()))
+            hasil = rincian.periksa(sesi, b, date.today())
+            if a.ai and hasil == "antre":
+                hasil = rincian.isi_rincian(sesi, get_settings(), b, date.today())
+            print(b.nama, hasil)
             sesi.commit()
             return
         if a.ulang:
@@ -32,7 +37,10 @@ def main() -> None:
                 {Beasiswa.rincian: null()}, synchronize_session=False
             )
             sesi.commit()
-        print(rincian.lengkapi_rincian(sesi, get_settings(), date.today(), a.batas))
+        if a.ai:
+            print(rincian.lengkapi_ai(sesi, get_settings(), date.today(), a.batas))
+        else:
+            print(rincian.periksa_laman(sesi, date.today(), a.batas))
 
 
 if __name__ == "__main__":
