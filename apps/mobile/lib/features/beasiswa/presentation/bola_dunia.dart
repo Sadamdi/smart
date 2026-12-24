@@ -106,9 +106,9 @@ class BolaDuniaState extends State<BolaDunia>
   }
 
   @override
-  void didUpdateWidget(BolaDunia lama) {
-    super.didUpdateWidget(lama);
-    if (lama.daftar != widget.daftar) _susun();
+  void didUpdateWidget(BolaDunia oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.daftar != widget.daftar) _susun();
   }
 
   @override
