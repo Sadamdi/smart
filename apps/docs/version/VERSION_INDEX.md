@@ -15,3 +15,4 @@ Setiap perubahan atau rencana punya satu entri. Plan dibuat sebelum kode, diubah
 | v1.24.0 | 2026-12-23 | [v20261223-negara-foto-enkripsi-luring.md](./v20261223-negara-foto-enkripsi-luring.md) | Done | Negara dan logo, tumpukan kartu, foto profil, enkripsi data, mode luring dua arah |
 | v1.24.0 | 2026-12-24 | [v20261224-audit-alur.md](./v20261224-audit-alur.md) | Done | Audit alur setiap peran, kode akses, tambah beasiswa, data dosen, dan pembacaan dokumen |
 | v1.25.0 | 2026-12-24 | [v20261224-bola-dunia-kurasi-tautan.md](./v20261224-bola-dunia-kurasi-tautan.md) | In Progress | Bola dunia di Jelajah, kurasi beasiswa dunia, tautan ke laman beasiswanya, cadangan berkas |
+| v1.25.1 | 2026-12-24 | [v20261224-kurasi-dunia-lanjutan.md](./v20261224-kurasi-dunia-lanjutan.md) | In Progress | Tambahan 63 beasiswa dunia, 96 entri bukan beasiswa atau ganda ditarik |
