@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BarisBeasiswa } from "@/components/BarisBeasiswa";
 import { Bendera } from "@/components/Bendera";
+import { BolaDunia } from "@/components/BolaDunia";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { GalatState, KosongState, MemuatKisi } from "@/components/state";
 import { JudulHalaman, Masukan, TabSegmen, Tombol, TautanTombol } from "@/components/ui";
@@ -19,11 +20,11 @@ function UbinNegara({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih: (n: 
   const [semua, setSemua] = useState(false);
   const tampil = semua ? daftar : daftar.slice(0, UBIN_AWAL);
   return (
-    <section aria-labelledby="judul-negara" className="mb-6">
+    <section aria-labelledby="judul-negara" className="min-w-0">
       <h2 id="judul-negara" className="mb-3 text-lg font-bold text-navy">
         Mau ke negara mana?
       </h2>
-      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
         {tampil.map((n) => (
           <li key={n.negara}>
             <button type="button" onClick={() => onPilih(n.negara)} className="flex min-h-16 w-full items-center gap-3 rounded-[18px] bg-card px-3 py-2 text-left shadow-kartu transition-shadow hover:shadow-md">
@@ -119,7 +120,14 @@ function Isi({ awal }: { awal: { q: string; negara: string; jenjang: string } })
           </button>
         </div>
       ) : (
-        wilayah === "luar" && !q && daftarNegara.length > 0 && <UbinNegara daftar={daftarNegara} onPilih={setNegara} />
+        wilayah === "luar" &&
+        !q &&
+        daftarNegara.length > 0 && (
+          <div className="mb-6 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+            <BolaDunia daftar={daftarNegara} onPilih={setNegara} />
+            <UbinNegara daftar={daftarNegara} onPilih={setNegara} />
+          </div>
+        )
       )}
 
       {kueri.isPending ? (
