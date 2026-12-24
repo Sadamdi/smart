@@ -16,7 +16,7 @@ from app.services.perawatan import jenjang_dari_nama
 
 _BEASISWA = re.compile(r"beasiswa|scholarship|fellowship|bursary|studentship|stipend|bourse", re.IGNORECASE)
 _DAFTAR = re.compile(
-    r"\btop \d+|\bbest\b|\blist of\b|\bdaftar beasiswa\b|\d+\+? (scholarships|beasiswa)|\blinks?\b"
+    r"^\W*\d+ ?%|\btop \d+|\bbest\b|\blist of\b|\bdaftar beasiswa\b|\d+\+? (scholarships|beasiswa)|\blinks?\b"
     r"|\bscholarships and\b|\bnews\b|\bfaq\b|scholarships$|\bkumpulan\b|\bopportunities\b",
     re.IGNORECASE,
 )
