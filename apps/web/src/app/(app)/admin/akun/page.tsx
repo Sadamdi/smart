@@ -26,7 +26,7 @@ export default function BantuanAkun() {
     <div className="halaman-masuk space-y-5">
       <JudulHalaman judul="Lupa Kata Sandi" deskripsi="Permintaan dari pengguna yang tidak bisa masuk." />
       <BantuanAdmin judul="Cara menjawab dengan aman">
-        <p>Tekan Buat kode, lalu kirim kodenya ke email yang tertera. Jangan kirim ke email atau nomor lain walaupun pemohon memintanya, karena hanya pemilik email itu yang berhak.</p>
+        <p>Kode biasanya terkirim otomatis ke email pemohon. Yang bertanda Perlu kode belum terkirim: tekan Buat kode, lalu kirim kodenya ke email yang tertera. Jangan kirim ke email atau nomor lain walaupun pemohon memintanya, karena hanya pemilik email itu yang berhak.</p>
         <p>Kode berlaku 24 jam dan sekali pakai. Setelah dipakai, semua sesi lama akun itu berakhir. Akun admin sistem tidak dapat diatur ulang dari sini.</p>
       </BantuanAdmin>
       {galat && (

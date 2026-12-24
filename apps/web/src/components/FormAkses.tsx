@@ -28,7 +28,7 @@ const skemaEmail = z.object({ email: z.string().min(1, "Email wajib diisi").emai
 
 export function FormLupaSandi() {
   const siap = useSiap();
-  const [terkirim, setTerkirim] = useState<string | null>(null);
+  const [terkirim, setTerkirim] = useState<{ email: string; otomatis: boolean } | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const { rasa, pengamat } = useMimik({ rasa: "bingung" });
   const f = useForm<z.infer<typeof skemaEmail>>({ resolver: zodResolver(skemaEmail) });
@@ -40,11 +40,16 @@ export function FormLupaSandi() {
           <MailCheck className="h-7 w-7" aria-hidden />
         </span>
         <div className="space-y-2 text-sm text-ink">
-          <p className="text-lg font-bold text-navy">Permintaan tercatat</p>
+          <p className="text-lg font-bold text-navy">{terkirim.otomatis ? "Periksa emailmu" : "Permintaan tercatat"}</p>
           <p>
-            Bila <b className="break-all text-navy">{terkirim}</b> terdaftar, admin SMART mengirim kodenya ke email itu. Ini dikerjakan orang, jadi bisa memakan waktu sampai satu hari kerja.
+            Bila <b className="break-all text-navy">{terkirim.email}</b> terdaftar,{" "}
+            {terkirim.otomatis
+              ? "tautan untuk membuat kata sandi baru segera sampai di email itu. Tautannya berlaku 24 jam."
+              : "admin SMART mengirim kodenya ke email itu. Ini dikerjakan orang, jadi bisa memakan waktu sampai satu hari kerja."}
           </p>
-          <p>Periksa juga folder spam. Admin tidak pernah meminta kata sandimu.</p>
+          <p>
+            {terkirim.otomatis ? "Belum ada setelah beberapa menit? Periksa folder spam, lalu minta lagi." : "Periksa juga folder spam."} SMART tidak pernah meminta kata sandimu.
+          </p>
         </div>
         <Link href="/kode" className="flex min-h-11 w-full items-center justify-center rounded-kontrol bg-fill px-5 text-sm font-semibold text-white hover:bg-fill-hover">
           Saya sudah punya kode
@@ -66,9 +71,9 @@ export function FormLupaSandi() {
       onSubmit={f.handleSubmit(async ({ email }) => {
         setGalat(null);
         try {
-          await mintaAturUlang(email);
+          const otomatis = await mintaAturUlang(email);
           rasa({ rasa: "girang" });
-          setTerkirim(email);
+          setTerkirim({ email, otomatis });
         } catch (x) {
           setGalat(pesanDari(x));
         }
@@ -140,7 +145,7 @@ export function FormKode() {
         void periksa(kode);
       }}
     >
-      <Medan label="Kode" bantuan="Ada di email dari admin SMART. Huruf besar atau kecil sama saja.">
+      <Medan label="Kode" bantuan="Ada di email dari SMART. Huruf besar atau kecil sama saja.">
         <Masukan name="kode" value={kode} onChange={(e) => setKode(e.target.value)} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="ABCDE-FGHJK-LMNPQ-RSTUV" className="font-semibold tracking-wide" />
       </Medan>
       {galat && <Galat>{galat}</Galat>}

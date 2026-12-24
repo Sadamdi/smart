@@ -1,0 +1,55 @@
+// @vitest-environment node
+import { createHmac } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const kirim = vi.hoisted(() => vi.fn());
+vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail: kirim }) } }));
+import { POST } from "./route";
+
+const SURAT = {
+  ke: "rina@kampus.ac.id",
+  judul: "Undangan admin Kampus <A> & B",
+  isi: ["Anda diundang <script>alert(1)</script>"],
+  kode: "ABCDE-FGHJK-LMNPQ-RSTUV",
+  tautan: "https://smart.test/kode#ABCDE-FGHJK-LMNPQ-RSTUV",
+  label: "Terima undangan",
+};
+
+function minta(isi: unknown, { kunci = "kunci-uji", umur = 0 } = {}) {
+  const badan = JSON.stringify(isi);
+  const waktu = String(Math.floor(Date.now() / 1000) - umur);
+  const tanda = createHmac("sha256", kunci).update(`${waktu}.${badan}`).digest("hex");
+  return POST(new Request("https://smart.test/api/surel", { method: "POST", body: badan, headers: { "X-Waktu": waktu, "X-Tanda": tanda } }));
+}
+
+beforeEach(() => {
+  kirim.mockReset().mockResolvedValue({});
+  vi.stubEnv("SUREL_KUNCI", "kunci-uji");
+  vi.stubEnv("SMTP_USER", "smart@example.com");
+  vi.stubEnv("SMTP_PASSWORD", "sandi-uji");
+});
+
+describe("pengantar email", () => {
+  it("mengirim surat bertanda tangan dan mengamankan isinya", async () => {
+    expect((await minta(SURAT)).status).toBe(200);
+    const s = kirim.mock.calls[0][0];
+    expect([s.to, s.subject]).toEqual([SURAT.ke, SURAT.judul]);
+    expect(s.text).toContain(SURAT.tautan);
+    expect(s.html).toContain(SURAT.kode);
+    expect(s.html).not.toContain("<script>");
+  });
+  it("menolak tanda tangan salah, permintaan basi, dan isi yang tidak sah", async () => {
+    expect((await minta(SURAT, { kunci: "lain" })).status).toBe(401);
+    expect((await minta(SURAT, { umur: 600 })).status).toBe(401);
+    expect((await minta({ ...SURAT, tautan: "javascript:alert(1)" })).status).toBe(422);
+    expect((await POST(new Request("https://smart.test/api/surel", { method: "POST", body: "{}" }))).status).toBe(401);
+    expect(kirim).not.toHaveBeenCalled();
+  });
+  it("memberi tahu backend bila email mati atau Gmail menolak", async () => {
+    kirim.mockRejectedValue(Object.assign(new Error("x"), { code: "EAUTH" }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await minta(SURAT)).status).toBe(502);
+    vi.stubEnv("SMTP_PASSWORD", "");
+    expect((await minta(SURAT)).status).toBe(503);
+  });
+});

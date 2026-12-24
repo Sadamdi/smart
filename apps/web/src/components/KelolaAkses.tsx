@@ -11,7 +11,7 @@ import { Lembar } from "./Lembar";
 import { pesanGalat } from "./state";
 import { Kartu, KotakTeks, Lencana, Masukan, Medan, Pilihan, Tombol } from "./ui";
 
-/** Kode hanya tampil sekali, jadi jalan mengirimnya harus langsung terlihat. */
+/** Kode hanya tampil sekali. Bila emailnya tidak terkirim otomatis, jalan mengirimnya harus langsung terlihat. */
 export function LembarKode({ k, tutup }: { k: KodeBaru; tutup: () => void }) {
   const [salin, setSalin] = useState<"kode" | "tautan" | "gagal" | null>(null);
   const tautan = tautanKode(k.kode);
@@ -20,21 +20,18 @@ export function LembarKode({ k, tutup }: { k: KodeBaru; tutup: () => void }) {
       () => setSalin(apa),
       () => setSalin("gagal"),
     );
-  return (
-    <Lembar judul={k.jenis === "undangan_admin_instansi" ? "Undangan siap dikirim" : "Kode siap dikirim"} tutup={tutup}>
+  const apa = k.jenis === "undangan_admin_instansi" ? "Undangan" : "Kode";
+  const kirimSendiri = (
       <div className="space-y-4 text-sm text-ink">
-        <p>
-          Kirim hanya ke <b className="break-all text-navy">{k.email}</b>. Penerima membuat kata sandinya sendiri.
-        </p>
         <p className="select-all rounded-[18px] bg-c2 px-4 py-5 text-center text-lg font-extrabold tracking-wide text-navy sm:text-2xl">{k.kode}</p>
         <a href={suratKode(k, tautan)} className="flex min-h-11 items-center justify-center gap-2 rounded-kontrol bg-fill px-5 text-sm font-semibold text-white hover:bg-fill-hover">
           <Mail className="h-4 w-4" aria-hidden /> Tulis email ke penerima
         </a>
         <div className="grid grid-cols-2 gap-2">
-          {(["tautan", "kode"] as const).map((apa) => (
-            <Tombol key={apa} varian="sekunder" onClick={() => salinkan(apa)}>
-              {salin === apa ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
-              {salin === apa ? "Tersalin" : `Salin ${apa}`}
+          {(["tautan", "kode"] as const).map((yang) => (
+            <Tombol key={yang} varian="sekunder" onClick={() => salinkan(yang)}>
+              {salin === yang ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+              {salin === yang ? "Tersalin" : `Salin ${yang}`}
             </Tombol>
           ))}
         </div>
@@ -42,6 +39,27 @@ export function LembarKode({ k, tutup }: { k: KodeBaru; tutup: () => void }) {
           {salin === "gagal" ? "Peramban menolak menyalin. Pilih kodenya lalu salin manual." : salin ? `${salin} tersalin` : ""}
         </p>
         <p className="text-xs text-muted">Kode ini hanya ditampilkan sekali dan berlaku sampai {tanggalIndo(k.kedaluwarsa_pada)}. Bila hilang, buat yang baru; yang lama otomatis tidak berlaku.</p>
+      </div>
+  );
+  return (
+    <Lembar judul={k.terkirim ? `${apa} terkirim` : `${apa} siap dikirim`} tutup={tutup}>
+      <div className="space-y-4 text-sm text-ink">
+        <p>
+          {k.terkirim ? "SMART sudah mengirimnya ke" : "Kirim hanya ke"} <b className="break-all text-navy">{k.email}</b>. Penerima membuat kata sandinya sendiri.
+        </p>
+        {k.terkirim ? (
+          <>
+            <Tombol className="w-full" onClick={tutup}>
+              Selesai
+            </Tombol>
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">Emailnya tidak sampai? Kirim sendiri</summary>
+              <div className="pt-2">{kirimSendiri}</div>
+            </details>
+          </>
+        ) : (
+          kirimSendiri
+        )}
       </div>
     </Lembar>
   );

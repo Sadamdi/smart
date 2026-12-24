@@ -16,13 +16,15 @@ export type KodeAkses = {
   dibuat_pada: string | null;
   kedaluwarsa_pada: string | null;
 };
-export type KodeBaru = KodeAkses & { kode: string };
+/** `terkirim` false: email mati atau gagal, admin mengirim kodenya sendiri. */
+export type KodeBaru = KodeAkses & { kode: string; terkirim?: boolean };
 export type InstansiKelola = InstansiRingkas & { jumlah_dosen: number; admin: { id: string; nama: string; email: string }[]; undangan: KodeAkses[] };
 export type MuatanUndangan = { email: string; nama_instansi: string; jenis: string; domain_surel: string | null };
 
 const pos = <T>(jalur: string, isi: unknown) => apiFetch<T>(jalur, { method: "POST", body: JSON.stringify(isi) });
 
-export const mintaAturUlang = (email: string) => pos("/auth/lupa-sandi", { email });
+/** True bila kodenya dikirim otomatis, false bila admin yang mengirim. */
+export const mintaAturUlang = async (email: string) => (await pos<{ otomatis?: boolean }>("/auth/lupa-sandi", { email })).data?.otomatis ?? false;
 export const periksaKode = async (kode: string) => (await pos<IsiKode>("/auth/kode/periksa", { kode })).data;
 
 export async function aturUlangSandi(kode: string, kataSandi: string) {
@@ -41,7 +43,7 @@ export async function terimaDenganAkunLama(kode: string, email: string, kataSand
 export const tautanKode = (kode: string, asal = window.location.origin) => `${asal}/kode#${kode}`;
 export const kodeDariPagar = (pagar: string) => decodeURIComponent(pagar.replace(/^#/, "")).trim();
 
-/** Surat siap kirim di aplikasi email admin. SMART belum mengirim email sendiri. */
+/** Surat siap kirim di aplikasi email admin, dipakai bila email otomatis mati atau gagal. */
 export function suratKode(k: KodeBaru, tautan: string): string {
   const undangan = k.jenis === "undangan_admin_instansi";
   const judul = undangan ? `Undangan admin ${k.nama_instansi} di SMART` : "Kode atur ulang kata sandi SMART";
