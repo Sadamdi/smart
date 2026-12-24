@@ -10,7 +10,7 @@
 | **Tipe** | Feature |
 | **Module** | backend, web, docs |
 | **Branch** | `adam/email-template` |
-| **PR / Commit** | #185, #186 |
+| **PR / Commit** | #185, #186, #187 |
 | **Last Updated** | 2026-12-24 |
 
 ## 1. Tujuan
@@ -22,6 +22,7 @@ Menyalakan pengiriman email lewat Gmail SMART dan membuat semua surat mudah diba
 - Satu tata letak untuk semua surat: maskot dan nama SMART, judul, isi, tombol dengan alamat cadangan, kode, rincian, peringatan, dan alasan surat dikirim.
 - Surat kata sandi menyebut akun, waktu permintaan, dan masa berlakunya. Surat perubahan akun menyebut waktu perubahannya.
 - Pengingat tenggat menampilkan tiap beasiswa dengan tanggal dan sisa harinya.
+- Logo ditanam di dalam surat, jadi tetap tampil tanpa mengambil gambar dari situs.
 - Tersedia versi teks biasa, versi gelap, dan teks pratinjau di kotak masuk.
 - Bidang baru bersifat opsional, jadi backend dan web dapat dipasang bergantian.
 - Perubahan yang merusak: tidak. Tidak ada migrasi basis data dan tidak perlu APK baru.

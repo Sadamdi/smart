@@ -92,7 +92,9 @@ def test_pengalihan_ke_beranda_dikenali():
 
 def test_data_perbaikan_sah_dan_tidak_menimpa_suntingan():
     semua = skrip.baca_keputusan()
-    assert len({k["id"] for k in semua}) == len(semua) > 100
+    assert len({(k["id"], k["aksi"]) for k in semua}) == len(semua) > 100
+    akhir = [k["id"] for k in semua if k["aksi"] in skrip.STATUS]
+    assert len(set(akhir)) == len(akhir)
     k = {"id": uuid.uuid4(), "aksi": "tautan", "lama": "https://a.org/", "nilai": "https://a.org/program"}
     b = SimpleNamespace(
         status="terbit", tautan_resmi="https://a.org/", nama="X", penyelenggara=None, situs_penyelenggara=None,
@@ -100,6 +102,13 @@ def test_data_perbaikan_sah_dan_tidak_menimpa_suntingan():
     )  # fmt: skip
     assert skrip.terapkan(b, k) == "tautan" and b.tautan_resmi == "https://a.org/program"
     assert "berubah" in skrip.terapkan(b, k)  # dijalankan ulang: tidak ada yang berubah
+    jenjang = k | {"aksi": "jenjang", "lama": "https://a.org/program", "nilai": "S2,S3"}
+    b.jenjang = ["D3"]
+    assert skrip.terapkan(b, jenjang) == "jenjang" and b.jenjang == ["S2", "S3"]
+    assert "sudah benar" in skrip.terapkan(b, jenjang)
+    antre = SimpleNamespace(**vars(b))
+    assert skrip.terapkan(antre, jenjang | {"aksi": "antre", "nilai": "Tautan belum tepat"}) == "antre"
+    assert antre.status == "menunggu_validasi"
     tolak = k | {"aksi": "tolak", "lama": "https://a.org/program", "nilai": "Ganda"}
     assert skrip.terapkan(b, tolak) == "tolak" and (b.status, b.alasan_ditandai) == ("ditolak", "Ganda")
     assert "terbit" in skrip.terapkan(b, tolak)
