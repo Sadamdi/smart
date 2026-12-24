@@ -137,7 +137,7 @@ def memori():
 
 
 def pengaturan():
-    a = kartu("<small>Tema</small>" + chips(["Ikuti sistem", "Terang", "Gelap"]) + f"<div class=mini><div class=isi><b>Pengingat email</b></div>{saklar(True)}</div><div class=mini><div class=isi><b>Notifikasi di aplikasi</b></div>{saklar(False)}</div>", "Tampilan dan pengingat")
+    a = kartu("<small>Tema</small>" + chips(["Ikuti sistem", "Terang", "Gelap"]) + f"<small style='margin-top:10px'>Tampilan rekomendasi</small>" + chips(["Kartu", "Daftar"]) + f"<div class=mini><div class=isi><b>Pengingat email</b></div>{saklar(True)}</div><div class=mini><div class=isi><b>Notifikasi di aplikasi</b></div>{saklar(False)}</div>", "Tampilan dan pengingat")
     b = kartu(kolom("Email", "adam@contoh.ac.id") + kolom("Kata sandi lama", "••••••••") + kolom("Kata sandi baru", "Minimal 8 karakter") + tbl("Simpan", "cek", "", True), "Akun")
     c = kartu(tbl("Ekspor data", "unggah", "dua", True) + "<div style='height:10px'></div>" + tbl("Keluar", "keluar", "dua", True) + "<div style='height:10px'></div>" + tbl("Hapus akun", None, "bahaya", True), "Data milikmu")
     return kop("Pengaturan") + kol(a, b, c)
@@ -264,15 +264,15 @@ CSS = """
 .tautan{color:var(--pri);font-weight:700;font-size:13px;margin-top:12px}
 .pilih{border:2px solid var(--pri)}
 .tab{display:flex;width:320px;background:var(--a3);border-radius:16px;padding:4px}.tab span{flex:1;text-align:center;padding:8px;border-radius:12px;font-size:13px}.tab span.on{background:var(--card);font-weight:700;color:var(--pri)}
-.besar{display:flex;gap:22px;background:var(--card);border-radius:28px;padding:18px;box-shadow:0 12px 28px rgba(11,31,68,.12)}.besar .gbr{width:320px;height:440px;background:var(--a3);border-radius:22px;display:flex;align-items:center;justify-content:center;position:relative;flex:none}.stempel{position:absolute;left:14px;top:14px;background:var(--a2);color:#2a1c00;border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700}
+.besar{display:flex;gap:22px;background:var(--card);border-radius:28px;padding:18px;box-shadow:0 12px 28px rgba(28,24,96,.12)}.besar .gbr{width:320px;height:440px;background:var(--a3);border-radius:22px;display:flex;align-items:center;justify-content:center;position:relative;flex:none}.stempel{position:absolute;left:14px;top:14px;background:var(--a2);color:#2a1c00;border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700}
 .alasan{display:flex;gap:8px;align-items:center;margin-top:12px}.alasan svg{color:var(--ok)}.alasan.kr svg{color:var(--err)}.tmbl{display:flex;gap:10px;margin:40px 0 10px}
 .peta{background:var(--a3);border-radius:24px;height:260px;display:flex;align-items:center;justify-content:center}
 .spanduk{display:flex;gap:18px;align-items:center;background:var(--a3);border-radius:24px;padding:10px 20px;margin-bottom:14px}
 .lajur{flex:1;background:var(--a3);border-radius:22px;padding:4px 12px 12px;min-height:520px}.lajur h3{margin:12px 4px}.lajur .kartu{margin-bottom:10px;padding:12px}.baris2{display:flex;gap:10px;align-items:center}
 .bln{display:flex;flex-wrap:wrap}.bln>div{width:14.28%}.hr{font-size:12px;color:var(--sub);padding:4px 8px}.sl{height:100px;border-top:1px solid var(--line);padding:6px 4px}.sl b{font-size:13px;display:inline-block;padding:2px 6px}.sl.kini b{background:var(--a2);color:#2a1c00;border-radius:8px}.sl .lnc{display:block;margin-top:6px;white-space:nowrap;overflow:hidden}
 .ag{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.tgl{width:36px;text-align:center}.tgl b{font-size:19px;display:block}
-.gel{background:var(--bg);border-radius:18px 18px 18px 4px;padding:12px 14px;margin-bottom:10px;max-width:420px}.gel.aku{background:var(--pri);color:var(--onpri);margin-left:auto;border-radius:18px 18px 4px 18px;max-width:340px}.gel small{margin-top:6px}
-.tulis{display:flex;align-items:center;height:54px;border-radius:27px;border:1px solid var(--a1);padding:0 5px 0 20px;color:var(--sub);margin-top:130px}.tulis i{width:44px;height:44px;border-radius:22px;background:var(--pri);color:var(--onpri);display:flex;align-items:center;justify-content:center}
+.gel{background:var(--bg);border-radius:18px 18px 18px 4px;padding:12px 14px;margin-bottom:10px;max-width:420px}.gel.aku{background:var(--pri);background-image:var(--tombol);color:var(--onpri);margin-left:auto;border-radius:18px 18px 4px 18px;max-width:340px}.gel small{margin-top:6px}
+.tulis{display:flex;align-items:center;height:54px;border-radius:27px;border:1px solid var(--a1);padding:0 5px 0 20px;color:var(--sub);margin-top:130px}.tulis i{width:44px;height:44px;border-radius:22px;background:#ffb627;background-image:linear-gradient(180deg,#ffce54 0%,#ffae2e 100%);color:#14206a;display:flex;align-items:center;justify-content:center}
 .jatuh{border:2px dashed var(--a1);border-radius:22px;text-align:center;padding:22px}.jatuh svg{margin:0 auto 6px;color:var(--a1)}.jatuh b{display:block}
 .tr{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}.th{font-size:12px;color:var(--sub);padding-top:0}
 .lnc{display:inline-block;border-radius:10px;padding:4px 9px;font-size:12px;font-weight:700;background:var(--a3);color:var(--pri)}.lnc.ok{background:var(--oks);color:var(--ok)}.lnc.er{background:var(--errs);color:var(--err)}

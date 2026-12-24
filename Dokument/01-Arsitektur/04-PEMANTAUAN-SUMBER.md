@@ -94,6 +94,7 @@ Target bertahap SMART adalah sekitar 300 sumber dan 1.500 beasiswa terbit, lalu 
 
 ### Batas biaya AI per hari
 
+- `AI_BATAS_HARIAN_RINCIAN` (bawaan 200) membatasi pembacaan rincian agar sisa kuota pemantau tetap ada untuk validasi. Rincian dan validasi beasiswa baru mencoba aturan lebih dulu; AI hanya untuk laman yang tidak jelas.
 - `AI_BATAS_HARIAN_PEMANTAU` (bawaan 400) membatasi jumlah panggilan AI per hari untuk pembacaan laman daftar, validasi beasiswa, dan pelengkapan data. Kuota obrolan pengguna (`AI_BATAS_HARIAN`) terpisah.
 - Hitungan disimpan di tabel `pengaturan` dengan kunci `kuota_ai_pemantau` dan dimulai dari nol setiap hari. Bila batas tercapai, putaran berhenti dan sisanya dilanjutkan esok hari. Beasiswa yang belum sempat divalidasi tidak ditandai sudah diproses.
 

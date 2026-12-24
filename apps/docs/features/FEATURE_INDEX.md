@@ -25,6 +25,7 @@ Satu baris per dokumen fitur. Area berurutan; nomor fitur berurutan di dalam are
 | 02-profil-dokumen | Baca dokumen, koreksi, dan isi profil | `02-profil-dokumen/2. baca-dokumen-dan-koreksi.md` | Implemented | FR-SM-05, 06 | F4 |
 | 08-admin | Data dosen instansi | `08-admin/2. data-dosen-instansi.md` | Implemented | Arahan 24 Des | F9 |
 | 03-beasiswa-pemantauan | Bola dunia, kurasi, dan tautan resmi | `03-beasiswa-pemantauan/2. bola-dunia-kurasi-dan-tautan.md` | Implemented | Arahan 24 Des | F3 |
+| 03-beasiswa-pemantauan | Rincian lengkap dan provinsi penyelenggara | `03-beasiswa-pemantauan/3. rincian-dan-provinsi.md` | Implemented (backend, web, mobile) | Arahan 24 Des | F3 |
 | 08-admin | Tambah beasiswa oleh admin sistem | `08-admin/3. tambah-beasiswa.md` | Implemented (web, backend) | FR-SM-04 | F9 |
 
 Berkas berstatus Planned belum ada; dibuat saat tugasnya dimulai. Mengubah status di sini dilakukan bersamaan dengan membuat berkasnya.

@@ -112,7 +112,7 @@ def test_tenggat_terlalu_dekat_tetap_menunggu(sesi, monkeypatch):  # noqa: F811
 def test_sekali_saja_dan_layanan_mati_tidak_menandai(sesi, monkeypatch):  # noqa: F811
     panggilan = []
     monkeypatch.setattr(llm, "tanya", lambda *a, **k: panggilan.append(1) or _jawab())
-    monkeypatch.setattr(laman, "ambil_teks", lambda url, klien=None, maks=0: LAMAN)
+    monkeypatch.setattr(laman, "ambil_dokumen", lambda url, klien=None, maks=0: laman.Dokumen(LAMAN))
     sesi.execute(
         update(Beasiswa).values(divalidasi_ai_pada=func.now())
     )  # abaikan antrean nyata; hanya data uji yang diperiksa
@@ -210,7 +210,7 @@ def _tolak_403(*a, **k):
 
 
 def test_laman_403_ditolak_dan_tidak_dicoba_lagi(monkeypatch):
-    monkeypatch.setattr(laman, "ambil_teks", _tolak_403)
+    monkeypatch.setattr(laman, "ambil_dokumen", _tolak_403)
     b = _Dummy(tautan_resmi="https://a.id/x", nama="Beasiswa X", status="menunggu_validasi", alasan_ditandai=None)
     assert pemantau_ai.validasi_beasiswa(None, S, b, HARI) == "ditolak"
     assert b.status == "ditolak" and "tidak dicoba lagi" in b.alasan_ditandai.lower()
@@ -220,7 +220,7 @@ def test_galat_sementara_tetap_menunggu(monkeypatch):
     def sementara(*a, **k):
         raise laman.LamanGagal("Laman tidak dapat dibuka")
 
-    monkeypatch.setattr(laman, "ambil_teks", sementara)
+    monkeypatch.setattr(laman, "ambil_dokumen", sementara)
     b = _Dummy(tautan_resmi="https://a.id/x", nama="Beasiswa X", status="menunggu_validasi", alasan_ditandai=None)
     assert pemantau_ai.validasi_beasiswa(None, S, b, HARI) == "menunggu"
     assert b.status == "menunggu_validasi"

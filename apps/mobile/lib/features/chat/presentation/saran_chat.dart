@@ -31,10 +31,10 @@ List<String> saranBerikut(
 
   final nama = terakhir.rujukan.isNotEmpty ? terakhir.rujukan.first.nama : null;
   if (nama != null) {
-    final pendek = nama.length > 32 ? '${nama.substring(0, 30)}…' : nama;
-    calon.add('Syarat lengkap $pendek');
-    calon.add('Kapan tenggat $pendek?');
-    calon.add('Apa yang masih kurang untuk $pendek?');
+    // Nama lengkap: saran ini dikirim sebagai pertanyaan, pemotongan hanya urusan tampilan chip.
+    calon.add('Syarat lengkap $nama');
+    calon.add('Kapan tenggat $nama?');
+    calon.add('Apa yang masih kurang untuk $nama?');
   }
   bool ada(List<String> kata) => kata.any(konteks.contains);
 

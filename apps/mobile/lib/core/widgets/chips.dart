@@ -37,6 +37,8 @@ class ChipFilter extends StatelessWidget {
             widthFactor: 1,
             child: Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: terpilih ? Warna.putih : Warna.ink,
                 fontSize: 13,

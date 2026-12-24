@@ -95,8 +95,24 @@ export type StatistikSeleksi = {
   sumber: string;
   url: string;
 };
+/** Isi laman resmi beasiswa. bahasa "id", "en", atau "lain"; isi dari pengurai aturan memakai bahasa lamannya. */
+export type RincianBeasiswa = {
+  manfaat: string[];
+  syarat: { judul: string; teks: string }[];
+  berkas: string[];
+  cara_daftar: string[];
+  jadwal: { waktu: string; teks: string }[];
+  kuota?: string | null;
+  kontak: string[];
+  catatan: string[];
+  lainnya: { judul: string; butir: string[] }[];
+  sumber: string[];
+  bahasa?: string | null;
+  dibaca_pada?: string | null;
+};
 export type BeasiswaDetail = BeasiswaRingkas & {
   manfaat?: string | null;
+  rincian?: RincianBeasiswa | null;
   tanggal_diperiksa?: string | null;
   persyaratan?: Persyaratan[];
   berkas_wajib?: BerkasWajib[];

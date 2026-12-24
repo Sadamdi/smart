@@ -119,7 +119,7 @@ class ApiClient {
     final l = lokal;
     if (l != null && l.aktif.value) {
       final r = l.layaniGet(jalur, query);
-      if (r != null) return r;
+      if (r != null) return _denganRincian(jalur, query, r);
       // Mode luring aktif: tidak menghubungi server SMART. Pakai salinan terakhir bila ada.
       final kunci = '$jalur?${jsonEncode(query ?? const {})}';
       final salinan = await cache?.baca(kunci);
@@ -143,8 +143,27 @@ class ApiClient {
       final r = l.layaniGet(jalur, query);
       if (r == null) rethrow;
       cache?.luring.value = true;
+      return _denganRincian(jalur, query, r);
+    }
+  }
+
+  static final _jalurDetail = RegExp(r'^/beasiswa/[0-9a-fA-F-]{36}$');
+
+  /// Paket luring tidak memuat rincian laman resmi karena besar. Bila detailnya pernah dibuka saat daring, rinciannya
+  /// diambil dari salinan itu.
+  Future<Respons> _denganRincian(
+    String jalur,
+    Map<String, dynamic>? query,
+    Respons r,
+  ) async {
+    final data = r.data;
+    if (data is! Map<String, dynamic> || !_jalurDetail.hasMatch(jalur)) {
       return r;
     }
+    final m = await cache?.baca('$jalur?${jsonEncode(query ?? const {})}');
+    final salinan = m?['data'];
+    if (salinan is! Map || salinan['rincian'] == null) return r;
+    return Respons({...data, 'rincian': salinan['rincian']}, r.meta);
   }
 
   Future<Respons> _getJaringan(
@@ -421,11 +440,7 @@ class ApiClient {
         res = await coba((await storage.baca())?.akses);
       }
       if (res.statusCode != 200) {
-        throw ApiException(
-          'NOT_FOUND',
-          pesanGagal,
-          res.statusCode ?? 0,
-        );
+        throw ApiException('NOT_FOUND', pesanGagal, res.statusCode ?? 0);
       }
     } on DioException {
       throw ApiException(

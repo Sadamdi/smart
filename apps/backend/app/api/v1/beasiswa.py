@@ -22,12 +22,15 @@ from app.schemas.beasiswa import (
     BerkasWajibOut,
     NegaraOut,
     PersyaratanOut,
+    ProvinsiOut,
+    RincianBeasiswa,
 )
 from app.schemas.common import Amplop, Meta
 from app.services import beasiswa as layanan
 from app.services import rekomendasi as layanan_rek
 from app.services.kartu import luar_negeri, peluang_untuk
 from app.services.rekomendasi import profil_dari
+from app.services.rincian import publik as rincian_publik
 
 logger = logging.getLogger(__name__)
 
@@ -74,10 +77,11 @@ def daftar(
     jenjang: Annotated[str | None, Query(pattern="^(D3|D4|S1|S2|S3|pascadoktoral)$")] = None,
     negara: Annotated[str | None, Query(max_length=80)] = None,
     wilayah: Annotated[Literal["dalam", "luar"] | None, Query(description="dalam atau luar negeri")] = None,
+    provinsi: Annotated[str | None, Query(max_length=60, description="Provinsi kantor penyelenggara")] = None,
     kursor: Annotated[str | None, Query(max_length=200)] = None,
     batas: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> Amplop[list[BeasiswaRingkas]]:
-    saring = FilterBeasiswa(q=q, jenjang=jenjang, negara=negara, wilayah=wilayah)
+    saring = FilterBeasiswa(q=q, jenjang=jenjang, negara=negara, wilayah=wilayah, provinsi=provinsi)
     halaman = layanan.daftar(repo, saring, kursor, batas, date.today())
     item = halaman.item
     nilai: dict = {}
@@ -130,6 +134,15 @@ def negara_tersedia(_: SaatIni, repo: RepoDep) -> Amplop[list[NegaraOut]]:
 
 
 @router.get(
+    "/provinsi",
+    summary="Provinsi kantor penyelenggara beasiswa dalam negeri beserta jumlahnya",
+    response_model=Amplop[list[ProvinsiOut]],
+)
+def provinsi_tersedia(_: SaatIni, repo: RepoDep) -> Amplop[list[ProvinsiOut]]:
+    return Amplop(data=[ProvinsiOut(provinsi=p, jumlah=j) for p, j in repo.per_provinsi(date.today())])
+
+
+@router.get(
     "/{beasiswa_id}",
     summary="Detail beasiswa beserta persyaratan dan berkas wajib",
     response_model=Amplop[BeasiswaDetail],
@@ -154,6 +167,7 @@ def detail(beasiswa_id: uuid.UUID, pengguna: SaatIni, repo: RepoDep, profil: Pro
         data=BeasiswaDetail(
             **ringkas,
             manfaat=hasil.beasiswa.manfaat,
+            rincian=RincianBeasiswa(**rinci) if (rinci := rincian_publik(hasil.beasiswa.rincian)) else None,
             tanggal_diperiksa=hasil.beasiswa.tanggal_diperiksa,
             persyaratan=[
                 PersyaratanOut(

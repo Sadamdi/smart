@@ -16,6 +16,7 @@ from app.services import memori as layanan_memori
 from app.services import rekomendasi as layanan_rekomendasi
 from app.services.cari_chat import khusus, urutkan
 from app.services.privasi import samarkan
+from app.services.rincian import ringkas as ringkas_rincian
 
 PESAN_MAKS = 2000
 KONTEKS_MAKS = 5
@@ -168,6 +169,8 @@ def susun_data(
             f"jenjang {', '.join(b.jenjang or []) or 'belum tercatat'}, tenggat {b.tenggat or 'belum diumumkan'}, "
             f"manfaat {b.manfaat}, tautan {b.tautan_resmi}"
         )
+        if (rinci := ringkas_rincian(b.rincian)) and len(cocok) <= 3:
+            baris.append(f"Rincian {b.nama} dari laman resminya: {rinci}")
         if b.id not in rujukan:
             rujukan.append(b.id)
     # Alat internet: isi laman resmi bila pertanyaan jelas menyebut satu beasiswa (nama beasiswa ada di pesan).
