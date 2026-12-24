@@ -104,7 +104,9 @@ def _sumber_manual(sesi: Session) -> Sumber:
 def input_manual(sesi: Session, data: dict, syarat: list[dict], berkas: list[str]) -> Beasiswa:
     kembar = sesi.scalar(
         select(Beasiswa.status)
-        .where(func.lower(Beasiswa.nama) == data["nama"].strip().lower(), Beasiswa.status.in_(("terbit", "menunggu_validasi")))
+        .where(
+            func.lower(Beasiswa.nama) == data["nama"].strip().lower(), Beasiswa.status.in_(("terbit", "menunggu_validasi"))
+        )
         .limit(1)
     )
     if kembar:
