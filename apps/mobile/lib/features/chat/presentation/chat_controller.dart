@@ -67,6 +67,9 @@ class ChatController extends GetxController {
   final pesanSementara = RxnString();
   final jawabanSementara = ''.obs;
 
+  /// Pertanyaan yang belum terjawab (gagal atau dihentikan); layar mengembalikannya ke kotak ketik.
+  final pesanKembali = RxnString();
+
   /// Lampiran (maksimal 3) dan status unggah.
   final lampiran = <LampiranChat>[].obs;
   final mengunggah = false.obs;
@@ -326,13 +329,14 @@ class ChatController extends GetxController {
     });
   }
 
-  /// Mengirim pesan dan menampilkan jawaban bertahap. Mengembalikan true bila pengiriman dimulai
-  /// (kolom teks boleh dikosongkan); jawaban masuk lewat [jawabanSementara] lalu riwayat dimuat ulang.
+  /// Mengirim pesan dan menampilkan jawaban bertahap. Mengembalikan true bila pengiriman dimulai; jawaban masuk
+  /// lewat [jawabanSementara] lalu riwayat dimuat ulang. Bila gagal, teksnya dikembalikan lewat [pesanKembali].
   Future<bool> kirim(String teks) async {
     if (teks.isEmpty || mengirim.value) return false;
     mengirim.value = true;
     galat.value = null;
     catatan.value = null;
+    pesanKembali.value = null;
     pesanSementara.value = teks;
     jawabanSementara.value = '';
     _penampung.clear();
@@ -345,6 +349,7 @@ class ChatController extends GetxController {
     lampiranSementara.assignAll([
       for (final l in lampiran) (nama: l.nama, teks: l.teks, path: l.pathAsli),
     ]);
+    _lampiranTerkirim = [...lampiran];
     lampiran.clear();
     if (ids.isNotEmpty && Get.find<MesinLokal>().aiLokalAktif) {
       catatan.value = 'Pertanyaan berlampiran dijawab server karena dokumennya dibaca di sana.';
@@ -356,6 +361,7 @@ class ChatController extends GetxController {
         _setAktif(s);
       } catch (e) {
         galat.value = pesanGalat(e);
+        _kembalikanPesan();
         _bersihkanAliran();
         return false;
       }
@@ -396,11 +402,19 @@ class ChatController extends GetxController {
         final dibatalkan = _langganan == null;
         _langganan = null;
         if (!dibatalkan && galat.value == null) await riwayat.muat();
+        if (!dibatalkan && galat.value != null) _kembalikanPesan();
         _bersihkanAliran();
         unawaited(daftarSesi.muat().then((_) => _selaraskanJudul()));
       }),
     );
     return true;
+  }
+
+  List<LampiranChat> _lampiranTerkirim = const [];
+
+  void _kembalikanPesan() {
+    pesanKembali.value = pesanSementara.value;
+    if (lampiran.isEmpty) lampiran.assignAll(_lampiranTerkirim);
   }
 
   void _bersihkanAliran() {
@@ -411,9 +425,13 @@ class ChatController extends GetxController {
     _penampung.clear();
   }
 
+  /// Tombol berhenti: pertanyaannya kembali ke kotak ketik agar bisa diubah lalu dikirim lagi.
+  Future<void> hentikan() => batalkan(kembalikan: true);
+
   /// Menghentikan jawaban yang sedang mengalir (koneksi server diputus dan model berhenti menghasilkan teks).
-  Future<void> batalkan() async {
+  Future<void> batalkan({bool kembalikan = false}) async {
     if (!mengirim.value) return;
+    if (kembalikan) _kembalikanPesan();
     _batal?.cancel();
     final l = _langganan;
     _langganan = null;
