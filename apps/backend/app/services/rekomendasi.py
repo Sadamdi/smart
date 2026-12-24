@@ -16,6 +16,7 @@ from app.rekomendasi.mesin import HasilRekomendasi, MasukanBeasiswa, susun
 from app.rekomendasi.peringkat import muat, skor_tersimpan, urut_ulang
 from app.rekomendasi.wilayah import provinsi_kanonik
 from app.repositories.beasiswa import saring_wilayah
+from app.schemas.dosen import pendidikan_baku
 from app.services.kartu import sesuai_wilayah
 from app.services.publikasi import teks_publikasi
 
@@ -72,7 +73,7 @@ def profil_dari(sesi: Session, p: Pengguna, dosen: ProfilDosen | None = None) ->
     berkas = _berkas(sesi, p)
     if dosen is not None:
         return ProfilKelayakan(
-            jenjang=dosen.pendidikan_terakhir,
+            jenjang=pendidikan_baku(dosen.pendidikan_terakhir),
             ipk=float(dosen.ipk_terakhir) if dosen.ipk_terakhir is not None else None,
             jenis_kampus=dosen.jenis_kampus,
             kota_domisili=p.kota_domisili,

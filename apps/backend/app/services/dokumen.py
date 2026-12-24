@@ -21,7 +21,7 @@ from app.core.enkripsi import dekripsi, enkripsi
 from app.core.errors import NotFound, UpstreamUnavailable, ValidationFailed
 from app.models import DokumenPengguna, Pengguna, ProfilDosen
 from app.rekomendasi.wilayah import negara_kanonik
-from app.schemas.dosen import PANJANG_IDENTITAS
+from app.schemas.dosen import PANJANG_IDENTITAS, jabatan_baku, pendidikan_baku
 from app.schemas.pengguna import Organisasi, Pengalaman, Prestasi, Sertifikat
 from app.services import llm
 from app.services.privasi import samarkan
@@ -199,6 +199,7 @@ def baca_gambar(settings: Settings, nama: str, isi: bytes) -> str:
 _DAFTAR = {"organisasi": Organisasi, "prestasi": Prestasi, "sertifikat": Sertifikat, "pengalaman": Pengalaman}
 _PROFIL = ("kampus", "program_studi")
 _PROFIL_DOSEN = ("jabatan_fungsional", "pendidikan_terakhir", "bidang_ilmu")
+_BAKU = {"jabatan_fungsional": jabatan_baku, "pendidikan_terakhir": pendidikan_baku}
 _PILIHAN = {
     "jenjang": ("D3", "D4", "S1", "S2", "S3"),
     "jenis_kampus": ("negeri", "swasta"),
@@ -226,7 +227,8 @@ _MINTA_MAHASISWA = (
 )
 _MINTA_DOSEN = (
     '"kampus": nama perguruan tinggi tempat mengajar atau null, "jenis_kampus": "negeri"/"swasta" atau null, '
-    '"jabatan_fungsional": teks atau null, "pendidikan_terakhir": contoh "S2 Informatika" atau null, '
+    '"jabatan_fungsional": "Tenaga Pengajar"/"Asisten Ahli"/"Lektor"/"Lektor Kepala"/"Profesor" atau null, '
+    '"pendidikan_terakhir": "S1"/"S2"/"S3" atau null, '
     '"bidang_ilmu": teks atau null, "minat_riset": [teks], "jenjang_target": "S2"/"S3"/"pascadoktoral" atau null, '
     '"negara_tujuan": [nama negara tujuan studi], '
     '"status_kepegawaian": "tetap_pns"/"tetap_non_pns"/"pppk"/"tidak_tetap" atau null, '
@@ -261,7 +263,9 @@ def bersihkan_hasil(data: object) -> dict:
             hasil["skor_bahasa"] = sah
     for k in _SKALAR + _PROFIL + _PROFIL_DOSEN:
         if isinstance(data.get(k), str) and data[k].strip():
-            hasil[k] = " ".join(data[k].split())[:120]
+            rapi = " ".join(data[k].split())[:120]
+            if nilai := _BAKU.get(k, str)(rapi):
+                hasil[k] = nilai
     for k, pilihan in _PILIHAN.items():
         if data.get(k) in pilihan:
             hasil[k] = data[k]

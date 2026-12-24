@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from urllib.parse import urlparse
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
 from app.rekomendasi.wilayah import negara_kanonik
 
@@ -27,6 +27,35 @@ HOST_TAUTAN = {
     "tautan_sinta": ("sinta.kemdiktisaintek.go.id", "sinta.kemdikbud.go.id"),
 }
 LABEL_TAUTAN = {"tautan_scopus": "Scopus", "tautan_scholar": "Google Scholar", "tautan_sinta": "SINTA"}
+
+
+_PENDIDIKAN = (
+    ("S3", r"s-?3|strata (?:3|tiga)|doktor|doctor(?:al|ate)?|ph\.?d"),
+    ("S2", r"s-?2|strata (?:2|dua)|magister|master|pascasarjana"),
+    ("S1", r"s-?1|strata (?:1|satu)|sarjana|bachelor"),
+)
+_JABATAN = (
+    ("Profesor", r"profesor|professor|guru besar"),
+    ("Lektor Kepala", r"lektor kepala"),
+    ("Lektor", r"lektor"),
+    ("Asisten Ahli", r"asisten ahli"),
+    ("Tenaga Pengajar", r"tenaga pengajar"),
+)
+
+
+def _baku(teks: object, daftar: tuple[tuple[str, str], ...]) -> str | None:
+    rapi = " ".join(teks.lower().split()) if isinstance(teks, str) else ""
+    return next((nilai for nilai, pola in daftar if re.search(rf"\b(?:{pola})\b", rapi)), None)
+
+
+def pendidikan_baku(teks: object) -> str | None:
+    """S1, S2, atau S3 dari tulisan bebas di dokumen, misalnya "S2 Informatika" atau "Magister Komputer"."""
+    return _baku(teks, _PENDIDIKAN)
+
+
+def jabatan_baku(teks: object) -> str | None:
+    """Jabatan fungsional sesuai pilihan di formulir, misalnya "Lektor Kepala (IV/a)" menjadi "Lektor Kepala"."""
+    return _baku(teks, _JABATAN)
 
 
 def openalex_baku(teks: str | None) -> str | None:
@@ -153,8 +182,9 @@ class ProfilDosenOut(BaseModel):
     id: uuid.UUID
     jenis_identitas: str
     nomor_identitas: str
-    jabatan_fungsional: str | None = None
-    pendidikan_terakhir: str | None = None
+    # data lama bisa memuat tulisan bebas dari dokumen; formulir hanya mengenal nilai baku
+    jabatan_fungsional: Annotated[str | None, BeforeValidator(jabatan_baku)] = None
+    pendidikan_terakhir: Annotated[str | None, BeforeValidator(pendidikan_baku)] = None
     bidang_ilmu: str | None = None
     minat_riset: list[str] | None = None
     jenjang_target: str | None = None
