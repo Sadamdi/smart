@@ -10,21 +10,30 @@ from datetime import date, timedelta
 from html import unescape
 from urllib.parse import parse_qs, urljoin, urlparse
 
-from app.rekomendasi.penyelenggara import portal
+from app.rekomendasi.penyelenggara import negara_di_nama, portal
 from app.rekomendasi.sasaran import TERMASUK_WNI
-from app.rekomendasi.tautan import beranda, kata_pembeda
-from app.services import urai
+from app.rekomendasi.tautan import beranda, isi_memuat_program, kata_pembeda
+from app.services import laman, urai
 from app.services.normalisasi import rapikan_nama, rapikan_penyelenggara
 from app.services.pemantau_ai import _media_sosial
 from app.services.perawatan import jenjang_dari_nama
 from app.services.validasi_aturan import Petunjuk
 
 _NAMA_TAMBAHAN = re.compile(
-    r"\s*[\[(](fully|partially)?[- ]?(funded|paid)[^\])]*[\])]|\s*[|–—-]\s*(fully|partially)[- ]funded.*$"
+    r"\s*[\[(](fully|partially)?[- ]?(funded|paid)[^\])]*[\])]|\s*[|–—-]\s*((fully|partially)[- ])?funded.*$"
     r"|\s*\((beasiswa penuh|apply now)[^)]*\)"
     r"|^(call for applications?|apply( now)?( for)?( the)?|applications? open( for)?|now open)\s*[:\-–]?\s*",
     re.IGNORECASE,
 )
+# ekor judul artikel yang bukan bagian nama program: ": Apply for ...", " | Receive ...", " in the USA"
+_EKOR = re.compile(
+    r"\s*[:|]\s*(?=[^:|]*\b(apply|applications?|call|funded|funding|paid|stipend|receive"
+    r"|tuition|win|earn|get|up to|open|\d+ [\w ]*places)\b)"
+    r"[^|]*(\|.*)?$|\s+(in|at) (the )?(uk|usa|us|united (states|kingdom)|global|worldwide|abroad)$|\s+(worldwide|global)$"
+    r"|\s+for (all )?international (students|applicants)$|\s*\((stipend|exclusive|paid)[^)]*\)$",
+    re.IGNORECASE,
+)
+_DAFTAR_ARTIKEL = re.compile(r"^(top|best|list of|\d+)\b", re.IGNORECASE)
 _KUNCI = {
     "penyelenggara": re.compile(
         r"^(provider|offered by|provided by|sponsor(ed by)?|(host )?(organi[sz]ation|institution|university)|awarding body"
@@ -48,7 +57,7 @@ _TEKS_RESMI = re.compile(
 )
 _BUKAN_RESMI = re.compile(
     r"(google|bit\.ly|tinyurl|amazon|whatsapp|telegram|pinterest|reddit|mailto|play\.|apps\.apple|wa\.me|addtoany|gravatar|wordpress|feedburner"
-    r"|doubleclick|canva\.|zoom\.us|forms\.gle|docs\.google|wikipedia|threads\.net)",
+    r"|doubleclick|canva\.|zoom\.us|forms\.gle|docs\.google|wikipedia|threads\.net|bsky\.|discord)",
     re.IGNORECASE,
 )
 
@@ -57,13 +66,16 @@ _BUKAN_RESMI = re.compile(
 class Temuan:
     nama: str
     tautan: list[str]  # calon laman resmi, yang paling meyakinkan lebih dulu
+    judul: str = ""  # judul artikel apa adanya, sering menyebut negara tujuannya
     petunjuk: Petunjuk = field(default_factory=Petunjuk)
 
 
 def nama_program(judul: str) -> str:
     nama = judul
-    for _ in range(2):
-        nama = _NAMA_TAMBAHAN.sub("", nama).strip(" -–|:,")
+    for _ in range(3):
+        nama = _EKOR.sub("", _NAMA_TAMBAHAN.sub("", nama)).strip(" -–|:,")
+    if (m := re.search(r"\s+(in|at) (the )?[A-Z][\w ]{2,20}$", nama)) and negara_di_nama(m.group(0)):
+        nama = nama[: m.start()]
     return rapikan_nama(nama) or judul
 
 
@@ -120,16 +132,19 @@ def baca_artikel(html: str, url: str) -> Temuan | None:
     """Petunjuk dari satu artikel portal, atau None bila bukan artikel satu beasiswa atau tanpa tautan resmi."""
     judul_laman, blok = urai.pecah(html)
     h1 = next((b.teks for b in blok if b.jenis == "judul" and b.tingkat == 1), judul_laman.split(" | ")[0])
+    if _DAFTAR_ARTIKEL.search(h1):
+        return None
     nama = nama_program(h1)
     if not re.search(r"beasiswa|scholar|fellow|bursar|stipend|grant|award", nama, re.IGNORECASE) or len(nama) > 200:
         return None
     if not (tautan := tautan_resmi(html, url, nama)):
         return None
     k = _keterangan(blok)
-    penyelenggara = rapikan_penyelenggara(re.split(r" \| |;", k.get("penyelenggara", ""))[0][:150]) or None
+    penyelenggara = rapikan_penyelenggara(re.split(r" \| |;", k.get("penyelenggara", ""))[0][:150].strip(" .")) or None
     return Temuan(
         nama,
         tautan,
+        h1,
         Petunjuk(
             penyelenggara=penyelenggara,
             jenjang=jenjang_dari_nama(k.get("jenjang", "")),
@@ -137,6 +152,16 @@ def baca_artikel(html: str, url: str) -> Temuan | None:
             tenggat={d for d, _ in urai.tanggal_pada(k.get("tenggat", ""))},
         ),
     )
+
+
+def laman_program(nama: str, dokumen: laman.Dokumen) -> bool:
+    """Laman resmi memang membahas program ini: sebagian besar kata pembeda namanya ada di judul atau awal isinya. Menu situs
+    tidak ikut dihitung karena sering mendahului isi."""
+    if not dokumen.html:
+        return isi_memuat_program(nama, dokumen.teks)
+    judul, blok = urai.pecah(dokumen.html)
+    kepala = [judul, *(b.teks for b in blok if b.jenis == "judul" and b.tingkat <= 2)][:6]
+    return isi_memuat_program(nama, " ".join(kepala)) or isi_memuat_program(nama, " ".join(b.teks for b in blok))
 
 
 def masih_buka(t: Temuan, hari_ini: date) -> bool:

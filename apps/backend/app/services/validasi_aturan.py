@@ -26,6 +26,8 @@ _LEMBAGA = re.compile(
     r"(?i:universi|universitas|institut|college|school|foundation|yayasan|stiftung|ministry|kementerian|embassy|kedutaan|council"
     r"|academy|akademi|politeknik|polytechnic|cent(er|re)|society|association)|\b[A-Z]{2,6}\b"
 )
+_INDONESIA = re.compile(r"\bindonesia", re.IGNORECASE)
+_SEMUA = re.compile(r"\ball ([\w/-]+ )?(countries|nationalities)|semua negara", re.IGNORECASE)
 _WARGA = re.compile(
     r"\bcitizen|\bnational(s|ity|ities)?\b|warga negara|\bresidents? (of|in)\b"
     r"|passport holder|\bdomicil|\bdomisili|\bpenduduk\b|\bputra daerah\b",
@@ -59,10 +61,21 @@ def nama_situs(html: str, judul: str) -> str | None:
     return None
 
 
+# program untuk kelompok khusus atau negara dalam daftar terpisah: perlu dibaca AI
+_KHUSUS = re.compile(
+    r"asylum|refugee|forced migrant|displaced|pengungsi|indigenous"
+    r"|(selected|following|listed|eligible|specified) [\w /-]{0,30}countr"
+    r"|countr(y|ies) list|list of [\w ]{0,20}countries|see (the )?(country )?list|immigration status",
+    re.IGNORECASE,
+)
+
+
 def _terbuka_wni(b: Beasiswa, hasil: dict, petunjuk: Petunjuk | None = None) -> bool:
     """Laman menyatakan terbuka untuk WNI, atau penyelenggaranya Indonesia, dan tidak ada pembatasan lain."""
     syarat = [f"{x['judul']} {x['teks']}" for x in hasil.get("syarat", [])]
     if any(_WARGA.search(t) and not TERMASUK_WNI.search(t) for t in syarat):
+        return False
+    if any(_KHUSUS.search(t) and not _INDONESIA.search(t) and not _SEMUA.search(t) for t in syarat):
         return False
     if tebak_negara(b.nama, b.penyelenggara, b.tautan_resmi, b.negara) == "Indonesia":
         return True

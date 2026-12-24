@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from html import unescape
 from html.parser import HTMLParser
+from itertools import groupby
 
 LEWATI = set("script style noscript svg head nav footer aside select iframe template".split())
 BLOK = {
@@ -142,7 +143,9 @@ class _Pemecah(HTMLParser):
             if len(sel) > 1 and re.fullmatch(r"\d{1,2}[.)]?", sel[0]):
                 sel = sel[1:]  # kolom nomor urut
             if sel:
-                self.blok.append(Blok("baris", rapi(f"{sel[0]}: {' '.join(sel[1:])}") if len(sel) > 1 else sel[0]))
+                self.blok.append(
+                    Blok("baris", rapi(f"{sel[0].rstrip(' :')}: {' '.join(sel[1:])}") if len(sel) > 1 else sel[0])
+                )
 
     def _buang(self, tag: str) -> None:
         if tag in self._tag:
@@ -418,6 +421,19 @@ def _pengantar(teks: str) -> str:
     return akhir.rstrip(" :：") if len(akhir) <= 200 else ""
 
 
+def _ringkas_daftar(butir: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Daftar panjang berisi nama saja (negara, bidang studi) disatukan menjadi satu butir agar terbaca dan utuh."""
+    hasil: list[tuple[str, str]] = []
+    for pengantar, kelompok in groupby(butir, key=lambda x: x[0]):
+        teks = [t for _, t in kelompok]
+        pendek = [t for t in teks if len(t) <= 40 and not re.search(r"[.!?;:]$|\d", t)]
+        if len(pendek) >= 12 and len(pendek) >= 0.9 * len(teks):
+            hasil.append((pengantar, ", ".join(teks)))
+        else:
+            hasil += [(pengantar, t) for t in teks]
+    return hasil
+
+
 def _butir(isi: list[Blok]) -> list[tuple[str, str]]:
     """(pengantar, teks) tiap butir. Pengantar berasal dari kalimat yang membuka sebuah daftar atau dari butir induknya, dan
     hanya berlaku untuk daftar itu."""
@@ -439,14 +455,14 @@ def _butir(isi: list[Blok]) -> list[tuple[str, str]]:
         berikut = isi[n + 1].dalam if n + 1 < len(isi) else 0
         if teks.endswith((":", "：")) or (berikut > b.dalam and _pengantar(teks)):
             tumpuk.append((b.dalam, _pengantar(teks)))
-            if teks.endswith((":", "：")) and len(teks) <= 200:
-                continue
+            if len(teks) <= 200 and (teks.endswith((":", "：")) or len(teks) <= 40):
+                continue  # judul kecil: sudah menjadi pengantar anak-anaknya
         for t in _potong(teks):
             kunci = (pengantar.lower(), t.lower())
             if len(t) >= 3 and not t.isdigit() and not _BUANG.search(t) and kunci not in sudah:
                 sudah.add(kunci)
                 hasil.append((pengantar, t))
-    return [] if tanya >= 3 else hasil  # tanya jawab: jawabannya tidak bermakna tanpa pertanyaannya
+    return [] if tanya >= 3 else _ringkas_daftar(hasil)  # tanya jawab: jawabannya tidak bermakna tanpa pertanyaannya
 
 
 def _satu_baris(pengantar: str, teks: str) -> str:

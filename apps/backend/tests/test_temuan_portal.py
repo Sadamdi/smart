@@ -18,7 +18,7 @@ RESMI = """<meta property="og:site_name" content="University of Contoh"><title>C
 
 def test_artikel_menjadi_petunjuk():
     t = temuan_portal.baca_artikel(ARTIKEL, "https://portal.example/cendekia-global")
-    assert t.nama == "Cendekia Global Scholarship 2027 in Canada"
+    assert t.nama == "Cendekia Global Scholarship 2027"
     assert t.tautan == ["https://contoh.example/scholarships/cendekia-global"]
     p = t.petunjuk
     assert (p.penyelenggara, p.jenjang, p.terbuka_wni, p.tenggat) == (
@@ -39,3 +39,24 @@ def test_tenggat_portal_hanya_dipakai_bila_tertulis_di_laman_resmi():
     assert validasi_aturan.baca(b, laman.Dokumen("", RESMI.replace("1 March", "9 March")), HARI, t.petunjuk) is None
     assert validasi_aturan.baca(b, laman.Dokumen("", RESMI), HARI) is None  # tanpa sumber kedua: diserahkan ke AI
     assert validasi_aturan.nama_situs(RESMI, "") == "University of Contoh"
+
+
+def test_embel_embel_judul_artikel_dibuang():
+    kasus = {
+        "Horizon Fellowship 2027 in UK": "Horizon Fellowship 2027",
+        "Elkana Fellowship 2027: Fully Funded PhD in Hungary": "Elkana Fellowship 2027",
+        "Cendekia Fellowships 2027 in the USA | Receive funding up to $100,000": "Cendekia Fellowships 2027",
+        "Marine Scholarship 2027 in Norway (Fully Funded)": "Marine Scholarship 2027",
+        "Fellowship for Research in Biology": "Fellowship for Research in Biology",
+    }
+    for judul, nama in kasus.items():
+        assert temuan_portal.nama_program(judul) == nama
+    daftar = ARTIKEL.replace("Cendekia Global Scholarship 2027 in Canada", "Top 10 Scholarships in Canada")
+    assert temuan_portal.baca_artikel(daftar, "https://portal.example/top") is None
+
+
+def test_menu_panjang_tidak_menutupi_nama_program():
+    menu = "<nav>" + "".join(f"<a href='/{i}'>Menu nomor {i}</a>" for i in range(300)) + "</nav>"
+    d = laman.Dokumen("Menu nomor " * 300 + "Cendekia Global Scholarship", menu + RESMI)
+    assert temuan_portal.laman_program("Cendekia Global Scholarship", d)
+    assert not temuan_portal.laman_program("Samudra Marine Fellowship", d)

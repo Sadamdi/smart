@@ -22,7 +22,7 @@ from app.core.config import get_settings
 from app.db import sesi_baru
 from app.models import Beasiswa, Sumber
 from app.rekomendasi.penyelenggara import tebak_negara
-from app.rekomendasi.tautan import alamat_umum, isi_memuat_program
+from app.rekomendasi.tautan import alamat_umum
 from app.services import laman, pemantau_ai, temuan_portal, validasi_aturan
 
 PORTAL = (
@@ -109,12 +109,22 @@ def periksa(url: str, kenal, hari_ini: date) -> dict:
         tenggat = data and data["_tenggat"]
         if data and tenggat and tenggat > hari_ini and not alamat_umum(resmi):
             return {**dasar, "hasil": "terbit", "tautan": resmi, "data": data, "teks": pemantau_ai._cuplikan(d.teks, t.nama)}
-        if antre is None and t.petunjuk.tenggat and not alamat_umum(resmi) and isi_memuat_program(t.nama, d.teks):
+        if antre is None and t.petunjuk.tenggat and not alamat_umum(resmi) and temuan_portal.laman_program(t.nama, d):
             antre = {**dasar, "hasil": "antre", "tautan": resmi}
     return antre or {**dasar, "hasil": "laman resmi tidak jelas", "tautan": t.tautan[0]}
 
 
-def kumpulkan(berkas: str, portal: list[str], sejak: str, batas: int) -> None:
+def ulangan(berkas: str, hari_ini: date) -> dict[str, list[str]]:
+    """Artikel yang dulu belum jelas dan tenggatnya masih mendatang, per portal, untuk diperiksa lagi."""
+    hasil: dict[str, list[str]] = {}
+    with open(berkas, encoding="utf-8") as f:
+        for r in map(json.loads, f):
+            if r["hasil"] == "laman resmi tidak jelas" and any(t > str(hari_ini) for t in r["petunjuk"]["tenggat"]):
+                hasil.setdefault(urlparse(r["artikel"]).netloc, []).append(r["artikel"])
+    return hasil
+
+
+def kumpulkan(berkas: str, portal: list[str], sejak: str, batas: int, ulangi: str | None = None) -> None:
     hari_ini, kunci, hitung = date.today(), threading.Lock(), Counter()
     with sesi_baru() as sesi:
         semua = ("menunggu_validasi", "terbit", "kedaluwarsa", "ditolak")
@@ -128,8 +138,11 @@ def kumpulkan(berkas: str, portal: list[str], sejak: str, batas: int) -> None:
             indeks.tambah(nama, nama, penyelenggara, tautan[0])
             return False
 
+    lama = ulangan(ulangi, hari_ini) if ulangi else {}
+    portal = list(lama) if ulangi else portal
+
     def satu_portal(host: str) -> None:
-        daftar = peta_situs(host, sejak)[:batas]
+        daftar = lama[host] if ulangi else peta_situs(host, sejak)[:batas]
         print(host, len(daftar), "artikel", flush=True)
         for u in daftar:
             try:
@@ -204,10 +217,11 @@ def main() -> None:
     p.add_argument("--sejak", default="2026-09-01")
     p.add_argument("--batas", type=int, default=400, help="artikel per portal")
     p.add_argument("--portal", nargs="*", default=list(PORTAL))
+    p.add_argument("--ulangi", help="hasil lama: periksa lagi hanya yang belum jelas dan belum lewat")
     p.add_argument("--ya", action="store_true")
     a = p.parse_args()
     if a.tahap == "kumpulkan":
-        kumpulkan(a.berkas, a.portal, a.sejak, a.batas)
+        kumpulkan(a.berkas, a.portal, a.sejak, a.batas, a.ulangi)
     else:
         terapkan(a.berkas, a.ya)
 

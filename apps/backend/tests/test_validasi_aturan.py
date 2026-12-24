@@ -23,6 +23,15 @@ def _baca(warga="Open to international students", tenggat="Application deadline:
     return validasi_aturan.baca(b, laman.Dokumen("", HTML.format(warga=warga, tenggat=tenggat)), HARI)
 
 
+def test_daftar_negara_disatukan_dan_indonesia_dikenali():
+    negara = "Albania Algeria Angola Argentina Armenia Bahrain Brazil Chile Cuba Egypt Fiji Ghana Indonesia Japan".split()
+    isi = "</li><li>".join(negara)
+    d = _baca(warga=f"Eligible countries:<ul><li>{isi}</li></ul>")
+    assert d is not None
+    tanpa = isi.replace("</li><li>Indonesia", "")
+    assert _baca(warga=f"Eligible countries:<ul><li>{tanpa}</li></ul>") is None
+
+
 def test_laman_jelas_terbaca_tanpa_ai():
     d = _baca()
     assert (
@@ -37,6 +46,8 @@ def test_laman_jelas_terbaca_tanpa_ai():
     "ubah",
     [
         {"warga": "Must be a citizen of Canada"},  # khusus warga negara lain
+        {"warga": "International students who are asylum seekers in the UK"},  # kelompok khusus
+        {"warga": "Have the nationality of one of the selected Global South countries (see country list)"},
         {"warga": "Must have a strong academic record"},  # kewarganegaraan tidak disebut
         {"tenggat": "Round 1 deadline: 1 March 2027. Round 2 deadline: 1 May 2027"},  # batas meragukan
         {"nama": "Top 10 Master Scholarships"},  # artikel daftar
