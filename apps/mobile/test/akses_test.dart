@@ -177,34 +177,37 @@ void main() {
       'GET /me': (o) => Balasan.ok(penggunaJson()),
       'POST /auth/ganti-kata-sandi': _sesi,
       'POST /auth/ganti-email': (o) =>
-          Balasan.galat(401, 'UNAUTHORIZED', 'Kata sandi salah.'),
+          Balasan.galat(403, 'FORBIDDEN', 'Kata sandi salah'),
     });
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    GoRouter.of(
-      t.element(find.byType(Scaffold).first),
-    ).go('/pengaturan/keamanan');
+    GoRouter.of(t.element(find.byType(Scaffold).first))
+        .go('/pengaturan/keamanan');
     await t.pumpAndSettle();
 
     Future<void> isi(String label, String nilai) async {
       final f = find.widgetWithText(TextFormField, label);
       await t.ensureVisible(f);
+      await t.pumpAndSettle();
       await t.enterText(f, nilai);
+    }
+
+    Future<void> tekan(Finder f) async {
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
     }
 
     final tombolSandi = find.widgetWithText(FilledButton, 'Ganti kata sandi');
     await isi('Kata sandi lama', 'contoh-lama');
     await isi('Kata sandi baru', 'contoh-uji-baru');
     await isi('Ulangi kata sandi baru', 'beda');
-    await t.ensureVisible(tombolSandi);
-    await t.tap(tombolSandi);
-    await t.pumpAndSettle();
+    await tekan(tombolSandi);
     expect(find.text('Ulangan kata sandi baru belum sama.'), findsOneWidget);
     expect(s.hitung('POST /auth/ganti-kata-sandi'), 0);
     await isi('Ulangi kata sandi baru', 'contoh-uji-baru');
-    await t.ensureVisible(tombolSandi);
-    await t.tap(tombolSandi);
-    await t.pumpAndSettle();
+    await tekan(tombolSandi);
     expect(s.terakhir('POST /auth/ganti-kata-sandi').data, {
       'kata_sandi_lama': 'contoh-lama',
       'kata_sandi_baru': 'contoh-uji-baru',
@@ -214,14 +217,12 @@ void main() {
     await isi('Email baru', 'baru@uji.ac.id');
     await isi('Kata sandi saat ini', 'salah');
     final tombolEmail = find.widgetWithText(FilledButton, 'Ganti email');
-    await t.ensureVisible(tombolEmail);
-    await t.tap(tombolEmail);
-    await t.pumpAndSettle();
+    await tekan(tombolEmail);
     expect(s.terakhir('POST /auth/ganti-email').data, {
       'email_baru': 'baru@uji.ac.id',
       'kata_sandi': 'salah',
     });
-    expect(find.text('Kata sandi salah.'), findsOneWidget);
+    expect(find.text('Kata sandi salah'), findsOneWidget);
   });
 
   group('hasil baca', () {
