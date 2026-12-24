@@ -2,8 +2,10 @@ import 'package:get/get.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/dependensi.dart';
+import '../../../core/lokal/mesin_lokal.dart';
 import '../../chat/data/chat_repository.dart';
 import '../data/auth_repository.dart';
+import '../domain/kode_akses.dart';
 import '../domain/pengguna.dart';
 
 enum StatusAuth { memeriksa, keluar, masuk }
@@ -39,6 +41,8 @@ class AuthController extends GetxController {
       state.value = const AuthState(StatusAuth.keluar);
       return;
     }
+    // Tanpa jaringan, akun dibaca dari data di ponsel, jadi datanya harus sudah selesai dimuat.
+    await Get.find<MesinLokal>().pemuatan;
     try {
       state.value = AuthState(StatusAuth.masuk, await _repo.saya());
     } on ApiException {
@@ -49,17 +53,44 @@ class AuthController extends GetxController {
 
   /// Menjalankan [aksi] formulir dengan penanda kirim dan pesan galat.
   Future<void> _kirim(Future<Pengguna> Function() aksi) async {
+    final p = await _coba(aksi);
+    if (p != null) state.value = AuthState(StatusAuth.masuk, p);
+  }
+
+  /// Hasil [aksi], atau null dengan pesan di [galatForm] bila gagal.
+  Future<T?> _coba<T extends Object>(Future<T> Function() aksi) async {
     mengirim.value = true;
     galatForm.value = null;
     try {
-      final p = await aksi();
-      state.value = AuthState(StatusAuth.masuk, p);
+      return await aksi();
     } catch (e) {
       galatForm.value = pesanGalat(e);
+      return null;
     } finally {
       mengirim.value = false;
     }
   }
+
+  /// Null bila gagal; selain itu, apakah kodenya dikirim otomatis.
+  Future<bool?> mintaAturUlang(String email) =>
+      _coba(() => _repo.mintaAturUlang(email));
+
+  Future<IsiKode?> periksaKode(String kode) =>
+      _coba(() => _repo.periksaKode(kode));
+
+  /// Memakai kode sesuai jenisnya. Berhasil berarti langsung masuk.
+  Future<void> pakaiKode(
+    String kode,
+    IsiKode isi, {
+    required String nama,
+    required String sandi,
+  }) => _kirim(
+    () => !isi.undangan
+        ? _repo.aturUlangSandi(kode, sandi)
+        : isi.sudahPunyaAkun
+        ? _repo.terimaUndanganLama(kode, isi.email, sandi)
+        : _repo.terimaUndanganBaru(kode, nama, sandi),
+  );
 
   Future<void> masuk(String email, String sandi) =>
       _kirim(() => _repo.masuk(email, sandi));
@@ -77,6 +108,9 @@ class AuthController extends GetxController {
     mengirim.value = false;
   }
 
+  /// Isian mulai diperbaiki: pesan galat lama tidak lagi berlaku.
+  void bersihkanGalat() => galatForm.value = null;
+
   Future<void> ubahProfil(ProfilMasukan m) async {
     final p = await _repo.ubahProfil(m);
     state.value = AuthState(StatusAuth.masuk, p);
@@ -86,6 +120,15 @@ class AuthController extends GetxController {
     final p = await _repo.ubahPreferensi(email: email, push: push);
     state.value = AuthState(StatusAuth.masuk, p);
   }
+
+  Future<void> gantiSandi(String lama, String baru) async =>
+      perbaruiPengguna(await _repo.gantiSandi(lama, baru));
+
+  Future<void> gantiEmail(String email, String sandi) async =>
+      perbaruiPengguna(await _repo.gantiEmail(email, sandi));
+
+  void perbaruiPengguna(Pengguna p) =>
+      state.value = AuthState(StatusAuth.masuk, p);
 
   /// Membaca ulang akun dari server, misalnya setelah peran berubah karena pengajuan disetujui.
   Future<void> muatUlangPengguna() async {
@@ -111,6 +154,12 @@ class AuthController extends GetxController {
     await _repo.keluar();
     state.value = const AuthState(StatusAuth.keluar);
     bersihkanDataSesi();
+  }
+
+  /// Akun sudah dihapus di server: buang token dan data ponsel tanpa mengirim apa pun lagi.
+  Future<void> akunDihapus() async {
+    await _repo.lupakanToken();
+    sesiBerakhir();
   }
 
   /// Dipanggil klien API ketika penyegaran token gagal.

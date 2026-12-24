@@ -225,5 +225,19 @@ class DokumenRepository {
     return f.path;
   }
 
+  Future<Dokumen> koreksi(String id, Map<String, dynamic> hasil) async {
+    final r = await _api.put(
+      '/me/dokumen/$id/hasil-baca',
+      body: {'hasil_baca': hasil},
+    );
+    return Dokumen.fromJson(r.data as Map<String, dynamic>);
+  }
+
+  /// Meminta server membaca lagi berkas yang tersimpan, misalnya setelah layanan AI pulih.
+  Future<Dokumen> bacaUlang(String id) async {
+    final r = await _api.post('/me/dokumen/$id/baca-ulang');
+    return Dokumen.fromJson(r.data as Map<String, dynamic>);
+  }
+
   Future<void> hapus(String id) => _api.delete('/me/dokumen/$id');
 }

@@ -64,6 +64,7 @@ class _TersimpanPageState extends State<TersimpanPage> {
       pesan.showSnackBar(
         SnackBar(
           content: Text('${b.nama} dihapus dari tersimpan.'),
+          persist: false,
           action: SnackBarAction(
             label: 'Urungkan',
             onPressed: () async {

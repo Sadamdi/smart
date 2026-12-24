@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
@@ -57,9 +58,27 @@ Dio buatDio({String? baseUrl}) {
   );
 }
 
+ApiException _putus() => ApiException(
+  'NETWORK',
+  'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.',
+  0,
+);
+
+/// Jawaban perantara jaringan ketika server SMART sendiri tidak terjangkau; bukan jawaban aplikasi.
+bool _serverTakTerjangkau(int? status, Object? badan) =>
+    status != null &&
+    (status == 502 ||
+        status == 503 ||
+        status == 504 ||
+        (status >= 520 && status <= 530)) &&
+    !(badan is Map && badan['error'] is Map);
+
 /// Hasil respons baku: isi `data` dan `meta` (mis. kursor paginasi).
 class Respons {
-  const Respons(this.data, this.meta);
+  const Respons(this.data, this.meta, {this.status = 200, this.etag});
+
+  final int status;
+  final String? etag;
 
   final dynamic data;
   final Map<String, dynamic>? meta;
@@ -193,6 +212,7 @@ class ApiClient {
     }
     try {
       final r = await _kirim(metode, jalur, body: body, query: query);
+      l?.catatInteraksi(metode, jalur, body);
       if (metode == 'DELETE' && jalur == '/chat/riwayat') {
         l?.chat.hapusSemua(); // salinan di ponsel ikut hilang, bukan muncul lagi saat luring
       }
@@ -201,7 +221,9 @@ class ApiClient {
       }
       if ((metode == 'PUT' && jalur == '/me/dosen') ||
           (metode == 'POST' && jalur == '/me/dosen/publikasi')) {
-        l?.perbaruiProfilDosen(r.data); // rekomendasi luring langsung memakai profil akademik terbaru
+        l?.perbaruiProfilDosen(
+          r.data,
+        ); // rekomendasi luring langsung memakai profil akademik terbaru
       }
       return r;
     } on ApiException catch (e) {
@@ -230,9 +252,17 @@ class ApiClient {
     _mengantre = true;
     l.sedangSinkron.value = true;
     try {
-      await l.kosongkanAntrean((m, j, b) => _kirim(m, j, body: b));
+      await l.kosongkanAntrean(
+        (m, j, b) => _kirim(m, j, body: b),
+        baca: (j) async => (await _kirim('GET', j)).data,
+      );
       if (l.menunggu.value > 0) return false;
-      final beasiswa = (await _kirim('GET', '/beasiswa/sinkron')).data as List;
+      final paket = await _kirim(
+        'GET',
+        '/beasiswa/sinkron',
+        header: {'If-None-Match': ?l.etagBeasiswa},
+      );
+      final beasiswa = paket.status == 304 ? null : paket.data as List;
       final profil = Map<String, dynamic>.from(
         (await _kirim('GET', '/me')).data as Map,
       );
@@ -243,9 +273,10 @@ class ApiClient {
       final tersimpan = (await _kirim('GET', '/me/tersimpan')).data as List;
       final dokumen = (await _kirim('GET', '/me/dokumen')).data as List;
       await l.simpanSinkron(
-        beasiswa: [
-          for (final x in beasiswa) Map<String, dynamic>.from(x as Map),
-        ],
+        beasiswa: beasiswa == null
+            ? null
+            : [for (final x in beasiswa) Map<String, dynamic>.from(x as Map)],
+        etag: paket.etag,
         profil: Map<String, dynamic>.from(profil),
         tersimpan: {
           for (final x in tersimpan)
@@ -258,6 +289,7 @@ class ApiClient {
           ],
         },
       );
+      cache?.luring.value = false;
       return true;
     } on ApiException {
       return false;
@@ -351,11 +383,21 @@ class ApiClient {
   }
 
   /// Mengunduh berkas biner (mis. dokumen asli) ke [simpanKe], dengan token dan satu kali penyegaran.
-  Future<void> unduh(String jalur, String simpanKe) async {
+  Future<void> unduh(
+    String jalur,
+    String simpanKe, {
+    String pesanGagal = 'Berkas asli tidak tersimpan di server.',
+  }) async {
     final t = terowongan;
+    final alamat = Uri.parse(jalur);
     Future<Response<dynamic>> coba(String? token) async {
       if (t != null && t.aktif) {
-        final h = await t.kirim('GET', jalur, token: token);
+        final h = await t.kirim(
+          'GET',
+          alamat.path,
+          query: alamat.queryParameters,
+          token: token,
+        );
         if (h != null) {
           if (h.status == 200) await File(simpanKe).writeAsBytes(h.badan);
           return Response<dynamic>(
@@ -381,7 +423,7 @@ class ApiClient {
       if (res.statusCode != 200) {
         throw ApiException(
           'NOT_FOUND',
-          'Berkas asli tidak tersimpan di server.',
+          pesanGagal,
           res.statusCode ?? 0,
         );
       }
@@ -394,13 +436,57 @@ class ApiClient {
     }
   }
 
+  /// Benar bila server menjawab; dipakai saat menunggu sambungan kembali, tanpa token dan tanpa efek samping.
+  Future<bool> tersambung() async {
+    try {
+      final r = await dio.get<dynamic>(
+        '/health',
+        options: Options(receiveTimeout: const Duration(seconds: 6)),
+      );
+      return r.statusCode == 200;
+    } on DioException {
+      return false;
+    }
+  }
+
+  /// Mengambil berkas biner ke memori (mis. foto profil). Null bila tidak ada.
+  Future<Uint8List?> biner(String jalur) async {
+    final t = terowongan;
+    Future<(int, List<int>)> coba(String? token) async {
+      if (t != null && t.aktif) {
+        final h = await t.kirim('GET', jalur, token: token);
+        if (h != null) return (h.status, h.badan);
+      }
+      final r = await dio.get<List<int>>(
+        jalur,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {if (token != null) 'Authorization': 'Bearer $token'},
+        ),
+      );
+      return (r.statusCode ?? 0, r.data ?? const []);
+    }
+
+    try {
+      var (status, isi) = await coba((await storage.baca())?.akses);
+      if (status == 401 && await _segarkan()) {
+        (status, isi) = await coba((await storage.baca())?.akses);
+      }
+      if (_serverTakTerjangkau(status, null)) throw _putus();
+      return status == 200 ? Uint8List.fromList(isi) : null;
+    } on DioException {
+      throw _putus();
+    }
+  }
+
   Future<Response<dynamic>> _sekali(
     String metode,
     String jalur,
     Map<String, dynamic>? query,
     Object? body,
-    String? token,
-  ) async {
+    String? token, [
+    Map<String, String> header = const {},
+  ]) async {
     final t = terowongan;
     try {
       if (t != null && t.aktif) {
@@ -410,6 +496,7 @@ class ApiClient {
           query: query,
           body: body,
           token: token,
+          header: header,
         );
         if (h != null) {
           dynamic data;
@@ -424,6 +511,9 @@ class ApiClient {
             requestOptions: RequestOptions(path: jalur),
             statusCode: h.status,
             data: data,
+            headers: Headers.fromMap({
+              for (final e in h.header.entries) e.key: [e.value],
+            }),
           );
         }
       }
@@ -433,10 +523,15 @@ class ApiClient {
         queryParameters: query,
         options: Options(
           method: metode,
-          headers: {if (token != null) 'Authorization': 'Bearer $token'},
+          headers: {
+            ...header,
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
           // Unggahan dibaca AI di server dan bisa memakan puluhan detik.
           sendTimeout: body is FormData ? const Duration(minutes: 3) : null,
-          receiveTimeout: body is FormData ? const Duration(minutes: 3) : null,
+          receiveTimeout: dibacaAi(jalur, body)
+              ? const Duration(minutes: 3)
+              : null,
         ),
       );
     } on DioException catch (e) {
@@ -453,18 +548,19 @@ class ApiClient {
     String jalur, {
     Map<String, dynamic>? query,
     Object? body,
+    Map<String, String> header = const {},
   }) async {
     final bersih = <String, dynamic>{
       for (final e in (query ?? {}).entries)
         if (e.value != null && e.value != '') e.key: e.value,
     };
     final pasang = await storage.baca();
-    var res = await _sekali(metode, jalur, bersih, body, pasang?.akses);
+    var res = await _sekali(metode, jalur, bersih, body, pasang?.akses, header);
     if (res.statusCode == 401 && !_jalurAuth.contains(jalur)) {
       final ok = await _segarkan();
       if (ok) {
         final baru = await storage.baca();
-        res = await _sekali(metode, jalur, bersih, body, baru?.akses);
+        res = await _sekali(metode, jalur, bersih, body, baru?.akses, header);
       }
       if (!ok || res.statusCode == 401) {
         await storage.hapus();
@@ -472,12 +568,22 @@ class ApiClient {
         onSesiBerakhir?.call();
       }
     }
+    if (_serverTakTerjangkau(res.statusCode, res.data)) throw _putus();
+    final etag = res.headers.value('etag');
+    if (res.statusCode == 304) {
+      return Respons(null, null, status: 304, etag: etag);
+    }
     final b = res.data is Map<String, dynamic>
         ? res.data as Map<String, dynamic>
         : null;
     final data = ambilData<dynamic>(b, res.statusCode ?? 0);
     final meta = b?['meta'];
-    return Respons(data, meta is Map<String, dynamic> ? meta : null);
+    return Respons(
+      data,
+      meta is Map<String, dynamic> ? meta : null,
+      status: res.statusCode ?? 200,
+      etag: etag,
+    );
   }
 
   /// Satu penyegaran pada satu waktu; permintaan lain menunggu hasilnya.
@@ -494,6 +600,7 @@ class ApiClient {
       final res = await _sekali('POST', '/auth/refresh', null, {
         'token_penyegar': pasang.penyegar,
       }, null);
+      if (_serverTakTerjangkau(res.statusCode, res.data)) throw _putus();
       final b = res.data is Map<String, dynamic>
           ? res.data as Map<String, dynamic>
           : null;
@@ -505,7 +612,9 @@ class ApiClient {
         ),
       );
       return true;
-    } on ApiException {
+    } on ApiException catch (e) {
+      // Jaringan putus tepat saat menyegarkan bukan berarti sesi berakhir: data dan perubahan luring harus tetap ada.
+      if (e.galatJaringan || e.status >= 500) throw _putus();
       return false;
     }
   }

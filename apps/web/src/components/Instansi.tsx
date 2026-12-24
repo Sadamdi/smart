@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, CircleCheck, Clock } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import Link from "next/link";
 import { ApiError } from "@/lib/api";
 import { tanggalIndo } from "@/lib/format";
 import {
@@ -17,10 +18,9 @@ import {
   type JumlahPerNilai,
   type Pengajuan,
 } from "@/lib/instansi";
-import { BarProgres, Kartu, Lencana, Masukan, Medan, Pilihan, Tombol } from "./ui";
+import { BarProgres, Kartu, KotakTeks, Lencana, Masukan, Medan, Pilihan, Tombol } from "./ui";
 
 const pesanDari = (x: unknown, cadangan: string) => (x instanceof ApiError ? x.message : cadangan);
-const KOTAK_TEKS = "w-full rounded-kontrol border border-line bg-card px-3.5 py-2.5 text-sm text-navy placeholder:text-muted focus:border-primary";
 
 export function FormPengajuan({ kirim, selesai }: { kirim: (muatan: ReturnType<typeof muatanPengajuan>) => Promise<unknown>; selesai?: () => void }) {
   const [galat, setGalat] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export function FormPengajuan({ kirim, selesai }: { kirim: (muatan: ReturnType<t
           </Medan>
         </div>
         <Medan label="Peran Anda di instansi" galat={e.alasan?.message} bantuan="Misalnya jabatan, unit kerja, dan alasan Anda mengelola data dosen.">
-          <textarea rows={4} className={KOTAK_TEKS} {...f.register("alasan")} />
+          <KotakTeks rows={4} {...f.register("alasan")} />
         </Medan>
         {galat && (
           <p role="alert" className="text-sm text-danger">
@@ -92,8 +92,22 @@ export function StatusPengajuan({ pengajuan }: { pengajuan: Pengajuan }) {
         <h2 className="flex-1 text-lg font-bold text-navy">{pengajuan.instansi.nama}</h2>
         <Lencana nada={NADA_STATUS[pengajuan.status]}>{LABEL_STATUS[pengajuan.status]}</Lencana>
       </div>
-      <p className="text-sm text-ink">Diajukan {tanggalIndo(pengajuan.dibuat_pada)}.</p>
-      {pengajuan.status === "menunggu" && <p className="text-sm text-ink">Admin sistem sedang memeriksa pengajuan Anda. Halaman ini diperbarui setelah ada keputusan.</p>}
+      <ol className="grid gap-2 text-sm sm:grid-cols-3">
+        {[
+          { judul: "Diajukan", isi: tanggalIndo(pengajuan.dibuat_pada), selesai: true },
+          { judul: "Diperiksa admin", isi: pengajuan.diputuskan_pada ? tanggalIndo(pengajuan.diputuskan_pada) : "Sedang berjalan", selesai: pengajuan.status !== "menunggu" },
+          { judul: "Panel Instansi terbuka", isi: pengajuan.status === "disetujui" ? "Siap dipakai" : pengajuan.status === "ditolak" ? "Belum dapat dibuka" : "Setelah disetujui", selesai: pengajuan.status === "disetujui" },
+        ].map((l) => (
+          <li key={l.judul} className={`flex items-start gap-2.5 rounded-[14px] p-3 ${l.selesai ? "bg-c2" : "border border-dashed border-line/60"}`}>
+            {l.selesai ? <CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-ok" aria-hidden /> : <Clock className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden />}
+            <span>
+              <span className="block font-semibold text-navy">{l.judul}</span>
+              <span className="text-xs text-muted">{l.isi}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {pengajuan.status === "menunggu" && <p className="text-sm text-ink">Admin memeriksa lewat surel resmi atau kontak kampus. Sambil menunggu, semua fitur beasiswa tetap dapat dipakai.</p>}
       {pengajuan.status === "disetujui" && <p className="text-sm text-ok">Akun Anda kini berperan admin instansi. Muat ulang halaman untuk membuka Panel Instansi.</p>}
       {pengajuan.catatan_keputusan && (
         <p className="rounded-kontrol bg-c1 p-3 text-sm text-ink">
@@ -155,7 +169,7 @@ export function KartuPengajuanAdmin({ p, putuskan }: { p: Pengajuan; putuskan: (
         <div className="space-y-3">
           {tolak && (
             <Medan label="Alasan penolakan">
-              <textarea rows={3} className={KOTAK_TEKS} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
+              <KotakTeks rows={3} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
             </Medan>
           )}
           {galat && (
@@ -224,7 +238,10 @@ export function HasilUnggahPanel({ hasil, simpan, menyimpan }: { hasil: HasilUng
         ))}
         {hasil.disimpan ? (
           <p role="status" className="text-sm text-ok">
-            {hasil.baru} dosen baru ditambahkan dan {hasil.diperbarui} data diperbarui.
+            {hasil.baru} dosen baru ditambahkan dan {hasil.diperbarui} data diperbarui.{" "}
+            <Link href="/instansi/dosen" className="font-semibold text-primary underline">
+              Lihat data dosen
+            </Link>
           </p>
         ) : adaGalat ? (
           <p role="alert" className="text-sm text-danger">
@@ -257,7 +274,7 @@ export function HasilUnggahPanel({ hasil, simpan, menyimpan }: { hasil: HasilUng
 
       {hasil.pratinjau.length > 0 && (
         <div className="overflow-x-auto rounded-kartu border border-c4/60 bg-card shadow-kartu">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="w-full min-w-[720px] text-left text-sm">
             <caption className="px-4 pt-3 text-left text-sm font-semibold text-navy">
               Contoh {hasil.pratinjau.length} baris pertama yang sah
             </caption>
@@ -267,6 +284,7 @@ export function HasilUnggahPanel({ hasil, simpan, menyimpan }: { hasil: HasilUng
                 <th scope="col" className="px-4 py-3">Identitas</th>
                 <th scope="col" className="px-4 py-3">Program studi</th>
                 <th scope="col" className="px-4 py-3">Jenjang target</th>
+                {!hasil.disimpan && <th scope="col" className="px-4 py-3">Hasil</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-c4/60">
@@ -278,6 +296,11 @@ export function HasilUnggahPanel({ hasil, simpan, menyimpan }: { hasil: HasilUng
                   </td>
                   <td className="px-4 py-3">{d.program_studi ?? "Belum diisi"}</td>
                   <td className="px-4 py-3">{d.jenjang_target ?? "Belum diisi"}</td>
+                  {!hasil.disimpan && (
+                    <td className="px-4 py-3">
+                      <Lencana nada={d.sudah_ada ? "waspada" : "ok"}>{d.sudah_ada ? "Diperbarui" : "Baru"}</Lencana>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -299,7 +322,7 @@ export function DaftarJumlah({ judul, data, total }: { judul: string; data: Juml
           {data.map((d) => (
             <li key={d.nilai}>
               <div className="mb-1 flex justify-between gap-3 text-sm">
-                <span className="truncate text-ink">{d.nilai}</span>
+                <span className="truncate text-ink first-letter:uppercase">{d.nilai}</span>
                 <span className="font-semibold tabular-nums text-navy">{d.jumlah}</span>
               </div>
               <BarProgres nilai={persen(d.jumlah, total)} label={`${d.nilai}: ${d.jumlah} dari ${total}`} />

@@ -43,5 +43,8 @@ class RekomendasiRepository {
   Future<void> lewati(String id) =>
       _api.post('/beasiswa/$id/interaksi', body: {'aksi': 'lewati'});
 
+  Future<void> urungkanLewati(String id) =>
+      _api.delete('/beasiswa/$id/interaksi/lewati');
+
   Future<void> batalLewati() => _api.delete('/me/lewati');
 }

@@ -1,4 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_mobile/core/widgets/chips.dart';
 import 'package:smart_mobile/features/auth/domain/pengguna.dart';
 import 'package:smart_mobile/features/chat/data/chat_repository.dart';
 import 'package:smart_mobile/features/dokumen/domain/dokumen.dart';
@@ -19,7 +21,26 @@ void main() {
         'skor_bahasa': {'toefl': 547.0},
       },
     });
-    expect(d.ringkasan, ['IPK 3.71', 'Semester 6', 'TOEFL 547.0']);
+    expect(d.ringkasan, ['Semester 6', 'IPK 3.71', 'TOEFL 547.0']);
+  });
+
+  testWidgets('chip saringan selebar teksnya, juga di dalam Wrap', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Wrap(
+            children: [
+              for (final l in ['Semua (4)', 'CV (3)'])
+                ChipFilter(label: l, terpilih: false, onTap: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(
+      t.getTopLeft(find.text('CV (3)')).dy,
+      t.getTopLeft(find.text('Semua (4)')).dy,
+    );
   });
 
   test('Pengguna memuat profil tambahan dan preferensi notifikasi', () {

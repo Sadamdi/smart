@@ -23,18 +23,23 @@ export default function RingkasanInstansi() {
           <KosongState
             ikon={Users}
             judul="Belum ada data dosen"
-            pesan="Unggah berkas CSV atau XLSX berisi data dosen. Templat tersedia di halaman unggah."
+            pesan="Isi data dosen dulu, satu per satu atau sekaligus lewat Excel. Setelah itu ringkasannya tampil di sini."
             aksi={
-              <TautanTombol href="/instansi/unggah">
-                <Upload className="h-4 w-4" aria-hidden /> Unggah data dosen
-              </TautanTombol>
+              <span className="flex flex-wrap justify-center gap-2">
+                <TautanTombol href="/instansi/unggah">
+                  <Upload className="h-4 w-4" aria-hidden /> Unggah lewat Excel
+                </TautanTombol>
+                <TautanTombol varian="sekunder" href="/instansi/dosen">
+                  Tambah satu per satu
+                </TautanTombol>
+              </span>
             }
           />
         }
       >
         {(r) => (
           <div className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 max-sm:[&>div]:p-3">
               <Metrik label="Total dosen" nilai={r.total_dosen} catatan={r.diperbarui_terakhir ? `Diperbarui ${tanggalIndo(r.diperbarui_terakhir)}` : undefined} />
               <Metrik label="Profil lengkap" nilai={`${persen(r.profil_lengkap, r.total_dosen)}%`} catatan={`${r.profil_lengkap} dari ${r.total_dosen} dosen`} />
               <Metrik

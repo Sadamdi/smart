@@ -4,11 +4,12 @@ import '../theme/app_theme.dart';
 
 /// Satu pilihan pada [TabSegmen].
 class PilihanSegmen<T> {
-  const PilihanSegmen(this.nilai, this.label, {this.jumlah});
+  const PilihanSegmen(this.nilai, this.label, {this.jumlah, this.ikon});
 
   final T nilai;
   final String label;
   final int? jumlah;
+  final IconData? ikon;
 }
 
 /// Tab bersegmen untuk dua sampai empat pilihan yang saling meniadakan,
@@ -60,17 +61,38 @@ class TabSegmen<T> extends StatelessWidget {
                         borderRadius: BorderRadius.circular(Jari.kontrol),
                         boxShadow: p.nilai == nilai ? bayanganKartu : null,
                       ),
-                      child: Text(
-                        p.jumlah == null ? p.label : '${p.label} (${p.jumlah})',
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        style: t.labelLarge?.copyWith(
-                          fontSize: 13,
-                          color: p.nilai == nilai ? Warna.primary : Warna.ink,
-                          fontWeight: p.nilai == nilai
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (p.ikon != null) ...[
+                            Icon(
+                              p.ikon,
+                              size: 18,
+                              color: p.nilai == nilai
+                                  ? Warna.primary
+                                  : Warna.muted,
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Flexible(
+                            child: Text(
+                              p.jumlah == null
+                                  ? p.label
+                                  : '${p.label} (${p.jumlah})',
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              style: t.labelLarge?.copyWith(
+                                fontSize: 13,
+                                color: p.nilai == nilai
+                                    ? Warna.primary
+                                    : Warna.ink,
+                                fontWeight: p.nilai == nilai
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

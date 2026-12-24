@@ -283,7 +283,7 @@ void main() {
       find.widgetWithText(TextFormField, 'Kata sandi'),
       'rahasia123',
     );
-    await t.tap(find.widgetWithText(FilledButton, 'Daftar'));
+    await t.tap(find.widgetWithText(FilledButton, 'Buat akun'));
     await t.pumpAndSettle();
 
     expect(_badan(s, 'POST /auth/register')['peran'], 'dosen');
@@ -352,6 +352,27 @@ void main() {
     expect(find.text('Pengaturan'), findsOneWidget);
     expect(find.text('Dokumen Saya'), findsOneWidget);
     expect(find.text('Profil Lanjutan'), findsNothing);
+  });
+
+  testWidgets('tab Profil tetap terbuka bila data lama di luar pilihan', (
+    t,
+  ) async {
+    final s = ServerPalsu(
+      _rute(
+        profil: {
+          ..._profilDosen,
+          'pendidikan_terakhir': 'S2 Informatika',
+          'jabatan_fungsional': 'Staf',
+        },
+      ),
+    );
+    _layarTinggi(t);
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Profil'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.byKey(const Key('jenjang-target')), findsOneWidget);
   });
 
   testWidgets('beranda dosen meringkas profil yang sudah terisi', (t) async {

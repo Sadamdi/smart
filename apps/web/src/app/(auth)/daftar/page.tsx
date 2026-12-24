@@ -5,7 +5,7 @@ export const metadata = { title: "Daftar | SMART" };
 
 export default function Daftar() {
   return (
-    <PanelAuth judul="Buat akun" deskripsi="Daftar lalu lengkapi profil agar rekomendasi sesuai.">
+    <PanelAuth judul="Buat akun" deskripsi="Pilih peranmu, lalu isi data masuk." mimikAwal={{ rasa: "girang" }}>
       <FormDaftar />
     </PanelAuth>
   );

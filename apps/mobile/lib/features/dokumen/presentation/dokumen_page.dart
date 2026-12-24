@@ -11,11 +11,14 @@ import '../../../core/widgets/state_widgets.dart';
 import '../../../core/widgets/samudra.dart';
 import '../data/dokumen_repository.dart';
 import '../domain/dokumen.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../chat/presentation/chat_controller.dart';
 import 'dokumen_controller.dart';
+import 'koreksi_page.dart';
 
 const _jenis = {
   'cv': 'CV',
+  'transkrip': 'Transkrip nilai',
   'sertifikat': 'Sertifikat',
   'pengalaman_organisasi': 'Pengalaman organisasi',
 };
@@ -86,12 +89,25 @@ class _DokumenPageState extends State<DokumenPage> {
               children: [
                 Text(d.namaBerkas, style: t.titleMedium),
                 const SizedBox(height: 8),
-                Text(
-                  d.ringkasan.isEmpty
-                      ? 'Belum ada nilai yang terbaca.'
-                      : 'Terbaca: ${d.ringkasan.join(', ')}',
-                  style: t.bodyMedium,
-                ),
+                if (d.rincian.isEmpty)
+                  Text(
+                    d.alasanGagal ?? 'Belum ada nilai yang terbaca.',
+                    style: t.bodyMedium,
+                  ),
+                for (final (label, nilai) in d.rincian)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 130,
+                          child: Text(label, style: t.bodySmall),
+                        ),
+                        Expanded(child: Text(nilai, style: t.titleSmall)),
+                      ],
+                    ),
+                  ),
                 if (teks.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text('Cuplikan isi', style: t.labelLarge),
@@ -139,6 +155,42 @@ class _DokumenPageState extends State<DokumenPage> {
     } catch (e) {
       pesan.showSnackBar(SnackBar(content: Text(pesanGalat(e))));
     }
+  }
+
+  bool get _dosen => Get.find<AuthController>().pengguna?.dosen ?? false;
+
+  Future<void> _koreksi(Dokumen d) async {
+    final pesan = ScaffoldMessenger.of(context);
+    final jadi = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => KoreksiPage(dokumen: d, dosen: _dosen),
+      ),
+    );
+    if (jadi == true) {
+      pesan.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Tersimpan. Tekan Terapkan ke profil untuk memakainya.',
+          ),
+        ),
+      );
+    }
+  }
+
+  /// Dokumen yang sedang dibaca ulang.
+  final _dibaca = <String>{};
+
+  Future<void> _bacaUlang(Dokumen d) async {
+    final pesan = ScaffoldMessenger.of(context);
+    setState(() => _dibaca.add(d.id));
+    String teks;
+    try {
+      teks = await _c.bacaUlang(d.id);
+    } catch (e) {
+      teks = pesanGalat(e);
+    }
+    if (mounted) setState(() => _dibaca.remove(d.id));
+    pesan.showSnackBar(SnackBar(content: Text(teks)));
   }
 
   Future<void> _terapkan(Dokumen d) async {
@@ -196,12 +248,14 @@ class _DokumenPageState extends State<DokumenPage> {
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
           Text(
-            'Unggah transkrip, CV, atau sertifikat, lalu terapkan IPK dan skor bahasanya ke profil.',
+            _dosen
+                ? 'Unggah CV atau berkas pendukung. SMART membacanya untuk mengisi profil akademik.'
+                : 'Unggah CV, transkrip, atau sertifikat. SMART membacanya untuk mengisi profil.',
             style: t.bodyMedium,
           ),
           const SizedBox(height: 4),
           Text(
-            'PDF, Word, PowerPoint, Excel, gambar, dan teks, maksimal 10 MB per berkas. Berkas disimpan di server agar bisa dilihat dari web dan HP. Tanpa jaringan, berkas diantrekan dan diunggah otomatis saat online.',
+            'PDF, Word, PowerPoint, Excel, gambar, dan teks, paling besar 10 MB. Tanpa jaringan, berkas diunggah otomatis saat tersambung lagi.',
             style: t.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -235,10 +289,21 @@ class _DokumenPageState extends State<DokumenPage> {
                   padding: const EdgeInsets.symmetric(vertical: 22),
                   child: Center(
                     child: kirim
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                        ? Column(
+                            children: [
+                              const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Membaca, bisa sampai satu menit',
+                                style: t.bodySmall,
+                              ),
+                            ],
                           )
                         : Column(
                             children: [
@@ -251,6 +316,20 @@ class _DokumenPageState extends State<DokumenPage> {
                 ),
               ),
             ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.lock_outline_rounded, size: 18, color: Warna.sukses),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Berkas disimpan terkunci dan hanya bisa dibuka akunmu. Untuk PDF, Word, dan teks, nomor identitas, email, dan telepon disamarkan sebelum dibaca AI. Foto dan hasil pindaian dibaca AI apa adanya, jadi tutup dulu bagian yang tidak ingin dibagikan.',
+                  style: t.bodySmall,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 20),
           nilai.when(
@@ -305,6 +384,10 @@ class _DokumenPageState extends State<DokumenPage> {
                       onHapus: () => _hapus(d),
                       onLihat: () => _lihat(d),
                       onTerapkan: () => _terapkan(d),
+                      onKoreksi: () => _koreksi(d),
+                      onBacaUlang: _dibaca.contains(d.id)
+                          ? null
+                          : () => _bacaUlang(d),
                     ),
                 ],
               );
@@ -323,6 +406,8 @@ class _KartuDokumen extends StatelessWidget {
     required this.onHapus,
     required this.onLihat,
     required this.onTerapkan,
+    required this.onKoreksi,
+    required this.onBacaUlang,
   });
 
   final Dokumen d;
@@ -330,18 +415,21 @@ class _KartuDokumen extends StatelessWidget {
   final VoidCallback onHapus;
   final VoidCallback onLihat;
   final VoidCallback onTerapkan;
+  final VoidCallback onKoreksi;
+
+  /// Null selama berkas ini sedang dibaca ulang.
+  final VoidCallback? onBacaUlang;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final terbaca = d.statusBaca == 'selesai';
     final gagal = d.statusBaca == 'gagal';
+    final rincian = d.rincian;
     final keterangan = terbaca
-        ? (d.ringkasan.isEmpty
-              ? 'Terbaca'
-              : 'Terbaca: ${d.ringkasan.join(', ')}')
+        ? d.ringkasan.join(', ')
         : gagal
-        ? 'Belum terbaca, isi profil manual'
+        ? d.alasanGagal ?? 'Isinya belum terbaca. Baca ulang, atau isi sendiri.'
         : 'Sedang dibaca';
     final tambahan = d.asal == 'chat'
         ? 'Lampiran chat, dihapus otomatis bila 30 hari tak dipakai'
@@ -377,7 +465,12 @@ class _KartuDokumen extends StatelessWidget {
                   style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
-                Text('$jenis · $keterangan', style: t.bodySmall),
+                Text(jenis, style: t.bodySmall),
+                if (keterangan.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(keterangan, style: t.bodyMedium),
+                  ),
                 if (tambahan != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -389,13 +482,13 @@ class _KartuDokumen extends StatelessWidget {
                 const SizedBox(height: 6),
                 terbaca
                     ? Lencana(
-                        'Selesai',
+                        'Terbaca',
                         latar: Warna.suksesSoft,
                         warna: Warna.sukses,
                       )
                     : gagal
                     ? Lencana(
-                        'Gagal',
+                        'Belum terbaca',
                         latar: Warna.errorSoft,
                         warna: Warna.error,
                       )
@@ -404,12 +497,21 @@ class _KartuDokumen extends StatelessWidget {
                         latar: Warna.container4,
                         warna: Warna.navy,
                       ),
-                if (d.ringkasan.isNotEmpty)
-                  TextButton(
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                    onPressed: onTerapkan,
-                    child: const Text('Terapkan ke profil'),
-                  ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    if (terbaca && rincian.isNotEmpty)
+                      _Aksi('Terapkan ke profil', onTerapkan),
+                    if (terbaca || gagal)
+                      _Aksi(terbaca ? 'Koreksi' : 'Isi manual', onKoreksi),
+                    if (gagal && d.adaBerkas)
+                      _Aksi(
+                        onBacaUlang == null ? 'Membaca' : 'Baca ulang',
+                        onBacaUlang,
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -427,6 +529,23 @@ class _KartuDokumen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Aksi extends StatelessWidget {
+  const _Aksi(this.label, this.onTekan);
+
+  final String label;
+  final VoidCallback? onTekan;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      minimumSize: const Size(48, 44),
+    ),
+    onPressed: onTekan,
+    child: Text(label),
+  );
 }
 
 /// Pemakaian ruang dokumen di server beserta tombol bersihkan manual.

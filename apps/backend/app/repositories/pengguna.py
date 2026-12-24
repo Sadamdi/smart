@@ -1,11 +1,12 @@
 import uuid
 from typing import Protocol
 
-from sqlalchemy import func, select
+from sqlalchemy import Text, and_, func, or_, select, type_coerce
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import Conflict
+from app.core.kolom import sidik
 from app.models import Pengguna
 
 
@@ -25,7 +26,9 @@ class PenggunaRepoSql:
         self.sesi = sesi
 
     def by_email(self, email: str) -> Pengguna | None:
-        return self.sesi.scalar(select(Pengguna).where(func.lower(Pengguna.email) == email.lower()))
+        # baris yang belum dienkripsi (sidik kosong) masih dicari lewat email polosnya
+        polos = and_(Pengguna.email_sidik.is_(None), func.lower(type_coerce(Pengguna.email, Text)) == email.lower())
+        return self.sesi.scalar(select(Pengguna).where(or_(Pengguna.email_sidik == sidik(email, "email"), polos)))
 
     def by_id(self, pengguna_id: uuid.UUID) -> Pengguna | None:
         return self.sesi.get(Pengguna, pengguna_id)

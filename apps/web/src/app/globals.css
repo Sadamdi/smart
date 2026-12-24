@@ -71,7 +71,8 @@ body {
   }
 }
 .halaman-masuk {
-  animation: masuk-halaman 220ms ease-out both;
+  /* Bukan "both": transform yang tertinggal membuat elemen fixed di dalamnya menempel ke halaman, bukan ke layar. */
+  animation: masuk-halaman 220ms ease-out backwards;
 }
 
 /* Kilau skeleton. */
@@ -95,6 +96,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
@@ -138,9 +140,48 @@ body {
 @keyframes geser{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
 @media (prefers-reduced-motion:reduce){.animate-\[geser_1\.2s_ease-in-out_infinite\]{animation:none}}
 
-/* Nyala melayang pelan di halaman masuk. */
-@keyframes layang{50%{transform:translateY(-8px)}}
-.layang{animation:layang 3s ease-in-out infinite}
+/* Laut malam dan Nyala di layar masuk dan daftar. Semua gerak berhingga; tanpa gerak, gambarnya tetap utuh. */
+.laut-tinggi { --dasar: 140px; }
+.laut-pendek { --dasar: 66px; }
+.laut-ombak { height: var(--dasar); }
+.laut-jauh { bottom: 0; animation: ombak-geser 7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.laut-tengah { bottom: calc(var(--dasar) * -0.24); animation: ombak-geser 7s cubic-bezier(0.16, 1, 0.3, 1) reverse both; }
+.laut-dekat { bottom: -1px; height: 26px; animation: ombak-geser 7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes ombak-geser { from { transform: translateX(-25%); } to { transform: none; } }
+.laut-datang { animation: nyala-datang 900ms cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+@keyframes nyala-datang { from { opacity: 0; transform: translateY(45%); } 40% { opacity: 1; } }
+/* HP: Nyala kecil di samping judul bila ruangnya pendek, besar di tengah bila ruangnya tinggi. */
+.laut-wadah { container-type: size; }
+.laut-sapa { bottom: 36px; right: 1.5rem; width: 8rem; }
+@container (min-height: 340px) { .laut-sapa { right: 50%; width: min(13rem, 100cqh - 13rem); translate: 50% 0; } }
+@container (min-width: 640px) and (min-height: 480px) { .laut-sapa { width: min(19rem, 100cqh - 14rem); } }
+@container (max-width: 345px) and (max-height: 339px) { .laut-sapa { width: 6rem; } }
+.ny { overflow: visible; }
+.ny-ganti { transition: opacity 140ms ease-out; }
+.ny-mata { transform-origin: 100px 102px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ny-bola { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ny-kacamata { transition: opacity 200ms ease-out, transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1); }
+.ny-sayap-kiri { transform-origin: 70px 104px; }
+.ny-sayap-kanan { transform-origin: 130px 104px; }
+.ny-lompat-0 { animation: ny-lompat-0 520ms ease-out; }
+.ny-lompat-1 { animation: ny-lompat-1 520ms ease-out; }
+.ny-geleng-0 { animation: ny-geleng-0 520ms ease-out; }
+.ny-geleng-1 { animation: ny-geleng-1 520ms ease-out; }
+@keyframes ny-lompat-0 { 35% { transform: translateY(-6%); } 75% { transform: translateY(1%); } }
+@keyframes ny-lompat-1 { 35% { transform: translateY(-6%); } 75% { transform: translateY(1%); } }
+@keyframes ny-geleng-0 { 20%, 60% { transform: translateX(-4%); } 40%, 80% { transform: translateX(4%); } }
+@keyframes ny-geleng-1 { 20%, 60% { transform: translateX(-4%); } 40%, 80% { transform: translateX(4%); } }
+.ny[class*="ny-lompat"] .ny-sayap-kiri, .laut-datang .ny-sayap-kiri { animation: kepak-kiri 130ms ease-in-out 4 alternate; }
+.ny[class*="ny-lompat"] .ny-sayap-kanan, .laut-datang .ny-sayap-kanan { animation: kepak-kanan 130ms ease-in-out 4 alternate; }
+@keyframes kepak-kiri { to { transform: rotate(16deg); } }
+@keyframes kepak-kanan { to { transform: rotate(-16deg); } }
+
+/* Peragaan manfaat di panel daftar. */
+.peraga-masuk { animation: masuk-halaman 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.peraga-pop { display: inline-block; animation: peraga-pop 420ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards; }
+.peraga-turun { animation: peraga-turun 420ms cubic-bezier(0.34, 1.4, 0.64, 1) 900ms backwards; }
+@keyframes peraga-pop { from { opacity: 0; transform: scale(0.5); } }
+@keyframes peraga-turun { from { opacity: 0; transform: translateY(-28px); } }
 
 /* Tulisan merek mengikuti tema: data-theme dipasang skrip pra-render, prefers-color-scheme sebagai cadangan. */
 .tulisan-gelap { display: none; }
@@ -170,3 +211,21 @@ input[type="checkbox"][role="switch"] { appearance: none; flex: none; width: 2.7
 input[type="checkbox"][role="switch"]::before { content: ""; display: block; width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fff; transition: transform 0.15s ease; }
 input[type="checkbox"][role="switch"]:checked { background: var(--color-fill); }
 input[type="checkbox"][role="switch"]:checked::before { transform: translateX(1.125rem); }
+
+/* Lembar dan dialog: naik dari bawah di HP, muncul di tempat di layar lebar. */
+@keyframes lembar-naik { from { opacity: 0; transform: translateY(24px); } }
+@keyframes latar-muncul { from { opacity: 0; } }
+.lembar[open] { animation: lembar-naik 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lembar[open]::backdrop { animation: latar-muncul 180ms ease-out both; }
+
+/* Kartu rekomendasi yang sudah diputuskan terbang ke arah pilihannya. */
+@keyframes kartu-kanan { from { transform: translateX(var(--dari, 0)); } to { opacity: 0; transform: translateX(120%) rotate(10deg); } }
+@keyframes kartu-kiri { from { transform: translateX(var(--dari, 0)); } to { opacity: 0; transform: translateX(-120%) rotate(-10deg); } }
+.kartu-keluar-kanan { animation: kartu-kanan 320ms ease-in both; }
+.kartu-keluar-kiri { animation: kartu-kiri 320ms ease-in both; }
+
+/* Peraga di panduan: tiga kali gerak lalu diam. */
+@keyframes peraga-kanan { 60%, 100% { transform: translateX(34px) rotate(10deg); } }
+@keyframes peraga-kiri { 60%, 100% { transform: translateX(-34px) rotate(-10deg); } }
+.peraga-kanan { animation: peraga-kanan 1.4s ease-in-out 3 both; }
+.peraga-kiri { animation: peraga-kiri 1.4s ease-in-out 3 both; }

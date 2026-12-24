@@ -32,8 +32,8 @@ class JelajahState {
   /// Negara tujuan terpilih pada tab Luar negeri.
   final String? negara;
 
-  /// Negara yang muncul pada beasiswa luar negeri yang sudah dimuat.
-  final List<String> daftarNegara;
+  /// Semua negara luar negeri yang punya beasiswa terbit, terbanyak dahulu.
+  final List<NegaraTujuan> daftarNegara;
 
   bool get adaLagi => kursor != null;
 
@@ -48,7 +48,7 @@ class JelajahState {
     Object? jenjang = _tak,
     String? wilayah,
     Object? negara = _tak,
-    List<String>? daftarNegara,
+    List<NegaraTujuan>? daftarNegara,
   }) => JelajahState(
     items: items ?? this.items,
     kursor: identical(kursor, _tak) ? this.kursor : kursor as String?,
@@ -78,6 +78,13 @@ class JelajahController extends GetxController {
 
   Future<void> pastikan() => _diminta ? Future.value() : muat();
 
+  /// Sesudah sinkron: daftar yang sudah digulir panjang dibiarkan agar posisi baca tidak hilang.
+  Future<void> segarkan() async {
+    if (!_diminta) return;
+    await muatNegara();
+    if (state.value.items.length <= 10) await muat();
+  }
+
   void bersihkan() {
     _diminta = false;
     state.value = const JelajahState();
@@ -85,6 +92,9 @@ class JelajahController extends GetxController {
 
   Future<void> muat() async {
     _diminta = true;
+    if (state.value.wilayah == 'luar' && state.value.daftarNegara.isEmpty) {
+      muatNegara();
+    }
     state.value = state.value.salin(memuat: true, galat: null, galatLagi: null);
     final q = state.value.q;
     final jenjang = state.value.jenjang;
@@ -107,16 +117,23 @@ class JelajahController extends GetxController {
         items: h.items,
         kursor: h.kursorBerikut,
         memuat: false,
-        daftarNegara: wilayah == 'luar' && negara == null
-            ? ({
-                for (final b in h.items)
-                  if ((b.negara ?? '').isNotEmpty) b.negara!,
-              }.toList()..sort())
-            : null,
       );
     } catch (e) {
       state.value = state.value.salin(memuat: false, galat: pesanGalat(e));
     }
+  }
+
+  /// Gagal memuat negara tidak menghalangi daftar beasiswanya.
+  Future<void> muatNegara() async {
+    try {
+      final n = await _repo.negara();
+      state.value = state.value.salin(
+        daftarNegara: [
+          for (final x in n)
+            if (x.luarNegeri) x,
+        ],
+      );
+    } catch (_) {}
   }
 
   Future<void> lagi() async {
@@ -152,6 +169,28 @@ class JelajahController extends GetxController {
   Future<void> pilihWilayah(String wilayah) {
     if (state.value.wilayah == wilayah) return Future.value();
     state.value = state.value.salin(wilayah: wilayah, negara: null);
+    return muat();
+  }
+
+  /// Dari halaman Cari dan Beranda: buka satu negara tanpa kata kunci dan saringan lama.
+  Future<void> bukaNegara(String negara) {
+    state.value = state.value.salin(
+      wilayah: 'luar',
+      negara: negara,
+      jenjang: null,
+      q: '',
+    );
+    return muat();
+  }
+
+  /// Membuka daftar beasiswa dalam negeri tanpa saringan lama.
+  Future<void> bukaDalam() {
+    state.value = state.value.salin(
+      wilayah: 'dalam',
+      negara: null,
+      jenjang: null,
+      q: '',
+    );
     return muat();
   }
 

@@ -35,36 +35,6 @@ def dasar_aksi(teks, ikon="unggah", kiri="obrol"):
     return f"<div class=dasar><span class=tny>{ik(kiri)}</span>{tbl(teks, ikon, '', True)}</div>"
 
 
-def pembuka():
-    return (f"<div class=tgh style='padding-top:70px'>{maskot(230, 'girang')}<div class=merk>{tulisan(170)}</div><h1>Beasiswa yang cocok, tenggat yang tidak terlewat</h1>"
-            "<p class=ket>Nyala memantau laman resmi penyelenggara dan menjelaskan kenapa sebuah beasiswa sesuai untukmu.</p></div>"
-            f"<div class=bawah>{tbl('Mulai', None, '', True)}<div style='height:10px'></div>{tbl('Saya sudah punya akun', None, 'dua', True)}<small class=tgh style='margin-top:14px'>Rekomendasi membantu memilih, bukan jaminan diterima.</small></div>")
-
-
-def langit(judul, ket, rasa="senang"):
-    return f"<div class=langitm><div class=isi>{tulisan(96, '#ffffff')}<h1>{judul}</h1><p>{ket}</p></div>{maskot(118, rasa, '#a9c3ff')}</div>"
-
-
-def masuk():
-    return (langit("Halo lagi!", "Ada tenggat yang menunggumu.") + "<div class=lembar2>" + kolom("Email", "nama@kampus.ac.id", "orang", True) + kolom("Kata sandi", "Kata sandimu", "perisai", True)
-            + "<p class=tautan style='text-align:right'>Lupa kata sandi?</p><div style='height:18px'></div>" + tbl("Masuk", "panah", "", True)
-            + "<p class=tautan style='text-align:center;margin-top:20px'>Belum punya akun? Daftar</p></div>")
-
-
-def peran(n, j, k, on=False):
-    return f"<div class='peran {'pilih' if on else ''}'>{ik(n, 30)}<b>{j}</b><small>{k}</small></div>"
-
-
-def daftar():
-    return (langit("Kenalan dulu", "Langkah 1 dari 2: siapa kamu?", "girang") + "<div class=lembar2><div class=duaperan>" + peran("toga", "Mahasiswa atau umum", "Beasiswa S1 sampai S3", True) + peran("gedung", "Dosen", "Studi lanjut dan riset")
-            + "</div><div class=langkahd><i class=on></i><i></i></div>" + tbl("Lanjut", "panah", "", True) + "<p class=tautan style='text-align:center;margin-top:20px'>Sudah punya akun? Masuk</p></div>")
-
-
-def daftar2():
-    return (langit("Hampir selesai", "Langkah 2 dari 2: buat akunmu.") + "<div class=lembar2>" + kolom("Nama lengkap", "Sesuai KTP atau KTM", "orang", True) + kolom("Email", "nama@kampus.ac.id", "kirim", True)
-            + kolom("Kata sandi", "Minimal 8 karakter", "perisai", True) + "<div class=langkahd><i class=on></i><i class=on></i></div>" + tbl("Buat akun", "cek", "", True) + "</div>")
-
-
 def beranda():
     return (kepala("Adam", "AD") + "<div style='height:14px'></div>" + cari()
             + f"<div class=hero><div><b>Satu berkas lagi</b><p>Unggah transkrip untuk Beasiswa Unggulan</p>{tbl('Unggah', 'unggah')}</div>{art('buku', 132)}</div>"
@@ -198,7 +168,7 @@ def memori_rinci():
 
 
 def pengaturan():
-    d = "".join(mini(j, k, bulatik(n)) for n, j, k in [("atur", "Tampilan", "Ikuti sistem"), ("obrol", "Asisten", "Sumber jawaban dan mode luring"), ("lonceng", "Pengingat", "Surel dan notifikasi"), ("orang", "Ganti email", "adam@contoh.ac.id"), ("perisai", "Ganti kata sandi", "Terakhir diubah bulan lalu"), ("unggah", "Ekspor data", "Unduh semua data milikmu")])
+    d = "".join(mini(j, k, bulatik(n)) for n, j, k in [("atur", "Tampilan", "Ikuti sistem"), ("obrol", "Asisten", "Sumber jawaban dan mode luring"), ("lonceng", "Pengingat", "Email dan notifikasi"), ("orang", "Ganti email", "adam@contoh.ac.id"), ("perisai", "Ganti kata sandi", "Terakhir diubah bulan lalu"), ("unggah", "Ekspor data", "Unduh semua data milikmu")])
     return atas("Pengaturan") + d + "<div style='height:10px'></div>" + tbl("Keluar", "keluar", "dua", True) + "<div style='height:10px'></div>" + tbl("Hapus akun", None, "bahaya", True) + "<small class=tgh style='margin-top:14px'>Versi 1.20.0</small>"
 
 
@@ -221,7 +191,7 @@ def beranda_dosen():
 
 def profil_dosen():
     return (atas("Profil dosen") + "<div class=angka><div>" + ik("berkas") + "<b>12</b><small>Publikasi</small></div><div>" + ik("grafik") + "<b>48</b><small>Sitasi</small></div></div><div style='height:14px'></div>"
-            + kolom("NIDN", "0000000000") + kolom("Jabatan fungsional", "Lektor") + kolom("Pendidikan terakhir", "S2 Informatika") + kolom("Jenjang target", "S3") + kolom("Minat riset", "Pembelajaran mesin")
+            + kolom("NIDN", "0000000000") + kolom("Jabatan fungsional", "Lektor") + kolom("Pendidikan terakhir", "S2") + kolom("Jenjang target", "S3") + kolom("Minat riset", "Pembelajaran mesin")
             + tbl("Ambil publikasi saya", "unggah", "dua", True) + "<div style='height:10px'></div>" + tbl("Simpan", "cek", "", True))
 
 
@@ -249,7 +219,7 @@ def admin_periksa():
 
 M = "Mahasiswa"
 LAYAR = [
-    ("Masuk", "Pembuka", pembuka), ("Masuk", "Masuk", masuk), ("Masuk", "Daftar: peran", daftar), ("Masuk", "Daftar: akun", daftar2), ("Masuk", "Wajib perbarui", perbarui),
+    ("Masuk", "Wajib perbarui", perbarui),
     (M, "Beranda", beranda), (M, "Rekomendasi, kartu", rekomendasi), (M, "Rekomendasi, habis", rekomendasi_habis), (M, "Jelajah", jelajah), (M, "Jelajah luar negeri", jelajah_ln), (M, "Detail", detail),
     (M, "Tersimpan", tersimpan), (M, "Persiapan pendaftaran", persiapan), (M, "Kalender", kalender), (M, "Kalender sebulan", kalender_bulan), (M, "Asisten", chat), (M, "Menu titik tiga", chat_menu), (M, "Pengaturan Asisten", asisten_atur),
     (M, "Akun", akun), (M, "Profil akademik", profil), (M, "Dokumen", dokumen), (M, "Notifikasi", notifikasi), (M, "Memori Pintar", memori), (M, "Memori Pintar, rincian", memori_rinci), (M, "Pengaturan", pengaturan), (M, "Keadaan layar", keadaan),
@@ -258,15 +228,11 @@ LAYAR = [
 ]
 # layar dengan kepala berwarna menggambar bilah status sendiri
 TANPA_STATUS = {"Kalender", "Kalender sebulan"}
-GELAP = ["Memori Pintar", "Memori Pintar, rincian", "Beranda", "Rekomendasi, kartu", "Jelajah luar negeri", "Detail", "Persiapan pendaftaran", "Kalender", "Kalender sebulan", "Asisten", "Akun", "Masuk", "Beranda dosen", "Admin sistem"]
+GELAP = ["Memori Pintar", "Memori Pintar, rincian", "Beranda", "Rekomendasi, kartu", "Jelajah luar negeri", "Detail", "Persiapan pendaftaran", "Kalender", "Kalender sebulan", "Asisten", "Akun", "Masuk", "Beranda dosen", "Admin sistem", "Lupa sandi", "Kode: undangan", "Dokumen", "Data dosen", "Instansi admin"]
 
 CSS = """
 .memo.mati{opacity:.55}.memo small+b{margin:1px 0}.memo-kepala{display:flex;gap:12px;align-items:center;margin-bottom:6px}.lembar{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:28px 28px 0 0;padding:22px 20px 26px;box-shadow:0 -10px 40px rgba(3,10,30,.35)}.mentah{font-size:12px;color:var(--sub);background:var(--bg);border-radius:14px;padding:12px;margin:12px 0}
 .merk{display:flex;justify-content:center;margin:0 0 18px}
-.langitm{display:flex;align-items:center;background:var(--a4);color:#fff;margin:-44px -20px 0;padding:60px 14px 46px 24px;height:264px}.langitm h1{font-size:28px;margin:18px 0 6px}.langitm p{color:#c6d6f8;font-size:13px}
-.lembar2{background:var(--bg);margin:-28px -20px 0;border-radius:30px 30px 0 0;padding:26px 24px;position:relative}
-.duaperan{display:flex;gap:12px}.peran{flex:1;background:var(--card);border-radius:22px;padding:18px 14px;border:2px solid var(--line)}.peran svg{color:var(--pri);margin-bottom:14px}.peran b{display:block;font-size:14px;margin-bottom:4px}
-.langkahd{display:flex;gap:6px;justify-content:center;margin:22px 0 14px}.langkahd i{width:26px;height:6px;border-radius:3px;background:var(--line)}.langkahd i.on{background:var(--pri)}
 .tarik{text-align:center;margin-top:8px}.tarik i{display:block;width:40px;height:4px;border-radius:2px;background:#5a74b0;margin:0 auto 4px}.tarik small{color:#b9caf0;font-size:11px}.kopk .tarik i{background:#5a74b0}
 .bulanm{display:flex;flex-wrap:wrap;text-align:center}.bulanm>small{width:14.28%;color:#b9caf0;padding-bottom:6px}.bulanm>div{width:14.28%;height:42px;padding-top:6px}.bulanm b{font-size:14px}.bulanm i{display:block;width:6px;height:6px;border-radius:3px;margin:3px auto 0}.bulanm .tanda i{background:var(--a2)}.bulanm .kini{background:var(--a2);border-radius:14px;color:#2a1c00}
 .hp{width:390px;height:844px;padding:44px 20px 0;border-radius:28px}

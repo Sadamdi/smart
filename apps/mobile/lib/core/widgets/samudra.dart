@@ -270,7 +270,18 @@ class KotakCari extends StatelessWidget {
     this.onUbah,
     this.onTap,
     this.onSaring,
+    this.fokus,
+    this.otomatisFokus = false,
+    this.onKirim,
+    this.onHapus,
   });
+
+  final FocusNode? fokus;
+  final bool otomatisFokus;
+  final ValueChanged<String>? onKirim;
+
+  /// Bila diisi, tampil tombol silang untuk mengosongkan kotak.
+  final VoidCallback? onHapus;
 
   final String petunjuk;
   final TextEditingController? pengendali;
@@ -285,14 +296,23 @@ class KotakCari extends StatelessWidget {
     decoration: hiasKartu(),
     child: TextField(
       controller: pengendali,
+      focusNode: fokus,
+      autofocus: otomatisFokus,
       onChanged: onUbah,
+      onSubmitted: onKirim,
       onTap: onTap,
       readOnly: onTap != null,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: petunjuk,
         prefixIcon: const Icon(Icons.search_rounded),
-        suffixIcon: onSaring == null
+        suffixIcon: onHapus != null
+            ? IconButton(
+                tooltip: 'Kosongkan pencarian',
+                onPressed: onHapus,
+                icon: const Icon(Icons.close_rounded, size: 20),
+              )
+            : onSaring == null
             ? null
             : Padding(
                 padding: const EdgeInsets.all(6),

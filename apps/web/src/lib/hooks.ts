@@ -1,8 +1,9 @@
 "use client";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, kirim } from "./api";
+import type { InstansiKelola, KodeAkses, KodeBaru, MuatanUndangan } from "./akses";
 import type { MulaiDuaLangkah, StatusDuaLangkah } from "./duaLangkah";
-import type { HalamanDosen, HasilUnggah, Pengajuan, RingkasanInstansi } from "./instansi";
+import type { DosenInstansi, HalamanDosen, HasilUnggah, Pengajuan, RingkasanInstansi } from "./instansi";
 import type { SesiChat,
   ButirMemori,
   StatistikMemori,
@@ -16,6 +17,7 @@ import type { SesiChat,
   DetailAdmin,
   Dokumen,
   Laporan,
+  NegaraTujuan,
   Notifikasi,
   PengaturanAdmin,
   Pengguna,
@@ -43,6 +45,8 @@ export const kunci = {
   pengajuanSaya: ["instansi", "pengajuan", "saya"] as const,
   pengajuanAdmin: (status: string) => ["admin", "pengajuan-peran", status] as const,
   instansi: ["instansi", "data"] as const,
+  kelolaInstansi: ["admin", "instansi"] as const,
+  lupaSandi: ["admin", "lupa-sandi"] as const,
 };
 
 const ambil = async <T>(path: string) => (await api<T>(path)).data;
@@ -81,12 +85,19 @@ export const useKalender = (dari?: string, sampai?: string) =>
     },
   });
 export const useDokumen = () => useQuery({ queryKey: kunci.dokumen, queryFn: () => ambil<Dokumen[]>("/me/dokumen") });
+/** Kuncinya di bawah "dokumen", jadi ikut segar setiap ada unggahan atau penghapusan. */
+export const usePenyimpanan = () =>
+  useQuery({ queryKey: [...kunci.dokumen, "penyimpanan"], queryFn: () => ambil<{ terpakai_byte: number; maks_byte: number; persen: number; dokumen_profil: number; dokumen_chat: number }>("/me/dokumen/penyimpanan") });
 export const useNotifikasi = () => useQuery({ queryKey: kunci.notif, queryFn: () => ambil<Notifikasi[]>("/notifikasi") });
 export const useDetail = (id: string) =>
   useQuery({ queryKey: ["beasiswa", id], queryFn: () => ambil<BeasiswaDetail>(`/beasiswa/${id}`) });
 
-export function useJelajah(filter: { q: string; jenjang: string; negara: string; wilayah?: string }) {
+export const useNegara = () =>
+  useQuery({ queryKey: ["jelajah", "negara"], queryFn: () => ambil<NegaraTujuan[]>("/beasiswa/negara"), staleTime: 5 * 60_000 });
+
+export function useJelajah(filter: { q: string; jenjang: string; negara: string; wilayah?: string }, aktif = true) {
   return useInfiniteQuery({
+    enabled: aktif,
     queryKey: ["jelajah", filter],
     initialPageParam: "",
     queryFn: async ({ pageParam }) => {
@@ -195,4 +206,15 @@ export const aksiInstansi = {
     return (await api<HasilUnggah>(`/instansi/dosen/unggah?simpan=${v.simpan}`, { method: "POST", body: fd })).data;
   },
   hapus: (id: string) => kirim(`/instansi/dosen/${id}`, "DELETE"),
+  simpanDosen: async (v: { id?: string | null; isi: unknown }) =>
+    (await kirim<DosenInstansi>(v.id ? `/instansi/dosen/${v.id}` : "/instansi/dosen", v.id ? "PUT" : "POST", v.isi)).data,
+};
+
+export const useKelolaInstansi = () => useQuery({ queryKey: kunci.kelolaInstansi, queryFn: () => ambil<InstansiKelola[]>("/admin/instansi") });
+export const useLupaSandi = () => useQuery({ queryKey: kunci.lupaSandi, queryFn: () => ambil<KodeAkses[]>("/admin/lupa-sandi") });
+export const aksiAkses = {
+  undang: async (v: MuatanUndangan) => (await kirim<KodeBaru>("/admin/instansi/undangan", "POST", v)).data,
+  cabutAdmin: ({ id, ...isi }: { id: string; alasan: string; peran_baru: string }) => kirim(`/admin/instansi/admin/${id}/cabut`, "POST", isi),
+  terbitkan: async (id: string) => (await kirim<KodeBaru>(`/admin/lupa-sandi/${id}/terbitkan`, "POST")).data,
+  cabutKode: (id: string) => kirim(`/admin/kode-akses/${id}`, "DELETE"),
 };

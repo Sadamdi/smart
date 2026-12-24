@@ -74,7 +74,12 @@ class DaftarJumlah extends StatelessWidget {
             for (final x in data.take(5)) ...[
               Row(
                 children: [
-                  Expanded(child: Text(x.nilai, style: t.bodyMedium)),
+                  Expanded(
+                    child: Text(
+                      x.nilai == 'pascadoktoral' ? 'Pascadoktoral' : x.nilai,
+                      style: t.bodyMedium,
+                    ),
+                  ),
                   Text('${x.jumlah}', style: t.labelLarge),
                 ],
               ),

@@ -1,10 +1,12 @@
+import hashlib
+import json
 import logging
 import uuid
 from collections.abc import Iterator
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -13,11 +15,18 @@ from app.db import get_session
 from app.models import Pengguna
 from app.rekomendasi.kelayakan import ProfilKelayakan
 from app.repositories.beasiswa import BeasiswaRepo, FilterBeasiswa
-from app.schemas.beasiswa import BeasiswaDetail, BeasiswaKartu, BeasiswaRingkas, BerkasWajibOut, PersyaratanOut
+from app.schemas.beasiswa import (
+    BeasiswaDetail,
+    BeasiswaKartu,
+    BeasiswaRingkas,
+    BerkasWajibOut,
+    NegaraOut,
+    PersyaratanOut,
+)
 from app.schemas.common import Amplop, Meta
 from app.services import beasiswa as layanan
 from app.services import rekomendasi as layanan_rek
-from app.services.kartu import luar_negeri, peluang_untuk, sesuai_wilayah
+from app.services.kartu import luar_negeri, peluang_untuk
 from app.services.rekomendasi import profil_dari
 
 logger = logging.getLogger(__name__)
@@ -61,15 +70,16 @@ def daftar(
     sesi: Annotated[Session | None, Depends(sesi_opsional)],
     pengguna: SaatIni,
     repo: RepoDep,
-    q: Annotated[str | None, Query(max_length=100, description="Cari pada nama atau penyelenggara")] = None,
+    q: Annotated[str | None, Query(max_length=100, description="Cari pada nama, penyelenggara, atau negara")] = None,
     jenjang: Annotated[str | None, Query(pattern="^(D3|D4|S1|S2|S3|pascadoktoral)$")] = None,
     negara: Annotated[str | None, Query(max_length=80)] = None,
     wilayah: Annotated[Literal["dalam", "luar"] | None, Query(description="dalam atau luar negeri")] = None,
     kursor: Annotated[str | None, Query(max_length=200)] = None,
     batas: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> Amplop[list[BeasiswaRingkas]]:
-    halaman = layanan.daftar(repo, FilterBeasiswa(q=q, jenjang=jenjang, negara=negara), kursor, batas, date.today())
-    item = [b for b in halaman.item if sesuai_wilayah(b.negara, wilayah)]
+    saring = FilterBeasiswa(q=q, jenjang=jenjang, negara=negara, wilayah=wilayah)
+    halaman = layanan.daftar(repo, saring, kursor, batas, date.today())
+    item = halaman.item
     nilai: dict = {}
     try:
         if sesi is not None:
@@ -97,8 +107,26 @@ def daftar(
 
 
 @router.get("/sinkron", summary="Paket data beasiswa untuk mode luring")
-def sinkron(sesi: Annotated[Session, Depends(get_session)], _: SaatIni) -> Amplop[list[dict]]:
-    return Amplop(data=layanan_rek.sinkron(sesi, date.today()))
+def sinkron(
+    sesi: Annotated[Session, Depends(get_session)],
+    _: SaatIni,
+    if_none_match: Annotated[str | None, Header()] = None,
+) -> Response:
+    """Dengan ETag: perangkat yang datanya masih sama menerima 304 tanpa mengunduh ulang seluruh paket."""
+    data = sorted(layanan_rek.sinkron(sesi, date.today()), key=lambda b: b["id"])
+    isi = json.dumps({"success": True, "data": data}, ensure_ascii=False, default=str).encode()
+    etag = f'"{hashlib.sha256(isi).hexdigest()[:32]}"'
+    kepala = {"ETag": etag, "Cache-Control": "private, no-cache"}
+    # proksi yang memampatkan isi dapat mengubah tanda menjadi lemah (W/)
+    if if_none_match and etag in [t.strip().removeprefix("W/") for t in if_none_match.split(",")]:
+        return Response(status_code=304, headers=kepala)
+    return Response(isi, media_type="application/json", headers=kepala)
+
+
+@router.get("/negara", summary="Negara yang punya beasiswa terbit beserta jumlahnya", response_model=Amplop[list[NegaraOut]])
+def negara_tersedia(_: SaatIni, repo: RepoDep) -> Amplop[list[NegaraOut]]:
+    baris = repo.per_negara(date.today())
+    return Amplop(data=[NegaraOut(negara=n, jumlah=j, luar_negeri=luar_negeri(n)) for n, j in baris])
 
 
 @router.get(

@@ -94,6 +94,22 @@ class DosenInstansiOut(BaseModel):
     minat_riset: list[str] | None = None
     jenjang_target: str | None = None
     diubah_pada: datetime | None = None
+    # pada pratinjau unggahan: baris ini memperbarui data yang sudah ada
+    sudah_ada: bool = False
+
+
+class DosenInstansiIn(BaseModel):
+    """Isian satu dosen. Aturan isinya sama dengan berkas unggahan dan diperiksa di layanan."""
+
+    nama: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+    nidn_atau_nuptk: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)]
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    program_studi: Annotated[str, StringConstraints(max_length=200)] | None = None
+    jabatan_fungsional: Annotated[str, StringConstraints(max_length=200)] | None = None
+    pendidikan_terakhir: Annotated[str, StringConstraints(max_length=200)] | None = None
+    bidang_ilmu: Annotated[str, StringConstraints(max_length=200)] | None = None
+    minat_riset: list[Annotated[str, StringConstraints(max_length=80)]] | None = None
+    jenjang_target: Annotated[str, StringConstraints(max_length=40)] | None = None
 
 
 class HasilUnggahOut(BaseModel):

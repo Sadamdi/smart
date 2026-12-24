@@ -1,12 +1,13 @@
 """Interaksi, beasiswa tersimpan, checklist berkas, kalender, tugas pribadi, dan notifikasi tenggat (FR-SM-08 sampai 11)."""
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.core.errors import NotFound, ValidationFailed
 from app.models import (
     Beasiswa,
@@ -19,6 +20,7 @@ from app.models import (
     TugasPribadi,
 )
 from app.repositories.beasiswa import _terlihat, _urut_tenggat
+from app.services import surel
 
 JENDELA_PENGINGAT_HARI = 7
 
@@ -65,8 +67,11 @@ def dilewati(sesi: Session, p: Pengguna) -> set[uuid.UUID]:
     return set(sesi.scalars(select(Interaksi.beasiswa_id).where(Interaksi.pengguna_id == p.id, Interaksi.aksi == "lewati")))
 
 
-def batal_lewati(sesi: Session, p: Pengguna) -> None:
-    sesi.execute(delete(Interaksi).where(Interaksi.pengguna_id == p.id, Interaksi.aksi == "lewati"))
+def batal_lewati(sesi: Session, p: Pengguna, beasiswa_id: uuid.UUID | None = None) -> None:
+    stmt = delete(Interaksi).where(Interaksi.pengguna_id == p.id, Interaksi.aksi == "lewati")
+    if beasiswa_id is not None:
+        stmt = stmt.where(Interaksi.beasiswa_id == beasiswa_id)
+    sesi.execute(stmt)
 
 
 def tersimpan(sesi: Session, p: Pengguna, hari_ini: date) -> list[tuple[Beasiswa, str | None]]:
@@ -191,22 +196,48 @@ def hapus_tugas(sesi: Session, p: Pengguna, tugas_id: uuid.UUID) -> None:
     sesi.flush()
 
 
-def buat_pengingat(sesi: Session, p: Pengguna, hari_ini: date) -> int:
-    """Satu pengingat per beasiswa tersimpan yang tenggatnya dalam jendela; unik per tanggal acuan sehingga tidak ganda."""
+def _catat_pengingat(sesi: Session, p: Pengguna, hari_ini: date, kanal: str) -> list[Beasiswa]:
+    """Beasiswa tersimpan yang tenggatnya dalam jendela dan belum pernah diingatkan lewat kanal ini."""
     batas = hari_ini + timedelta(days=JENDELA_PENGINGAT_HARI)
-    baru = 0
+    baru = []
     for b, _ in tersimpan(sesi, p, hari_ini):
         if b.tenggat is not None and b.tenggat <= batas:
             hasil = sesi.execute(
                 pg_insert(Notifikasi)
-                .values(pengguna_id=p.id, beasiswa_id=b.id, jenis="tenggat", kanal="push", tanggal_acuan=b.tenggat)
+                .values(pengguna_id=p.id, beasiswa_id=b.id, jenis="tenggat", kanal=kanal, tanggal_acuan=b.tenggat)
                 .on_conflict_do_nothing(constraint="uq_notifikasi_pengingat")
                 .returning(
                     Notifikasi.id
                 )  # rowcount pada ON CONFLICT DO NOTHING bisa -1 (psycopg), jadi hitung baris kembali
             )
-            baru += len(hasil.all())
+            if hasil.all():
+                baru.append(b)
     return baru
+
+
+def buat_pengingat(sesi: Session, p: Pengguna, hari_ini: date) -> int:
+    """Satu pengingat per beasiswa dan tanggal acuan, sehingga tidak ganda."""
+    return len(_catat_pengingat(sesi, p, hari_ini, "push"))
+
+
+def kirim_pengingat_surel(sesi: Session, settings: Settings, hari_ini: date) -> int:
+    """Satu email ringkas per pengguna yang menyalakan pengingat email. Bila pengirimannya gagal, dicoba lagi besok."""
+    if not surel.aktif(settings):
+        return 0
+    terkirim = 0
+    penerima = select(Pengguna).where(Pengguna.preferensi_notifikasi["email"].as_boolean())
+    for p in sesi.scalars(penerima).all():
+        baru = _catat_pengingat(sesi, p, hari_ini, "email")
+        if not baru:
+            continue
+        if not surel.pengingat_tenggat(settings, p.email, [(b.nama, b.tenggat) for b in baru], hari_ini):
+            sesi.rollback()
+            break
+        belum = (Notifikasi.pengguna_id == p.id, Notifikasi.kanal == "email", Notifikasi.waktu_kirim.is_(None))
+        sesi.execute(update(Notifikasi).where(*belum).values(waktu_kirim=datetime.now(UTC)))
+        sesi.commit()
+        terkirim += 1
+    return terkirim
 
 
 def daftar_notifikasi(sesi: Session, p: Pengguna, hari_ini: date) -> list[tuple[Notifikasi, Beasiswa]]:

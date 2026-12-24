@@ -465,6 +465,7 @@ class PengelolaModelAi {
       'Gunakan format markdown agar mudah dibaca: **tebal** untuk nama beasiswa dan angka penting, daftar berpoin untuk syarat, '
       'tabel bila membandingkan, dan judul pendek bila jawabannya panjang. '
       'Gunakan hanya data di bawah ini, termasuk bagian HASIL ALAT bila ada; jika tidak ada di data, katakan belum tercatat dan sarankan '
-      'memeriksa laman resmi. Sebutkan nama beasiswa yang kamu pakai sebagai sumber. '
-      'Jangan pernah menyatakan seseorang pasti diterima; angka peluang hanya perkiraan.\n\nDATA:\n$konteks';
+      'memeriksa laman resmi. Sebut nama beasiswa yang dibahas di dalam kalimat, tanpa menulis bagian Sumber di akhir karena aplikasi menampilkannya sendiri. '
+      'Jangan pernah menyatakan seseorang pasti diterima; angka peluang hanya perkiraan.\n\nDATA:\n'
+      'Tanggal hari ini: ${DateTime.now().toIso8601String().substring(0, 10)}\n$konteks';
 }

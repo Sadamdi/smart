@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 
 from app.api.deps import get_pengguna_repo, pengguna_saat_ini
 from app.core.config import Settings, get_settings
@@ -10,6 +10,7 @@ from app.repositories.pengguna import PenggunaRepo
 from app.schemas.common import Amplop, Kosong
 from app.schemas.pengguna import DaftarIn, GantiEmailIn, GantiSandiIn, MasukIn, PenggunaOut, SegarkanIn, TokenOut
 from app.services import auth as layanan
+from app.services import surel
 
 router = APIRouter(prefix="/auth", tags=["autentikasi"])
 
@@ -49,8 +50,12 @@ def keluar(pengguna: SaatIni, repo: RepoDep) -> Amplop[Kosong]:
     summary="Ganti kata sandi; token lama dicabut dan token baru dikembalikan",
     response_model=Amplop[TokenOut],
 )
-def ganti_kata_sandi(data: GantiSandiIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep) -> Amplop[TokenOut]:
-    return Amplop(data=layanan.ganti_kata_sandi(repo, pengguna, data, settings))
+def ganti_kata_sandi(
+    data: GantiSandiIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep, latar: BackgroundTasks
+) -> Amplop[TokenOut]:
+    token = layanan.ganti_kata_sandi(repo, pengguna, data, settings)
+    latar.add_task(surel.sandi_berubah, settings, pengguna.email)
+    return Amplop(data=token)
 
 
 @router.post(
@@ -58,5 +63,11 @@ def ganti_kata_sandi(data: GantiSandiIn, pengguna: SaatIni, repo: RepoDep, setti
     summary="Ganti email akun dengan konfirmasi kata sandi; token lama dicabut dan token baru dikembalikan",
     response_model=Amplop[TokenOut],
 )
-def ganti_email(data: GantiEmailIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep) -> Amplop[TokenOut]:
-    return Amplop(data=layanan.ganti_email(repo, pengguna, data, settings))
+def ganti_email(
+    data: GantiEmailIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep, latar: BackgroundTasks
+) -> Amplop[TokenOut]:
+    lama = pengguna.email
+    token = layanan.ganti_email(repo, pengguna, data, settings)
+    if lama.lower() != data.email_baru.lower():
+        latar.add_task(surel.email_berubah, settings, lama)
+    return Amplop(data=token)

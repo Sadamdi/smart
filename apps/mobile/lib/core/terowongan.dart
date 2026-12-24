@@ -16,6 +16,10 @@ const terowonganKid = String.fromEnvironment(
   defaultValue: 'k1',
 );
 
+/// Permintaan yang isinya dibaca AI di server; gambar dan pindaian bisa memakan puluhan detik.
+bool dibacaAi(String jalur, Object? body) =>
+    body is FormData || jalur.endsWith('/baca-ulang');
+
 /// Hasil satu panggilan lewat terowongan: status, header, dan isi jawaban sebenarnya dari server.
 class HasilTerowongan {
   const HasilTerowongan(this.status, this.header, this.badan);
@@ -149,6 +153,7 @@ class Terowongan {
     String? token,
     CancelToken? batal,
     bool ulangiWaktu = true,
+    Map<String, String> header = const {},
   }) async {
     if (!aktif) return null;
     final uriDasar = Uri.parse(dio.options.baseUrl);
@@ -162,7 +167,8 @@ class Terowongan {
     );
     final url = dalam.hasQuery ? '${dalam.path}?${dalam.query}' : dalam.path;
 
-    final header = <String, String>{
+    final kepala = <String, String>{
+      ...header,
       if (token != null) 'Authorization': 'Bearer $token',
     };
     String? teks;
@@ -174,10 +180,10 @@ class Terowongan {
         bytes.addAll(potongan);
       }
       biner = bytes;
-      header['Content-Type'] = 'multipart/form-data; boundary=${body.boundary}';
+      kepala['Content-Type'] = 'multipart/form-data; boundary=${body.boundary}';
     } else if (body is Map || body is List) {
       teks = jsonEncode(body);
-      header['Content-Type'] = 'application/json';
+      kepala['Content-Type'] = 'application/json';
     } else if (body is String) {
       teks = body;
     }
@@ -187,7 +193,7 @@ class Terowongan {
       't': _sekarang,
       'm': metode.toUpperCase(),
       'u': url,
-      'h': header,
+      'h': kepala,
       'bx': ?(biner == null ? null : base64.encode(biner)),
       'b': ?(biner == null ? teks : null),
     });
@@ -210,7 +216,9 @@ class Terowongan {
       options: Options(
         contentType: Headers.jsonContentType,
         sendTimeout: biner == null ? null : const Duration(minutes: 3),
-        receiveTimeout: biner == null ? null : const Duration(minutes: 3),
+        receiveTimeout: dibacaAi(jalurApi, body)
+            ? const Duration(minutes: 3)
+            : null,
       ),
     );
     _selaraskanJam(res);
@@ -261,6 +269,7 @@ class Terowongan {
           token: token,
           batal: batal,
           ulangiWaktu: false,
+          header: header,
         );
       }
     }

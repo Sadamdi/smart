@@ -5,6 +5,8 @@ import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../profil/presentation/foto_profil.dart';
 import '../../profil/presentation/menu_akun.dart';
 import '../domain/profil_dosen.dart';
 import 'data_diri.dart';
@@ -49,6 +51,13 @@ class _ProfilDosenPageState extends State<ProfilDosenPage> {
             atas: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Obx(() {
+                  final akun = Get.find<AuthController>().pengguna;
+                  return akun == null
+                      ? const SizedBox.shrink()
+                      : KepalaAkun(akun);
+                }),
+                const SizedBox(height: 16),
                 const KartuDataDiri(),
                 if (p != null) ...[
                   const SizedBox(height: 16),
@@ -103,8 +112,14 @@ class _FormProfilDosenState extends State<FormProfilDosen> {
     'scholar': TextEditingController(text: widget.awal?.tautanScholar),
     'sinta': TextEditingController(text: widget.awal?.tautanSinta),
   };
-  late String? _jabatan = widget.awal?.jabatanFungsional;
-  late String? _pendidikan = widget.awal?.pendidikanTerakhir;
+  late String? _jabatan = pilihanDikenal(
+    widget.awal?.jabatanFungsional,
+    jabatanFungsional,
+  );
+  late String? _pendidikan = pilihanDikenal(
+    widget.awal?.pendidikanTerakhir,
+    pendidikanTerakhir,
+  );
   late String? _target = widget.awal?.jenjangTarget;
   late DateTime? _lahir = widget.awal?.tanggalLahir;
   late String? _status = widget.awal?.statusKepegawaian;

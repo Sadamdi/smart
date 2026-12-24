@@ -26,18 +26,21 @@ class ChipFilter extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 34,
-          alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: terpilih ? Warna.primary : Warna.kartu,
             border: terpilih ? null : Border.all(color: Warna.outline),
             borderRadius: BorderRadius.circular(17),
           ),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: terpilih ? Warna.putih : Warna.ink,
-              fontSize: 13,
+          // widthFactor menjaga lebar mengikuti teks; Container.alignment melebar penuh di dalam Wrap.
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: terpilih ? Warna.putih : Warna.ink,
+                fontSize: 13,
+              ),
             ),
           ),
         ),

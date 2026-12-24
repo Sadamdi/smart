@@ -35,8 +35,9 @@ Penerimaan: pengguna A tidak dapat mencentang berkas milik B.
 Penerimaan: zona waktu WIB tampil benar di klien.
 
 ### T4. Pengirim notifikasi
-- [ ] Penjadwal pengingat tenggat (mis. 7, 3, 1 hari) dan beasiswa baru; surel (SMTP) dan push (FCM)
-- [ ] Unik per pengguna, beasiswa, jenis, kanal, tanggal acuan agar tidak ganda; hormati preferensi
+- [x] Pengingat tenggat lewat email, satu ringkasan per hari (24 Desember 2026)
+- [ ] Pengingat tenggat lewat push (FCM)
+- [x] Unik per pengguna, beasiswa, jenis, kanal, tanggal acuan agar tidak ganda; hormati preferensi
 - [ ] `POST /me/perangkat` (menunggu O-04)
 Penerimaan: pengingat tidak terkirim dua kali walau penjadwal berjalan ulang.
 

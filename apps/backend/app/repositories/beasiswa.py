@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
 
-from sqlalchemy import func, or_, select, tuple_
+from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.core.errors import ValidationFailed
 from app.models import Beasiswa, BerkasWajib, Persyaratan
+from app.rekomendasi.wilayah import negara_kanonik
 
 
 @dataclass
@@ -16,6 +17,7 @@ class FilterBeasiswa:
     q: str | None = None
     jenjang: str | None = None
     negara: str | None = None
+    wilayah: str | None = None  # "dalam" atau "luar" negeri
 
 
 @dataclass
@@ -34,6 +36,7 @@ class DetailBeasiswa:
 class BeasiswaRepo(Protocol):
     def daftar(self, filter_: FilterBeasiswa, kursor: str | None, batas: int, hari_ini: date) -> HalamanBeasiswa: ...
     def detail(self, beasiswa_id: uuid.UUID, hari_ini: date) -> DetailBeasiswa | None: ...
+    def per_negara(self, hari_ini: date) -> list[tuple[str, int]]: ...
 
 
 def kodekan_kursor(tenggat: date | None, beasiswa_id: uuid.UUID) -> str:
@@ -59,6 +62,14 @@ def _terlihat(hari_ini: date):
     return Beasiswa.status == "terbit", or_(Beasiswa.tenggat.is_(None), Beasiswa.tenggat >= hari_ini)
 
 
+def saring_wilayah(wilayah: str | None):
+    """Sama dengan kartu.luar_negeri: luar negeri bila negara tercatat dan bukan Indonesia. None berarti tanpa saringan."""
+    luar = and_(
+        func.length(func.trim(func.coalesce(Beasiswa.negara, ""))) > 0, ~func.lower(Beasiswa.negara).like("%indonesia%")
+    )
+    return {"luar": luar, "dalam": ~luar}.get(wilayah or "")
+
+
 def _escape_like(teks: str) -> str:
     return teks.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
@@ -73,11 +84,22 @@ class BeasiswaRepoSql:
         stmt = select(Beasiswa).where(*_terlihat(hari_ini))
         if filter_.q:
             pola = f"%{_escape_like(filter_.q)}%"
-            stmt = stmt.where(Beasiswa.nama.ilike(pola, escape="\\") | Beasiswa.penyelenggara.ilike(pola, escape="\\"))
+            # nama negara dalam bahasa Inggris ("Japan") juga menemukan beasiswa di negara itu
+            stmt = stmt.where(
+                or_(
+                    Beasiswa.nama.ilike(pola, escape="\\"),
+                    Beasiswa.penyelenggara.ilike(pola, escape="\\"),
+                    Beasiswa.negara.ilike(pola, escape="\\"),
+                    Beasiswa.negara == negara_kanonik(filter_.q),
+                )
+            )
         if filter_.jenjang:
             stmt = stmt.where(Beasiswa.jenjang.contains([filter_.jenjang]))
         if filter_.negara:
             stmt = stmt.where(Beasiswa.negara == filter_.negara)
+        saring = saring_wilayah(filter_.wilayah)
+        if saring is not None:
+            stmt = stmt.where(saring)
         if kursor:
             tgl, ident = baca_kursor(kursor)
             stmt = stmt.where(tuple_(_urut_tenggat(), Beasiswa.id) > tuple_(tgl, ident))
@@ -97,3 +119,13 @@ class BeasiswaRepoSql:
         syarat = list(self.sesi.scalars(select(Persyaratan).where(Persyaratan.beasiswa_id == b.id)))
         berkas = list(self.sesi.scalars(select(BerkasWajib).where(BerkasWajib.beasiswa_id == b.id)))
         return DetailBeasiswa(beasiswa=b, persyaratan=syarat, berkas_wajib=berkas)
+
+    def per_negara(self, hari_ini: date) -> list[tuple[str, int]]:
+        jumlah = func.count()
+        stmt = (
+            select(Beasiswa.negara, jumlah)
+            .where(*_terlihat(hari_ini), func.trim(func.coalesce(Beasiswa.negara, "")) != "")
+            .group_by(Beasiswa.negara)
+            .order_by(jumlah.desc(), Beasiswa.negara)
+        )
+        return [(n, int(j)) for n, j in self.sesi.execute(stmt)]

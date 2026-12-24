@@ -5,118 +5,169 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../domain/kode_akses.dart';
 import 'auth_controller.dart';
+import 'laut.dart';
+
+part 'akses_pages.dart';
 
 final _pola = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-/// Kepala biru dengan Nyala di atas lembar isian.
+const _alih = Duration(milliseconds: 260);
+
+/// Laut malam dengan Nyala di atas, lembar isian menempel di bawah setinggi isinya. Ruang yang tersisa menjadi
+/// pemandangan, jadi tidak ada bidang kosong di layar tinggi; saat papan ketik terbuka pemandangannya menyusut.
 class _Kerangka extends StatelessWidget {
   const _Kerangka({
     required this.judul,
     required this.subjudul,
+    required this.mimik,
     required this.anak,
     required this.kaki,
-    this.rasa = 'nyala',
+    this.geleng = false,
+    this.kembali,
   });
 
   final String judul;
   final String subjudul;
-  final String rasa;
+  final MimikNyala mimik;
+  final bool geleng;
   final Widget anak;
   final Widget kaki;
 
+  /// Tombol kembali di kanan atas beserta keterangannya.
+  final ({String label, VoidCallback aksi})? kembali;
+
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    // Kepala selalu biru tua, jadi ikon status dibuat terang di kedua mode.
+    // Langit selalu biru tua, jadi ikon status dibuat terang di kedua mode.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Warna.hero,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 16, 18),
-                child: Row(
+        backgroundColor: Warna.surface,
+        body: LayoutBuilder(
+          builder: (context, c) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SvgPicture.asset(
-                            'assets/tulisan-putih.svg',
-                            height: 30,
-                            semanticsLabel: 'SMART',
-                          ),
-                          const SizedBox(height: 14),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              judul,
-                              style: t.headlineMedium?.copyWith(
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          // Selalu memesan dua baris supaya tinggi kepala sama.
-                          Stack(
-                            children: [
-                              ExcludeSemantics(
-                                child: Text('\n', style: t.bodySmall),
-                              ),
-                              Text(
-                                subjudul,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: t.bodySmall?.copyWith(
-                                  color: Warna.heroTeks,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                    Expanded(child: _langit(context)),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        10,
+                        24,
+                        12 + MediaQuery.paddingOf(context).bottom,
                       ),
-                    ),
-                    ExcludeSemantics(
-                      child: SvgPicture.asset(
-                        'assets/$rasa.svg',
-                        width: 108,
-                        height: 108,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          anak,
+                          const SizedBox(height: 6),
+                          Center(child: kaki),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Warna.surface,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(28),
-                    ),
-                  ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        anak,
-                        const SizedBox(height: 14),
-                        Center(child: kaki),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _langit(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final k = kembali;
+    return ColoredBox(
+      color: Warna.hero,
+      child: ClipRect(
+        // Urutan dibalik supaya cahaya Nyala digambar lebih dulu dan tidak menutupi judul.
+        child: Column(
+          verticalDirection: VerticalDirection.up,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 128),
+                child: LautNyala(mimik: mimik, geleng: geleng),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                MediaQuery.paddingOf(context).top + 14,
+                12,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: 48,
+                    child: Row(
+                      children: [
+                        SvgPicture.asset(
+                          'assets/tulisan-putih.svg',
+                          height: 30,
+                          semanticsLabel: 'SMART',
+                        ),
+                        const Spacer(),
+                        if (k != null)
+                          IconButton(
+                            tooltip: k.label,
+                            color: Warna.putih,
+                            onPressed: k.aksi,
+                            icon: const Icon(Icons.arrow_back_rounded),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    judul,
+                    style: t.headlineMedium?.copyWith(
+                      fontSize: 28,
+                      color: Warna.putih,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 280),
+                    child: Text(
+                      subjudul,
+                      style: t.bodyMedium?.copyWith(color: Warna.heroTeks),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Mimik mengikuti kolom yang sedang diisi: melirik ke tulisan, memejam saat kata sandi tersembunyi, mengintip saat
+/// kata sandi ditampilkan, dan bingung bila gagal.
+MimikNyala _mimikIsian({
+  required bool galat,
+  required FocusNode sandi,
+  required bool lihat,
+  required Map<FocusNode, TextEditingController> isian,
+  MimikNyala diam = MimikNyala.senang,
+}) {
+  if (galat) return MimikNyala.heran;
+  if (sandi.hasFocus && !lihat) return MimikNyala.tertutup;
+  for (final MapEntry(key: fokus, value: teks) in isian.entries) {
+    if (fokus.hasFocus) return MimikNyala.lirik(teks.text.length);
+  }
+  return diam;
 }
 
 class LoginPage extends StatefulWidget {
@@ -130,7 +181,10 @@ class _LoginPageState extends State<LoginPage> {
   final _kunci = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _sandi = TextEditingController();
+  final _fEmail = FocusNode();
+  final _fSandi = FocusNode();
   final _c = Get.find<AuthController>();
+  late final _isian = Listenable.merge([_email, _sandi, _fEmail, _fSandi]);
   bool _lihat = false;
 
   @override
@@ -143,6 +197,8 @@ class _LoginPageState extends State<LoginPage> {
   void dispose() {
     _email.dispose();
     _sandi.dispose();
+    _fEmail.dispose();
+    _fSandi.dispose();
     super.dispose();
   }
 
@@ -152,79 +208,81 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return _Kerangka(
-      judul: 'Halo lagi!',
-      subjudul: 'Masuk untuk melihat tenggat dan rekomendasimu.',
-      kaki: _Ajakan(
-        tanya: 'Belum punya akun?',
-        aksi: 'Daftar Akun Baru',
-        onTap: () => context.go('/daftar'),
-      ),
-      anak: Form(
-        key: _kunci,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Icons.mail_outline),
-              ),
-              validator: (v) => _pola.hasMatch((v ?? '').trim())
-                  ? null
-                  : 'Masukkan alamat email yang valid.',
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _sandi,
-              obscureText: !_lihat,
-              autofillHints: const [AutofillHints.password],
-              decoration: InputDecoration(
-                labelText: 'Kata sandi',
-                prefixIcon: const Icon(Icons.lock_outline),
-                suffixIcon: IconButton(
-                  tooltip: _lihat ? 'Sembunyikan' : 'Tampilkan',
-                  icon: Icon(
-                    _lihat ? Icons.visibility_off : Icons.visibility_outlined,
-                  ),
-                  onPressed: () => setState(() => _lihat = !_lihat),
+  Widget build(BuildContext context) => Obx(() {
+    final galat = _c.galatForm.value;
+    final mengirim = _c.mengirim.value;
+    return ListenableBuilder(
+      listenable: _isian,
+      builder: (context, _) => _Kerangka(
+        judul: 'Halo lagi!',
+        subjudul: 'Masuk untuk melihat tenggat dan rekomendasimu.',
+        geleng: galat != null,
+        mimik: _mimikIsian(
+          galat: galat != null,
+          sandi: _fSandi,
+          lihat: _lihat,
+          isian: {_fEmail: _email, _fSandi: _sandi},
+        ),
+        kaki: _Ajakan(
+          tanya: 'Belum punya akun?',
+          aksi: 'Daftar Akun Baru',
+          onTap: () => context.go('/daftar'),
+        ),
+        anak: Form(
+          key: _kunci,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _KolomEmail(
+                  kendali: _email,
+                  fokus: _fEmail,
+                  onUbah: _c.bersihkanGalat,
                 ),
-              ),
-              validator: (v) =>
-                  (v ?? '').isEmpty ? 'Kata sandi wajib diisi.' : null,
-              onFieldSubmitted: (_) => _masuk(),
-            ),
-            Obx(
-              () => _c.galatForm.value == null
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: _KotakGalat(_c.galatForm.value!),
+                const SizedBox(height: 14),
+                _KolomSandi(
+                  kendali: _sandi,
+                  fokus: _fSandi,
+                  lihat: _lihat,
+                  onLihat: () => setState(() => _lihat = !_lihat),
+                  onUbah: _c.bersihkanGalat,
+                  onKirim: _masuk,
+                  autofill: AutofillHints.password,
+                  periksa: (v) => v.isEmpty ? 'Kata sandi wajib diisi.' : null,
+                ),
+                _KotakGalat(galat),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      ),
+                      onPressed: () => context.go('/lupa-sandi'),
+                      child: const Text('Lupa kata sandi'),
                     ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      ),
+                      onPressed: () => context.go('/kode'),
+                      child: const Text('Punya kode'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                _TombolKirim(
+                  label: 'Masuk',
+                  mengirim: mengirim,
+                  onTekan: _masuk,
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            Obx(
-              () => FilledButton(
-                onPressed: _c.mengirim.value ? null : _masuk,
-                child: _c.mengirim.value
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Masuk'),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
-  }
+  });
 }
 
 class DaftarPage extends StatefulWidget {
@@ -239,7 +297,18 @@ class _DaftarPageState extends State<DaftarPage> {
   final _nama = TextEditingController();
   final _email = TextEditingController();
   final _sandi = TextEditingController();
+  final _fNama = FocusNode();
+  final _fEmail = FocusNode();
+  final _fSandi = FocusNode();
   final _c = Get.find<AuthController>();
+  late final _isian = Listenable.merge([
+    _nama,
+    _email,
+    _sandi,
+    _fNama,
+    _fEmail,
+    _fSandi,
+  ]);
   bool _lihat = false;
   String _peran = 'mahasiswa';
 
@@ -257,6 +326,9 @@ class _DaftarPageState extends State<DaftarPage> {
     _nama.dispose();
     _email.dispose();
     _sandi.dispose();
+    _fNama.dispose();
+    _fEmail.dispose();
+    _fSandi.dispose();
     super.dispose();
   }
 
@@ -270,145 +342,346 @@ class _DaftarPageState extends State<DaftarPage> {
     );
   }
 
+  void _keLangkah(int n) {
+    FocusScope.of(context).unfocus();
+    _c.bersihkanGalat();
+    setState(() => _langkah = n);
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return PopScope(
-      canPop: _langkah == 1,
-      onPopInvokedWithResult: (keluar, _) {
-        if (!keluar) setState(() => _langkah = 1);
-      },
-      child: _Kerangka(
-        judul: _langkah == 1 ? 'Kenalan dulu' : 'Hampir selesai',
-        subjudul: _langkah == 1
-            ? 'Langkah 1 dari 2: siapa kamu?'
-            : 'Langkah 2 dari 2: buat akunmu.',
-        rasa: _langkah == 1 ? 'nyala-girang' : 'nyala',
-        kaki: _Ajakan(
-          tanya: 'Sudah punya akun?',
-          aksi: 'Masuk',
-          onTap: () => context.go('/masuk'),
+  Widget build(BuildContext context) => PopScope(
+    canPop: _langkah == 1,
+    onPopInvokedWithResult: (keluar, _) {
+      if (!keluar) _keLangkah(1);
+    },
+    child: Obx(() {
+      final galat = _c.galatForm.value;
+      final mengirim = _c.mengirim.value;
+      return ListenableBuilder(
+        listenable: _isian,
+        builder: (context, _) => _Kerangka(
+          judul: _langkah == 1 ? 'Kenalan dulu' : 'Hampir selesai',
+          subjudul: _langkah == 1
+              ? 'Langkah 1 dari 2: siapa kamu?'
+              : 'Langkah 2 dari 2: buat akunmu.',
+          kembali: _langkah == 1
+              ? null
+              : (label: 'Ganti peran', aksi: () => _keLangkah(1)),
+          geleng: galat != null,
+          mimik: _mimikIsian(
+            galat: galat != null,
+            sandi: _fSandi,
+            lihat: _lihat,
+            isian: {_fNama: _nama, _fEmail: _email, _fSandi: _sandi},
+            diam: _langkah == 1 && _peran == 'mahasiswa'
+                ? MimikNyala.gembira
+                : MimikNyala.senang,
+          ).berkacamata(_peran == 'dosen'),
+          kaki: _Ajakan(
+            tanya: 'Sudah punya akun?',
+            aksi: 'Masuk',
+            onTap: () => context.go('/masuk'),
+          ),
+          anak: Form(
+            key: _kunci,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Tahap(_langkah),
+                const SizedBox(height: 16),
+                AnimatedSize(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : _alih,
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _langkah == 1
+                      ? _pilihPeran()
+                      : _isiAkun(galat, mengirim),
+                ),
+              ],
+            ),
+          ),
         ),
-        anak: Form(
-          key: _kunci,
-          child: Column(
+      );
+    }),
+  );
+
+  Widget _pilihPeran() => _Muncul(
+    key: const ValueKey(1),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IntrinsicHeight(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_langkah == 1) ...[
-                for (final p in _pilihanPeran) ...[
-                  _KartuPeran(
+              for (final (i, p) in _pilihanPeran.indexed) ...[
+                if (i > 0) const SizedBox(width: 12),
+                Expanded(
+                  child: _KartuPeran(
                     pilihan: p,
                     terpilih: _peran == p.nilai,
                     onTap: () => setState(() => _peran = p.nilai),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                const SizedBox(height: 4),
-                FilledButton(
-                  onPressed: () => setState(() => _langkah = 2),
-                  child: const Text('Lanjut'),
-                ),
-              ] else ...[
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => setState(() => _langkah = 1),
-                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                    label: const Text('Ganti peran'),
-                  ),
-                ),
-                TextFormField(
-                  controller: _nama,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.name],
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama lengkap',
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? 'Nama wajib diisi.'
-                      : (v!.trim().length > 200
-                            ? 'Nama terlalu panjang.'
-                            : null),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.mail_outline),
-                  ),
-                  validator: (v) => _pola.hasMatch((v ?? '').trim())
-                      ? null
-                      : 'Masukkan alamat email yang valid.',
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _sandi,
-                  obscureText: !_lihat,
-                  autofillHints: const [AutofillHints.newPassword],
-                  onFieldSubmitted: (_) => _daftar(),
-                  decoration: InputDecoration(
-                    labelText: 'Kata sandi',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      tooltip: _lihat ? 'Sembunyikan' : 'Tampilkan',
-                      icon: Icon(
-                        _lihat
-                            ? Icons.visibility_off
-                            : Icons.visibility_outlined,
-                      ),
-                      onPressed: () => setState(() => _lihat = !_lihat),
-                    ),
-                  ),
-                  validator: (v) => (v ?? '').length < 8
-                      ? 'Kata sandi minimal 8 karakter.'
-                      : null,
-                ),
-                Obx(
-                  () => _c.galatForm.value == null
-                      ? const SizedBox.shrink()
-                      : Padding(
-                          padding: const EdgeInsets.only(top: 14),
-                          child: _KotakGalat(_c.galatForm.value!),
-                        ),
-                ),
-                const SizedBox(height: 20),
-                Obx(
-                  () => FilledButton(
-                    onPressed: _c.mengirim.value ? null : _daftar,
-                    child: _c.mengirim.value
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Daftar'),
                   ),
                 ),
               ],
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: () => _keLangkah(2),
+          child: const Text('Lanjut'),
+        ),
+      ],
+    ),
+  );
+
+  Widget _isiAkun(String? galat, bool mengirim) => _Muncul(
+    key: const ValueKey(2),
+    child: AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            controller: _nama,
+            focusNode: _fNama,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.name],
+            textCapitalization: TextCapitalization.words,
+            onChanged: (_) => _c.bersihkanGalat(),
+            decoration: const InputDecoration(
+              labelText: 'Nama lengkap',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+            validator: (v) => (v ?? '').trim().isEmpty
+                ? 'Nama wajib diisi.'
+                : (v!.trim().length > 200 ? 'Nama terlalu panjang.' : null),
+          ),
+          const SizedBox(height: 14),
+          _KolomEmail(
+            kendali: _email,
+            fokus: _fEmail,
+            onUbah: _c.bersihkanGalat,
+          ),
+          const SizedBox(height: 14),
+          _KolomSandi(
+            kendali: _sandi,
+            fokus: _fSandi,
+            lihat: _lihat,
+            onLihat: () => setState(() => _lihat = !_lihat),
+            onUbah: _c.bersihkanGalat,
+            onKirim: _daftar,
+            autofill: AutofillHints.newPassword,
+            bantuan: _SyaratSandi(_sandi.text.length >= 8),
+            periksa: (v) =>
+                v.length < 8 ? 'Kata sandi minimal 8 karakter.' : null,
+          ),
+          _KotakGalat(galat),
+          const SizedBox(height: 18),
+          _TombolKirim(
+            label: 'Buat akun',
+            mengirim: mengirim,
+            onTekan: _daftar,
+          ),
+        ],
       ),
+    ),
+  );
+}
+
+class _KolomEmail extends StatelessWidget {
+  const _KolomEmail({
+    required this.kendali,
+    required this.fokus,
+    required this.onUbah,
+    this.onKirim,
+  });
+
+  final TextEditingController kendali;
+  final FocusNode fokus;
+  final VoidCallback onUbah;
+
+  /// Diisi bila email adalah kolom terakhir, sehingga papan ketik langsung mengirim.
+  final VoidCallback? onKirim;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    controller: kendali,
+    focusNode: fokus,
+    keyboardType: TextInputType.emailAddress,
+    autofillHints: const [AutofillHints.email],
+    textInputAction: onKirim == null
+        ? TextInputAction.next
+        : TextInputAction.done,
+    onChanged: (_) => onUbah(),
+    onFieldSubmitted: onKirim == null ? null : (_) => onKirim!(),
+    decoration: const InputDecoration(
+      labelText: 'Email',
+      prefixIcon: Icon(Icons.mail_outline),
+    ),
+    validator: (v) => _pola.hasMatch((v ?? '').trim())
+        ? null
+        : 'Masukkan alamat email yang valid.',
+  );
+}
+
+class _KolomSandi extends StatelessWidget {
+  const _KolomSandi({
+    required this.kendali,
+    required this.fokus,
+    required this.lihat,
+    required this.onLihat,
+    required this.onUbah,
+    required this.onKirim,
+    required this.autofill,
+    required this.periksa,
+    this.bantuan,
+  });
+
+  final TextEditingController kendali;
+  final FocusNode fokus;
+  final bool lihat;
+  final VoidCallback onLihat, onUbah, onKirim;
+  final String autofill;
+  final String? Function(String) periksa;
+  final Widget? bantuan;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    controller: kendali,
+    focusNode: fokus,
+    obscureText: !lihat,
+    autofillHints: [autofill],
+    onChanged: (_) => onUbah(),
+    onFieldSubmitted: (_) => onKirim(),
+    decoration: InputDecoration(
+      labelText: 'Kata sandi',
+      prefixIcon: const Icon(Icons.lock_outline),
+      helper: bantuan,
+      suffixIcon: IconButton(
+        tooltip: lihat ? 'Sembunyikan' : 'Tampilkan',
+        icon: Icon(lihat ? Icons.visibility_off : Icons.visibility_outlined),
+        onPressed: onLihat,
+      ),
+    ),
+    validator: (v) => periksa(v ?? ''),
+  );
+}
+
+/// Syarat panjang kata sandi yang tercentang begitu terpenuhi, sebelum formulir dikirim.
+class _SyaratSandi extends StatelessWidget {
+  const _SyaratSandi(this.cukup);
+
+  final bool cukup;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(
+        cukup ? Icons.check_circle_rounded : Icons.circle_outlined,
+        size: 16,
+        color: cukup ? Warna.sukses : Warna.muted,
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          'Minimal 8 karakter',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: cukup ? Warna.sukses : Warna.muted),
+        ),
+      ),
+    ],
+  );
+}
+
+class _TombolKirim extends StatelessWidget {
+  const _TombolKirim({
+    required this.label,
+    required this.mengirim,
+    required this.onTekan,
+  });
+
+  final String label;
+  final bool mengirim;
+  final VoidCallback onTekan;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: mengirim ? null : onTekan,
+    child: mengirim
+        ? const SizedBox(
+            height: 20,
+            width: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Text(label),
+  );
+}
+
+/// Muncul sekali dengan memudar dan naik sedikit.
+class _Muncul extends StatelessWidget {
+  const _Muncul({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: _alih,
+      curve: Curves.easeOutCubic,
+      builder: (_, v, anak) => Opacity(
+        opacity: v,
+        child: Transform.translate(
+          offset: Offset(0, 14 * (1 - v)),
+          child: anak,
+        ),
+      ),
+      child: child,
     );
   }
+}
+
+/// Dua garis kemajuan pendaftaran. Teksnya sudah ada di judul layar.
+class _Tahap extends StatelessWidget {
+  const _Tahap(this.langkah);
+
+  final int langkah;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var i = 0; i < 2; i++) ...[
+        if (i > 0) const SizedBox(width: 6),
+        Expanded(
+          child: AnimatedContainer(
+            duration: _alih,
+            height: 5,
+            decoration: BoxDecoration(
+              color: i < langkah ? Warna.primary : Warna.container4,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
 }
 
 const _pilihanPeran = [
   (
     nilai: 'mahasiswa',
     label: 'Mahasiswa atau umum',
-    keterangan: 'Cari beasiswa S1 sampai S3 sesuai profil Anda.',
+    keterangan: 'S1 sampai S3',
     ikon: Icons.school_outlined,
   ),
   (
     nilai: 'dosen',
     label: 'Dosen',
-    keterangan: 'Cari beasiswa studi lanjut dan riset dengan NIDN atau NUPTK.',
+    keterangan: 'Studi lanjut dan riset',
     ikon: Icons.badge_outlined,
   ),
 ];
@@ -430,41 +703,46 @@ class _KartuPeran extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Semantics(
       selected: terpilih,
+      inMutuallyExclusiveGroup: true,
       button: true,
       child: Material(
         color: terpilih ? Warna.container3 : Warna.kartu,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Jari.kartuDalam),
+          borderRadius: BorderRadius.circular(Jari.kartu),
           side: BorderSide(
             color: terpilih ? Warna.primary : Warna.outline,
-            width: terpilih ? 2 : 1,
+            width: 2,
           ),
         ),
         child: InkWell(
           key: Key('peran-${pilihan.nilai}'),
-          borderRadius: BorderRadius.circular(Jari.kartuDalam),
+          borderRadius: BorderRadius.circular(Jari.kartu),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(pilihan.ikon, color: Warna.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(pilihan.label, style: t.titleSmall),
-                      Text(pilihan.keterangan, style: t.bodySmall),
-                    ],
-                  ),
+                Row(
+                  children: [
+                    Icon(pilihan.ikon, color: Warna.primary, size: 26),
+                    const Spacer(),
+                    AnimatedScale(
+                      scale: terpilih ? 1 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutBack,
+                      child: Icon(
+                        Icons.check_circle_rounded,
+                        color: Warna.primary,
+                        size: 22,
+                      ),
+                    ),
+                  ],
                 ),
-                Icon(
-                  terpilih
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  color: terpilih ? Warna.primary : Warna.muted,
-                ),
+                const SizedBox(height: 10),
+                Text(pilihan.label, style: t.titleSmall),
+                const SizedBox(height: 2),
+                Text(pilihan.keterangan, style: t.bodySmall),
               ],
             ),
           ),
@@ -506,33 +784,39 @@ class _Ajakan extends StatelessWidget {
   }
 }
 
+/// Pesan galat dari server; tidak memakan tempat bila [pesan] kosong.
 class _KotakGalat extends StatelessWidget {
   const _KotakGalat(this.pesan);
 
-  final String pesan;
+  final String? pesan;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Warna.errorSoft,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.error_outline_rounded, size: 20, color: Warna.error),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              pesan,
-              key: const Key('galat-form'),
-              style: TextStyle(color: Warna.error),
+    final p = pesan;
+    if (p == null) return const SizedBox.shrink();
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Warna.errorSoft,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline_rounded, size: 20, color: Warna.error),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                p,
+                key: const Key('galat-form'),
+                style: TextStyle(color: Warna.error),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

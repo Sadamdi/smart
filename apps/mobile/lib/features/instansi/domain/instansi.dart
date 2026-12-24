@@ -25,11 +25,6 @@ const labelKolom = {
   'jenjang_target': 'Jenjang target',
 };
 
-/// Sama dengan templat di backend agar berkas contoh bisa diunggah ulang tanpa perubahan.
-const templatCsv =
-    'nama;email;nidn_atau_nuptk;program_studi;jabatan_fungsional;pendidikan_terakhir;bidang_ilmu;minat_riset;jenjang_target\n'
-    'Dr. Siti Contoh;siti@kampus.ac.id;0012345678;Teknik Informatika;Lektor;S2;Informatika;sistem rekomendasi, pemrosesan bahasa alami;S3\n';
-
 const ekstensiTabel = ['csv', 'xlsx'];
 const batasTabelByte = 2 * 1024 * 1024;
 
@@ -162,6 +157,7 @@ class DosenInstansi {
     this.bidangIlmu,
     this.minatRiset = const [],
     this.jenjangTarget,
+    this.sudahAda = false,
   });
 
   factory DosenInstansi.fromJson(Map<String, dynamic> j) => DosenInstansi(
@@ -178,6 +174,7 @@ class DosenInstansi {
       for (final m in (j['minat_riset'] as List?) ?? const []) m as String,
     ],
     jenjangTarget: j['jenjang_target'] as String?,
+    sudahAda: (j['sudah_ada'] ?? false) as bool,
   );
 
   final String? id;
@@ -191,6 +188,9 @@ class DosenInstansi {
   final String? bidangIlmu;
   final List<String> minatRiset;
   final String? jenjangTarget;
+
+  /// Pada pratinjau unggahan: baris ini memperbarui data yang sudah tersimpan.
+  final bool sudahAda;
 
   String get identitas => '${jenisIdentitas.toUpperCase()} $nomorIdentitas';
 }
@@ -290,6 +290,43 @@ List<({int baris, List<String> pesan})> galatPerBaris(List<GalatBaris> galat) {
   }
   final kunci = peta.keys.toList()..sort();
   return [for (final k in kunci) (baris: k, pesan: peta[k]!)];
+}
+
+String? periksaNidnNuptk(String? v) {
+  final t = (v ?? '').replaceAll(RegExp(r'[\s.\-]'), '');
+  return RegExp(r'^(\d{10}|\d{16})$').hasMatch(t)
+      ? null
+      : 'NIDN harus 10 digit atau NUPTK 16 digit.';
+}
+
+/// Isian satu dosen; kolom kosong dikirim sebagai null supaya nilai lamanya terhapus.
+Map<String, dynamic> muatanDosen({
+  required String nama,
+  required String nomor,
+  String email = '',
+  String programStudi = '',
+  String? jabatan,
+  String? pendidikan,
+  String bidang = '',
+  String minat = '',
+  String? target,
+}) {
+  String? isi(String v) => v.trim().isEmpty ? null : v.trim();
+  final butir = [
+    for (final m in minat.split(','))
+      if (m.trim().isNotEmpty) m.trim(),
+  ];
+  return {
+    'nama': nama.trim(),
+    'nidn_atau_nuptk': nomor.trim(),
+    'email': isi(email),
+    'program_studi': isi(programStudi),
+    'jabatan_fungsional': jabatan,
+    'pendidikan_terakhir': pendidikan,
+    'bidang_ilmu': isi(bidang),
+    'minat_riset': butir.isEmpty ? null : butir,
+    'jenjang_target': target,
+  };
 }
 
 int persen(int bagian, int total) =>

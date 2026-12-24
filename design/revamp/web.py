@@ -6,7 +6,7 @@ from dasar import B, LOGO, thumb, maskot, tulisan, art, baris, bulatik, chips, i
 MENU = {
     "umum": [("rumah", "Beranda"), ("bintang", "Rekomendasi"), ("cari", "Jelajah"), ("simpan", "Tersimpan"), ("kalender", "Kalender"), ("obrol", "Asisten"), ("berkas", "Dokumen"), ("orang", "Profil"), ("atur", "Pengaturan")],
     "instansi": [("grafik", "Ringkasan"), ("orang", "Data dosen"), ("unggah", "Unggah massal"), ("atur", "Pengaturan")],
-    "admin": [("grafik", "Dashboard"), ("cek", "Antrean validasi"), ("dunia", "Sumber"), ("orang", "Pengajuan peran"), ("berkas", "Laporan"), ("atur", "Pengaturan")],
+    "admin": [("grafik", "Dashboard"), ("cek", "Antrean validasi"), ("dunia", "Sumber"), ("berkas", "Laporan"), ("orang", "Pengajuan peran"), ("gedung", "Instansi"), ("kunci", "Lupa sandi"), ("atur", "Pengaturan")],
 }
 
 
@@ -51,16 +51,6 @@ def cari(t):
 
 def hero(judul, isi, aksi, gambar):
     return f"<div class=hero><div><b>{judul}</b><p>{isi}</p>{tbl(aksi, 'unggah')}</div>{art(gambar, 190)}</div>"
-
-
-def masuk(daftar=False):
-    kiri = (f"<div class=panel>{tulisan(150, '#ffffff')}<h1>{'Kenalan dulu, biar rekomendasinya pas.' if daftar else 'Halo lagi! Ada tenggat yang menunggumu.'}</h1><p>Dipantau dari laman resmi, dengan alasan di setiap rekomendasi.</p>"
-            f"<div class=mk>{maskot(280, 'girang' if daftar else 'senang', '#a9c3ff')}</div><small>Rekomendasi membantu memilih, bukan jaminan diterima.</small></div>")
-    if daftar:
-        form = ("<h1>Buat akun</h1><small>Pilih peranmu lebih dulu.</small>" + chips(["Mahasiswa atau umum", "Dosen"]) + kolom("Nama lengkap", "Sesuai KTP atau KTM", "orang", True) + kolom("Email", "nama@kampus.ac.id", "kirim", True) + kolom("Kata sandi", "Minimal 8 karakter", "perisai", True) + tbl("Buat akun", "cek", "", True) + "<p class=tautan>Sudah punya akun? Masuk</p>")
-    else:
-        form = ("<h1>Masuk</h1><small>Gunakan email yang kamu daftarkan.</small><div style='height:22px'></div>" + kolom("Email", "nama@kampus.ac.id", "orang", True) + kolom("Kata sandi", "Kata sandimu", "perisai", True) + "<p class=tautan style='text-align:right;margin:0 0 14px'>Lupa kata sandi?</p>" + tbl("Masuk", "panah", "", True) + "<p class=tautan>Belum punya akun? Daftar</p>")
-    return kiri + f"<div class=form>{form}</div>"
 
 
 def beranda():
@@ -137,7 +127,7 @@ def profil():
 
 def notifikasi():
     d = "".join(mini(j, k, bulatik(n, c), None) for n, c, j, k in [("jam", "er", "Unggulan ditutup 3 hari lagi", "Transkrip belum diunggah"), ("bintang", "", "3 beasiswa baru cocok", "Lihat di Rekomendasi"), ("cek", "ok", "Transkrip selesai dibaca", "IPK 3,62 ditambahkan ke profil"), ("kalender", "", "Tugas besok", "Minta surat rekomendasi")])
-    return kop("Notifikasi", "2 belum dibaca", tbl("Tandai semua dibaca", "cek", "dua")) + kol(d, kosong("amplop", "Pengingat lewat surel", "Atur kapan kamu ingin diingatkan.", "Atur pengingat"), lebar=[2, 1])
+    return kop("Notifikasi", "2 belum dibaca", tbl("Tandai semua dibaca", "cek", "dua")) + kol(d, kosong("amplop", "Pengingat lewat email", "Atur kapan kamu ingin diingatkan.", "Atur pengingat"), lebar=[2, 1])
 
 
 def memori():
@@ -147,7 +137,7 @@ def memori():
 
 
 def pengaturan():
-    a = kartu("<small>Tema</small>" + chips(["Ikuti sistem", "Terang", "Gelap"]) + f"<div class=mini><div class=isi><b>Pengingat surel</b></div>{saklar(True)}</div><div class=mini><div class=isi><b>Pengingat di peramban</b></div>{saklar(False)}</div>", "Tampilan dan pengingat")
+    a = kartu("<small>Tema</small>" + chips(["Ikuti sistem", "Terang", "Gelap"]) + f"<div class=mini><div class=isi><b>Pengingat email</b></div>{saklar(True)}</div><div class=mini><div class=isi><b>Notifikasi di aplikasi</b></div>{saklar(False)}</div>", "Tampilan dan pengingat")
     b = kartu(kolom("Email", "adam@contoh.ac.id") + kolom("Kata sandi lama", "••••••••") + kolom("Kata sandi baru", "Minimal 8 karakter") + tbl("Simpan", "cek", "", True), "Akun")
     c = kartu(tbl("Ekspor data", "unggah", "dua", True) + "<div style='height:10px'></div>" + tbl("Keluar", "keluar", "dua", True) + "<div style='height:10px'></div>" + tbl("Hapus akun", None, "bahaya", True), "Data milikmu")
     return kop("Pengaturan") + kol(a, b, c)
@@ -195,7 +185,7 @@ def ajukan():
 
 
 def admin():
-    perlu = kartu("".join(mini(j, k, bulatik(n, c)) for n, c, j, k in [("cek", "er", "12 beasiswa perlu diperiksa", "Antrean validasi"), ("dunia", "er", "3 sumber gagal dipantau", "Kelola sumber"), ("orang", "", "2 pengajuan peran menunggu", "Pengajuan")]), "Perlu tindakan")
+    perlu = kartu("".join(mini(j, k, bulatik(n, c)) for n, c, j, k in [("cek", "er", "12 beasiswa perlu diperiksa", "Antrean validasi"), ("dunia", "er", "3 sumber gagal dipantau", "Kelola sumber"), ("orang", "", "2 pengajuan admin instansi", "Pengajuan peran"), ("kunci", "", "1 permintaan lupa kata sandi", "Kirim kode")]), "Perlu tindakan")
     return kop("Dashboard admin", "", tbl("Buka antrean validasi", "cek")) + angka([("cek", "409", "Beasiswa terbit"), ("jam", "12", "Menunggu validasi"), ("dunia", "86", "Sumber terpantau"), ("orang", "64", "Mahasiswa terdaftar")]) + "<div style='height:14px'></div>" + kol(perlu, kartu(bar([("Terbit", 409, 80), ("Antre", 12, 12), ("Ditolak", 94, 24)]), "Beasiswa per status"), lebar=[1.6, 1])
 
 
@@ -251,7 +241,7 @@ def A(nama, menu_aktif, fn):
 
 
 LAYAR = [
-    ("Masuk", "Masuk", masuk), ("Masuk", "Daftar", lambda: masuk(True)),
+    
     U("Beranda", "Beranda", beranda), U("Rekomendasi", "Rekomendasi", rekomendasi), U("Jelajah", "Jelajah", jelajah), U("Jelajah luar negeri", "Jelajah", jelajah_ln), U("Detail", "Jelajah", detail),
     U("Tersimpan dan persiapan", "Tersimpan", persiapan), U("Kalender", "Kalender", kalender), U("Asisten", "Asisten", asisten), U("Dokumen", "Dokumen", dokumen), U("Profil", "Profil", profil),
     U("Notifikasi", "", notifikasi), U("Memori Pintar", "Profil", memori), U("Pengaturan", "Pengaturan", pengaturan), U("Keadaan layar", "Tersimpan", keadaan),
@@ -260,7 +250,7 @@ LAYAR = [
     ("Admin", "Ajukan admin instansi", lambda: kerangka("umum", "Pengaturan", ajukan())),
     A("Dashboard admin", "Dashboard", admin), A("Antrean validasi", "Antrean validasi", antrean), A("Periksa beasiswa", "Antrean validasi", antrean_detail), A("Sumber", "Sumber", sumber), A("Tambah sumber", "Sumber", sumber_form), A("Pengajuan peran", "Pengajuan peran", pengajuan), A("Laporan", "Laporan", laporan),
 ]
-GELAP = ["Memori Pintar", "Beranda", "Rekomendasi", "Kalender", "Dashboard admin"]
+GELAP = ["Memori Pintar", "Beranda", "Rekomendasi", "Kalender", "Dashboard admin", "Dokumen", "Unggah massal", "Instansi dan admin", "Tambah beasiswa"]
 
 CSS = """
 .mini.mati{opacity:.55}
@@ -271,8 +261,6 @@ CSS = """
 .utama{position:absolute;left:224px;top:0;right:0;bottom:0;padding:22px 28px;overflow:hidden}
 .kop{display:flex;gap:12px;align-items:center;margin-bottom:16px}.kop .cari{width:360px;height:46px}.kop .cip{margin:0}
 .grid{display:flex;gap:18px;align-items:flex-start}.grid>div{min-width:0}
-.panel{position:absolute;left:0;top:0;bottom:0;width:540px;background:var(--a4);color:#fff;padding:48px 64px}.panel p,.panel small{color:#c6d6f8}.mk{display:flex;justify-content:center;margin:26px 0}.panel h1{font-size:34px;margin:26px 0 12px}.panel small{font-size:13px}
-.form{position:absolute;left:700px;top:150px;width:420px}.form .tautan{text-align:center;margin-top:18px}.form .btn{margin-top:8px}
 .tautan{color:var(--pri);font-weight:700;font-size:13px;margin-top:12px}
 .pilih{border:2px solid var(--pri)}
 .tab{display:flex;width:320px;background:var(--a3);border-radius:16px;padding:4px}.tab span{flex:1;text-align:center;padding:8px;border-radius:12px;font-size:13px}.tab span.on{background:var(--card);font-weight:700;color:var(--pri)}

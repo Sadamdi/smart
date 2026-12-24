@@ -1,5 +1,6 @@
 import '../../../core/api_client.dart';
 import '../../../core/token_storage.dart';
+import '../domain/kode_akses.dart';
 import '../domain/pengguna.dart';
 
 class AuthRepository {
@@ -36,6 +37,53 @@ class AuthRepository {
     return _simpanSesi(r.data as Map<String, dynamic>);
   }
 
+  /// True bila kodenya dikirim otomatis, false bila admin yang mengirim.
+  Future<bool> mintaAturUlang(String email) async {
+    final r = await _api.post('/auth/lupa-sandi', body: {'email': email});
+    return (r.data as Map?)?['otomatis'] == true;
+  }
+
+  Future<IsiKode> periksaKode(String kode) async {
+    final r = await _api.post('/auth/kode/periksa', body: {'kode': kode});
+    return IsiKode.fromJson(r.data as Map<String, dynamic>);
+  }
+
+  Future<Pengguna> aturUlangSandi(String kode, String kataSandi) async {
+    final r = await _api.post(
+      '/auth/atur-ulang-sandi',
+      body: {'kode': kode, 'kata_sandi_baru': kataSandi},
+    );
+    return _simpanSesi(r.data as Map<String, dynamic>);
+  }
+
+  Future<Pengguna> terimaUndanganBaru(
+    String kode,
+    String nama,
+    String kataSandi,
+  ) async {
+    final r = await _api.post(
+      '/auth/undangan/daftar',
+      body: {'kode': kode, 'nama': nama, 'kata_sandi': kataSandi},
+    );
+    return _simpanSesi(r.data as Map<String, dynamic>);
+  }
+
+  /// Undangan untuk email yang sudah punya akun: pemiliknya membuktikan diri dengan kata sandinya.
+  Future<Pengguna> terimaUndanganLama(
+    String kode,
+    String email,
+    String kataSandi,
+  ) async {
+    await masuk(email, kataSandi);
+    try {
+      await _api.post('/auth/undangan/terima', body: {'kode': kode});
+      return await saya();
+    } on Object {
+      await _storage.hapus(); // jangan tertinggal setengah masuk
+      rethrow;
+    }
+  }
+
   Future<Pengguna> _simpanSesi(Map<String, dynamic> d) async {
     await _storage.simpan(
       PasanganToken(
@@ -48,6 +96,23 @@ class AuthRepository {
     if (p is Map<String, dynamic>) return Pengguna.fromJson(p);
     return saya();
   }
+
+  /// Server mencabut semua sesi lama dan memberi token baru untuk perangkat ini.
+  Future<Pengguna> gantiSandi(String lama, String baru) async => _simpanSesi(
+    (await _api.post(
+          '/auth/ganti-kata-sandi',
+          body: {'kata_sandi_lama': lama, 'kata_sandi_baru': baru},
+        )).data
+        as Map<String, dynamic>,
+  );
+
+  Future<Pengguna> gantiEmail(String email, String sandi) async => _simpanSesi(
+    (await _api.post(
+          '/auth/ganti-email',
+          body: {'email_baru': email, 'kata_sandi': sandi},
+        )).data
+        as Map<String, dynamic>,
+  );
 
   Future<Pengguna> saya() async {
     final r = await _api.get('/me');
@@ -75,6 +140,8 @@ class AuthRepository {
     );
     return Pengguna.fromJson(r.data as Map<String, dynamic>);
   }
+
+  Future<void> lupakanToken() => _storage.hapus();
 
   Future<void> keluar() async {
     try {

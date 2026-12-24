@@ -15,7 +15,7 @@ from app.models import Pengguna
 from app.repositories.pengguna import PenggunaRepo
 from app.schemas.dua_langkah import MulaiDuaLangkahOut, StatusDuaLangkahOut
 from app.schemas.pengguna import TokenOut
-from app.services.auth import _token, mfa_sampai_baru
+from app.services.auth import mfa_sampai_baru, token_untuk
 
 # Peran yang wajib memakai verifikasi dua langkah.
 PERAN_WAJIB = frozenset({"admin"})
@@ -74,7 +74,7 @@ def aktifkan(repo: PenggunaRepo, pengguna: Pengguna, kode: str, settings: Settin
     pengguna.totp_aktif = True
     # Sesi lain yang masuk sebelum pengamanan ini dicabut.
     pengguna = repo.naikkan_versi(pengguna)
-    return _token(pengguna, settings, mfa_sampai_baru())
+    return token_untuk(pengguna, settings, mfa_sampai_baru())
 
 
 def verifikasi(repo: PenggunaRepo, pengguna: Pengguna, kode: str, settings: Settings) -> TokenOut:
@@ -82,4 +82,4 @@ def verifikasi(repo: PenggunaRepo, pengguna: Pengguna, kode: str, settings: Sett
         raise Conflict("Verifikasi dua langkah belum aktif")
     _periksa_kode(pengguna, kode, settings)
     pengguna = repo.simpan(pengguna)
-    return _token(pengguna, settings, mfa_sampai_baru())
+    return token_untuk(pengguna, settings, mfa_sampai_baru())

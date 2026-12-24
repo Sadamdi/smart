@@ -33,6 +33,7 @@ def tanya(settings: Settings, sistem: str, pesan: str, timeout: float = 30.0, ga
                 "model": model,
                 "messages": [{"role": "system", "content": sistem}, {"role": "user", "content": isi}],
                 "temperature": 0.2,
+                "stream": False,  # sebagian gerbang mengalirkan jawaban bila tidak diminta sebaliknya
             },
             timeout=timeout,
         )

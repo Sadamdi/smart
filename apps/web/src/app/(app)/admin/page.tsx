@@ -14,7 +14,7 @@ export default function AdminDashboard() {
   return (
     <div className="halaman-masuk space-y-8">
       <JudulHalaman judul="Dashboard Admin" deskripsi="Ringkasan data beasiswa, sumber pemantauan, dan pekerjaan yang menunggu Anda." aksi={<TautanTombol href="/admin/antrean">Buka antrean validasi</TautanTombol>} />
-      <BantuanAdmin judul="Alur kerja admin" terbuka>
+      <BantuanAdmin judul="Alur kerja admin">
         <ol className="list-decimal space-y-1 pl-5">
           <li><b>Pantau sumber.</b> Di Kelola Sumber, tekan Pantau sekarang. Sistem membaca laman resmi dan menyimpan beasiswa yang ditemukan.</li>
           <li><b>Periksa antrean.</b> Beasiswa baru masuk ke Antrean Validasi. Buka, perbaiki data bila perlu, lalu Terbitkan atau Tolak. Validasi AI dapat membantu menerbitkan yang terbukti di laman resmi.</li>
@@ -25,7 +25,7 @@ export default function AdminDashboard() {
       <Tampil
         kueri={laporan}
         memuat={
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
               <Metrik key={i} label="Memuat" nilai="-" memuat />
             ))}
@@ -36,7 +36,7 @@ export default function AdminDashboard() {
           const tindakan = daftarTindakan(l);
           return (
             <div className="space-y-6">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                 <Link href="/admin/antrean" className="block rounded-kartu focus-visible:outline-2">
                   <Metrik label="Menunggu validasi" nilai={l.beasiswa_per_status.menunggu_validasi ?? 0} catatan="Buka antrean" nada={(l.beasiswa_per_status.menunggu_validasi ?? 0) > 0 ? "utama" : undefined} />
                 </Link>
@@ -44,14 +44,14 @@ export default function AdminDashboard() {
                 <Link href="/admin/sumber" className="block rounded-kartu focus-visible:outline-2">
                   <Metrik label="Sumber terpantau" nilai={l.jumlah_sumber} catatan={`${l.sumber_per_status.gagal ?? 0} gagal pada pemeriksaan terakhir`} nada={(l.sumber_per_status.gagal ?? 0) > 0 ? "bahaya" : undefined} />
                 </Link>
-                <Metrik label="Mahasiswa terdaftar" nilai={l.jumlah_mahasiswa} />
+                <Metrik label="Pengguna terdaftar" nilai={l.jumlah_mahasiswa + (l.jumlah_dosen ?? 0)} catatan={`${l.jumlah_mahasiswa} mahasiswa, ${l.jumlah_dosen ?? 0} dosen`} />
               </div>
               <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <Kartu>
                 <h2 className="mb-3 text-lg font-bold text-navy">Perlu tindakan</h2>
                 {tindakan.length === 0 ? (
                   <p className="flex items-center gap-2 text-sm text-ink">
-                    <CircleCheck className="h-5 w-5 text-ok" aria-hidden /> Tidak ada yang perlu dikerjakan. Antrean kosong dan semua sumber berhasil diperiksa.
+                    <CircleCheck className="h-5 w-5 text-ok" aria-hidden /> Tidak ada yang perlu dikerjakan.
                   </p>
                 ) : (
                   <ul className="divide-y divide-c4/60">

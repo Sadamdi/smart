@@ -87,6 +87,20 @@ class DokumenController extends GetxController {
     return pesanTerapkan(h.terisi, h.catatan);
   }
 
+  Future<void> koreksi(String id, Map<String, dynamic> hasil) async {
+    await _repo.koreksi(id, hasil);
+    await daftar.muat();
+  }
+
+  /// Mengembalikan keterangan untuk pengguna.
+  Future<String> bacaUlang(String id) async {
+    final d = await _repo.bacaUlang(id);
+    await daftar.muat();
+    return d.statusBaca == 'selesai'
+        ? 'Dokumen terbaca. Periksa hasilnya sebelum diterapkan.'
+        : d.alasanGagal ?? 'Dokumen masih belum terbaca.';
+  }
+
   Future<void> hapus(String id) async {
     await _repo.hapus(id);
     await daftar.muat();

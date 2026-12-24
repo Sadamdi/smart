@@ -51,6 +51,9 @@ class Muatan<T> {
   /// Memuat hanya bila belum pernah diminta. Aman dipanggil dari initState layar.
   Future<void> pastikan() => _diminta ? Future.value() : muat();
 
+  /// Memuat ulang hanya bila sudah pernah diminta; data lama tetap tampil selama dimuat dan bila gagal.
+  Future<void> segarkan() => _diminta ? muat(diam: true) : Future.value();
+
   /// Mengosongkan data (mis. saat keluar) agar akun berikutnya tidak melihat data lama.
   void reset() {
     _generasi++;
@@ -58,7 +61,7 @@ class Muatan<T> {
     state.value = const AsyncState.memuat();
   }
 
-  Future<void> muat() async {
+  Future<void> muat({bool diam = false}) async {
     _diminta = true;
     final g = ++_generasi;
     final lama = state.value.data;
@@ -67,7 +70,8 @@ class Muatan<T> {
       final hasil = await _ambil();
       if (g == _generasi) state.value = AsyncState.sukses(hasil);
     } catch (e) {
-      if (g == _generasi) state.value = AsyncState.gagal(e);
+      if (g != _generasi || (diam && lama != null)) return;
+      state.value = AsyncState.gagal(e);
     }
   }
 

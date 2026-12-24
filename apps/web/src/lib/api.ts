@@ -1,6 +1,8 @@
 // Klien API tunggal. Bentuk respons mengikuti Dokument/02-Backend/01-PRD-BACKEND.md:
 // { success: true, data, meta? } atau { success: false, error: { code, message } }.
+import { bacaKeadaan, layaniBaca, layaniTulis, pasangJembatan, sambungkan, simpanSalinan, tandaiLuring, tandaiTersambung } from "./luring";
 import { tokenStore } from "./token";
+import type { BeasiswaDetail } from "./types";
 
 export type ApiSuccess<T> = { success: true; data: T; meta?: { kursor_berikut?: string | null } | null };
 export type ApiFailure = { success: false; error: { code: string; message: string } };
@@ -24,14 +26,17 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}, token?: 
   if (!(init.body instanceof FormData) && init.body) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
+  const putus = () => new ApiError("NETWORK", "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0);
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, { ...init, headers });
   } catch {
-    throw new ApiError("NETWORK", "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0);
+    throw putus();
   }
 
   const body = (await res.json().catch(() => null)) as ApiResponse<T> | null;
+  // Gerbang di depan server menjawab dengan halamannya sendiri: server kita yang tidak terjangkau.
+  if (res.status >= 502 && typeof body?.success !== "boolean") throw putus();
   if (!body || body.success !== true) {
     const e = body && body.success === false ? body.error : { code: "INTERNAL", message: "Terjadi kesalahan pada server." };
     throw new ApiError(e.code, e.message, res.status);
@@ -58,7 +63,11 @@ export function segarkanToken(): Promise<boolean> {
       tokenStore.simpan(r.data);
       return true;
     })
-    .catch(() => false)
+    .catch((e) => {
+      // Server tidak terjangkau bukan berarti sesi berakhir; pengguna tidak boleh dikeluarkan.
+      if (e instanceof ApiError && (e.code === "NETWORK" || e.status >= 500)) throw e;
+      return false;
+    })
     .finally(() => {
       sedangMenyegar = null;
     });
@@ -66,7 +75,7 @@ export function segarkanToken(): Promise<boolean> {
 }
 
 /** Permintaan terautentikasi. Pada 401 menyegarkan token satu kali lalu mengulang; bila gagal, sesi diakhiri. */
-export async function api<T>(path: string, init: RequestInit = {}): Promise<ApiSuccess<T>> {
+async function terautentikasi<T>(path: string, init: RequestInit = {}): Promise<ApiSuccess<T>> {
   try {
     return await apiFetch<T>(path, init, tokenStore.akses() ?? undefined);
   } catch (e) {
@@ -78,11 +87,66 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<ApiS
   }
 }
 
+/**
+ * Seperti di atas, ditambah mode luring: bacaan disalin ke penyimpanan tersegel dan dipakai saat server tidak terjangkau;
+ * perubahan yang bisa ditunda masuk antrean dan dikirim saat tersambung lagi.
+ */
+export async function api<T>(path: string, init: RequestInit = {}): Promise<ApiSuccess<T>> {
+  const metode = init.method ?? "GET";
+  // Perubahan lama yang masih menunggu harus sampai lebih dulu, supaya tidak menimpa perubahan yang baru ini.
+  if (metode !== "GET" && bacaKeadaan().antrean.length) await sambungkan();
+  try {
+    const r = await terautentikasi<T>(path, init).catch(async (e) => {
+      // Satu bacaan yang gagal sesaat belum berarti luring; coba sekali lagi sebelum memakai salinan.
+      if (metode !== "GET" || !(e instanceof ApiError) || e.code !== "NETWORK" || !navigator.onLine || bacaKeadaan().status === "luring") throw e;
+      await new Promise((lanjut) => setTimeout(lanjut, 600));
+      return terautentikasi<T>(path, init);
+    });
+    if (metode === "GET") void simpanSalinan(path, r.data, r.meta);
+    tandaiTersambung();
+    return r;
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.code !== "NETWORK") throw e;
+    tandaiLuring();
+    const lokal =
+      metode === "GET"
+        ? await layaniBaca(path)
+        : init.body instanceof FormData
+          ? undefined
+          : await layaniTulis(path, metode, init.body ? JSON.parse(String(init.body)) : undefined);
+    if (!lokal) throw e;
+    return { success: true, ...lokal } as ApiSuccess<T>;
+  }
+}
+
+pasangJembatan({
+  tersambung: async () => {
+    if (!tokenStore.ada()) return false;
+    try {
+      const r = await fetch(`${API_URL}/health`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+      return r.ok;
+    } catch {
+      return false;
+    }
+  },
+  kirim: async (jalur, metode, isi) => (await terautentikasi(jalur, { method: metode, body: isi === undefined ? undefined : JSON.stringify(isi) })).data,
+  baca: async (jalur) => (await terautentikasi(jalur)).data,
+  paket: async (etag) => {
+    const res = await fetch(`${API_URL}/beasiswa/sinkron`, {
+      headers: { Authorization: `Bearer ${tokenStore.akses() ?? ""}`, ...(etag ? { "If-None-Match": etag } : {}) },
+      cache: "no-store",
+    });
+    if (!res.ok) return { data: null, etag };
+    const b = (await res.json()) as ApiSuccess<BeasiswaDetail[]>;
+    return { data: b.data, etag: res.headers.get("etag") };
+  },
+});
+
 export const kirim = <T>(path: string, method: string, body?: unknown) =>
   api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 /** Mengambil berkas biner (mis. dokumen asli) dengan token; menyegarkan token satu kali bila perlu. */
-export async function unduhBerkas(path: string): Promise<Blob> {
+export async function unduhBerkas(path: string, pesanGagal = "Berkas asli tidak tersimpan di server."): Promise<Blob> {
   const ambil = () => fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${tokenStore.akses() ?? ""}` } });
   let res: Response;
   try {
@@ -91,7 +155,7 @@ export async function unduhBerkas(path: string): Promise<Blob> {
   } catch {
     throw new ApiError("NETWORK", "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0);
   }
-  if (!res.ok) throw new ApiError("NOT_FOUND", "Berkas asli tidak tersimpan di server.", res.status);
+  if (!res.ok) throw new ApiError("NOT_FOUND", pesanGagal, res.status);
   return res.blob();
 }
 

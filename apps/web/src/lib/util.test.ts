@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { labelSisa, sisaHari, tanggalIndo } from "./format";
 import { galatProfil, isianDariPengguna, kelengkapanProfil, muatanProfil } from "./profil";
-import { muatanPerbaikan } from "./validasi";
+import { isianSyarat, muatanPerbaikan } from "./validasi";
 import type { Pengguna } from "./types";
 
 const pengguna: Pengguna = { id: "1", email: "a@b.id", peran: "mahasiswa", nama: "Uji Coba", preferensi_notifikasi: {} };
@@ -66,8 +66,26 @@ describe("validasi admin", () => {
     expect(m.berkas_wajib).toEqual(["KTP", "CV"]);
     expect(m.penyelenggara).toBeNull();
   });
-  it("menolak JSON nilai batas yang rusak", () => {
-    expect(() => muatanPerbaikan({ ...dasar, persyaratan: [{ jenis: "ipk_minimum", nilai: "tiga", dapat_dikejar: false }] })).toThrow(/JSON/);
+  const syarat = (jenis: string, nilai: string) => muatanPerbaikan({ ...dasar, persyaratan: [{ jenis, nilai, dapat_dikejar: false }] }).persyaratan[0].nilai_batas;
+  it("mengubah isian syarat menjadi bentuk yang dibaca mesin rekomendasi", () => {
+    expect(syarat("ipk_minimum", "3,25")).toEqual({ nilai: 3.25 });
+    expect(syarat("jenjang", "s1, S2")).toEqual({ nilai: ["S1", "S2"] });
+    expect(syarat("domisili", "Malang")).toEqual({ nilai: ["Malang"] });
+    expect(syarat("sertifikat_bahasa", "ielts 6.5")).toEqual({ jenis: "ielts", nilai: 6.5 });
+    expect(syarat("lainnya", "Aktif organisasi")).toEqual({ teks: "Aktif organisasi" });
+  });
+  it("menolak isian syarat yang salah dengan pesan yang bisa ditindaklanjuti", () => {
+    expect(() => syarat("ipk_minimum", "tiga")).toThrow(/angka/);
+    expect(() => syarat("ipk_minimum", "5")).toThrow(/sampai 4/);
+    expect(() => syarat("semester_minimum", "2.5")).toThrow(/bulat/);
+    expect(() => syarat("jenjang", "S9")).toThrow(/Jenjang hanya boleh/);
+    expect(() => syarat("domisili", " ")).toThrow(/hapus barisnya/);
+  });
+  it("syarat dari server yang tidak disentuh dikirim kembali apa adanya", () => {
+    const batas = { nilai: ["Canada", "Israel, Gaza"], catatan: "asli" };
+    const isi = isianSyarat({ jenis: "kewarganegaraan", nilai_batas: batas, dapat_dikejar: true });
+    expect(muatanPerbaikan({ ...dasar, persyaratan: [isi] }).persyaratan[0]).toEqual({ jenis: "kewarganegaraan", nilai_batas: batas, dapat_dikejar: true });
+    expect(isianSyarat({ jenis: "sertifikat_bahasa", nilai_batas: { jenis: "toefl", nilai: 500 }, dapat_dikejar: true }).nilai).toBe("toefl 500");
   });
   it("mewajibkan nama", () => {
     expect(() => muatanPerbaikan({ ...dasar, nama: " " })).toThrow(/Nama/);

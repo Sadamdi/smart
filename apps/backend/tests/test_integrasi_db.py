@@ -9,7 +9,7 @@ from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, text, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -189,3 +189,40 @@ def test_buat_pengingat_menghitung_baris_baru_saja(sesi):
     akt.catat_interaksi(sesi, p, b.id, "simpan", None, hari)
     assert akt.buat_pengingat(sesi, p, hari) == 1
     assert akt.buat_pengingat(sesi, p, hari) == 0
+
+
+def test_pengingat_email_mengikuti_sakelar_dan_tidak_ganda(sesi, monkeypatch):
+    from app.core.config import Settings
+    from app.models import Pengguna
+    from app.services import aktivitas as akt
+    from app.services import surel
+
+    hari, uji = date.today(), Settings(_env_file=None, surel_kunci="kunci-uji")
+    sesi.execute(update(Pengguna).values(preferensi_notifikasi={"email": False, "push": True}))
+    nyala, mati = (
+        Pengguna(
+            email=f"uji-{uuid.uuid4().hex[:8]}@uji.invalid",
+            kata_sandi="!bukan-hash!",
+            nama="Uji",
+            preferensi_notifikasi={"email": e, "push": True},
+        )
+        for e in (True, False)
+    )
+    sm = Sumber(nama="uji", url=f"https://uji.invalid/{uuid.uuid4().hex}", jenis="input_manual")
+    sesi.add_all([nyala, mati, sm])
+    sesi.flush()
+    isian = {"sumber_id": sm.id, "tautan_resmi": "https://uji.invalid/b", "status": "terbit", "sidik_isi": "x"}
+    b = Beasiswa(nama="Beasiswa Uji Email", tenggat=hari + timedelta(days=3), **isian)
+    sesi.add(b)
+    sesi.flush()
+    for p in (nyala, mati):
+        akt.catat_interaksi(sesi, p, b.id, "simpan", None, hari)
+    sesi.commit()
+
+    surat, hasil = [], [False, True]
+    monkeypatch.setattr(surel, "kirim", lambda s, ke, judul, isi, **k: surat.append((ke, judul, isi[1])) or hasil.pop(0))
+    assert akt.kirim_pengingat_surel(sesi, uji, hari) == 0  # Gmail menolak: dicoba lagi pada putaran berikutnya
+    assert akt.kirim_pengingat_surel(sesi, uji, hari) == 1
+    assert akt.kirim_pengingat_surel(sesi, uji, hari) == 0
+    assert surat[1] == (nyala.email, "Tenggat dekat: Beasiswa Uji Email", surat[0][2]) and "3 hari lagi" in surat[1][2]
+    assert akt.kirim_pengingat_surel(sesi, Settings(_env_file=None, surel_kunci=""), hari) == 0

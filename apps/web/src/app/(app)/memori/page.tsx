@@ -1,6 +1,7 @@
 "use client";
 import { Award, Briefcase, Copy, Download, FileText, Heart, Info, Plus, StickyNote, Trash2, Trophy, User, Users, Wrench } from "lucide-react";
 import { useState } from "react";
+import { LembarYakin } from "@/components/LembarYakin";
 import { GalatState, MemuatState } from "@/components/state";
 import { JudulHalaman, Kartu, Masukan, Pilihan, Tombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
@@ -85,6 +86,7 @@ export default function MemoriAI() {
   const utama = stat.data?.memori_aktif ?? true;
   const [saring, setSaring] = useState<string | null>(null);
   const [dokumen, setDokumen] = useState(false);
+  const [yakin, setYakin] = useState(false);
   const semua = daftar.data ?? [];
   const jenisAda = [...new Set(semua.map((b) => b.jenis))];
   const dipilih = saring && jenisAda.includes(saring) ? saring : null;
@@ -104,7 +106,7 @@ export default function MemoriAI() {
         deskripsi="Hal yang dipelajari asisten dari dokumen dan percakapan Anda. Disimpan terenkripsi di server dan hanya Anda yang dapat melihatnya."
         aksi={
           (daftar.data?.length ?? 0) > 0 ? (
-            <Tombol varian="hantu" onClick={() => confirm("Hapus seluruh memori?") && hapusSemua.mutate()}>
+            <Tombol varian="hantu" onClick={() => setYakin(true)}>
               <Trash2 className="h-4 w-4" aria-hidden /> Hapus semua
             </Tombol>
           ) : undefined
@@ -198,6 +200,17 @@ export default function MemoriAI() {
       )}
       </div>
       </div>
+      {yakin && (
+        <LembarYakin
+          y={{
+            judul: "Hapus semua memori",
+            pesan: `${semua.length} butir memori akan dihapus dan tidak dapat dikembalikan. Untuk berhenti memakainya tanpa menghapus, matikan saklar Pakai memori.`,
+            aksi: "Hapus semua",
+            jalankan: () => hapusSemua.mutateAsync(),
+          }}
+          tutup={() => setYakin(false)}
+        />
+      )}
     </div>
   );
 }

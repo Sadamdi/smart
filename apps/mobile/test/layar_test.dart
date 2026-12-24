@@ -7,6 +7,7 @@ import 'package:smart_mobile/core/widgets/cincin_skor.dart';
 import 'package:smart_mobile/core/widgets/kartu_beasiswa.dart';
 import 'package:smart_mobile/features/beasiswa/domain/beasiswa.dart';
 import 'package:smart_mobile/features/rekomendasi/domain/rekomendasi.dart';
+import 'package:smart_mobile/features/rekomendasi/presentation/panduan_kartu.dart';
 
 import 'helpers.dart';
 
@@ -31,6 +32,7 @@ Map<String, Penangan> _rutePokok({
   'GET /rekomendasi': (o) => Balasan.ok([]),
   'POST /rekomendasi/hitung-ulang': (o) => Balasan.ok([]),
   'GET /beasiswa': (o) => Balasan.ok([]),
+  'GET /beasiswa/negara': (o) => Balasan.ok([]),
   ...tambahan,
 };
 
@@ -40,11 +42,22 @@ Future<void> _bukaUbahProfil(WidgetTester t) async {
     300,
     scrollable: find.byType(Scrollable).first,
   );
+  // Digulir sampai tengah: di tepi bawah tombolnya tertutup menu.
+  await Scrollable.ensureVisible(
+    t.element(find.text('Ubah profil')),
+    alignment: 0.5,
+  );
+  await t.pumpAndSettle();
   await t.tap(find.text('Ubah profil'));
   await t.pumpAndSettle();
 }
 
-Future<void> _pasang(WidgetTester t, ServerPalsu s, {bool masuk = true}) async {
+Future<void> _pasang(
+  WidgetTester t,
+  ServerPalsu s, {
+  bool masuk = true,
+  bool panduan = false,
+}) async {
   t.view.physicalSize = const Size(390 * 2, 1400 * 2);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -52,7 +65,7 @@ Future<void> _pasang(WidgetTester t, ServerPalsu s, {bool masuk = true}) async {
   t.platformDispatcher.accessibilityFeaturesTestValue =
       const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
-  await t.pumpWidget(aplikasi(s, sudahMasuk: masuk));
+  await t.pumpWidget(aplikasi(s, sudahMasuk: masuk, panduan: panduan));
   await t.pumpAndSettle();
 }
 
@@ -515,6 +528,130 @@ void main() {
     });
   });
 
+  group('Tumpukan kartu', () {
+    Map<String, Penangan> rute(List<String> nama) => _rutePokok(
+      tambahan: {
+        'GET /rekomendasi': (o) => Balasan.ok([
+          for (final (i, n) in nama.indexed)
+            {
+              'beasiswa': beasiswaJson('k$i', n, tenggat: _hariKe(12)),
+              'kategori': 'memenuhi',
+              'alasan': ['Jenjang S1 sesuai'],
+              'catatan_kekurangan': <String>[],
+              'tenggat': _hariKe(12),
+            },
+        ]),
+        for (var i = 0; i < nama.length; i++) ...{
+          'POST /beasiswa/k$i/interaksi': (o) => Balasan.ok(null),
+          'DELETE /beasiswa/k$i/interaksi/simpan': (o) => Balasan.ok(null),
+          'DELETE /beasiswa/k$i/interaksi/lewati': (o) => Balasan.ok(null),
+        },
+      },
+    );
+
+    testWidgets(
+      'kartu berikutnya terlihat di belakang dan simpan dapat diurungkan',
+      (t) async {
+        final s = ServerPalsu(rute(['Satu', 'Dua', 'Tiga', 'Empat']));
+        await _pasang(t, s);
+        await _tab(t, 'Rekomendasi');
+        expect(find.text('Satu'), findsOneWidget);
+        expect(find.text('Dua'), findsOneWidget);
+        expect(find.text('Empat'), findsNothing);
+        expect(find.textContaining('1 dari 4'), findsOneWidget);
+
+        await t.ensureVisible(find.text('Simpan'));
+        await t.tap(find.text('Simpan'));
+        await t.pumpAndSettle();
+        expect(
+          (s.terakhir('POST /beasiswa/k0/interaksi').data as Map)['aksi'],
+          'simpan',
+        );
+        expect(find.textContaining('2 dari 4'), findsOneWidget);
+
+        await t.tap(find.text('Urungkan'));
+        await t.pumpAndSettle();
+        expect(s.hitung('DELETE /beasiswa/k0/interaksi/simpan'), 1);
+        expect(find.textContaining('1 dari 4'), findsOneWidget);
+      },
+    );
+
+    testWidgets('pemberitahuan urungkan hilang sendiri dan saat pindah tab', (
+      t,
+    ) async {
+      final s = ServerPalsu(rute(['Satu', 'Dua', 'Tiga', 'Empat']));
+      await _pasang(t, s);
+      await _tab(t, 'Rekomendasi');
+      await t.ensureVisible(find.text('Simpan'));
+      await t.tap(find.text('Simpan'));
+      await t.pumpAndSettle();
+      expect(find.text('Urungkan'), findsOneWidget);
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      expect(find.text('Urungkan'), findsNothing);
+
+      await t.tap(find.text('Simpan'));
+      await t.pumpAndSettle();
+      expect(find.text('Urungkan'), findsOneWidget);
+      await _tab(t, 'Jelajah');
+      expect(find.text('Urungkan'), findsNothing);
+    });
+
+    testWidgets('menggeser ke kiri melewati kartu', (t) async {
+      final s = ServerPalsu(rute(['Satu', 'Dua']));
+      await _pasang(t, s);
+      await _tab(t, 'Rekomendasi');
+      await t.drag(find.text('Satu'), const Offset(-300, 0));
+      await t.pumpAndSettle();
+      expect(
+        (s.terakhir('POST /beasiswa/k0/interaksi').data as Map)['aksi'],
+        'lewati',
+      );
+    });
+
+    testWidgets('panduan hanya muncul sekali', (t) async {
+      final s = ServerPalsu(rute(['Satu', 'Dua']));
+      await _pasang(t, s, panduan: true);
+      await _tab(t, 'Rekomendasi');
+      expect(find.byType(PanduanKartu), findsOneWidget);
+      for (final l in ['Lanjut', 'Lanjut', 'Mulai']) {
+        await t.tap(find.text(l));
+        await t.pumpAndSettle();
+      }
+      expect(find.byType(PanduanKartu), findsNothing);
+      await _tab(t, 'Beranda');
+      await _tab(t, 'Rekomendasi');
+      expect(find.byType(PanduanKartu), findsNothing);
+    });
+  });
+
+  group('Jelajah negara', () {
+    testWidgets('semua negara di basis data tampil dan memilihnya menyaring', (
+      t,
+    ) async {
+      final s = ServerPalsu(
+        _rutePokok(
+          tambahan: {
+            'GET /beasiswa/negara': (o) => Balasan.ok([
+              {'negara': 'Indonesia', 'jumlah': 20, 'luar_negeri': false},
+              {'negara': 'Jepang', 'jumlah': 9, 'luar_negeri': true},
+              {'negara': 'Jerman', 'jumlah': 4, 'luar_negeri': true},
+            ]),
+          },
+        ),
+      );
+      await _pasang(t, s);
+      await _tab(t, 'Jelajah');
+      await t.tap(find.text('Luar negeri'));
+      await t.pumpAndSettle();
+      expect(find.text('Jerman'), findsOneWidget);
+      expect(find.text('Indonesia'), findsNothing);
+      await t.tap(find.text('Jepang'));
+      await t.pumpAndSettle();
+      expect(s.terakhir('GET /beasiswa').queryParameters['negara'], 'Jepang');
+    });
+  });
+
   group('Kalender dan checklist', () {
     testWidgets('mencentang berkas mengirim PUT dan memuat ulang', (t) async {
       var selesai = false;
@@ -669,6 +806,59 @@ void main() {
       await t.pumpAndSettle();
       expect(s.hitung('DELETE /me/dokumen/d1'), 1);
     });
+
+    testWidgets('gagal terbaca: alasan, baca ulang, lalu isi manual', (
+      t,
+    ) async {
+      Map<String, dynamic> dok(String status, Map<String, dynamic>? hasil) => {
+        'id': 'd3',
+        'jenis': 'transkrip',
+        'nama_berkas': 'Transkrip.pdf',
+        'status_baca': status,
+        'ada_berkas': true,
+        'hasil_baca': hasil,
+      };
+      var isi = dok('gagal', {'alasan_gagal': 'Berkas dikunci kata sandi.'});
+      final s = ServerPalsu(
+        _rutePokok(
+          tambahan: {
+            'GET /me/dokumen': (o) => Balasan.ok([isi]),
+            'POST /me/dokumen/d3/baca-ulang': (o) => Balasan.ok(isi),
+            'PUT /me/dokumen/d3/hasil-baca': (o) {
+              isi = dok('selesai', {'ipk': 3.75, 'kampus': 'Kampus Uji'});
+              return Balasan.ok(isi);
+            },
+          },
+        ),
+      );
+      await buka(t, s);
+      expect(find.text('Berkas dikunci kata sandi.'), findsOneWidget);
+      expect(find.text('Terapkan ke profil'), findsNothing);
+
+      await t.ensureVisible(find.text('Baca ulang'));
+      await t.tap(find.text('Baca ulang'));
+      await t.pumpAndSettle();
+      expect(s.hitung('POST /me/dokumen/d3/baca-ulang'), 1);
+
+      await t.ensureVisible(find.text('Isi manual'));
+      await t.tap(find.text('Isi manual'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('koreksi-ipk')), 'tiga');
+      await t.ensureVisible(find.text('Simpan'));
+      await t.tap(find.text('Simpan'));
+      await t.pumpAndSettle();
+      expect(find.text('Isi dengan angka, contoh 3,75.'), findsOneWidget);
+      await t.enterText(find.byKey(const Key('koreksi-ipk')), '3,75');
+      await t.enterText(find.byKey(const Key('koreksi-kampus')), 'Kampus Uji');
+      await t.ensureVisible(find.text('Simpan'));
+      await t.tap(find.text('Simpan'));
+      await t.pumpAndSettle();
+      expect(s.terakhir('PUT /me/dokumen/d3/hasil-baca').data, {
+        'hasil_baca': {'kampus': 'Kampus Uji', 'ipk': 3.75},
+      });
+      expect(find.text('Kampus Uji, IPK 3.75'), findsOneWidget);
+      expect(find.text('Terapkan ke profil'), findsOneWidget);
+    });
   });
 
   group('Profil dan notifikasi', () {
@@ -683,6 +873,11 @@ void main() {
       );
       await _pasang(t, s);
       await _tab(t, 'Profil');
+      await t.scrollUntilVisible(
+        find.text('Universitas Contoh'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Universitas Contoh'), findsOneWidget);
       await _bukaUbahProfil(t);
       await t.enterText(
@@ -815,6 +1010,66 @@ void main() {
       await t.pumpAndSettle();
       expect(s.hitung('PUT /notifikasi/baca-semua'), 1);
       expect(find.text('Tandai semua dibaca'), findsNothing);
+    });
+  });
+
+  group('Asisten', () {
+    Map<String, Penangan> rute(List<Map<String, dynamic>> sesi) => _rutePokok(
+      tambahan: {
+        'GET /chat/status': (o) => Balasan.ok({'tersedia': true}),
+        'GET /chat/sesi': (o) => Balasan.ok(sesi),
+        'GET /chat/riwayat': (o) => Balasan.ok([
+          {
+            'id': 'c1',
+            'sesi_id': 's1',
+            'pesan': 'Cari beasiswa Jepang',
+            'jawaban': 'Ini daftarnya',
+            'waktu': '2026-12-22T10:00:00Z',
+            'rujukan': <Object>[],
+          },
+        ]),
+      },
+    );
+
+    testWidgets('mulai kosong walau ada riwayat, lalu dapat dilanjutkan', (
+      t,
+    ) async {
+      final s = ServerPalsu(
+        rute([
+          {
+            'id': 's1',
+            'judul': 'Beasiswa Jepang',
+            'diubah_pada': '2026-12-22T10:00:00Z',
+            'jumlah': 1,
+          },
+        ]),
+      );
+      await _pasang(t, s);
+      await _tab(t, 'Asisten');
+      expect(find.text('Mulai bertanya'), findsOneWidget);
+      expect(find.text('Lihat riwayat'), findsOneWidget);
+      expect(find.text('Ini daftarnya'), findsNothing);
+      expect(s.hitung('GET /chat/riwayat'), 0);
+
+      await t.tap(find.text('Mulai bertanya'));
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
+        isTrue,
+      );
+
+      await t.tap(find.text('Lanjutkan: Beasiswa Jepang'));
+      await t.pumpAndSettle();
+      expect(find.text('Cari beasiswa Jepang'), findsOneWidget);
+      expect(find.text('Mulai bertanya'), findsNothing);
+    });
+
+    testWidgets('tanpa riwayat tidak menawarkan melanjutkan', (t) async {
+      await _pasang(t, ServerPalsu(rute([])));
+      await _tab(t, 'Asisten');
+      expect(find.text('Mulai bertanya'), findsOneWidget);
+      expect(find.textContaining('Lanjutkan:'), findsNothing);
+      expect(find.text('Lihat riwayat'), findsNothing);
     });
   });
 }

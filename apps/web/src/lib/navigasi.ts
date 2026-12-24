@@ -11,6 +11,7 @@ import {
   Home,
   IdCard,
   Inbox,
+  KeyRound,
   MessageCircle,
   Sparkles,
   Upload,
@@ -85,14 +86,21 @@ export const GRUP_ADMIN: GrupMenu[] = [
     butir: [
       { href: "/admin", label: "Dashboard Admin", ikon: ChartNoAxesColumn },
       { href: "/admin/antrean", label: "Antrean Validasi", ikon: ClipboardList },
-      { href: "/admin/pengajuan", label: "Pengajuan Peran", ikon: UserCheck },
       { href: "/admin/sumber", label: "Kelola Sumber", ikon: Database },
       { href: "/admin/laporan", label: "Laporan Sistem", ikon: Inbox },
     ],
   },
+  {
+    judul: "Akun dan instansi",
+    butir: [
+      { href: "/admin/pengajuan", label: "Pengajuan Peran", ikon: UserCheck },
+      { href: "/admin/instansi", label: "Instansi", ikon: Building2 },
+      { href: "/admin/akun", label: "Lupa Kata Sandi", ikon: KeyRound },
+    ],
+  },
 ];
 
-/** Menu admin instansi: hanya data dosen instansinya sendiri. */
+/** Menu admin instansi: data dosen instansinya sendiri, ditambah informasi beasiswa untuk diteruskan ke dosen. */
 export const GRUP_INSTANSI: GrupMenu[] = [
   {
     judul: "Instansi",
@@ -100,6 +108,13 @@ export const GRUP_INSTANSI: GrupMenu[] = [
       { href: "/instansi", label: "Ringkasan Instansi", ikon: Building2 },
       { href: "/instansi/dosen", label: "Data Dosen", ikon: Users },
       { href: "/instansi/unggah", label: "Unggah Massal", ikon: Upload },
+    ],
+  },
+  {
+    judul: "Beasiswa",
+    butir: [
+      { href: "/jelajah", label: "Jelajah", ikon: GraduationCap },
+      { href: "/chat", label: "Asisten", ikon: MessageCircle },
     ],
   },
 ];
@@ -122,8 +137,8 @@ export const NAMA_MODE: Record<Mode, string> = {
   admin: "Panel Admin",
 };
 export const PROFIL: Record<Mode, string> = { mahasiswa: "/profil", dosen: "/dosen/profil", instansi: "/pengaturan", admin: "/admin" };
-/** Mode panel tidak menampilkan pencarian beasiswa dan notifikasi mahasiswa. */
-export const MODE_PANEL: ReadonlySet<Mode> = new Set(["admin", "instansi"]);
+/** Panel admin sistem tidak menampilkan pencarian beasiswa dan notifikasi. */
+export const MODE_PANEL: ReadonlySet<Mode> = new Set(["admin"]);
 
 /** Halaman pengajuan admin instansi terbuka untuk semua akun yang sudah masuk. */
 export const JALUR_AJUKAN = "/instansi/ajukan";

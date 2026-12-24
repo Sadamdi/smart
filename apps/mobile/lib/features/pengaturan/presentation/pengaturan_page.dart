@@ -63,7 +63,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                             horizontal: 16,
                           ),
                           title: Text(
-                            'Pengingat lewat surel',
+                            'Pengingat lewat email',
                             style: _judulBaris(t),
                           ),
                           value: p.notifEmail,
@@ -77,7 +77,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                             horizontal: 16,
                           ),
                           title: Text(
-                            'Pengingat push di ponsel',
+                            'Notifikasi di aplikasi',
                             style: _judulBaris(t),
                           ),
                           value: p.notifPush,
@@ -85,6 +85,26 @@ class _PengaturanPageState extends State<PengaturanPage> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                _Grup(
+                  judul: 'Akun',
+                  anak: _Kartu(
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                      ),
+                      leading: const UbinIkon(Icons.lock_outline_rounded),
+                      title: Text('Email dan kata sandi', style: _judulBaris(t)),
+                      subtitle: Text(
+                        p.email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall?.copyWith(fontSize: 11),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/pengaturan/keamanan'),
+                    ),
                   ),
                 ),
                 if (p.admin)
