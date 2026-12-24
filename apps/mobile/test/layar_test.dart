@@ -856,7 +856,7 @@ void main() {
       expect(s.terakhir('PUT /me/dokumen/d3/hasil-baca').data, {
         'hasil_baca': {'kampus': 'Kampus Uji', 'ipk': 3.75},
       });
-      expect(find.text('Kampus Uji, 3.75'), findsOneWidget);
+      expect(find.text('Kampus Uji, IPK 3.75'), findsOneWidget);
       expect(find.text('Terapkan ke profil'), findsOneWidget);
     });
   });
