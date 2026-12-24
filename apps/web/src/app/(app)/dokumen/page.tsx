@@ -7,10 +7,54 @@ import { KosongState, Tampil, pesanGalat } from "@/components/state";
 import { ChipFilter, JudulBagian, JudulHalaman, Kartu, Lencana, Metrik, Tombol } from "@/components/ui";
 import { api, kirim, unduhBerkas } from "@/lib/api";
 import { ringkasHasil } from "@/lib/hasilBaca";
-import { kunci, useAksi, useDokumen, useSaya } from "@/lib/hooks";
+import { kunci, useAksi, useDokumen, usePenyimpanan, useSaya } from "@/lib/hooks";
 import { tanggalIndo } from "@/lib/format";
 import { pesanTerapkan } from "@/lib/profil";
 import type { Dokumen } from "@/lib/types";
+
+const ukuran = (b: number) => (b < 1024 * 1024 ? `${Math.round(b / 1024)} KB` : `${(b / 1024 / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`);
+
+/** Pemakaian ruang, supaya batasnya terlihat sebelum unggahan ditolak. Yang dibersihkan hanya lampiran chat dan memori tak terpakai. */
+function RuangDokumen() {
+  const r = usePenyimpanan().data;
+  const [info, setInfo] = useState<string | null>(null);
+  const bersihkan = useAksi(() => kirim<{ dokumen_dihapus: number; memori_dihapus: number }>("/me/dokumen/penyimpanan/bersihkan", "POST"), kunci.dokumen, ["memori"]);
+  if (!r) return null;
+  return (
+    <Kartu>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <p className="text-sm font-semibold text-navy">
+            Ruang terpakai {ukuran(r.terpakai_byte)} dari {ukuran(r.maks_byte)}
+          </p>
+          <div role="progressbar" aria-label="Ruang dokumen terpakai" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(r.persen, 100)} className="mt-2 h-2 overflow-hidden rounded-full bg-c3">
+            <div className={`h-full rounded-full ${r.persen >= 80 ? "bg-danger-fill" : "bg-fill"}`} style={{ width: `${Math.min(r.persen, 100)}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            {r.dokumen_profil} dokumen profil dan {r.dokumen_chat} lampiran chat. Dokumen profil tidak pernah dihapus otomatis.
+          </p>
+        </div>
+        <Tombol
+          varian="sekunder"
+          disabled={bersihkan.isPending}
+          onClick={() =>
+            bersihkan.mutate(undefined, {
+              onSuccess: ({ data: h }) => setInfo(h.dokumen_dihapus || h.memori_dihapus ? `Dibersihkan: ${h.dokumen_dihapus} lampiran chat dan ${h.memori_dihapus} butir memori.` : "Tidak ada yang perlu dibersihkan."),
+              onError: (e) => setInfo(pesanGalat(e).pesan),
+            })
+          }
+        >
+          Bersihkan
+        </Tombol>
+      </div>
+      {info && (
+        <p role="status" className="mt-3 text-sm text-ink">
+          {info}
+        </p>
+      )}
+    </Kartu>
+  );
+}
 
 type HasilTerapkan = { kolom_terisi: string[]; catatan?: string | null };
 
@@ -187,6 +231,7 @@ export default function DokumenSaya() {
         <Metrik label="Terbaca" nilai={kueri.data ? d.filter((x) => x.status_baca === "selesai").length : "-"} nada="utama" memuat={kueri.isPending} />
         <Metrik label="Isi manual" nilai={kueri.data ? d.filter((x) => x.status_baca === "gagal").length : "-"} memuat={kueri.isPending} />
       </div>
+      <RuangDokumen />
       <section>
         <JudulBagian>Berkas tersimpan</JudulBagian>
         {d.length > 0 && (

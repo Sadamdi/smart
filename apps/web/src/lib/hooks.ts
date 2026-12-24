@@ -85,6 +85,9 @@ export const useKalender = (dari?: string, sampai?: string) =>
     },
   });
 export const useDokumen = () => useQuery({ queryKey: kunci.dokumen, queryFn: () => ambil<Dokumen[]>("/me/dokumen") });
+/** Kuncinya di bawah "dokumen", jadi ikut segar setiap ada unggahan atau penghapusan. */
+export const usePenyimpanan = () =>
+  useQuery({ queryKey: [...kunci.dokumen, "penyimpanan"], queryFn: () => ambil<{ terpakai_byte: number; maks_byte: number; persen: number; dokumen_profil: number; dokumen_chat: number }>("/me/dokumen/penyimpanan") });
 export const useNotifikasi = () => useQuery({ queryKey: kunci.notif, queryFn: () => ambil<Notifikasi[]>("/notifikasi") });
 export const useDetail = (id: string) =>
   useQuery({ queryKey: ["beasiswa", id], queryFn: () => ambil<BeasiswaDetail>(`/beasiswa/${id}`) });

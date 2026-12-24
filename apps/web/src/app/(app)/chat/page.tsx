@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GelembungChat } from "@/components/GelembungChat";
 import { Lembar } from "@/components/Lembar";
+import { LembarYakin, type Yakin } from "@/components/LembarYakin";
 import { PratinjauLampiran } from "@/components/PratinjauLampiran";
 import { SumberJawaban } from "@/components/SumberJawaban";
 import { TeksMarkdown } from "@/components/TeksMarkdown";
@@ -67,6 +68,7 @@ export default function Asisten() {
     return kirim("/chat/riwayat", "DELETE");
   }, segar);
   const pulihkan = useAksi((butir: unknown[]) => kirim<{ dipulihkan: number }>("/chat/impor", "POST", { butir }), segar);
+  const [yakin, setYakin] = useState<Yakin | null>(null);
   const hapusSatu = useAksi((id: string) => kirim(`/chat/riwayat/${id}`, "DELETE"), segar);
 
   async function lampirkan(f: File | undefined) {
@@ -125,18 +127,35 @@ export default function Asisten() {
     setLampiran([]);
   }
 
-  async function gantiNama(s: SesiChat) {
-    const baru = window.prompt("Nama percakapan", s.judul)?.trim();
-    if (!baru) return;
-    await kirim(`/chat/sesi/${s.id}`, "PATCH", { judul: baru });
-    void qc.invalidateQueries({ queryKey: ["chat", "sesi"] });
+  /** Laci riwayat ditutup dulu supaya hanya ada satu lembar di layar. */
+  function tanya(y: Yakin) {
+    setLaci(false);
+    setYakin(y);
   }
 
-  async function hapusSesi(s: SesiChat) {
-    if (menunggu || !window.confirm(`Hapus percakapan "${s.judul}" beserta isinya?`)) return;
-    await kirim(`/chat/sesi/${s.id}`, "DELETE");
-    if (s.id === sesiId) setPilihan(null);
-    void qc.invalidateQueries({ queryKey: ["chat"] });
+  const gantiNama = (s: SesiChat) =>
+    tanya({
+      judul: "Ganti nama percakapan",
+      aksi: "Simpan nama",
+      isian: { label: "Nama percakapan", nilai: s.judul, maks: 120 },
+      jalankan: async (judul) => {
+        await kirim(`/chat/sesi/${s.id}`, "PATCH", { judul });
+        void qc.invalidateQueries({ queryKey: ["chat", "sesi"] });
+      },
+    });
+
+  function hapusSesi(s: SesiChat) {
+    if (menunggu) return;
+    tanya({
+      judul: "Hapus percakapan",
+      pesan: `Percakapan "${s.judul}" beserta isinya akan dihapus dan tidak dapat dikembalikan.`,
+      aksi: "Hapus percakapan",
+      jalankan: async () => {
+        await kirim(`/chat/sesi/${s.id}`, "DELETE");
+        if (s.id === sesiId) setPilihan(null);
+        void qc.invalidateQueries({ queryKey: ["chat"] });
+      },
+    });
   }
 
   useEffect(() => {
@@ -221,7 +240,12 @@ export default function Asisten() {
               <Upload className="h-4 w-4" aria-hidden /> Pulihkan
             </Tombol>
             {daftarSesi.length > 0 && (
-              <Tombol varian="hantu" onClick={() => hapus.mutate()} disabled={hapus.isPending}>
+              <Tombol varian="hantu" onClick={() => tanya({
+                judul: "Hapus semua percakapan",
+                pesan: `${daftarSesi.length} percakapan beserta isinya akan dihapus dan tidak dapat dikembalikan. Tekan Cadangkan lebih dulu bila masih ingin menyimpannya.`,
+                aksi: "Hapus semua",
+                jalankan: () => hapus.mutateAsync(),
+              })}>
                 <Trash2 className="h-4 w-4" aria-hidden /> Hapus riwayat
               </Tombol>
             )}
@@ -239,10 +263,10 @@ export default function Asisten() {
               <button type="button" onClick={() => pilihSesi(s.id)} aria-current={s.id === sesiId ? "true" : undefined} className="min-h-11 min-w-0 flex-1 truncate px-3 py-2 text-left text-sm font-medium text-navy">
                 {s.judul}
               </button>
-              <button type="button" aria-label={`Ganti nama ${s.judul}`} onClick={() => void gantiNama(s)} className="flex h-11 w-9 shrink-0 items-center justify-center text-muted hover:text-ink">
+              <button type="button" aria-label={`Ganti nama ${s.judul}`} onClick={() => gantiNama(s)} className="flex h-11 w-9 shrink-0 items-center justify-center text-muted hover:text-ink">
                 <Pencil className="h-4 w-4" aria-hidden />
               </button>
-              <button type="button" aria-label={`Hapus ${s.judul}`} onClick={() => void hapusSesi(s)} className="flex h-11 w-9 shrink-0 items-center justify-center text-muted hover:text-danger">
+              <button type="button" aria-label={`Hapus ${s.judul}`} onClick={() => hapusSesi(s)} className="flex h-11 w-9 shrink-0 items-center justify-center text-muted hover:text-danger">
                 <Trash2 className="h-4 w-4" aria-hidden />
               </button>
             </li>
@@ -412,8 +436,13 @@ export default function Asisten() {
                 )}
                 {pisahLampiran(c.pesan).teks}
               </GelembungChat>
-              <button type="button" aria-label="Hapus percakapan ini" onClick={() => hapusSatu.mutate(c.id)} className="ml-auto block text-xs text-muted underline">
-                Hapus
+              <button type="button" aria-label="Hapus pertanyaan ini beserta jawabannya" onClick={() => tanya({
+                judul: "Hapus pertanyaan ini",
+                pesan: "Pertanyaan dan jawabannya akan dihapus dari percakapan.",
+                aksi: "Hapus",
+                jalankan: () => hapusSatu.mutateAsync(c.id),
+              })} className="ml-auto flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-c2 hover:text-danger">
+                <Trash2 className="h-4 w-4" aria-hidden />
               </button>
               {c.jawaban && (
                 <GelembungChat dari="asisten">
@@ -506,6 +535,7 @@ export default function Asisten() {
       </aside>
       </div>
       <p className="mt-3 text-xs text-muted">Nama, surel, telepon, dan nomor identitas disamarkan sebelum dikirim ke layanan AI. Berkas yang bisa dilampirkan: PDF, Word (.docx), teks, dan gambar PNG atau JPG; audio dan video belum didukung. Asisten mencatat sendiri hal penting dari percakapan ke Memori Pintar (atur di menu Memori Pintar). Jawaban asisten bukan jaminan diterima pada beasiswa mana pun.</p>
+      {yakin && <LembarYakin y={yakin} tutup={() => setYakin(null)} />}
     </div>
   );
 }
