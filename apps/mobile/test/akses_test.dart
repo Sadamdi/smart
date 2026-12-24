@@ -186,6 +186,29 @@ void main() {
     });
   }
 
+  testWidgets('hapus akun menunggu HAPUS diketik', (t) async {
+    final s = ServerPalsu({
+      'GET /me': (o) => Balasan.ok(penggunaJson()),
+      'DELETE /me': (o) => Balasan.ok(null),
+    });
+    await t.pumpWidget(aplikasi(s));
+    await t.pumpAndSettle();
+    GoRouter.of(t.element(find.byType(Scaffold).first)).go('/privasi');
+    await t.pumpAndSettle();
+    await _tekan(t, 'Hapus akun dan data');
+    TextButton tombol() =>
+        t.widget(find.widgetWithText(TextButton, 'Hapus akun'));
+    expect(tombol().onPressed, isNull);
+    await t.enterText(find.byKey(const Key('ketik-hapus')), 'hapus');
+    await t.pump();
+    expect(tombol().onPressed, isNull);
+    await t.enterText(find.byKey(const Key('ketik-hapus')), 'HAPUS');
+    await t.pump();
+    await _tekan(t, 'Hapus akun');
+    expect(s.hitung('DELETE /me'), 1);
+    expect(find.text('Halo lagi!'), findsOneWidget);
+  });
+
   testWidgets('ganti kata sandi dan email dari pengaturan', (t) async {
     final s = ServerPalsu({
       'GET /me': (o) => Balasan.ok(penggunaJson()),
