@@ -20,7 +20,7 @@ Membuat pilihan negara tujuan mudah dilihat, menambah beasiswa dari negara yang 
 ## 2. Ringkasan
 
 - Jelajah luar negeri punya bola dunia yang bisa diputar, diperbesar, dan diketuk, di web dan mobile. Hanya negara yang punya beasiswa yang dapat dipilih.
-- Kurasi berisi 50 beasiswa. Yang terbit hanya yang kutipan syarat dan tenggatnya masih ada di laman resmi.
+- Kurasi berisi 73 beasiswa, 23 di antaranya diambil dari antrean pemantauan yang belum pernah diperiksa. Yang terbit hanya yang kutipan syarat dan tenggatnya masih ada di laman resmi.
 - Data tautan lama diperiksa: 91 tautan diperbaiki, 63 beasiswa ditarik karena tidak punya laman yang dapat dipercaya, 5 ditutup, dan 1 nama dibetulkan.
 - Detail beasiswa menulis dengan jujur bila tombolnya hanya menuju situs penyelenggara.
 - Cadangan harian menyertakan berkas unggahan dan diuji buka setiap kali dibuat.
