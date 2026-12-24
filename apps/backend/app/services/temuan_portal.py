@@ -84,7 +84,7 @@ def penyelenggara_dari(nama: str, mentah: str | None) -> str | None:
     calon = re.split(r" \| |;", mentah or "")[0][:150].strip(" .")
     if not calon or urai.tanggal_pada(calon) or re.search(r"accepted|year-round|deadline", calon, re.IGNORECASE):
         m = re.search(r"\bat (?:the )?([A-Z].{4,100})$", nama)
-        calon = m.group(1) if m else ""
+        calon = re.split(r"\s+(?:20\d\d|[–—-])", m.group(1))[0] if m else ""
     return rapikan_penyelenggara(calon) or None
 
 

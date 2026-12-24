@@ -68,6 +68,7 @@ def test_penyelenggara_bukan_tanggal():
     assert f("Merit Scholarships at Contoh College", "Applications accepted year-round") == "Contoh College"
     assert f("Cendekia Fellowship", "Yayasan Contoh | Yayasan Lain") == "Yayasan Contoh"
     assert f("Cendekia Fellowship", None) is None
+    assert f("Cendekia Fellowship at Contoh University 2027/2028", None) == "Contoh University"
     assert (
         temuan_portal.nama_program("Merit Scholarship at Contoh College (Full Tuition)")
         == "Merit Scholarship at Contoh College"
