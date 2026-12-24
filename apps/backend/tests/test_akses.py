@@ -207,4 +207,6 @@ def test_hasil_pengajuan_terkirim(klien, admin, pos):
     p = klien.post(f"{B}/instansi/pengajuan", headers=h, json=isian).json()["data"]
     jawaban = {"setujui": False, "catatan": "Lampirkan surat tugas"}
     klien.post(f"{B}/admin/pengajuan-peran/{p['id']}/putuskan", headers=admin, json=jawaban)
-    assert pos.surat[-1]["ke"] == "staf@contoh.ac.id" and ["Catatan admin", "Lampirkan surat tugas"] in pos.surat[-1]["rincian"]
+    assert (
+        pos.surat[-1]["ke"] == "staf@contoh.ac.id" and ["Catatan admin", "Lampirkan surat tugas"] in pos.surat[-1]["rincian"]
+    )
