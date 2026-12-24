@@ -226,7 +226,7 @@ export default function DetailBeasiswa() {
                   </Kartu>
                 )}
 
-                {!b.rincian?.manfaat?.length && (
+                {!b.rincian?.manfaat?.length && (b.manfaat || !adaRincian(b.rincian)) && (
                   <Kartu>
                     <JudulBagian>Manfaat</JudulBagian>
                     <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{b.manfaat || "Manfaat belum dicantumkan oleh sumber."}</p>
@@ -285,7 +285,7 @@ export default function DetailBeasiswa() {
                       <p className="mt-2 text-xs text-muted">Simpan beasiswa ini untuk mulai mencentang berkas yang sudah siap.</p>
                     </>
                   ) : (
-                    <p className="text-sm text-ink">Daftar berkas belum tercatat.</p>
+                    <p className="text-sm text-ink">{b.rincian?.berkas?.length ? "Lihat bagian Dokumen yang diminta pada rincian laman resmi." : "Laman resmi belum mencantumkan daftar berkas."}</p>
                   )}
                 </Kartu>
 

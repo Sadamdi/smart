@@ -308,3 +308,11 @@ def test_endpoint_provinsi_saringan_dan_rincian(klien, beasiswa_repo):
     detail = klien.get(f"/api/v1/beasiswa/{a.id}", headers=h).json()["data"]["rincian"]
     assert detail["manfaat"] == ["Beasiswa penuh"] and detail["jadwal"][0]["waktu"] == "Maret"
     assert klien.get(f"/api/v1/beasiswa/{b.id}", headers=h).json()["data"]["rincian"] is None
+
+
+def test_nama_berkas_pendek_untuk_checklist():
+    panjang = "Passport Home Page: Applicants are required to submit a clear scanned copy of the information page of ordinary passports."
+    assert rincian.nama_berkas([panjang, "Transkrip nilai", "Transkrip nilai", "Pelamar harus mengirim dokumen asli"]) == [
+        "Passport Home Page",
+        "Transkrip nilai",
+    ]

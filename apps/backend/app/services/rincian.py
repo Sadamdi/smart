@@ -207,6 +207,12 @@ _PERLU_MASUK = re.compile(
 )
 
 
+_KALIMAT = re.compile(
+    r"\b(applicants?|candidates?|you|please|must|should|will|reminder|note|pelamar|pendaftar|peserta|wajib|harap|catatan)\b",
+    re.IGNORECASE,
+)
+
+
 def _kini() -> str:
     return datetime.now(UTC).isoformat()
 
@@ -402,10 +408,21 @@ def _isi_kosong(sesi: Session, b: Beasiswa, tenggat: date | None, syarat: list, 
     _isi_syarat_berkas(sesi, b, syarat, berkas)
 
 
+def nama_berkas(berkas: list[str]) -> list[str]:
+    """Nama pendek untuk checklist, misalnya "Passport Home Page" dari "Passport Home Page: Applicants are required ...".
+    Kalimat keterangan yang bukan nama berkas tidak dijadikan butir checklist; teks lengkapnya tetap ada di rincian."""
+    hasil = []
+    for x in berkas:
+        nama = x.strip(" .;") if len(x) <= 80 else re.split(r"[:(]|\.\s", x)[0].strip(" .;")
+        if 3 <= len(nama) <= 80 and not _KALIMAT.search(nama):
+            hasil.append(nama)
+    return list(dict.fromkeys(hasil))
+
+
 def _isi_syarat_berkas(sesi: Session, b: Beasiswa, syarat: list, berkas: list[str]) -> None:
     ada_syarat = sesi.scalar(select(func.count()).where(Persyaratan.beasiswa_id == b.id, Persyaratan.jenis != "jenjang"))
     ada_berkas = sesi.scalar(select(func.count()).where(BerkasWajib.beasiswa_id == b.id))
-    pemantau_ai._simpan_syarat(sesi, b, [] if ada_syarat else syarat, [] if ada_berkas else [x[:120] for x in berkas][:15])
+    pemantau_ai._simpan_syarat(sesi, b, [] if ada_syarat else syarat, [] if ada_berkas else nama_berkas(berkas)[:20])
 
 
 def ringkas(rincian: dict | None, maks: int = 1800) -> str:
