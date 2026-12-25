@@ -48,7 +48,7 @@ export function KotakKode({ nilai, ubah, galat = false, nonaktif = false, label 
           onBlur={() => setFokus(false)}
           onSelect={() => ref.current?.setSelectionRange(nilai.length, nilai.length)}
           onChange={(e) => ubah(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="absolute inset-0 h-full w-full cursor-text bg-transparent text-transparent caret-transparent outline-none"
+          className="absolute inset-0 h-full w-full cursor-text bg-transparent text-transparent caret-transparent outline-none focus-visible:outline-none!"
         />
       </div>
     </div>

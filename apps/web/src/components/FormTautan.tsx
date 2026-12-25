@@ -10,8 +10,8 @@ import { Tombol } from "./ui";
 
 const AKIBAT = {
   email_akun: "Alamat ini dipakai untuk masuk, pengingat, dan pemulihan akun.",
-  ganti_sandi: "Kata sandi akun ini diganti dengan yang baru saja diketik di perangkat yang meminta.",
-  ganti_email: "Alamat ini menjadi email akun yang baru.",
+  ganti_sandi: "Perangkat yang meminta bisa membuat kata sandi baru untuk akun ini.",
+  ganti_email: "Perangkat yang meminta bisa memindahkan akun ini ke alamat email lain.",
   hapus_akun: "Akun dan seluruh datanya dihapus permanen.",
 } as const;
 const TOMBOL = "aksi flex min-h-11 w-full items-center justify-center rounded-kontrol px-5 text-sm font-semibold hover:brightness-105";
@@ -75,13 +75,13 @@ export function FormTautan() {
     const Ikon = beres ? CircleCheck : ShieldAlert;
     const [judul, teks] =
       isi.status === "ditolak"
-        ? isi.tujuan === "email_akun"
-          ? ["Tidak jadi diverifikasi", "Alamat ini tidak ditandai sebagai milik akun tersebut."]
-          : ["Permintaan dibatalkan", "Semua sesi akun ini sudah diakhiri. Orang yang meminta mengetahui kata sandimu, jadi segera buat kata sandi baru."]
+        ? isi.tujuan === "email_akun" || isi.alamat_baru
+          ? ["Tidak jadi dipakai", "Alamat ini tidak ditandai sebagai milik akun tersebut."]
+          : ["Permintaan dibatalkan", "Semua sesi akun ini sudah diakhiri. Ada yang sempat masuk ke akunmu, jadi segera buat kata sandi baru."]
         : beres
           ? isi.tujuan === "email_akun"
             ? ["Email terverifikasi", "Kamu boleh menutup halaman ini dan kembali ke SMART."]
-            : ["Disetujui", "Kembali ke perangkat tempat kamu memintanya. Perubahannya lanjut sendiri di sana."]
+            : ["Disetujui", "Kembali ke perangkat tempat kamu memintanya. Layarnya lanjut sendiri di sana."]
           : ["Sudah kedaluwarsa", "Minta kode baru dari SMART."];
     return (
       <div className="space-y-5" role="status">
@@ -92,7 +92,7 @@ export function FormTautan() {
           <p className="text-lg font-bold text-navy">{judul}</p>
           <p className="mt-1 text-sm text-ink">{teks}</p>
         </div>
-        {isi.status === "ditolak" && isi.tujuan !== "email_akun" ? (
+        {isi.status === "ditolak" && isi.tujuan !== "email_akun" && !isi.alamat_baru ? (
           <Link href="/lupa-sandi" className={TOMBOL}>
             Buat kata sandi baru
           </Link>
@@ -110,12 +110,12 @@ export function FormTautan() {
       <div className="flex items-start gap-3 rounded-[18px] bg-c2 p-4">
         <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 text-sm text-ink">
-          <p className="text-base font-bold text-navy">{NAMA_TUJUAN[isi.tujuan]}</p>
+          <p className="text-base font-bold text-navy">{isi.alamat_baru ? "Konfirmasi email baru" : NAMA_TUJUAN[isi.tujuan]}</p>
           <p className="break-all">{isi.email}</p>
           <p className="text-muted">Diminta {waktuIndo(isi.diminta_pada)}</p>
         </div>
       </div>
-      <p className="text-sm text-ink">{AKIBAT[isi.tujuan]}</p>
+      <p className="text-sm text-ink">{isi.alamat_baru ? "Alamat ini menjadi email akun yang baru." : AKIBAT[isi.tujuan]}</p>
       {galat && (
         <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger-ink">
           {galat}
@@ -129,7 +129,7 @@ export function FormTautan() {
           Bukan saya
         </Tombol>
       </div>
-      {isi.tujuan !== "email_akun" && <p className="text-xs text-muted">Memilih Bukan saya membatalkan permintaan dan mengeluarkan akun dari semua perangkat.</p>}
+      {isi.tujuan !== "email_akun" && !isi.alamat_baru && <p className="text-xs text-muted">Memilih Bukan saya membatalkan permintaan dan mengeluarkan akun dari semua perangkat.</p>}
     </div>
   );
 }

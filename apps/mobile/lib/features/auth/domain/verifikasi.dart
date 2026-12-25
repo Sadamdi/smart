@@ -10,7 +10,34 @@ enum TujuanVerifikasi {
   final String kode, judul;
 }
 
-/// Kode sudah dikirim server. [perlu] false berarti pengiriman email mati, jadi perubahan langsung dikerjakan.
+/// Isi permintaan kode. Ganti email: tanpa [emailBaru] kodenya ke alamat lama; dengan [emailBaru] kodenya ke alamat baru,
+/// disertai [izin] dari langkah pertama, atau [sandi] bila alamat lama belum pernah terbukti.
+class MintaVerifikasi {
+  const MintaVerifikasi(this.tujuan, {this.emailBaru, this.izin, this.sandi});
+
+  final TujuanVerifikasi tujuan;
+  final String? emailBaru, izin, sandi;
+
+  String get judul =>
+      emailBaru == null ? tujuan.judul : 'Konfirmasi email baru';
+
+  String? get penjelasan => emailBaru != null
+      ? 'Satu langkah lagi: pastikan alamat barunya benar.'
+      : switch (tujuan) {
+          TujuanVerifikasi.gantiEmail => 'Demi keamanan, kode dikirim ke email lamamu dulu. Sesudah itu kamu bisa menulis email baru.',
+          TujuanVerifikasi.gantiSandi => 'Sesudah kodenya benar, kamu langsung bisa membuat kata sandi baru.',
+          _ => null,
+        };
+
+  Map<String, dynamic> toJson() => {
+    'tujuan': tujuan.kode,
+    'email_baru': ?emailBaru,
+    'izin_id': ?izin,
+    'kata_sandi': ?sandi,
+  };
+}
+
+/// Kode sudah dikirim server. [perlu] false berarti pengiriman email mati, jadi buktinya kata sandi akun.
 class PermintaanVerifikasi {
   const PermintaanVerifikasi({
     required this.perlu,
@@ -34,11 +61,15 @@ class PermintaanVerifikasi {
   final int berlakuDetik, jedaDetik;
 }
 
-/// Dikirim bersama perubahannya. Tanpa [kode] bila sudah disetujui lewat tautan di email.
+/// Dikirim bersama perubahannya. Tanpa [kode] bila sudah disetujui lewat kode sebelumnya atau tautan di email.
 class BuktiVerifikasi {
-  const BuktiVerifikasi({this.id, this.kode});
+  const BuktiVerifikasi({this.id, this.kode, this.sandi});
 
-  final String? id, kode;
+  final String? id, kode, sandi;
 
-  Map<String, dynamic> toJson() => {'verifikasi_id': ?id, 'kode': ?kode};
+  Map<String, dynamic> toJson() => {
+    'verifikasi_id': ?id,
+    'kode': ?kode,
+    'kata_sandi': ?sandi,
+  };
 }

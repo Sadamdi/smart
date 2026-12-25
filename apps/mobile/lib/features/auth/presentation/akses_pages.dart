@@ -23,6 +23,7 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
   bool _lihat = false;
   bool _terkirim = false;
   bool _otomatis = false;
+  String? _tiket;
 
   @override
   void initState() {
@@ -62,14 +63,26 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
     );
   }
 
-  Future<void> _simpan() async {
-    if (!_kunciBaru.currentState!.validate()) return;
-    if (_kode.text.length < 6) {
-      _c.galatForm.value = 'Ketik 6 angka dari email.';
+  /// Kode benar ditukar kode panjang, lalu kolom kata sandi baru muncul.
+  Future<void> _periksaKode(String v) async {
+    _c.bersihkanGalat();
+    if (v.length < 6 || _c.mengirim.value) return;
+    final tiket = await _c.tukarKodeSandi(_email.text.trim(), v);
+    if (!mounted) return;
+    if (tiket == null) {
+      _kode.clear();
       return;
     }
+    setState(() => _tiket = tiket);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fSandi.requestFocus();
+    });
+  }
+
+  Future<void> _simpan() async {
+    if (!_kunciBaru.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    await _c.aturUlangSandi(_email.text.trim(), _kode.text, _sandi.text);
+    await _c.aturUlangSandi(_tiket!, _sandi.text);
   }
 
   Future<void> _minta() async {
@@ -93,7 +106,11 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
         listenable: _isian,
         builder: (context, _) => _Kerangka(
           judul: _terkirim
-              ? (_otomatis ? 'Periksa emailmu' : 'Permintaan tercatat')
+              ? (_tiket != null
+                    ? 'Buat kata sandi baru'
+                    : _otomatis
+                    ? 'Periksa emailmu'
+                    : 'Permintaan tercatat')
               : 'Tenang, bisa diatur ulang',
           subjudul: 'Data dan beasiswa tersimpanmu tetap ada.',
           kembali: (label: 'Kembali masuk', aksi: () => context.go('/masuk')),
@@ -109,7 +126,9 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
               : _fEmail.hasFocus
               ? MimikNyala.lirik(_email.text.length)
               : MimikNyala.senang,
-          kaki: _terkirim && _otomatis
+          kaki: _tiket != null
+              ? const SizedBox(height: 8)
+              : _terkirim && _otomatis
               ? _Ajakan(
                   tanya: 'Salah menulis email?',
                   aksi: 'Ganti email',
@@ -125,8 +144,10 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
                 ),
           anak: !_terkirim
               ? _formulir(galat, mengirim)
+              : _tiket != null
+              ? _sandiBaru(context, galat, mengirim)
               : _otomatis
-              ? _kodeDanSandi(context, galat, mengirim)
+              ? _kolomOtp(context, galat, mengirim)
               : _hasil(context),
         ),
       );
@@ -156,30 +177,60 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
     ),
   );
 
-  /// Kode 6 angka dan kata sandi baru dalam satu layar. Tombol di email tetap bisa dipakai sebagai jalan lain.
-  Widget _kodeDanSandi(
+  /// Hanya kodenya dulu. Tombol di email melewati langkah ini.
+  Widget _kolomOtp(
     BuildContext context,
     String? galat,
     bool mengirim,
   ) => _Muncul(
     key: const ValueKey('kode-sandi'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Bila ${_email.text.trim()} terdaftar, kode 6 angka segera sampai di sana. Ketik kodenya, atau tekan tombol di email itu untuk langsung membuat kata sandi baru.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 16),
+        KotakKode(
+          kendali: _kode,
+          galat: galat != null,
+          aktif: !mengirim,
+          onUbah: _periksaKode,
+        ),
+        _KotakGalat(galat),
+        if (galat == null) ...[
+          const SizedBox(height: 12),
+          Text(
+            mengirim ? 'Memeriksa' : 'Berlaku 30 menit. Tidak ada di kotak masuk? Periksa folder spam.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        const SizedBox(height: 10),
+        TextButton(
+          onPressed: _jeda > 0 || mengirim ? null : _kirimUlang,
+          child: Text(
+            _jeda > 0 ? 'Kirim ulang dalam $_jeda detik' : 'Kirim ulang kode',
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _sandiBaru(
+    BuildContext context,
+    String? galat,
+    bool mengirim,
+  ) => _Muncul(
+    key: const ValueKey('sandi-baru'),
     child: Form(
       key: _kunciBaru,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Bila ${_email.text.trim()} terdaftar, kode 6 angka segera sampai di sana dan berlaku 30 menit. Tombol di email itu juga bisa langsung dipakai.',
+            'Kodenya benar. Buat kata sandi baru untuk ${_email.text.trim()}.',
             style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-          KotakKode(
-            kendali: _kode,
-            galat: galat != null,
-            onUbah: (v) {
-              _c.bersihkanGalat();
-              if (v.length == 6) _fSandi.requestFocus();
-            },
           ),
           const SizedBox(height: 16),
           _KolomSandi(
@@ -200,12 +251,6 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
             label: 'Simpan kata sandi',
             mengirim: mengirim,
             onTekan: _simpan,
-          ),
-          TextButton(
-            onPressed: _jeda > 0 || mengirim ? null : _kirimUlang,
-            child: Text(
-              _jeda > 0 ? 'Kirim ulang dalam $_jeda detik' : 'Kirim ulang kode',
-            ),
           ),
         ],
       ),
@@ -235,6 +280,37 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Ajakan sesudah mendaftar. Hanya disarankan: "Nanti saja" langsung membuka Beranda, yang tetap mengingatkan.
+class VerifikasiAwalPage extends StatelessWidget {
+  const VerifikasiAwalPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AuthController>();
+    final v = c.verifikasiAwal;
+    if (v == null) return const SizedBox.shrink();
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (keluar, _) {
+        if (!keluar) c.lewatiVerifikasi();
+      },
+      child: _Kerangka(
+        judul: 'Akunmu sudah jadi',
+        subjudul: 'Verifikasi emailmu supaya akun bisa dipulihkan.',
+        mimik: MimikNyala.gembira,
+        kaki: const SizedBox(height: 4),
+        anak: LangkahKode(
+          minta: const MintaVerifikasi(TujuanVerifikasi.emailAkun),
+          awal: v,
+          terbukti: c.verifikasiEmail,
+          batal: c.lewatiVerifikasi,
+          teksBatal: 'Nanti saja',
+        ),
+      ),
     );
   }
 }

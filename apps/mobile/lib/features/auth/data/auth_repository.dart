@@ -50,14 +50,19 @@ class AuthRepository {
   }
 
   /// Kode panjang dari tautan sudah menunjuk akunnya; kode 6 angka perlu disertai [email].
-  Future<Pengguna> aturUlangSandi(
-    String kode,
-    String kataSandi, {
-    String? email,
-  }) async {
+  /// Kode 6 angka ditukar kode panjang untuk mengisi kata sandi baru. Kode dan tautan di emailnya langsung mati.
+  Future<String> tukarKodeSandi(String email, String kode) async =>
+      ((await _api.post(
+                '/auth/lupa-sandi/kode',
+                body: {'email': email, 'kode': kode},
+              )).data
+              as Map)['kode']
+          as String;
+
+  Future<Pengguna> aturUlangSandi(String kode, String kataSandi) async {
     final r = await _api.post(
       '/auth/atur-ulang-sandi',
-      body: {'kode': kode, 'kata_sandi_baru': kataSandi, 'email': ?email},
+      body: {'kode': kode, 'kata_sandi_baru': kataSandi},
     );
     return _simpanSesi(r.data as Map<String, dynamic>);
   }
@@ -104,50 +109,34 @@ class AuthRepository {
   }
 
   /// Server mencabut semua sesi lama dan memberi token baru untuk perangkat ini.
-  Future<Pengguna> gantiSandi(
-    String lama,
-    String baru,
-    BuktiVerifikasi bukti,
-  ) async => _simpanSesi(
-    (await _api.post(
-          '/auth/ganti-kata-sandi',
-          body: {
-            'kata_sandi_lama': lama,
-            'kata_sandi_baru': baru,
-            ...bukti.toJson(),
-          },
-        )).data
-        as Map<String, dynamic>,
-  );
+  Future<Pengguna> gantiSandi(String baru, BuktiVerifikasi bukti) async =>
+      _simpanSesi(
+        (await _api.post(
+              '/auth/ganti-kata-sandi',
+              body: {'kata_sandi_baru': baru, ...bukti.toJson()},
+            )).data
+            as Map<String, dynamic>,
+      );
 
-  Future<Pengguna> gantiEmail(
-    String email,
-    String sandi,
-    BuktiVerifikasi bukti,
-  ) async => _simpanSesi(
-    (await _api.post(
-          '/auth/ganti-email',
-          body: {'email_baru': email, 'kata_sandi': sandi, ...bukti.toJson()},
-        )).data
-        as Map<String, dynamic>,
-  );
+  Future<Pengguna> gantiEmail(String email, BuktiVerifikasi bukti) async =>
+      _simpanSesi(
+        (await _api.post(
+              '/auth/ganti-email',
+              body: {'email_baru': email, ...bukti.toJson()},
+            )).data
+            as Map<String, dynamic>,
+      );
 
-  /// Meminta kode dan tautan verifikasi ke email. Verifikasi email akun tidak memerlukan kata sandi.
-  Future<PermintaanVerifikasi> mintaVerifikasi(
-    TujuanVerifikasi tujuan, {
-    String? sandi,
-    String? emailBaru,
-  }) async {
-    final r = await _api.post(
-      '/auth/verifikasi',
-      body: {
-        'tujuan': tujuan.kode,
-        'kata_sandi': ?sandi,
-        'email_baru': ?emailBaru,
-      },
-    );
-    return PermintaanVerifikasi.fromJson(r.data as Map<String, dynamic>);
-  }
+  /// Meminta kode dan tautan verifikasi ke email.
+  Future<PermintaanVerifikasi> mintaVerifikasi(MintaVerifikasi m) async =>
+      PermintaanVerifikasi.fromJson(
+        (await _api.post('/auth/verifikasi', body: m.toJson())).data
+            as Map<String, dynamic>,
+      );
+
+  /// Kode benar membuka formulir perubahannya. Sesudah ini kode dan tautannya tidak berlaku lagi.
+  Future<void> konfirmasiKode(String id, String kode) =>
+      _api.post('/auth/verifikasi/$id/kode', body: {'kode': kode});
 
   Future<String> keadaanVerifikasi(String id) async =>
       ((await _api.get('/auth/verifikasi/$id')).data as Map)['status']

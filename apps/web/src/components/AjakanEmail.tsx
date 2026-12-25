@@ -1,9 +1,9 @@
 "use client";
 import { MailWarning } from "lucide-react";
 import { useState } from "react";
-import { kirim } from "@/lib/api";
 import { kunci, useSaya } from "@/lib/hooks";
 import { useQueryClient } from "@tanstack/react-query";
+import { tandaiEmail } from "@/lib/verifikasi";
 import { useVerifikasi } from "./LembarVerifikasi";
 import { pesanGalat } from "./state";
 import { Tombol } from "./ui";
@@ -13,17 +13,16 @@ export function useVerifikasiEmail() {
   const qc = useQueryClient();
   const { mulai, lembar } = useVerifikasi();
   const verifikasi = (lanjut?: () => void) =>
-    mulai({ tujuan: "email_akun" }, async (bukti) => {
-      try {
-        await kirim("/auth/verifikasi-email", "POST", bukti);
-      } catch (x) {
-        // Tautan di email menyelesaikannya sendiri, jadi permintaan dari sini bisa datang terlambat.
-        const saya = (await kirim<{ email_terverifikasi_pada?: string | null }>("/me", "GET")).data;
-        if (!saya.email_terverifikasi_pada) throw x;
-      }
-      await qc.invalidateQueries({ queryKey: kunci.saya });
-      lanjut?.();
-    });
+    mulai(
+      { tujuan: "email_akun" },
+      {
+        jalankan: async (bukti) => {
+          await tandaiEmail(bukti);
+          await qc.invalidateQueries({ queryKey: kunci.saya });
+          lanjut?.();
+        },
+      },
+    );
   return { verifikasi, lembar };
 }
 

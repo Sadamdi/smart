@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime
 
 from app.core.config import Settings
-from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
+from app.core.errors import Conflict, NotFound, Unauthorized
 from app.core.ratelimit import PembatasPercobaan
 from app.core.security import AKSES, PENYEGAR, baca_klaim, buat_token, cek_sandi, hash_sandi
 from app.models import Pengguna
@@ -94,8 +94,6 @@ def keluar(repo: PenggunaRepo, pengguna: Pengguna) -> None:
 def ganti_kata_sandi(
     repo: PenggunaRepo, bukti: VerifikasiRepo, pengguna: Pengguna, data: GantiSandiIn, settings: Settings
 ) -> TokenOut:
-    if not cek_sandi(pengguna.kata_sandi, data.kata_sandi_lama):
-        raise Forbidden("Kata sandi lama salah")
     verifikasi.pakai(bukti, pengguna, data, verifikasi.GANTI_SANDI, settings)
     pengguna.kata_sandi = hash_sandi(data.kata_sandi_baru)
     pengguna = repo.naikkan_versi(pengguna)
@@ -105,14 +103,12 @@ def ganti_kata_sandi(
 def ganti_email(
     repo: PenggunaRepo, bukti: VerifikasiRepo, pengguna: Pengguna, data: GantiEmailIn, settings: Settings
 ) -> TokenOut:
-    if not cek_sandi(pengguna.kata_sandi, data.kata_sandi):
-        raise Forbidden("Kata sandi salah")
     email = data.email_baru.lower()
     pemilik = repo.by_email(email)
     if pemilik is not None and pemilik.id != pengguna.id:
         raise Conflict("Email sudah dipakai akun lain")
     verifikasi.pakai(bukti, pengguna, data, verifikasi.GANTI_EMAIL, settings, email)
-    if surel.aktif(settings):  # kodenya dikirim ke alamat baru, jadi alamat itu sudah terbukti
+    if surel.aktif(settings):  # kode langkah keduanya dikirim ke alamat baru, jadi alamat itu sudah terbukti
         pengguna.email_terverifikasi_pada = datetime.now(UTC)
     elif email != pengguna.email.lower():
         pengguna.email_terverifikasi_pada = None

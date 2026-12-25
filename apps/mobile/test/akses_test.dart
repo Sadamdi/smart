@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 // Lupa kata sandi dan kode dari admin: undangan admin instansi atau atur ulang kata sandi.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:smart_mobile/features/dokumen/domain/hasil_baca.dart';
 
 import 'helpers.dart';
@@ -72,15 +76,17 @@ void main() {
     expect(find.text('Halo lagi!'), findsOneWidget);
   });
 
-  testWidgets('kode 6 angka dan kata sandi baru diisi di layar yang sama', (
+  testWidgets('kolom kata sandi baru muncul sesudah kode 6 angkanya benar', (
     t,
   ) async {
     var salah = true;
     final s = ServerPalsu({
       'GET /me': (o) => Balasan.ok(penggunaJson()),
       'POST /auth/lupa-sandi': (o) => Balasan.ok({'otomatis': true}),
-      'POST /auth/atur-ulang-sandi': (o) =>
-          salah ? Balasan.galat(422, 'VALIDATION', 'Kode salah') : _sesi(o),
+      'POST /auth/lupa-sandi/kode': (o) => salah
+          ? Balasan.galat(422, 'VALIDATION', 'Kode salah')
+          : Balasan.ok({'kode': _kode}),
+      'POST /auth/atur-ulang-sandi': _sesi,
     });
     await _buka(t, s, '/lupa-sandi');
     await t.enterText(
@@ -90,23 +96,56 @@ void main() {
     await _tekan(t, 'Minta kode');
     expect(find.text('Periksa emailmu'), findsOneWidget);
     expect(find.textContaining('Kirim ulang dalam'), findsOneWidget);
-    await t.enterText(
-      find.widgetWithText(TextFormField, 'Kata sandi'),
-      'contoh-uji-baru',
-    );
-    await _tekan(t, 'Simpan kata sandi');
-    expect(find.text('Ketik 6 angka dari email.'), findsOneWidget);
+    final sandi = find.widgetWithText(TextFormField, 'Kata sandi');
     await t.enterText(find.byKey(const Key('kolom-otp')), '012345');
-    await _tekan(t, 'Simpan kata sandi');
+    await t.pumpAndSettle();
     expect(find.text('Kode salah'), findsOneWidget);
+    expect(sandi, findsNothing);
     salah = false;
+    await t.enterText(find.byKey(const Key('kolom-otp')), '543210');
+    await t.pumpAndSettle();
+    expect(s.terakhir('POST /auth/lupa-sandi/kode').data, {
+      'email': 'rina@uji.ac.id',
+      'kode': '543210',
+    });
+    expect(find.text('Buat kata sandi baru'), findsOneWidget);
+    await t.enterText(sandi, 'contoh-uji-baru');
     await _tekan(t, 'Simpan kata sandi');
     expect(s.terakhir('POST /auth/atur-ulang-sandi').data, {
-      'kode': '012345',
+      'kode': _kode,
       'kata_sandi_baru': 'contoh-uji-baru',
-      'email': 'rina@uji.ac.id',
     });
-    expect(find.text('Periksa emailmu'), findsNothing);
+    expect(find.text('Buat kata sandi baru'), findsNothing);
+  });
+
+  testWidgets('sesudah mendaftar, verifikasi disarankan dan boleh dilewati', (
+    t,
+  ) async {
+    final s = ServerPalsu({
+      'GET /me': (o) =>
+          Balasan.ok({...penggunaJson(), 'email_terverifikasi_pada': null}),
+      'POST /auth/register': (o) => Balasan.ok({
+        'token_akses': 'a',
+        'token_penyegar': 'r',
+        'pengguna': {...penggunaJson(), 'email_terverifikasi_pada': null},
+      }),
+      'POST /auth/verifikasi': (o) => Balasan.ok({
+        'perlu': true,
+        'id': 'v1',
+        'dikirim_ke': 'ri***@uji.ac.id',
+        'berlaku_detik': 600,
+        'jeda_detik': 45,
+      }),
+      'GET /auth/verifikasi/v1': (o) => Balasan.ok({'status': 'menunggu'}),
+    });
+    await _buka(t, s, '/daftar');
+    unawaited(Get.find<AuthController>().daftar('Rina', 'rina@uji.ac.id', 'x'));
+    await t.pumpAndSettle();
+    expect(find.text('Akunmu sudah jadi'), findsOneWidget);
+    expect(find.byKey(const Key('kolom-otp')), findsOneWidget);
+    await _tekan(t, 'Nanti saja');
+    expect(find.text('Akunmu sudah jadi'), findsNothing);
+    expect(find.text('Verifikasi emailmu'), findsOneWidget);
   });
 
   testWidgets('kode atur ulang membuat kata sandi baru', (t) async {
@@ -241,7 +280,12 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('hapus akun perlu HAPUS, kata sandi, dan kode email', (t) async {
+  Future<void> ketikKode(WidgetTester t, String kode) async {
+    await t.enterText(find.byKey(const Key('kolom-otp')), kode);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('hapus akun perlu HAPUS dan kode email', (t) async {
     final s = ServerPalsu({
       'GET /me': (o) => Balasan.ok(penggunaJson()),
       'POST /auth/verifikasi': perlu,
@@ -255,17 +299,10 @@ void main() {
     expect(tombol().onPressed, isNull);
     await t.enterText(find.byKey(const Key('ketik-hapus')), 'HAPUS');
     await t.pump();
-    expect(tombol().onPressed, isNull);
-    await t.enterText(find.byKey(const Key('sandi-hapus')), 'contoh-lama');
-    await t.pump();
     await _tekan(t, 'Hapus akun');
-    expect(s.terakhir('POST /auth/verifikasi').data, {
-      'tujuan': 'hapus_akun',
-      'kata_sandi': 'contoh-lama',
-    });
+    expect(s.terakhir('POST /auth/verifikasi').data, {'tujuan': 'hapus_akun'});
     expect(s.hitung('POST /me/hapus'), 0);
-    await t.enterText(find.byKey(const Key('kolom-otp')), '123456');
-    await t.pumpAndSettle();
+    await ketikKode(t, '123456');
     expect(s.terakhir('POST /me/hapus').data, {
       'verifikasi_id': 'v1',
       'kode': '123456',
@@ -273,76 +310,113 @@ void main() {
     expect(find.text('Halo lagi!'), findsOneWidget);
   });
 
-  testWidgets('ganti kata sandi dengan kode, ganti email lewat tautan', (
-    t,
-  ) async {
-    var keadaan = 'menunggu', kodeSalah = true;
+  testWidgets('ganti kata sandi: kode dulu, tanpa kata sandi lama', (t) async {
+    var kodeSalah = true;
     final s = ServerPalsu({
       'GET /me': (o) => Balasan.ok(penggunaJson()),
       'POST /auth/verifikasi': perlu,
-      'GET /auth/verifikasi/v1': (o) => Balasan.ok({'status': keadaan}),
-      'POST /auth/ganti-kata-sandi': (o) =>
-          kodeSalah ? Balasan.galat(422, 'VALIDATION', 'Kode salah') : _sesi(o),
+      'GET /auth/verifikasi/v1': menunggu,
+      'POST /auth/verifikasi/v1/kode': (o) => kodeSalah
+          ? Balasan.galat(422, 'VALIDATION', 'Kode salah')
+          : Balasan.ok({'status': 'disetujui'}),
+      'POST /auth/ganti-kata-sandi': _sesi,
+    });
+    await bukaMasuk(t, s, '/pengaturan/keamanan');
+    expect(find.byType(TextFormField), findsNothing);
+    await tekanTombol(t, 'Ganti kata sandi');
+    expect(find.textContaining('ri***@uji.ac.id'), findsOneWidget);
+    await ketikKode(t, '111111');
+    expect(find.text('Kode salah'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNothing);
+    kodeSalah = false;
+    await ketikKode(t, '123456');
+    expect(
+      find.widgetWithText(TextFormField, 'Kata sandi saat ini'),
+      findsNothing,
+    );
+    await isi(t, 'Kata sandi baru', 'contoh-uji-baru');
+    await isi(t, 'Ulangi kata sandi baru', 'beda');
+    await tekanTombol(t, 'Simpan kata sandi baru');
+    expect(find.text('Ulangan kata sandi baru belum sama.'), findsOneWidget);
+    await isi(t, 'Ulangi kata sandi baru', 'contoh-uji-baru');
+    await tekanTombol(t, 'Simpan kata sandi baru');
+    expect(s.terakhir('POST /auth/ganti-kata-sandi').data, {
+      'kata_sandi_baru': 'contoh-uji-baru',
+      'verifikasi_id': 'v1',
+    });
+    expect(find.textContaining('Kata sandi diganti.'), findsOneWidget);
+  });
+
+  testWidgets('ganti email: tautan di email lama, lalu kode di email baru', (
+    t,
+  ) async {
+    final s = ServerPalsu({
+      'GET /me': (o) => Balasan.ok(penggunaJson()),
+      'POST /auth/verifikasi': (o) => Balasan.ok({
+        'perlu': true,
+        'id': (o.data as Map).containsKey('email_baru') ? 'v2' : 'v1',
+        'dikirim_ke': (o.data as Map).containsKey('email_baru')
+            ? 'ba***@uji.ac.id'
+            : 'ri***@uji.ac.id',
+        'berlaku_detik': 600,
+        'jeda_detik': 45,
+      }),
+      'GET /auth/verifikasi/v1': (o) => Balasan.ok({'status': 'disetujui'}),
+      'GET /auth/verifikasi/v2': menunggu,
       'POST /auth/ganti-email': _sesi,
     });
     await bukaMasuk(t, s, '/pengaturan/keamanan');
-    await isi(t, 'Kata sandi lama', 'contoh-lama');
-    await isi(t, 'Kata sandi baru', 'contoh-uji-baru');
-    await isi(t, 'Ulangi kata sandi baru', 'beda');
-    await tekanTombol(t, 'Ganti kata sandi');
-    expect(find.text('Ulangan kata sandi baru belum sama.'), findsOneWidget);
-    expect(s.hitung('POST /auth/verifikasi'), 0);
-    await isi(t, 'Ulangi kata sandi baru', 'contoh-uji-baru');
-    await tekanTombol(t, 'Ganti kata sandi');
-    expect(find.textContaining('ri***@uji.ac.id'), findsOneWidget);
-
-    // Dibatalkan: isian tetap ada dan tidak ada yang berubah.
-    await _tekan(t, 'Batal');
-    expect(s.hitung('POST /auth/ganti-kata-sandi'), 0);
-    expect(find.textContaining('Kata sandi diganti.'), findsNothing);
-
-    await tekanTombol(t, 'Ganti kata sandi');
-    await t.enterText(find.byKey(const Key('kolom-otp')), '111111');
-    await t.pumpAndSettle();
-    expect(find.text('Kode salah'), findsOneWidget);
-    kodeSalah = false;
-    await t.enterText(find.byKey(const Key('kolom-otp')), '123456');
-    await t.pumpAndSettle();
-    expect(s.terakhir('POST /auth/ganti-kata-sandi').data, {
-      'kata_sandi_lama': 'contoh-lama',
-      'kata_sandi_baru': 'contoh-uji-baru',
-      'verifikasi_id': 'v1',
-      'kode': '123456',
-    });
-    expect(find.textContaining('Kata sandi diganti.'), findsOneWidget);
-
-    await isi(t, 'Email baru', 'baru@uji.ac.id');
-    await isi(t, 'Kata sandi saat ini', 'contoh-uji-baru');
     await tekanTombol(t, 'Ganti email');
-    expect(find.byKey(const Key('kolom-otp')), findsOneWidget);
-    keadaan = 'disetujui';
+    expect(find.textContaining('email lamamu dulu'), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
     await t.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'Kata sandi akun'), findsNothing);
+    await isi(t, 'Email baru', 'baru@uji.ac.id');
+    await tekanTombol(t, 'Lanjut');
+    expect(s.terakhir('POST /auth/verifikasi').data, {
+      'tujuan': 'ganti_email',
+      'email_baru': 'baru@uji.ac.id',
+      'izin_id': 'v1',
+    });
+    expect(find.textContaining('ba***@uji.ac.id'), findsOneWidget);
+    expect(s.hitung('POST /auth/ganti-email'), 0);
+    await ketikKode(t, '222222');
     expect(s.terakhir('POST /auth/ganti-email').data, {
       'email_baru': 'baru@uji.ac.id',
-      'kata_sandi': 'contoh-uji-baru',
-      'verifikasi_id': 'v1',
+      'verifikasi_id': 'v2',
+      'kode': '222222',
     });
     expect(find.textContaining('Email diganti.'), findsOneWidget);
   });
 
-  testWidgets('kata sandi salah tidak membuka lembar kode', (t) async {
+  testWidgets('email lama belum terbukti: kata sandi, tanpa surat ke sana', (
+    t,
+  ) async {
+    var tolak = true;
     final s = ServerPalsu({
-      'GET /me': (o) => Balasan.ok(penggunaJson()),
-      'POST /auth/verifikasi': (o) =>
-          Balasan.galat(403, 'FORBIDDEN', 'Kata sandi salah'),
+      'GET /me': (o) =>
+          Balasan.ok({...penggunaJson(), 'email_terverifikasi_pada': null}),
+      'POST /auth/verifikasi': (o) => tolak
+          ? Balasan.galat(403, 'FORBIDDEN', 'Kata sandi salah')
+          : perlu(o),
+      'GET /auth/verifikasi/v1': menunggu,
     });
     await bukaMasuk(t, s, '/pengaturan/keamanan');
-    await isi(t, 'Email baru', 'baru@uji.ac.id');
-    await isi(t, 'Kata sandi saat ini', 'salah');
     await tekanTombol(t, 'Ganti email');
+    expect(s.hitung('POST /auth/verifikasi'), 0);
+    await isi(t, 'Email baru', 'baru@uji.ac.id');
+    await isi(t, 'Kata sandi akun', 'contoh-lama');
+    await tekanTombol(t, 'Lanjut');
     expect(find.text('Kata sandi salah'), findsOneWidget);
     expect(find.byKey(const Key('kolom-otp')), findsNothing);
+    tolak = false;
+    await tekanTombol(t, 'Lanjut');
+    expect(s.terakhir('POST /auth/verifikasi').data, {
+      'tujuan': 'ganti_email',
+      'email_baru': 'baru@uji.ac.id',
+      'kata_sandi': 'contoh-lama',
+    });
+    expect(find.byKey(const Key('kolom-otp')), findsOneWidget);
   });
 
   testWidgets('ajakan verifikasi email hilang setelah terbukti', (t) async {

@@ -48,13 +48,11 @@ class SegarkanIn(BaseModel):
 
 
 class GantiSandiIn(BuktiVerifikasi):
-    kata_sandi_lama: Annotated[str, StringConstraints(min_length=1, max_length=128)]
     kata_sandi_baru: KataSandi
 
 
 class GantiEmailIn(BuktiVerifikasi):
     email_baru: EmailStr
-    kata_sandi: Annotated[str, StringConstraints(min_length=1, max_length=128)]
 
 
 class TokenOut(BaseModel):

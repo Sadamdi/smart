@@ -180,7 +180,7 @@ def daftar_peran(dosen=False):
 def daftar_akun(salah=False):
     isi = kolom("Nama lengkap", "Sesuai KTP atau KTM", "orang", True) + kolom("Email", "nama@kampus.ac.id", "surat", True) + sandi("Minimal 8 karakter")
     return lambda: layar_auth("Hampir selesai", "Langkah 2 dari 2: buat akunmu.", 366 if salah else 424, nyala(132 if salah else 156, "bingung" if salah else "senang"),
-                              tahap(2) + isi + (galat("Email ini sudah terdaftar. Silakan masuk.") if salah else "") + ke(tbl("Buat akun", None, "", True), "Beranda", LARUT) + ajakan("Sudah punya akun?", "Masuk", "Masuk"),
+                              tahap(2) + isi + (galat("Email ini sudah terdaftar. Silakan masuk.") if salah else "") + ke(tbl("Buat akun", None, "", True), "Sesudah mendaftar", LARUT) + ajakan("Sudah punya akun?", "Masuk", "Masuk"),
                               132 if salah else 156, 234 if salah else 214, "Daftar: peran")
 
 
@@ -210,7 +210,7 @@ def w_daftar(dosen=False):
                     + "<div class=frm style='top:56px'><h1>Buat akun</h1><small>Pilih peranmu, lalu isi data masuk.</small><div style='height:18px'></div><div class=prns>"
                     + peran("toga", "Mahasiswa atau umum", "S1 sampai S3", not dosen, "Daftar") + peran("gedung", "Dosen", "Studi lanjut dan riset", dosen, "Daftar: dosen") + "</div>"
                     + kolom("Nama lengkap", "Sesuai KTP atau KTM", "orang", True) + kolom("Email", "nama@kampus.ac.id", "surat", True) + sandi("Minimal 8 karakter") + sandi("Ketik sekali lagi").replace("<small>Kata sandi", "<small>Ulangi kata sandi")
-                    + ke(tbl("Buat akun", None, "", True), "Beranda", LARUT) + ajakan("Sudah punya akun?", "Masuk", "Masuk") + "</div>")
+                    + ke(tbl("Buat akun", None, "", True), "Sesudah mendaftar", LARUT) + ajakan("Sudah punya akun?", "Masuk", "Masuk") + "</div>")
 
 
 HP = [("Masuk", "Mulai 1", mulai(0)), ("Masuk", "Mulai 2", mulai(1)), ("Masuk", "Mulai 3", mulai(2)), ("Masuk", "Masuk", masuk()), ("Masuk", "Masuk: email", masuk("email")), ("Masuk", "Masuk: sandi", masuk("sandi")),

@@ -76,7 +76,12 @@ GoRouter buatRouter(SegarkanRouter segarkan, {bool mulai = false}) {
         return null;
       }
       sambut = false;
-      if (halamanAuth || lokasi == '/memuat') return '/';
+      if (auth.verifikasiAwal != null) {
+        return lokasi == '/verifikasi-email' ? null : '/verifikasi-email';
+      }
+      if (halamanAuth || lokasi == '/memuat' || lokasi == '/verifikasi-email') {
+        return '/';
+      }
       // Admin instansi mengelola data dosen; layar mahasiswa tidak dipakai, dan layar instansi hanya untuknya.
       final adminInstansi = auth.pengguna?.adminInstansi == true;
       if (adminInstansi &&
@@ -109,6 +114,10 @@ GoRouter buatRouter(SegarkanRouter segarkan, {bool mulai = false}) {
       GoRoute(
         path: '/lupa-sandi',
         pageBuilder: (_, s) => _pudar(s, const LupaSandiPage()),
+      ),
+      GoRoute(
+        path: '/verifikasi-email',
+        pageBuilder: (_, s) => _pudar(s, const VerifikasiAwalPage()),
       ),
       GoRoute(
         path: '/kode',

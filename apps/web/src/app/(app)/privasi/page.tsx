@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useVerifikasi } from "@/components/LembarVerifikasi";
 import { pesanGalat } from "@/components/state";
-import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, Tombol } from "@/components/ui";
+import { JudulHalaman, Kartu, Masukan, Medan, Tombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { useAksi, useStatistikMemori } from "@/lib/hooks";
 import { bersihkanLuring } from "@/lib/luring";
@@ -23,7 +23,6 @@ export default function Privasi() {
   const memori = useStatistikMemori();
   const saklar = useAksi((aktif: boolean) => kirim("/me/memori/pengaturan", "PUT", { aktif }), ["memori"]);
   const verifikasi = useVerifikasi();
-  const [sandi, setSandi] = useState("");
   const [menghapus, setMenghapus] = useState(false);
   const [galatHapus, setGalatHapus] = useState("");
   const [konfirmasi, setKonfirmasi] = useState("");
@@ -92,7 +91,7 @@ export default function Privasi() {
       </Kartu>
       <Kartu className="border-danger-soft">
         <h2 className="mb-1 text-lg font-bold text-danger">Hapus akun dan data</h2>
-        <p className="mb-4 text-sm text-ink">Akun dan seluruh data pribadi dihapus dan tidak dapat dipulihkan. Ketik HAPUS dan kata sandimu, lalu konfirmasi dengan kode dari email.</p>
+        <p className="mb-4 text-sm text-ink">Akun dan seluruh data pribadi dihapus dan tidak dapat dipulihkan. Ketik HAPUS, lalu konfirmasi dengan kode dari email.</p>
         <form
           method="post"
           noValidate
@@ -102,13 +101,18 @@ export default function Privasi() {
             setGalatHapus("");
             setMenghapus(true);
             try {
-              await verifikasi.mulai({ tujuan: "hapus_akun", kata_sandi: sandi }, async (bukti) => {
-                await kirim("/me/hapus", "POST", bukti);
-                tokenStore.hapus();
-                await bersihkanLuring();
-                qc.clear();
-                router.replace("/masuk");
-              });
+              await verifikasi.mulai(
+                { tujuan: "hapus_akun" },
+                {
+                  jalankan: async (bukti) => {
+                    await kirim("/me/hapus", "POST", bukti);
+                    tokenStore.hapus();
+                    await bersihkanLuring();
+                    qc.clear();
+                    router.replace("/masuk");
+                  },
+                },
+              );
             } catch (x) {
               setGalatHapus(pesanGalat(x).pesan);
             } finally {
@@ -119,10 +123,7 @@ export default function Privasi() {
           <Medan label="Ketik HAPUS">
             <Masukan value={konfirmasi} autoComplete="off" onChange={(e) => setKonfirmasi(e.target.value)} />
           </Medan>
-          <Medan label="Kata sandi">
-            <MasukanSandi autoComplete="current-password" value={sandi} onChange={(e) => setSandi(e.target.value)} />
-          </Medan>
-          <Tombol type="submit" varian="bahaya" disabled={konfirmasi !== "HAPUS" || !sandi || menghapus}>
+          <Tombol type="submit" varian="bahaya" disabled={konfirmasi !== "HAPUS" || menghapus}>
             Hapus akun
           </Tombol>
         </form>

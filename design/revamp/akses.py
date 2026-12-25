@@ -293,9 +293,10 @@ def hp_pengaturan():
 
 
 def keamanan():
-    k = lambda judul, isi: f"<div class=kartu style='margin-bottom:12px'><b>{judul}</b>{JARAK}{isi}</div>"
-    return (atas("Email dan kata sandi") + k("Ganti kata sandi", kolom("Kata sandi lama", "••••••••") + kolom("Kata sandi baru", "Minimal 8 karakter", None, True) + kolom("Ulangi kata sandi baru", "Tulis sekali lagi", None, True) + tbl("Ganti kata sandi", None, "", True))
-            + k("Ganti email", "<p class=ket>Email saat ini: adam@contoh.ac.id</p>" + JARAK + kolom("Email baru", "nama@kampus.ac.id", None, True) + kolom("Kata sandi saat ini", "Wajib diisi", None, True) + tbl("Ganti email", None, "", True)))
+    """Hanya dua tombol. Isiannya baru terbuka di lembar sesudah kode dari email benar."""
+    k = lambda ikon, judul, nilai, ket, tombol, tuju: f"<div class=kartu style='margin-bottom:12px'><div class=kep>{bulatik(ikon)}<div class=isi><b>{judul}</b>{nilai}</div></div>{JARAK}<p class=ket>{ket}</p>{JARAK}{ke(tbl(tombol, None, '', True), tuju, NAIK)}</div>"
+    return (atas("Email dan kata sandi") + k("surat", "Email akun", "<small>adam@contoh.ac.id</small><span class='lnc ok'>Terverifikasi</span>", "Kode dikirim ke email ini dulu, lalu kamu menulis email yang baru.", "Ganti email", "Ganti email: kode email lama")
+            + k("perisai", "Kata sandi", "", "Kode dikirim ke email akunmu. Sesudah itu kamu membuat kata sandi baru.", "Ganti kata sandi", "Verifikasi: kode"))
 
 
 def hapus_akun():
@@ -348,8 +349,8 @@ NAMA_SURAT = set(SURAT)
 
 ALUR = [
     ("Lupa kata sandi", "Kode 6 angka dan tautan sekali pakai dikirim otomatis ke email akun. Bila email gagal terkirim, admin sistem yang mengirimnya",
-     [("Masuk", "Tekan Lupa kata sandi"), ("Lupa sandi", "Tulis email, minta kode"), ("Lupa sandi: terkirim", "Isi kode dan kata sandi baru. Jawaban sama walau email tidak terdaftar"), ("Email: kata sandi baru", "Lihat kodenya"), ("Lupa sandi: kode salah", "Bila salah atau kedaluwarsa"), ("Kode: sandi baru", "Jalan kedua: dari tombol di email"), ("Beranda", "Sesi lama di perangkat lain berakhir"), ("Lupa sandi: lewat admin", "Cadangan: email otomatis mati"), ("Lupa sandi admin", "Admin menekan Buat kode"), ("Kode siap dikirim", "Admin mengirim sendiri")],
-     [("Masuk", "Klik Lupa kata sandi"), ("Lupa sandi", "Tulis email"), ("Lupa sandi: terkirim", "Isi kode dan kata sandi baru"), ("Email: kata sandi baru", "Lihat kodenya, atau klik tombolnya"), ("Lupa sandi: kode salah", "Bila salah atau kedaluwarsa"), ("Kode: sandi baru", "Jalan kedua: dari tombol di email"), ("Beranda", "Langsung masuk"), ("Lupa sandi: lewat admin", "Cadangan: email otomatis mati"), ("Lupa kata sandi admin", "Admin menekan Buat kode"), ("Kode siap dikirim", "Salin tautan atau tulis email")]),
+     [("Masuk", "Tekan Lupa kata sandi"), ("Lupa sandi", "Tulis email, minta kode"), ("Lupa sandi: terkirim", "Ketik kodenya dulu. Jawaban sama walau email tidak terdaftar"), ("Email: kata sandi baru", "Lihat kodenya"), ("Lupa sandi: kode salah", "Bila salah atau kedaluwarsa"), ("Lupa sandi: sandi baru", "Terbuka sesudah kodenya benar"), ("Kode: sandi baru", "Jalan kedua: dari tombol di email"), ("Beranda", "Sesi lama di perangkat lain berakhir"), ("Lupa sandi: lewat admin", "Cadangan: email otomatis mati"), ("Lupa sandi admin", "Admin menekan Buat kode"), ("Kode siap dikirim", "Admin mengirim sendiri")],
+     [("Masuk", "Klik Lupa kata sandi"), ("Lupa sandi", "Tulis email"), ("Lupa sandi: terkirim", "Ketik kodenya dulu"), ("Email: kata sandi baru", "Lihat kodenya, atau klik tombolnya"), ("Lupa sandi: kode salah", "Bila salah atau kedaluwarsa"), ("Lupa sandi: sandi baru", "Terbuka sesudah kodenya benar"), ("Kode: sandi baru", "Jalan kedua: dari tombol di email"), ("Beranda", "Langsung masuk"), ("Lupa sandi: lewat admin", "Cadangan: email otomatis mati"), ("Lupa kata sandi admin", "Admin menekan Buat kode"), ("Kode siap dikirim", "Salin tautan atau tulis email")]),
     ("Undangan admin kampus", "Admin sistem membuatkan akses; penerima membuat kata sandinya sendiri. Jalan kedua di samping mengajukan diri",
      [("Instansi admin", "Tekan Undang admin instansi"), ("Undang admin", "Isi email dan instansi"), ("Undangan terkirim", "SMART mengirim emailnya"), ("Email: undangan", "Diterima calon admin"), ("Kode", "Penerima memasukkan kode"), ("Kode: undangan", "Isi nama dan kata sandi"), ("Admin instansi, kosong", "Mulai isi data"), ("Cabut admin", "Bila tidak bertugas lagi")],
      [("Instansi dan admin", "Klik Undang admin instansi"), ("Undang admin", "Isi email dan instansi"), ("Undangan terkirim", "SMART mengirim emailnya"), ("Email: undangan", "Diterima calon admin"), ("Kode: undangan", "Penerima membuat akun"), ("Ringkasan instansi", "Mulai isi data"), ("Cabut admin", "Bila tidak bertugas lagi")]),

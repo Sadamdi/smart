@@ -81,7 +81,12 @@ def test_alur_akun_lengkap_pada_basis_data_sungguhan(klien_db):
     assert klien_db.post(f"{B}/auth/logout", headers=h).status_code == 200
     assert klien_db.get(f"{B}/me", headers=h).status_code == 401
     baru = klien_db.post(f"{B}/auth/login", json={"email": email, "kata_sandi": "kata-sandi-panjang"}).json()["data"]
-    assert klien_db.delete(f"{B}/me", headers=kepala(baru["token_akses"])).status_code == 200
+    assert (
+        klien_db.post(
+            f"{B}/me/hapus", headers=kepala(baru["token_akses"]), json={"kata_sandi": "kata-sandi-panjang"}
+        ).status_code
+        == 200
+    )
     assert klien_db.get(f"{B}/me", headers=kepala(baru["token_akses"])).status_code == 401
 
 
@@ -241,13 +246,13 @@ def test_verifikasi_email_dan_kode_lupa_sandi_pada_basis_data(klien_db, sesi, mo
     akses.pembatas_lupa_sandi._gagal.clear()
     email = f"uji-{uuid.uuid4().hex[:8]}@example.com"
     h = kepala(_daftar(klien_db, email)["token_akses"])
-    r = klien_db.post(f"{B}/auth/verifikasi", headers=h, json={"tujuan": "ganti_sandi", "kata_sandi": "kata-sandi-panjang"})
+    r = klien_db.post(f"{B}/auth/verifikasi", headers=h, json={"tujuan": "ganti_sandi"})
     v = r.json()["data"]
     assert sesi.get(Verifikasi, uuid.UUID(v["id"])).email == email
     rahasia = surat[0]["tautan"].split("#")[1]
     r = klien_db.post(f"{B}/auth/tautan/putuskan", json={"rahasia": rahasia, "setuju": True})
     assert r.json()["data"]["status"] == "disetujui"
-    isi = {"kata_sandi_lama": "kata-sandi-panjang", "kata_sandi_baru": "kata-sandi-baru-1", "verifikasi_id": v["id"]}
+    isi = {"kata_sandi_baru": "kata-sandi-baru-1", "verifikasi_id": v["id"]}
     assert klien_db.post(f"{B}/auth/ganti-kata-sandi", headers=h, json=isi).status_code == 200
 
     klien_db.post(f"{B}/auth/lupa-sandi", json={"email": email})

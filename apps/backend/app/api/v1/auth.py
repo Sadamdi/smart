@@ -14,6 +14,7 @@ from app.schemas.pengguna import DaftarIn, GantiEmailIn, GantiSandiIn, MasukIn, 
 from app.schemas.verifikasi import (
     BuktiVerifikasi,
     KeadaanOut,
+    KodeVerifikasiIn,
     MintaVerifikasiIn,
     PutusanIn,
     TautanIn,
@@ -77,7 +78,7 @@ def ganti_kata_sandi(
 
 @router.post(
     "/ganti-email",
-    summary="Ganti email akun dengan konfirmasi kata sandi; token lama dicabut dan token baru dikembalikan",
+    summary="Ganti email akun sesudah alamat lama dan alamat baru terbukti; token lama dicabut dan token baru dikembalikan",
     response_model=Amplop[TokenOut],
 )
 def ganti_email(
@@ -110,7 +111,8 @@ def minta_verifikasi(
     latar: BackgroundTasks,
 ) -> Amplop[VerifikasiOut]:
     hasil = verifikasi.minta(bukti, repo, pengguna, data, settings)
-    if hasil.perlu and data.tujuan == verifikasi.GANTI_EMAIL:
+    if hasil.perlu and data.tujuan == verifikasi.GANTI_EMAIL and data.email_baru and not data.izin_id:
+        # alamat lama belum pernah terbukti, jadi izinnya kata sandi; pemilik alamat itu tetap diberi tahu
         latar.add_task(surel.email_akan_diganti, settings, pengguna.email)
     return Amplop(data=hasil)
 
@@ -124,6 +126,17 @@ def keadaan_verifikasi(verifikasi_id: uuid.UUID, pengguna: SaatIni, bukti: Bukti
     return Amplop(data=KeadaanOut(status=verifikasi.keadaan(bukti, pengguna, verifikasi_id)))
 
 
+@router.post(
+    "/verifikasi/{verifikasi_id}/kode",
+    summary="Kode benar membuka formulir perubahannya selama 10 menit",
+    response_model=Amplop[KeadaanOut],
+)
+def konfirmasi_kode(
+    verifikasi_id: uuid.UUID, data: KodeVerifikasiIn, pengguna: SaatIni, bukti: BuktiDep
+) -> Amplop[KeadaanOut]:
+    return Amplop(data=KeadaanOut(status=verifikasi.konfirmasi(bukti, pengguna, verifikasi_id, data.kode)))
+
+
 @router.post("/verifikasi-email", summary="Selesaikan verifikasi email akun dengan kode", response_model=Amplop[PenggunaOut])
 def verifikasi_email(
     data: BuktiVerifikasi, pengguna: SaatIni, repo: RepoDep, bukti: BuktiDep, settings: SettingsDep
@@ -132,8 +145,8 @@ def verifikasi_email(
 
 
 @router.post("/tautan/periksa", summary="Isi permintaan di balik tautan email, tanpa sesi", response_model=Amplop[TautanOut])
-def periksa_tautan(data: TautanIn, bukti: BuktiDep) -> Amplop[TautanOut]:
-    return Amplop(data=verifikasi.periksa_tautan(bukti, data.rahasia))
+def periksa_tautan(data: TautanIn, repo: RepoDep, bukti: BuktiDep) -> Amplop[TautanOut]:
+    return Amplop(data=verifikasi.periksa_tautan(bukti, repo, data.rahasia))
 
 
 @router.post("/tautan/putuskan", summary="Setujui atau tolak permintaan dari tautan email", response_model=Amplop[TautanOut])

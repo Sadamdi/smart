@@ -43,6 +43,7 @@ _HURUF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # tanpa I, O, 0, 1 yang mudah tertu
 _TIDAK_BERLAKU = "Kode tidak berlaku. Periksa kembali kodenya atau minta kode baru"
 
 MASA_PENDEK = timedelta(minutes=30)
+MASA_ISI = timedelta(minutes=15)  # mengisi kata sandi baru sesudah kode 6 angkanya benar
 MAKS_SALAH = 5
 _PENDEK_SALAH = "Kode salah atau sudah tidak berlaku. Periksa email terakhir dari SMART, atau minta kode baru"
 
@@ -312,6 +313,17 @@ def _ambil_pendek(repo: InstansiRepo, email: str, kode: str) -> KodeAkses:
         repo.simpan()
     pembatas_kode_pendek.catat_gagal(kunci)
     raise ValidationFailed(_PENDEK_SALAH)
+
+
+def tukar_kode_pendek(repo: InstansiRepo, email: str, kode: str) -> str:
+    """Kode 6 angka yang benar ditukar kode panjang yang hanya dipegang layar peminta, lalu formulir kata sandi terbuka.
+    Kode 6 angka dan tautan di emailnya langsung tidak berlaku."""
+    k = _ambil_pendek(repo, email, kode)
+    baru = _kode_baru()
+    _pasang(k, baru)
+    k.kedaluwarsa_pada = datetime.now(UTC) + MASA_ISI
+    repo.simpan()
+    return baru
 
 
 def atur_ulang(repo: InstansiRepo, data: AturUlangSandiIn, settings: Settings) -> tuple[str, TokenOut]:
