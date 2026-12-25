@@ -4,7 +4,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_mobile/features/auth/domain/verifikasi.dart';
+import 'package:smart_mobile/features/auth/presentation/auth_controller.dart';
 
 import 'data_tangkap.dart';
 import 'helpers.dart';
@@ -25,6 +28,9 @@ void main() {
       'jeda_detik': 45,
     }),
     'GET /auth/verifikasi/v1': (o) => Balasan.ok({'status': 'menunggu'}),
+    'POST /auth/verifikasi/v1/kode': (o) => Balasan.ok({'status': 'disetujui'}),
+    'POST /auth/lupa-sandi/kode': (o) =>
+        Balasan.ok({'kode': 'ABCDE-FGHJK-LMNPQ-RSTUV'}),
   };
 
   for (final gelap in [false, true]) {
@@ -53,14 +59,48 @@ void main() {
       matchesGoldenFile('../../../design/render/mobile/$nama-$mode.png'),
     );
 
-    testWidgets('tangkap Verifikasi $mode', skip: !aktif, (t) async {
+    Future<void> kode(WidgetTester t, String v) async {
+      await t.enterText(find.byKey(const Key('kolom-otp')), v);
+      await t.pumpAndSettle();
+    }
+
+    Future<void> tekan(WidgetTester t, String teks) async {
+      final f = find.widgetWithText(FilledButton, teks);
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('tangkap GantiSandi $mode', skip: !aktif, (t) async {
       await siap(t, '/pengaturan/keamanan', true);
       await potret('Keamanan');
-      await t.tap(find.text('Verifikasi emailmu'));
-      await t.pumpAndSettle();
-      await t.enterText(find.byKey(const Key('kolom-otp')), '48');
-      await t.pumpAndSettle();
+      await tekan(t, 'Ganti kata sandi');
+      await kode(t, '48');
       await potret('Verifikasi');
+      await kode(t, '482915');
+      await potret('SandiBaru');
+    });
+
+    testWidgets('tangkap GantiEmail $mode', skip: !aktif, (t) async {
+      await siap(t, '/pengaturan/keamanan', true);
+      await tekan(t, 'Ganti email');
+      await potret('EmailBaru');
+    });
+
+    testWidgets('tangkap VerifikasiAwal $mode', skip: !aktif, (t) async {
+      await siap(t, '/', true);
+      final c = Get.find<AuthController>();
+      c.verifikasiAwal = const PermintaanVerifikasi(
+        perlu: true,
+        id: 'v1',
+        dikirimKe: 'na***@kampus.ac.id',
+        berlakuDetik: 600,
+        jedaDetik: 45,
+      );
+      c.state.refresh();
+      await t.pumpAndSettle();
+      await potret('VerifikasiAwal');
     });
 
     testWidgets('tangkap LupaSandiKode $mode', skip: !aktif, (t) async {
@@ -71,9 +111,10 @@ void main() {
       );
       await t.tap(find.text('Minta kode'));
       await t.pumpAndSettle();
-      await t.enterText(find.byKey(const Key('kolom-otp')), '482915');
-      await t.pumpAndSettle();
+      await kode(t, '48');
       await potret('LupaSandiKode');
+      await kode(t, '482915');
+      await potret('LupaSandiBaru');
     });
   }
 }

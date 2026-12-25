@@ -146,14 +146,17 @@ def kode_sandi(settings: Settings, ke: str, kode: str, pendek: str | None = None
 
 _KEPERLUAN = {
     "email_akun": ("Verifikasi email", "memastikan alamat ini milik Anda"),
-    "ganti_sandi": ("Ganti kata sandi", "mengganti kata sandi"),
-    "ganti_email": ("Ganti email", "memakai alamat ini sebagai email akun"),
+    "ganti_sandi": ("Ganti kata sandi", "membuka formulir kata sandi baru"),
+    "ganti_email": ("Ganti email", "mengizinkan email akun ini diganti"),
+    "email_baru": ("Konfirmasi email baru", "memakai alamat ini sebagai email akun"),
     "hapus_akun": ("Hapus akun", "menghapus akun beserta seluruh datanya"),
 }
 
 
-def verifikasi(settings: Settings, ke: str, kode: str, rahasia: str, tujuan: str, menit: int) -> bool:
-    nama, perlu = _KEPERLUAN[tujuan]
+def verifikasi(
+    settings: Settings, ke: str, kode: str, rahasia: str, tujuan: str, menit: int, alamat_baru: bool = False
+) -> bool:
+    nama, perlu = _KEPERLUAN["email_baru" if alamat_baru else tujuan]
     bahaya = "Tekan tombol di atas lalu pilih Bukan saya. Jangan berikan kode ini kepada siapa pun."
     return kirim(
         settings,
@@ -170,7 +173,7 @@ def verifikasi(settings: Settings, ke: str, kode: str, rahasia: str, tujuan: str
         catatan=(
             "bahaya" if tujuan == "hapus_akun" else "awas",
             "Tidak merasa mendaftar di SMART? Abaikan saja email ini."
-            if tujuan == "email_akun"
+            if tujuan == "email_akun" or alamat_baru
             else f"Bukan Anda yang meminta? {bahaya}",
         ),
         alasan="Anda menerima email ini karena ada permintaan dari akun SMART yang memakai alamat ini.",

@@ -6,16 +6,26 @@ from pydantic import BaseModel, EmailStr, StringConstraints
 
 
 class BuktiVerifikasi(BaseModel):
-    """Permintaan dari /auth/verifikasi beserta kodenya. Kode boleh kosong bila sudah disetujui lewat tautan."""
+    """Permintaan dari /auth/verifikasi. Kode boleh kosong bila sudah disetujui lewat kode atau tautan sebelumnya."""
 
     verifikasi_id: uuid.UUID | None = None
+    # hanya dipakai bila pengiriman email di server dimatikan
+    kata_sandi: Annotated[str, StringConstraints(min_length=1, max_length=128)] | None = None
     kode: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{6}$")] | None = None
 
 
+class KodeVerifikasiIn(BaseModel):
+    kode: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{6}$")]
+
+
 class MintaVerifikasiIn(BaseModel):
+    """Ganti email dua langkah: tanpa `email_baru` kodenya ke alamat lama, lalu dengan `email_baru` ke alamat baru.
+    Langkah kedua memerlukan `izin_id` dari langkah pertama, atau kata sandi bila alamat lama belum pernah terbukti."""
+
     tujuan: Literal["email_akun", "ganti_sandi", "ganti_email", "hapus_akun"]
-    kata_sandi: Annotated[str, StringConstraints(min_length=1, max_length=128)] | None = None
     email_baru: EmailStr | None = None
+    izin_id: uuid.UUID | None = None
+    kata_sandi: Annotated[str, StringConstraints(min_length=1, max_length=128)] | None = None
 
 
 class VerifikasiOut(BaseModel):
@@ -42,3 +52,5 @@ class TautanOut(KeadaanOut):
     tujuan: str
     email: str
     diminta_pada: datetime
+    # langkah kedua ganti email: surat ini sampai di alamat baru, bukan di alamat akun
+    alamat_baru: bool = False

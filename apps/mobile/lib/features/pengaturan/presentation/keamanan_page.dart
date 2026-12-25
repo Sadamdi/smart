@@ -8,134 +8,154 @@ import '../../auth/domain/verifikasi.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/lembar_verifikasi.dart';
 
-/// Ganti kata sandi dan ganti email. Keduanya meminta kata sandi saat ini dan kode dari email, lalu mengakhiri sesi di
-/// perangkat lain.
+/// Ganti email dan kata sandi. Pemilik akun membuktikan diri lewat email dulu, baru formulirnya terbuka. Kata sandi lama
+/// hanya dipakai bila email akunnya belum pernah terbukti.
 class KeamananPage extends StatelessWidget {
   const KeamananPage({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    final c = Get.find<AuthController>();
-    return Scaffold(
-      appBar: const KepalaHalaman('Email dan kata sandi'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-        children: [
-          const AjakanEmail(),
-          _Formulir(
-            judul: 'Ganti kata sandi',
-            ket: 'Kode konfirmasi dikirim ke email akunmu.',
-            kolom: const [
-              _Kolom('Kata sandi lama', _wajib),
-              _Kolom('Kata sandi baru', _sandiBaru),
-              _Kolom('Ulangi kata sandi baru', _wajib),
-            ],
-            periksa: (v) =>
-                v[1] == v[2] ? null : 'Ulangan kata sandi baru belum sama.',
-            kirim: (v) => verifikasiLalu(
-              context,
-              TujuanVerifikasi.gantiSandi,
-              sandi: v[0],
-              jalankan: (b) => c.gantiSandi(v[0], v[1], b),
-            ),
-            berhasil: 'Kata sandi diganti. Sesi di perangkat lain berakhir.',
-          ),
-          const SizedBox(height: 16),
-          Obx(
-            () => _Formulir(
-              judul: 'Ganti email',
-              ket:
-                  'Email saat ini: ${c.pengguna?.email ?? '-'}. Kode konfirmasi dikirim ke alamat yang baru.',
-              kolom: const [
-                _Kolom('Email baru', _email, rahasia: false),
-                _Kolom('Kata sandi saat ini', _wajib),
-              ],
-              kirim: (v) => verifikasiLalu(
-                context,
-                TujuanVerifikasi.gantiEmail,
-                sandi: v[1],
-                emailBaru: v[0].trim(),
-                jalankan: (b) => c.gantiEmail(v[0].trim(), v[1], b),
-              ),
-              berhasil: 'Email diganti. Sesi di perangkat lain berakhir.',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static String? _wajib(String v) => v.isEmpty ? 'Wajib diisi.' : null;
   static String? _sandiBaru(String v) =>
       v.length < 8 ? 'Minimal 8 karakter.' : null;
   static String? _email(String v) =>
       RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())
       ? null
       : 'Masukkan alamat email yang valid.';
+
+  Future<bool> _gantiSandi(BuildContext context, AuthController c) =>
+      isiSesudahTerbukti(
+        context,
+        const MintaVerifikasi(TujuanVerifikasi.gantiSandi),
+        (bukti, lembar) => FormulirAkun(
+          kolom: [
+            if (bukti == null)
+              const KolomIsian('Kata sandi saat ini', wajibDiisi),
+            const KolomIsian(
+              'Kata sandi baru',
+              _sandiBaru,
+              bantuan: 'Minimal 8 karakter',
+            ),
+            const KolomIsian('Ulangi kata sandi baru', wajibDiisi),
+          ],
+          periksa: (v) => v[v.length - 2] == v.last
+              ? null
+              : 'Ulangan kata sandi baru belum sama.',
+          tombol: 'Simpan kata sandi baru',
+          kirim: (v) async {
+            await c.gantiSandi(v.last, bukti ?? BuktiVerifikasi(sandi: v[0]));
+            lembar.selesai();
+          },
+        ),
+      );
+
+  Future<bool> _gantiEmail(
+    BuildContext context,
+    AuthController c,
+  ) => isiSesudahTerbukti(
+    context,
+    const MintaVerifikasi(TujuanVerifikasi.gantiEmail),
+    tanpaKode: !c.pengguna!.emailTerverifikasi,
+    (bukti, lembar) => FormulirAkun(
+      pengantar: bukti != null
+          ? null
+          : '${c.pengguna?.email} belum pernah diverifikasi, jadi buktikan dengan kata sandi akunmu.',
+      kolom: [
+        const KolomIsian(
+          'Email baru',
+          _email,
+          rahasia: false,
+          bantuan: 'Kode terakhir dikirim ke alamat ini',
+        ),
+        if (bukti == null) const KolomIsian('Kata sandi akun', wajibDiisi),
+      ],
+      tombol: 'Lanjut',
+      kirim: (v) {
+        final baru = v[0].trim(), sandi = bukti == null ? v[1] : null;
+        return lembar.lanjut(
+          MintaVerifikasi(
+            TujuanVerifikasi.gantiEmail,
+            emailBaru: baru,
+            izin: bukti?.id,
+            sandi: sandi,
+          ),
+          (b) => c.gantiEmail(baru, b),
+          sandi: sandi,
+        );
+      },
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<AuthController>();
+    return Scaffold(
+      appBar: const KepalaHalaman('Email dan kata sandi'),
+      body: Obx(() {
+        final p = c.pengguna;
+        final terbukti = p?.emailTerverifikasi ?? false;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          children: [
+            const AjakanEmail(),
+            _KartuUbah(
+              ikon: Icons.alternate_email_rounded,
+              judul: 'Ganti email',
+              nilai: p?.email ?? '-',
+              terbukti: terbukti,
+              ket: terbukti
+                  ? 'Kode dikirim ke email ini dulu, lalu kamu menulis email yang baru.'
+                  : 'Tulis email yang baru, lalu buktikan dengan kode yang dikirim ke sana.',
+              mulai: () => _gantiEmail(context, c),
+              berhasil: 'Email diganti. Sesi di perangkat lain berakhir.',
+            ),
+            const SizedBox(height: 16),
+            _KartuUbah(
+              ikon: Icons.key_outlined,
+              judul: 'Ganti kata sandi',
+              ket: 'Kode dikirim ke email akunmu. Sesudah itu kamu membuat kata sandi baru.',
+              mulai: () => _gantiSandi(context, c),
+              berhasil: 'Kata sandi diganti. Sesi di perangkat lain berakhir.',
+            ),
+          ],
+        );
+      }),
+    );
+  }
 }
 
-class _Kolom {
-  const _Kolom(this.label, this.periksa, {this.rahasia = true});
-
-  final String label;
-  final String? Function(String) periksa;
-  final bool rahasia;
-}
-
-class _Formulir extends StatefulWidget {
-  const _Formulir({
+/// Kartu dengan satu tombol; isiannya baru terbuka di lembar sesudah pemilik akun terbukti.
+class _KartuUbah extends StatefulWidget {
+  const _KartuUbah({
+    required this.ikon,
     required this.judul,
-    required this.kolom,
-    required this.kirim,
+    required this.ket,
+    required this.mulai,
     required this.berhasil,
-    this.ket,
-    this.periksa,
+    this.nilai,
+    this.terbukti = false,
   });
 
-  final String judul, berhasil;
-  final String? ket;
-  final List<_Kolom> kolom;
-  final String? Function(List<String>)? periksa;
+  final IconData ikon;
+  final String judul, ket, berhasil;
+  final String? nilai;
+  final bool terbukti;
 
-  /// False bila pengguna membatalkan verifikasinya; isiannya dibiarkan.
-  final Future<bool> Function(List<String>) kirim;
+  /// False bila dibatalkan.
+  final Future<bool> Function() mulai;
 
   @override
-  State<_Formulir> createState() => _FormulirState();
+  State<_KartuUbah> createState() => _KartuUbahState();
 }
 
-class _FormulirState extends State<_Formulir> {
-  final _kunci = GlobalKey<FormState>();
-  late final _isi = [for (final _ in widget.kolom) TextEditingController()];
-  bool _lihat = false, _sibuk = false;
+class _KartuUbahState extends State<_KartuUbah> {
+  bool _sibuk = false;
   String? _galat, _info;
 
-  @override
-  void dispose() {
-    for (final c in _isi) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _kirim() async {
-    if (!_kunci.currentState!.validate()) return;
-    final v = [for (final c in _isi) c.text];
-    final salah = widget.periksa?.call(v);
+  Future<void> _mulai() async {
     setState(() {
-      _galat = salah;
-      _info = null;
-      _sibuk = salah == null;
+      _sibuk = true;
+      _galat = _info = null;
     });
-    if (salah != null) return;
-    FocusScope.of(context).unfocus();
     try {
-      if (await widget.kirim(v)) {
-        for (final c in _isi) {
-          c.clear();
-        }
-        _info = widget.berhasil;
-      }
+      if (await widget.mulai()) _info = widget.berhasil;
     } catch (e) {
       _galat = pesanGalat(e);
     }
@@ -145,6 +165,7 @@ class _FormulirState extends State<_Formulir> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final pesan = _galat ?? _info;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -152,59 +173,67 @@ class _FormulirState extends State<_Formulir> {
         borderRadius: BorderRadius.circular(Jari.kartu),
         border: Border.all(color: Warna.container4),
       ),
-      child: Form(
-        key: _kunci,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(widget.judul, style: t.titleMedium)),
-                IconButton(
-                  tooltip: _lihat
-                      ? 'Sembunyikan kata sandi'
-                      : 'Tampilkan kata sandi',
-                  icon: Icon(
-                    _lihat ? Icons.visibility_off : Icons.visibility_outlined,
-                  ),
-                  onPressed: () => setState(() => _lihat = !_lihat),
-                ),
-              ],
-            ),
-            if (widget.ket != null) Text(widget.ket!, style: t.bodySmall),
-            for (final (i, k) in widget.kolom.indexed) ...[
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _isi[i],
-                obscureText: k.rahasia && !_lihat,
-                keyboardType: k.rahasia ? null : TextInputType.emailAddress,
-                autocorrect: false,
-                textInputAction: i == widget.kolom.length - 1
-                    ? TextInputAction.done
-                    : TextInputAction.next,
-                decoration: InputDecoration(labelText: k.label),
-                validator: (v) => k.periksa(v ?? ''),
-              ),
-            ],
-            if (_galat != null || _info != null) ...[
-              const SizedBox(height: 12),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _galat ?? _info!,
-                  style: t.bodyMedium?.copyWith(
-                    color: _galat != null ? Warna.error : Warna.sukses,
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              UbinIkon(widget.ikon),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.nilai == null ? 'Kata sandi' : 'Email akun',
+                      style: t.titleMedium,
+                    ),
+                    if (widget.nilai != null)
+                      Text(
+                        widget.nilai!,
+                        style: t.bodyMedium?.copyWith(color: Warna.ink),
+                      ),
+                    if (widget.terbukti)
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 16,
+                            color: Warna.sukses,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Terverifikasi',
+                            style: t.bodySmall?.copyWith(color: Warna.sukses),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
               ),
             ],
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _sibuk ? null : _kirim,
-              child: Text(_sibuk ? 'Menyimpan' : widget.judul),
+          ),
+          const SizedBox(height: 12),
+          Text(widget.ket, style: t.bodyMedium),
+          if (pesan != null) ...[
+            const SizedBox(height: 12),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                pesan,
+                style: t.bodyMedium?.copyWith(
+                  color: _galat != null ? Warna.error : Warna.sukses,
+                ),
+              ),
             ),
           ],
-        ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _sibuk ? null : _mulai,
+            child: Text(widget.judul),
+          ),
+        ],
       ),
     );
   }

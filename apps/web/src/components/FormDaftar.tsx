@@ -9,7 +9,9 @@ import { z } from "zod";
 import { ApiError } from "@/lib/api";
 import { daftar, type PeranDaftar } from "@/lib/auth";
 import { useSiap } from "@/lib/siap";
-import { useMimik } from "./PanelAuth";
+import { mintaVerifikasi, tandaiEmail, type Verifikasi } from "@/lib/verifikasi";
+import { LangkahKode } from "./LembarVerifikasi";
+import { useKepala, useMimik } from "./PanelAuth";
 import { cx, Medan, Masukan, MasukanSandi, Tombol } from "./ui";
 
 const PILIHAN_PERAN: { nilai: PeranDaftar; label: string; keterangan: string; ikon: LucideIcon }[] = [
@@ -31,7 +33,9 @@ type Nilai = z.infer<typeof skemaDaftar>;
 export function FormDaftar() {
   const router = useRouter();
   const siap = useSiap();
+  const kepala = useKepala();
   const [galat, setGalat] = useState<string | null>(null);
+  const [verifikasi, setVerifikasi] = useState<Verifikasi | null>(null);
   const f = useForm<Nilai>({ resolver: zodResolver(skemaDaftar), defaultValues: { peran: "mahasiswa" } });
   const peran = useWatch({ control: f.control, name: "peran" });
   const cukup = (useWatch({ control: f.control, name: "kata_sandi" }) ?? "").length >= 8;
@@ -39,17 +43,40 @@ export function FormDaftar() {
   const { rasa, pengamat } = useMimik(diam);
   const e = f.formState.errors;
 
+  const lanjut = (p: PeranDaftar) => router.replace(p === "dosen" ? "/dosen/profil" : "/profil");
+
   async function kirimForm(v: Nilai) {
     setGalat(null);
     try {
       await daftar(v.nama, v.email, v.kata_sandi, v.peran);
       rasa({ rasa: "girang" });
-      router.replace(v.peran === "dosen" ? "/dosen/profil" : "/profil");
+      // Verifikasi hanya disarankan. Bila kodenya gagal dikirim, pendaftar langsung masuk dan diingatkan di Beranda.
+      const v2 = await mintaVerifikasi({ tujuan: "email_akun" }).catch(() => null);
+      if (v2?.perlu) {
+        kepala({ judul: "Akunmu sudah jadi", deskripsi: "Verifikasi emailmu sekarang supaya akun bisa dipulihkan. Boleh juga nanti." });
+        setVerifikasi(v2);
+      } else lanjut(v.peran);
     } catch (x) {
       setGalat(x instanceof ApiError ? x.message : "Pendaftaran gagal. Coba lagi.");
       rasa({ rasa: "bingung" });
     }
   }
+
+  if (verifikasi)
+    return (
+      <section aria-label="Verifikasi email" className="space-y-5">
+        <LangkahKode
+          permintaan={{ tujuan: "email_akun" }}
+          awal={verifikasi}
+          batal={() => lanjut(peran)}
+          teksBatal="Nanti saja"
+          terbukti={async (b) => {
+            await tandaiEmail(b);
+            lanjut(peran);
+          }}
+        />
+      </section>
+    );
 
   return (
     <form method="post" onSubmit={f.handleSubmit(kirimForm)} {...pengamat} onChange={() => setGalat(null)} className="space-y-4" noValidate>

@@ -18,16 +18,18 @@ Awalan semua jalur: `/api/v1`. Peran: P = publik, M = mahasiswa, A = admin. Konv
 | POST | /auth/login | P | Masuk, mengembalikan token akses dan penyegar |
 | POST | /auth/refresh | P | Tukar token penyegar |
 | POST | /auth/logout | M, A | Cabut token penyegar |
-| POST | /auth/verifikasi | Semua | Mengirim kode 6 angka dan tautan (`tujuan`: `email_akun`, `ganti_sandi`, `ganti_email`, `hapus_akun`; `kata_sandi`; `email_baru`). Membalas `perlu`, `id`, `dikirim_ke`, `berlaku_detik`, `jeda_detik` |
+| POST | /auth/verifikasi | Semua | Mengirim kode 6 angka dan tautan (`tujuan`: `email_akun`, `ganti_sandi`, `ganti_email`, `hapus_akun`). Ganti email: tanpa `email_baru` kodenya ke email lama; dengan `email_baru` ke alamat baru, disertai `izin_id` dari langkah pertama atau `kata_sandi` bila email lama belum terbukti. Membalas `perlu`, `id`, `dikirim_ke`, `berlaku_detik`, `jeda_detik` |
 | GET | /auth/verifikasi/{id} | Semua | Keadaan permintaan: `menunggu`, `disetujui`, `ditolak`, `kedaluwarsa`, `dipakai` |
+| POST | /auth/verifikasi/{id}/kode | Semua | `kode` yang benar membuka formulir perubahannya selama 10 menit |
 | POST | /auth/verifikasi-email | Semua | Menandai email akun terverifikasi dengan `verifikasi_id` dan `kode` |
 | POST | /auth/tautan/periksa | P | Isi permintaan di balik `rahasia` dari tautan email |
 | POST | /auth/tautan/putuskan | P | `rahasia` dan `setuju`. Menolak mengakhiri semua sesi akun |
-| POST | /auth/ganti-kata-sandi | Semua | `kata_sandi_lama`, `kata_sandi_baru`, `verifikasi_id`, `kode` (kosong bila disetujui lewat tautan) |
-| POST | /auth/ganti-email | Semua | `email_baru`, `kata_sandi`, `verifikasi_id`, `kode` |
+| POST | /auth/ganti-kata-sandi | Semua | `kata_sandi_baru`, `verifikasi_id`, dan `kode` (kosong bila sudah disetujui) |
+| POST | /auth/ganti-email | Semua | `email_baru`, `verifikasi_id` dari kode ke alamat baru, dan `kode` |
 | POST | /me/hapus | Semua | Menghapus akun dengan `verifikasi_id` dan `kode` |
 | POST | /auth/lupa-sandi | P | Meminta kode atur ulang (`email`). Selalu 202, terdaftar atau tidak; `otomatis` menandai email dikirim sendiri oleh SMART |
 | POST | /auth/kode/periksa | P | Memeriksa `kode`; membalas `jenis`, `email`, `nama_instansi`, `sudah_punya_akun`, `kedaluwarsa_pada` |
+| POST | /auth/lupa-sandi/kode | P | `email` dan `kode` 6 angka; membalas kode panjang untuk mengisi kata sandi baru |
 | POST | /auth/atur-ulang-sandi | P | `kode` dan `kata_sandi_baru`, ditambah `email` bila kodenya 6 angka; membalas token dan mengakhiri sesi lain |
 | POST | /auth/undangan/daftar | P | `kode`, `nama`, `kata_sandi`; membuat akun admin instansi |
 | POST | /auth/undangan/terima | Semua | `kode`; mengubah peran akun yang sedang masuk |

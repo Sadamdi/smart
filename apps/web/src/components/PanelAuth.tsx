@@ -6,6 +6,10 @@ import { PeragaManfaat } from "./PeragaManfaat";
 
 const KonteksMimik = createContext<(ubah: (m: MimikNyala) => MimikNyala) => void>(() => undefined);
 
+const KonteksKepala = createContext<(k: { judul: string; deskripsi: string }) => void>(() => undefined);
+/** Mengganti judul layar saat langkahnya berubah, misalnya sesudah akun jadi. */
+export const useKepala = () => useContext(KonteksKepala);
+
 const kolomSandi = (el: EventTarget | null) => el instanceof HTMLInputElement && ["kata_sandi", "ulang"].includes(el.name);
 
 /**
@@ -54,15 +58,17 @@ export function PanelAuth({
   children: ReactNode;
 }) {
   const [mimik, setMimik] = useState(mimikAwal);
+  const [kepala, setKepala] = useState({ judul, deskripsi });
   return (
+    <KonteksKepala.Provider value={setKepala}>
     <KonteksMimik.Provider value={setMimik}>
       <div className={`grid min-h-dvh bg-surface ${sapaan ? "max-lg:grid-rows-[minmax(15rem,1fr)_auto]" : "max-lg:grid-rows-[15rem_1fr]"} lg:grid-cols-[minmax(0,47fr)_minmax(0,53fr)]`}>
         <div className="laut-wadah langit relative px-6 pt-6 text-white lg:hidden">
           <PemandanganLaut mimik={mimik} tepi posisi={sapaan ? "laut-sapa" : "bottom-9 right-6 w-32 sm:right-[12%] sm:w-36"} />
           <div className="relative">
             <Merek className="h-8" />
-            <h1 className="mt-4 text-[28px] font-bold leading-tight">{sapaan?.judul ?? judul}</h1>
-            <p className="mt-1 max-w-[12rem] text-sm text-[var(--on-hero-muted)] sm:max-w-xs">{sapaan?.teks ?? deskripsi}</p>
+            <h1 className="mt-4 text-[28px] font-bold leading-tight">{sapaan?.judul ?? kepala.judul}</h1>
+            <p className="mt-1 max-w-[12rem] text-sm text-[var(--on-hero-muted)] sm:max-w-xs">{sapaan?.teks ?? kepala.deskripsi}</p>
           </div>
         </div>
         <aside className="sticky top-0 hidden h-dvh min-h-[620px] flex-col langit overflow-hidden px-12 pb-7 pt-11 text-white lg:flex xl:px-14">
@@ -85,14 +91,15 @@ export function PanelAuth({
         <main className="flex justify-center px-6 pb-10 pt-4 lg:items-center lg:py-10">
           <div className="halaman-masuk w-full max-w-[25rem]">
             <div className="mb-6 hidden lg:block">
-              <h1 className="text-[30px] font-bold leading-tight text-navy">{judul}</h1>
-              <p className="mt-1 text-sm text-ink">{deskripsi}</p>
+              <h1 className="text-[30px] font-bold leading-tight text-navy">{kepala.judul}</h1>
+              <p className="mt-1 text-sm text-ink">{kepala.deskripsi}</p>
             </div>
             {children}
           </div>
         </main>
       </div>
     </KonteksMimik.Provider>
+    </KonteksKepala.Provider>
   );
 }
 

@@ -67,6 +67,6 @@ def test_ekspor_hanya_data_milik_sendiri(klien):
 def test_hapus_akun_menghapus_dan_token_tidak_berlaku(klien, pengguna_repo):
     data = daftarkan(klien)
     h = kepala(data["token_akses"])
-    assert klien.delete(f"{B}/me", headers=h).status_code == 200
+    assert klien.post(f"{B}/me/hapus", headers=h, json={"kata_sandi": "kata-sandi-panjang"}).status_code == 200
     assert pengguna_repo.data == {}
     assert klien.get(f"{B}/me", headers=h).status_code == 401

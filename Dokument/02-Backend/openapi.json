@@ -252,7 +252,7 @@
     "tags": [
      "autentikasi"
     ],
-    "summary": "Ganti email akun dengan konfirmasi kata sandi; token lama dicabut dan token baru dikembalikan",
+    "summary": "Ganti email akun sesudah alamat lama dan alamat baru terbukti; token lama dicabut dan token baru dikembalikan",
     "operationId": "ganti_email_api_v1_auth_ganti_email_post",
     "requestBody": {
      "content": {
@@ -363,6 +363,64 @@
       }
      }
     ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_KeadaanOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/verifikasi/{verifikasi_id}/kode": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Kode benar membuka formulir perubahannya selama 10 menit",
+    "operationId": "konfirmasi_kode_api_v1_auth_verifikasi__verifikasi_id__kode_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "verifikasi_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Verifikasi Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KodeVerifikasiIn"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -667,6 +725,47 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/Amplop_LupaSandiOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/lupa-sandi/kode": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Kode 6 angka yang benar membuka formulir kata sandi baru",
+    "operationId": "tukar_kode_api_v1_auth_lupa_sandi_kode_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KodeSandiIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_KodeSandiOut_"
         }
        }
       }
@@ -5582,6 +5681,33 @@
     ],
     "title": "Amplop[KodeBaruOut]"
    },
+   "Amplop_KodeSandiOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/KodeSandiOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[KodeSandiOut]"
+   },
    "Amplop_Kosong_": {
     "properties": {
      "success": {
@@ -7670,6 +7796,19 @@
       ],
       "title": "Verifikasi Id"
      },
+     "kata_sandi": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kata Sandi"
+     },
      "kode": {
       "anyOf": [
        {
@@ -7685,7 +7824,7 @@
     },
     "type": "object",
     "title": "BuktiVerifikasi",
-    "description": "Permintaan dari /auth/verifikasi beserta kodenya. Kode boleh kosong bila sudah disetujui lewat tautan."
+    "description": "Permintaan dari /auth/verifikasi. Kode boleh kosong bila sudah disetujui lewat kode atau tautan sebelumnya."
    },
    "ButirRiwayat": {
     "properties": {
@@ -8590,6 +8729,19 @@
       ],
       "title": "Verifikasi Id"
      },
+     "kata_sandi": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kata Sandi"
+     },
      "kode": {
       "anyOf": [
        {
@@ -8606,18 +8758,11 @@
       "type": "string",
       "format": "email",
       "title": "Email Baru"
-     },
-     "kata_sandi": {
-      "type": "string",
-      "maxLength": 128,
-      "minLength": 1,
-      "title": "Kata Sandi"
      }
     },
     "type": "object",
     "required": [
-     "email_baru",
-     "kata_sandi"
+     "email_baru"
     ],
     "title": "GantiEmailIn"
    },
@@ -8635,6 +8780,19 @@
       ],
       "title": "Verifikasi Id"
      },
+     "kata_sandi": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kata Sandi"
+     },
      "kode": {
       "anyOf": [
        {
@@ -8647,12 +8805,6 @@
       ],
       "title": "Kode"
      },
-     "kata_sandi_lama": {
-      "type": "string",
-      "maxLength": 128,
-      "minLength": 1,
-      "title": "Kata Sandi Lama"
-     },
      "kata_sandi_baru": {
       "type": "string",
       "maxLength": 128,
@@ -8662,7 +8814,6 @@
     },
     "type": "object",
     "required": [
-     "kata_sandi_lama",
      "kata_sandi_baru"
     ],
     "title": "GantiSandiIn"
@@ -9261,6 +9412,54 @@
     ],
     "title": "KodeOut"
    },
+   "KodeSandiIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "kode": {
+      "type": "string",
+      "pattern": "^\\d{6}$",
+      "title": "Kode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "kode"
+    ],
+    "title": "KodeSandiIn"
+   },
+   "KodeSandiOut": {
+    "properties": {
+     "kode": {
+      "type": "string",
+      "title": "Kode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kode"
+    ],
+    "title": "KodeSandiOut",
+    "description": "Kode panjang untuk /auth/atur-ulang-sandi. Berlaku 15 menit, sekali pakai."
+   },
+   "KodeVerifikasiIn": {
+    "properties": {
+     "kode": {
+      "type": "string",
+      "pattern": "^\\d{6}$",
+      "title": "Kode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kode"
+    ],
+    "title": "KodeVerifikasiIn"
+   },
    "Kosong": {
     "properties": {
      "pesan": {
@@ -9516,6 +9715,30 @@
       ],
       "title": "Tujuan"
      },
+     "email_baru": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email Baru"
+     },
+     "izin_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Izin Id"
+     },
      "kata_sandi": {
       "anyOf": [
        {
@@ -9528,25 +9751,14 @@
        }
       ],
       "title": "Kata Sandi"
-     },
-     "email_baru": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "email"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Email Baru"
      }
     },
     "type": "object",
     "required": [
      "tujuan"
     ],
-    "title": "MintaVerifikasiIn"
+    "title": "MintaVerifikasiIn",
+    "description": "Ganti email dua langkah: tanpa `email_baru` kodenya ke alamat lama, lalu dengan `email_baru` ke alamat baru.\nLangkah kedua memerlukan `izin_id` dari langkah pertama, atau kata sandi bila alamat lama belum pernah terbukti."
    },
    "MulaiDuaLangkahOut": {
     "properties": {
@@ -12657,6 +12869,11 @@
       "type": "string",
       "format": "date-time",
       "title": "Diminta Pada"
+     },
+     "alamat_baru": {
+      "type": "boolean",
+      "title": "Alamat Baru",
+      "default": false
      }
     },
     "type": "object",

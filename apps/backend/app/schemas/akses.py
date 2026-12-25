@@ -45,6 +45,17 @@ class AturUlangSandiIn(BaseModel):
     kata_sandi_baru: KataSandi
 
 
+class KodeSandiIn(BaseModel):
+    email: EmailStr
+    kode: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{6}$")]
+
+
+class KodeSandiOut(BaseModel):
+    """Kode panjang untuk /auth/atur-ulang-sandi. Berlaku 15 menit, sekali pakai."""
+
+    kode: str
+
+
 class CabutAdminIn(BaseModel):
     # peran sesudah dicabut; akun dan datanya sendiri tidak dihapus
     peran_baru: Literal["mahasiswa", "dosen"] = "dosen"

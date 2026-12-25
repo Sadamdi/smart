@@ -213,6 +213,22 @@ def test_kode_enam_angka_mati_setelah_lima_kali_salah(klien, pos):
     assert _pakai_pendek(klien, panjang).status_code == 200  # tautannya tetap berlaku
 
 
+def test_kode_enam_angka_membuka_formulir_lalu_mati(klien, pos):
+    daftarkan(klien)
+    klien.post(f"{B}/auth/lupa-sandi", json={"email": "mahasiswa@example.com"})
+    kode, panjang = pos.surat[0]["kode"], pos.surat[0]["tautan"].split("#")[1]
+
+    def tukar(k, email="mahasiswa@example.com"):
+        return klien.post(f"{B}/auth/lupa-sandi/kode", json={"email": email, "kode": k})
+
+    salah, asing = tukar(f"{(int(kode) + 1) % 10**6:06d}"), tukar(kode, "tidak-ada@example.com")
+    assert salah.status_code == asing.status_code == 422 and salah.json() == asing.json()
+    tiket = tukar(kode).json()["data"]["kode"]
+    assert tukar(kode).status_code == 422 and _pakai_pendek(klien, panjang).status_code == 404  # keduanya sekali pakai
+    assert _pakai_pendek(klien, tiket).status_code == 200
+    assert _pakai_pendek(klien, tiket).status_code == 404
+
+
 def test_lupa_sandi_gagal_terkirim_menunggu_admin(klien, admin, pos):
     daftarkan(klien)
     pos.status = 502

@@ -96,13 +96,13 @@ def test_ganti_kata_sandi_mencabut_token_lama_dan_memberi_token_baru(klien):
     salah = klien.post(
         f"{B}/auth/ganti-kata-sandi",
         headers=h,
-        json={"kata_sandi_lama": "bukan-ini", "kata_sandi_baru": "kata-sandi-baru-1"},
+        json={"kata_sandi": "bukan-ini", "kata_sandi_baru": "kata-sandi-baru-1"},
     )
     assert salah.status_code == 403
     ok = klien.post(
         f"{B}/auth/ganti-kata-sandi",
         headers=h,
-        json={"kata_sandi_lama": "kata-sandi-panjang", "kata_sandi_baru": "kata-sandi-baru-1"},
+        json={"kata_sandi": "kata-sandi-panjang", "kata_sandi_baru": "kata-sandi-baru-1"},
     )
     assert ok.status_code == 200
     assert klien.get(f"{B}/me", headers=h).status_code == 401
