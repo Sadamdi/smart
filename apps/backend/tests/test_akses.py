@@ -19,6 +19,7 @@ SANDI = "kata-sandi-baru-panjang"
 @pytest.fixture(autouse=True)
 def _pembatas_kosong():
     akses.pembatas_lupa_sandi._gagal.clear()
+    akses.pembatas_kode_pendek._gagal.clear()
 
 
 @pytest.fixture
@@ -170,16 +171,46 @@ def test_lupa_sandi_terkirim_otomatis(klien, admin, pos):
     assert ada.json() == tidak.json() and ada.json()["data"] == {"otomatis": True}
     assert [s["ke"] for s in pos.surat] == ["mahasiswa@example.com"]
     assert ["Akun", "mahasiswa@example.com"] in pos.surat[0]["rincian"] and pos.surat[0]["catatan"]["nada"] == "awas"
-    lama = pos.surat[0]["kode"]
-    assert pos.surat[0]["tautan"].endswith(f"/kode#{lama}")
+    lama = pos.surat[0]["tautan"].split("#")[1]
+    assert pos.surat[0]["jenis_kode"] == "otp" and len(pos.surat[0]["kode"]) == 6
 
     # minta lagi karena suratnya tidak ketemu: kode baru dikirim dan yang lama gugur
     klien.post(f"{B}/auth/lupa-sandi", json={"email": "mahasiswa@example.com"})
-    baru = pos.surat[1]["kode"]
+    baru = pos.surat[1]["tautan"].split("#")[1]
     status = [klien.post(f"{B}/auth/kode/periksa", json={"kode": k}).status_code for k in (lama, baru)]
     assert status == [404, 200]
     r = klien.post(f"{B}/auth/atur-ulang-sandi", json={"kode": baru, "kata_sandi_baru": SANDI})
     assert r.status_code == 200 and pos.surat[2]["judul"] == "Kata sandi SMART Anda diganti"
+
+
+def _pakai_pendek(klien, kode, email="mahasiswa@example.com"):
+    return klien.post(f"{B}/auth/atur-ulang-sandi", json={"email": email, "kode": kode, "kata_sandi_baru": SANDI})
+
+
+def test_lupa_sandi_dengan_kode_enam_angka(klien, pos, instansi_repo):
+    daftarkan(klien)
+    klien.post(f"{B}/auth/lupa-sandi", json={"email": "mahasiswa@example.com"})
+    kode = pos.surat[0]["kode"]
+    assert kode not in str(vars(next(iter(instansi_repo.kode_data.values()))))
+    salah = f"{(int(kode) + 1) % 10**6:06d}"
+    tak_ada = _pakai_pendek(klien, kode, "tidak-ada@example.com")
+    gagal = _pakai_pendek(klien, salah)
+    # jawabannya sama, jadi tidak menunjukkan email mana yang terdaftar
+    assert gagal.status_code == tak_ada.status_code == 422
+    assert gagal.json()["error"]["message"] == tak_ada.json()["error"]["message"]
+    assert klien.post(f"{B}/auth/atur-ulang-sandi", json={"kode": kode, "kata_sandi_baru": SANDI}).status_code == 422
+    assert _pakai_pendek(klien, kode).status_code == 200
+    assert _pakai_pendek(klien, kode).status_code == 422  # sekali pakai
+
+
+def test_kode_enam_angka_mati_setelah_lima_kali_salah(klien, pos):
+    daftarkan(klien)
+    klien.post(f"{B}/auth/lupa-sandi", json={"email": "mahasiswa@example.com"})
+    kode, panjang = pos.surat[0]["kode"], pos.surat[0]["tautan"].split("#")[1]
+    for _ in range(5):
+        assert _pakai_pendek(klien, f"{(int(kode) + 1) % 10**6:06d}").status_code == 422
+    assert _pakai_pendek(klien, kode).status_code == 422
+    assert _pakai_pendek(klien, panjang).status_code == 200  # tautannya tetap berlaku
 
 
 def test_lupa_sandi_gagal_terkirim_menunggu_admin(klien, admin, pos):
@@ -197,6 +228,11 @@ def test_undangan_dan_kabar_akun_terkirim(klien, admin, pos):
     assert u["terkirim"] is True and pos.surat[0]["kode"] == u["kode"] and "Universitas Contoh" in pos.surat[0]["judul"]
     h = kepala(daftarkan(klien)["token_akses"])
     isian = {"email_baru": "baru@example.com", "kata_sandi": "kata-sandi-panjang"}
+    v = klien.post(f"{B}/auth/verifikasi", headers=h, json=isian | {"tujuan": "ganti_email"}).json()["data"]
+    surat, kabar = pos.surat[-2:]
+    assert kabar["ke"] == "mahasiswa@example.com" and kabar["kode"] is None  # pemilik alamat lama diberi tahu lebih dulu
+    assert surat["ke"] == "baru@example.com" and surat["jenis_kode"] == "otp" and "/verifikasi#" in surat["tautan"]
+    isian |= {"verifikasi_id": v["id"], "kode": surat["kode"]}
     assert klien.post(f"{B}/auth/ganti-email", headers=h, json=isian).status_code == 200
     assert (pos.surat[-1]["ke"], pos.surat[-1]["kode"]) == ("mahasiswa@example.com", None)
 
@@ -204,6 +240,11 @@ def test_undangan_dan_kabar_akun_terkirim(klien, admin, pos):
 def test_hasil_pengajuan_terkirim(klien, admin, pos):
     h = kepala(daftarkan(klien, email="staf@contoh.ac.id")["token_akses"])
     isian = {"nama_instansi": "Universitas Contoh", "alasan": "Saya mengelola data dosen kampus."}
+    belum = klien.post(f"{B}/instansi/pengajuan", headers=h, json=isian)
+    assert belum.status_code == 422 and "Verifikasi dulu emailmu" in belum.json()["error"]["message"]
+    v = klien.post(f"{B}/auth/verifikasi", headers=h, json={"tujuan": "email_akun"}).json()["data"]
+    bukti = {"verifikasi_id": v["id"], "kode": pos.surat[-1]["kode"]}
+    assert klien.post(f"{B}/auth/verifikasi-email", headers=h, json=bukti).status_code == 200
     p = klien.post(f"{B}/instansi/pengajuan", headers=h, json=isian).json()["data"]
     jawaban = {"setujui": False, "catatan": "Lampirkan surat tugas"}
     klien.post(f"{B}/admin/pengajuan-peran/{p['id']}/putuskan", headers=admin, json=jawaban)

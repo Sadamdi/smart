@@ -23,6 +23,7 @@ from app.models.tables import (
     SesiChat,
     Sumber,
     TugasPribadi,
+    Verifikasi,
 )
 
 __all__ = [
@@ -36,6 +37,7 @@ __all__ = [
     "Instansi",
     "Interaksi",
     "KodeAkses",
+    "Verifikasi",
     "LogAudit",
     "MemoriPengguna",
     "Notifikasi",

@@ -16,6 +16,7 @@ from app.repositories.dosen import ProfilDosenRepo, ProfilDosenRepoSql
 from app.repositories.dosen_instansi import DosenInstansiRepo, DosenInstansiRepoSql
 from app.repositories.instansi import InstansiRepo, InstansiRepoSql
 from app.repositories.pengguna import PenggunaRepo, PenggunaRepoSql
+from app.repositories.verifikasi import VerifikasiRepo, VerifikasiRepoSql
 from app.services.auth import sesi_dari_token
 
 _skema = HTTPBearer(auto_error=False, description="Token akses dari /auth/masuk")
@@ -39,6 +40,10 @@ def get_instansi_repo(sesi: Annotated[Session, Depends(get_session)]) -> Instans
 
 def get_dosen_instansi_repo(sesi: Annotated[Session, Depends(get_session)]) -> DosenInstansiRepo:
     return DosenInstansiRepoSql(sesi)
+
+
+def get_verifikasi_repo(sesi: Annotated[Session, Depends(get_session)]) -> VerifikasiRepo:
+    return VerifikasiRepoSql(sesi)
 
 
 @dataclass(frozen=True)

@@ -35,6 +35,7 @@ def kirim(
     isi: list[str],
     *,
     kode: str | None = None,
+    jenis_kode: str | None = None,
     tautan: str | None = None,
     label: str | None = None,
     pratinjau: str | None = None,
@@ -51,6 +52,7 @@ def kirim(
         "judul": judul,
         "isi": isi,
         "kode": kode,
+        "jenis_kode": jenis_kode,
         "tautan": tautan,
         "label": label,
         "pratinjau": pratinjau,
@@ -114,26 +116,84 @@ def undangan(settings: Settings, ke: str, kode: str, nama_instansi: str) -> bool
     )
 
 
-def kode_sandi(settings: Settings, ke: str, kode: str) -> bool:
+def kode_sandi(settings: Settings, ke: str, kode: str, pendek: str | None = None) -> bool:
+    """`pendek` adalah kode 6 angka untuk diketik; tautannya selalu memuat kode panjang."""
+    berlaku = "Kode 30 menit, tombol 24 jam" if pendek else "24 jam"
     return kirim(
         settings,
         ke,
         "Buat kata sandi SMART yang baru",
         [
             "Kami menerima permintaan mengatur ulang kata sandi akun SMART Anda.",
-            "Tekan tombol di bawah untuk membuat kata sandi baru.",
+            "Ketik kode ini di halaman Lupa kata sandi, atau tekan tombol di bawah untuk langsung membuat kata sandi baru."
+            if pendek
+            else "Tekan tombol di bawah untuk membuat kata sandi baru.",
         ],
-        kode=kode,
+        kode=pendek or kode,
+        jenis_kode="otp" if pendek else None,
         tautan=_tautan_kode(settings, kode),
         label="Buat kata sandi baru",
-        pratinjau="Kode berlaku 24 jam dan hanya bisa dipakai sekali.",
-        rincian=[("Akun", ke), ("Diminta", _sekarang()), ("Berlaku", "24 jam, hanya bisa dipakai sekali")],
+        pratinjau=f"{berlaku}, hanya bisa dipakai sekali.",
+        rincian=[("Akun", ke), ("Diminta", _sekarang()), ("Berlaku", f"{berlaku}, sekali pakai")],
         catatan=(
             "awas",
             "Bukan Anda yang meminta? Abaikan email ini dan jangan berikan kodenya kepada siapa pun. "
             "Kata sandi lama tetap berlaku.",
         ),
         alasan="Anda menerima email ini karena ada permintaan lupa kata sandi untuk alamat ini.",
+    )
+
+
+_KEPERLUAN = {
+    "email_akun": ("Verifikasi email", "memastikan alamat ini milik Anda"),
+    "ganti_sandi": ("Ganti kata sandi", "mengganti kata sandi"),
+    "ganti_email": ("Ganti email", "memakai alamat ini sebagai email akun"),
+    "hapus_akun": ("Hapus akun", "menghapus akun beserta seluruh datanya"),
+}
+
+
+def verifikasi(settings: Settings, ke: str, kode: str, rahasia: str, tujuan: str, menit: int) -> bool:
+    nama, perlu = _KEPERLUAN[tujuan]
+    bahaya = "Tekan tombol di atas lalu pilih Bukan saya. Jangan berikan kode ini kepada siapa pun."
+    return kirim(
+        settings,
+        ke,
+        f"{nama} di SMART",
+        [f"Masukkan kode ini di SMART untuk {perlu}, atau setujui langsung lewat tombol di bawah."],
+        kode=kode,
+        jenis_kode="otp",
+        # rahasia setelah tanda pagar tidak ikut terkirim ke server mana pun saat tautannya dibuka
+        tautan=f"{settings.web_url.rstrip('/')}/verifikasi#{rahasia}",
+        label="Periksa dan setujui",
+        pratinjau=f"Berlaku {menit} menit. Kodenya ada di dalam email ini.",
+        rincian=[("Permintaan", nama), ("Diminta", _sekarang()), ("Berlaku", f"{menit} menit, sekali pakai")],
+        catatan=(
+            "bahaya" if tujuan == "hapus_akun" else "awas",
+            "Tidak merasa mendaftar di SMART? Abaikan saja email ini."
+            if tujuan == "email_akun"
+            else f"Bukan Anda yang meminta? {bahaya}",
+        ),
+        alasan="Anda menerima email ini karena ada permintaan dari akun SMART yang memakai alamat ini.",
+    )
+
+
+def email_akan_diganti(settings: Settings, ke_lama: str) -> bool:
+    """Kode ganti email dikirim ke alamat baru, jadi pemilik alamat lama diberi tahu sebelum perubahannya terjadi."""
+    return kirim(
+        settings,
+        ke_lama,
+        "Ada permintaan mengganti email akun SMART",
+        ["Seseorang yang sudah masuk ke akun Anda meminta email akun ini diganti dengan alamat lain."],
+        tautan=f"{settings.web_url.rstrip('/')}/lupa-sandi",
+        label="Bukan saya, amankan akun",
+        pratinjau="Bila ini bukan Anda, segera ganti kata sandi.",
+        rincian=[("Akun", ke_lama), ("Diminta", _sekarang())],
+        catatan=(
+            "bahaya",
+            "Bukan Anda yang meminta? Buat kata sandi baru lewat tombol di atas. Semua sesi langsung berakhir dan "
+            "permintaan ini batal. Bila ini memang Anda, abaikan saja.",
+        ),
+        alasan=_ALASAN_AKUN,
     )
 
 

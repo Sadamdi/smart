@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
 from app.rekomendasi.wilayah import negara_kanonik, provinsi_kanonik
+from app.schemas.verifikasi import BuktiVerifikasi
 
 Teks = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 KataSandi = Annotated[str, StringConstraints(min_length=8, max_length=128)]
@@ -46,12 +47,12 @@ class SegarkanIn(BaseModel):
     token_penyegar: str
 
 
-class GantiSandiIn(BaseModel):
+class GantiSandiIn(BuktiVerifikasi):
     kata_sandi_lama: Annotated[str, StringConstraints(min_length=1, max_length=128)]
     kata_sandi_baru: KataSandi
 
 
-class GantiEmailIn(BaseModel):
+class GantiEmailIn(BuktiVerifikasi):
     email_baru: EmailStr
     kata_sandi: Annotated[str, StringConstraints(min_length=1, max_length=128)]
 
@@ -243,6 +244,8 @@ class PenggunaOut(BaseModel):
     preferensi_notifikasi: dict
     # waktu foto profil terakhir diganti; kosong berarti belum ada foto. Gambarnya diambil lewat GET /me/foto
     foto_pada: datetime | None = None
+    # kosong berarti emailnya belum diverifikasi
+    email_terverifikasi_pada: datetime | None = None
 
 
 class ReferensiWilayahOut(BaseModel):

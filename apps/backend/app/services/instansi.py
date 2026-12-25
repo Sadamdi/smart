@@ -9,10 +9,12 @@ di log_audit.
 import uuid
 from datetime import UTC, datetime
 
+from app.core.config import Settings
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import Instansi, LogAudit, PengajuanPeran, Pengguna
 from app.repositories.instansi import InstansiRepo
 from app.schemas.instansi import InstansiRingkas, KeputusanIn, PemohonRingkas, PengajuanIn, PengajuanOut
+from app.services.verifikasi import wajib_email_terverifikasi
 
 PERAN_ADMIN = ("admin_instansi", "admin")
 
@@ -55,9 +57,10 @@ def _audit(pelaku: Pengguna, aksi: str, p: PengajuanPeran, rincian: dict | None 
     )
 
 
-def ajukan(repo: InstansiRepo, pengguna: Pengguna, data: PengajuanIn) -> PengajuanOut:
+def ajukan(repo: InstansiRepo, pengguna: Pengguna, data: PengajuanIn, settings: Settings) -> PengajuanOut:
     if pengguna.peran in PERAN_ADMIN:
         raise Conflict("Akun ini sudah memiliki peran admin")
+    wajib_email_terverifikasi(pengguna, settings, "lalu ajukan lagi")
     terakhir = repo.pengajuan_terakhir(pengguna.id)
     if terakhir is not None and terakhir.status == "menunggu":
         raise Conflict("Pengajuan Anda masih menunggu keputusan")

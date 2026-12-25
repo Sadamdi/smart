@@ -92,6 +92,8 @@ class Pengguna(IdMixin, WaktuMixin, Base):
     )
     # foto profil: waktu unggah terakhir (sekaligus versi untuk tembolok); berkasnya terenkripsi di server
     foto_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # kapan pemilik membuktikan alamat email ini miliknya lewat kode atau tautan; kosong berarti belum
+    email_terverifikasi_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     @validates("email")
     def _sidik_email(self, _: str, nilai: str) -> str:
@@ -493,6 +495,28 @@ class PengajuanPeran(IdMixin, WaktuMixin, Base):
     catatan_keputusan: Mapped[str | None] = mapped_column(Rahasia("pengajuan_peran.catatan_keputusan"))
 
 
+class Verifikasi(IdMixin, WaktuMixin, Base):
+    """Permintaan verifikasi lewat email (kode 6 angka atau tautan) untuk perubahan akun yang peka. Hanya sidiknya disimpan."""
+
+    __tablename__ = "verifikasi"
+    __table_args__ = (
+        CheckConstraint("tujuan in ('email_akun','ganti_sandi','ganti_email','hapus_akun')", name="tujuan"),
+        UniqueConstraint("tautan_sidik", name="uq_verifikasi_tautan_sidik"),
+        Index("ix_verifikasi_pengguna_id", "pengguna_id", "dibuat_pada"),
+    )
+
+    pengguna_id: Mapped[uuid.UUID] = _fk("pengguna")
+    tujuan: Mapped[str] = mapped_column(Text, nullable=False)
+    email: Mapped[str] = mapped_column(Rahasia("verifikasi.email"), nullable=False)
+    kode_sidik: Mapped[str] = mapped_column(Text, nullable=False)
+    tautan_sidik: Mapped[str] = mapped_column(Text, nullable=False)
+    percobaan: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    kedaluwarsa_pada: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    disetujui_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ditolak_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    dipakai_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class KodeAkses(IdMixin, WaktuMixin, Base):
     """Kode sekali pakai untuk undangan admin instansi dan atur ulang kata sandi.
 
@@ -509,6 +533,10 @@ class KodeAkses(IdMixin, WaktuMixin, Base):
     email: Mapped[str] = mapped_column(Rahasia("kode_akses.email"), nullable=False)
     email_sidik: Mapped[str] = mapped_column(Text, nullable=False)
     kode_sidik: Mapped[str | None] = mapped_column(Text)
+    # kode 6 angka untuk lupa kata sandi: umurnya lebih pendek dan jumlah salahnya dibatasi
+    pendek_sidik: Mapped[str | None] = mapped_column(Text)
+    pendek_sampai: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    percobaan: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     instansi_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("instansi.id", ondelete="CASCADE"))
     pengguna_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("pengguna.id", ondelete="CASCADE"))
     dibuat_oleh: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("pengguna.id", ondelete="SET NULL"))
@@ -563,4 +591,5 @@ TABEL_SMART = [
     "log_audit",
     "dosen_instansi",
     "kode_akses",
+    "verifikasi",
 ]

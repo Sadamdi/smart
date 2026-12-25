@@ -228,3 +228,29 @@ def test_pengingat_email_mengikuti_sakelar_dan_tidak_ganda(sesi, monkeypatch):
     assert akt.kirim_pengingat_surel(sesi, uji, hari) == 0
     assert surat[1] == (nyala.email, "Tenggat dekat: Beasiswa Uji Email", surat[0][2]) and "3 hari lagi" in surat[1][2]
     assert akt.kirim_pengingat_surel(sesi, Settings(_env_file=None, surel_kunci=""), hari) == 0
+
+
+def test_verifikasi_email_dan_kode_lupa_sandi_pada_basis_data(klien_db, sesi, monkeypatch):
+    from app.models import Verifikasi
+    from app.services import akses, surel
+
+    surat = []
+    monkeypatch.setattr(SETTINGS_UJI, "surel_kunci", "kunci-uji")
+    monkeypatch.setattr(surel, "kirim", lambda s, ke, judul, isi, **k: surat.append(k) or True)
+    akses.pembatas_kode_pendek._gagal.clear()
+    akses.pembatas_lupa_sandi._gagal.clear()
+    email = f"uji-{uuid.uuid4().hex[:8]}@example.com"
+    h = kepala(_daftar(klien_db, email)["token_akses"])
+    r = klien_db.post(f"{B}/auth/verifikasi", headers=h, json={"tujuan": "ganti_sandi", "kata_sandi": "kata-sandi-panjang"})
+    v = r.json()["data"]
+    assert sesi.get(Verifikasi, uuid.UUID(v["id"])).email == email
+    rahasia = surat[0]["tautan"].split("#")[1]
+    r = klien_db.post(f"{B}/auth/tautan/putuskan", json={"rahasia": rahasia, "setuju": True})
+    assert r.json()["data"]["status"] == "disetujui"
+    isi = {"kata_sandi_lama": "kata-sandi-panjang", "kata_sandi_baru": "kata-sandi-baru-1", "verifikasi_id": v["id"]}
+    assert klien_db.post(f"{B}/auth/ganti-kata-sandi", headers=h, json=isi).status_code == 200
+
+    klien_db.post(f"{B}/auth/lupa-sandi", json={"email": email})
+    pakai = {"email": email, "kode": surat[-1]["kode"], "kata_sandi_baru": "kata-sandi-baru-2"}
+    assert klien_db.post(f"{B}/auth/atur-ulang-sandi", json=pakai).status_code == 200
+    assert klien_db.post(f"{B}/auth/atur-ulang-sandi", json=pakai).status_code == 422

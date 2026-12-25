@@ -9,7 +9,7 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import Beasiswa, KodeAkses, Sumber
+from app.models import Beasiswa, KodeAkses, Sumber, Verifikasi
 from app.rekomendasi.kelayakan import program_pascadoktoral
 
 
@@ -38,6 +38,7 @@ def bersihkan_kode_akses(sesi: Session, kini: datetime, hari: int = 30) -> None:
     batas = kini - timedelta(days=hari)
     selesai = or_(KodeAkses.dipakai_pada < batas, KodeAkses.dicabut_pada < batas, KodeAkses.kedaluwarsa_pada < batas)
     sesi.execute(delete(KodeAkses).where(selesai))
+    sesi.execute(delete(Verifikasi).where(Verifikasi.kedaluwarsa_pada < kini - timedelta(days=2)))
 
 
 # Sumber yang gagal dibaca sebanyak ini berturut-turut dinonaktifkan otomatis. Dengan jadwal mingguan, itu berarti sekitar
