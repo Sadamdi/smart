@@ -69,7 +69,7 @@ def ekspor(pengguna: SaatIni, repo_dosen: RepoDosenDep) -> Amplop[dict]:
 
 @router.delete("", summary="Hapus akun beserta datanya", response_model=Amplop[Kosong])
 def hapus(pengguna: SaatIni, repo: RepoDep, bukti: BuktiDep, settings: SettingsDep) -> Amplop[Kosong]:
-    # Tanpa verifikasi, jadi hanya berhasil bila pengiriman email dimatikan. Aplikasi memakai POST /me/hapus.
+    # Jalur aplikasi lama: selalu ditolak dengan petunjuk memperbarui, karena tidak membawa bukti apa pun.
     layanan_auth.hapus_akun(repo, bukti, pengguna, BuktiVerifikasi(), settings)
     return Amplop(data=Kosong())
 

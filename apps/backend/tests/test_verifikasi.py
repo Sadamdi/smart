@@ -28,14 +28,18 @@ def h(klien):
 
 
 def _minta(klien, h, tujuan, status=200, **lain):
-    r = klien.post(f"{B}/auth/verifikasi", headers=h, json={"tujuan": tujuan, "kata_sandi": SANDI, **lain})
+    r = klien.post(f"{B}/auth/verifikasi", headers=h, json={"tujuan": tujuan, **lain})
     assert r.status_code == status, r.text
     return r.json().get("data")
 
 
 def _sandi(klien, h, v=None, kode=None):
-    isi = {"kata_sandi_lama": SANDI, "kata_sandi_baru": BARU, "verifikasi_id": v and v["id"], "kode": kode}
+    isi = {"kata_sandi_baru": BARU, "verifikasi_id": v and v["id"], "kode": kode}
     return klien.post(f"{B}/auth/ganti-kata-sandi", headers=h, json=isi)
+
+
+def _kode(klien, h, v, kode):
+    return klien.post(f"{B}/auth/verifikasi/{v['id']}/kode", headers=h, json={"kode": kode})
 
 
 def _tautan(klien, surat, aksi, **lain):
@@ -58,7 +62,7 @@ def test_ganti_sandi_dengan_kode_sekali_pakai(klien, h, surat, verifikasi_repo):
     ok = _sandi(klien, h, v, kode)
     assert ok.status_code == 200
     baru = kepala(ok.json()["data"]["token_akses"])
-    isi = {"kata_sandi_lama": BARU, "kata_sandi_baru": SANDI, "verifikasi_id": v["id"], "kode": kode}
+    isi = {"kata_sandi_baru": SANDI, "verifikasi_id": v["id"], "kode": kode}
     assert klien.post(f"{B}/auth/ganti-kata-sandi", headers=baru, json=isi).status_code == 422
 
 
@@ -85,21 +89,77 @@ def test_bukan_saya_membatalkan_dan_mengakhiri_sesi(klien, h, surat, verifikasi_
     assert klien.post(f"{B}/me/hapus", headers=kepala(masuk["token_akses"]), json=isi).status_code == 422
 
 
-def test_ganti_email_dikirim_ke_alamat_baru_dan_hanya_untuk_alamat_itu(klien, h, surat):
-    daftarkan(klien, email="lain@example.com", nama="Lain")
-    _minta(klien, h, "ganti_email", status=409, email_baru="lain@example.com")
-    v = _minta(klien, h, "ganti_email", email_baru="Baru@example.com")
-    assert [s["ke"] for s in surat] == ["baru@example.com", "mahasiswa@example.com"]
+def test_kode_membuka_formulir_dan_tidak_bisa_dipakai_lagi(klien, h, surat):
+    v = _minta(klien, h, "ganti_sandi")
+    kode = surat[0]["kode"]
+    assert _kode(klien, h, v, _salah(kode)).status_code == 422
+    assert _sandi(klien, h, v).status_code == 422  # formulirnya belum terbuka
+    assert _kode(klien, h, v, kode).json()["data"]["status"] == "disetujui"
+    assert _tautan(klien, surat[0], "putuskan", setuju=True).status_code == 404  # tautannya ikut mati
+    lain = _minta(klien, h, "hapus_akun")
+    ok = _sandi(klien, h, v)
+    assert ok.status_code == 200
+    baru = kepala(ok.json()["data"]["token_akses"])
+    assert _sandi(klien, baru, v).status_code == 422
+    # kode lain yang masih terbuka ikut mati sesudah kata sandinya berubah
+    bukti = {"verifikasi_id": lain["id"], "kode": surat[1]["kode"]}
+    assert klien.post(f"{B}/me/hapus", headers=baru, json=bukti).status_code == 422
 
-    def ganti(email):
-        isi = {"email_baru": email, "kata_sandi": SANDI, "verifikasi_id": v["id"], "kode": surat[0]["kode"]}
+
+def test_bukan_saya_masih_bisa_sesudah_disetujui(klien, h, surat):
+    v = _minta(klien, h, "ganti_sandi")
+    _tautan(klien, surat[0], "putuskan", setuju=True)
+    assert _tautan(klien, surat[0], "putuskan", setuju=False).json()["data"]["status"] == "ditolak"
+    assert _sandi(klien, h, v).status_code == 401  # sesinya sudah berakhir
+
+
+def _buktikan_email(klien, h, surat):
+    v = _minta(klien, h, "email_akun")
+    assert klien.post(f"{B}/auth/verifikasi-email", headers=h, json={"verifikasi_id": v["id"], "kode": surat[-1]["kode"]})
+    surat.clear()
+
+
+def test_ganti_email_lewat_alamat_lama_lalu_alamat_baru(klien, h, surat):
+    _buktikan_email(klien, h, surat)
+    daftarkan(klien, email="lain@example.com", nama="Lain")
+    # sesi dan kata sandi saja tidak cukup untuk memindahkan akun
+    _minta(klien, h, "ganti_email", status=422, email_baru="baru@example.com", kata_sandi=SANDI)
+    izin = _minta(klien, h, "ganti_email")
+    lanjut = {"izin_id": izin["id"]}
+    _minta(klien, h, "ganti_email", status=422, email_baru="baru@example.com", **lanjut)  # izinnya belum disetujui
+    _kode(klien, h, izin, surat[0]["kode"])
+    _minta(klien, h, "ganti_email", status=409, email_baru="lain@example.com", **lanjut)
+    _minta(klien, h, "ganti_email", status=422, email_baru="Mahasiswa@example.com", **lanjut)
+    _minta(klien, h, "ganti_email", email_baru="salah@example.com", **lanjut)
+    v = _minta(klien, h, "ganti_email", email_baru="Baru@example.com", **lanjut)
+    assert [s["ke"] for s in surat] == ["mahasiswa@example.com", "salah@example.com", "baru@example.com"]
+    assert _tautan(klien, surat[0], "periksa").json()["data"]["alamat_baru"] is False
+    assert _tautan(klien, surat[2], "periksa").json()["data"]["alamat_baru"] is True
+
+    def ganti(email, bukti, kode=None):
+        isi = {"email_baru": email, "verifikasi_id": bukti["id"], "kode": kode}
         return klien.post(f"{B}/auth/ganti-email", headers=h, json=isi)
 
-    assert ganti("lain2@example.com").status_code == 422
-    ok = ganti("baru@example.com")
+    assert ganti("baru@example.com", izin).status_code == 422  # izin alamat lama bukan bukti alamat baru
+    assert ganti("lain2@example.com", v, surat[2]["kode"]).status_code == 422
+    ok = ganti("baru@example.com", v, surat[2]["kode"])
     assert ok.status_code == 200
-    saya = klien.get(f"{B}/me", headers=kepala(ok.json()["data"]["token_akses"])).json()["data"]
+    baru = kepala(ok.json()["data"]["token_akses"])
+    saya = klien.get(f"{B}/me", headers=baru).json()["data"]
     assert saya["email"] == "baru@example.com" and saya["email_terverifikasi_pada"]
+    _minta(klien, baru, "ganti_email", status=422, email_baru="lagi@example.com", **lanjut)  # izinnya sekali pakai
+
+
+def test_alamat_lama_belum_terbukti_memakai_kata_sandi(klien, h, surat):
+    _minta(klien, h, "ganti_email", status=403, email_baru="baru@example.com")
+    _minta(klien, h, "ganti_email", status=403, email_baru="baru@example.com", kata_sandi="bukan-ini")
+    v = _minta(klien, h, "ganti_email", email_baru="baru@example.com", kata_sandi=SANDI)
+    assert [s["ke"] for s in surat] == ["baru@example.com", "mahasiswa@example.com"]  # pemilik alamat lama diberi tahu
+    # alamat baru milik orang lain: penolakannya tidak mengeluarkan pemilik akun
+    assert _tautan(klien, surat[0], "putuskan", setuju=False).json()["data"]["status"] == "ditolak"
+    assert klien.get(f"{B}/me", headers=h).status_code == 200
+    isi = {"email_baru": "baru@example.com", "verifikasi_id": v["id"], "kode": surat[0]["kode"]}
+    assert klien.post(f"{B}/auth/ganti-email", headers=h, json=isi).status_code == 422
 
 
 def test_kode_terikat_pada_tujuan_dan_pemiliknya(klien, h, surat):
@@ -128,19 +188,17 @@ def test_lima_kali_salah_membatalkan_kode(klien, h, surat):
 
 
 def test_permintaan_dibatasi_dan_kode_baru_membatalkan_yang_lama(klien, h, surat, monkeypatch):
-    r = klien.post(f"{B}/auth/verifikasi", headers=h, json={"tujuan": "ganti_sandi", "kata_sandi": "bukan-ini"})
-    assert r.status_code == 403 and not surat  # kata sandi salah, kode tidak dikirim
     lama = _minta(klien, h, "ganti_sandi")
     monkeypatch.setattr(verifikasi, "JEDA", timedelta(seconds=45))
     _minta(klien, h, "ganti_sandi", status=429)
-    _minta(klien, h, "ganti_email", email_baru="salah@example.com")  # keperluan atau alamat lain tidak perlu menunggu
+    _minta(klien, h, "ganti_email")  # keperluan lain tidak perlu menunggu
     monkeypatch.setattr(verifikasi, "JEDA", timedelta(0))
     baru = _minta(klien, h, "ganti_sandi")
     assert _sandi(klien, h, lama, surat[0]["kode"]).status_code == 422
-    for _ in range(2):
+    for _ in range(5):
         _minta(klien, h, "hapus_akun")
     _minta(klien, h, "ganti_sandi", status=429)
-    assert _sandi(klien, h, baru, surat[3]["kode"]).status_code == 200
+    assert _sandi(klien, h, baru, surat[2]["kode"]).status_code == 200
 
 
 def test_kedaluwarsa_dan_email_gagal(klien, h, surat, monkeypatch):
@@ -173,7 +231,9 @@ def test_salah_alamat_saat_mendaftar_tidak_mengakhiri_sesi(klien, h, surat):
 def test_tanpa_pengiriman_email_verifikasi_tidak_diminta(klien, h):
     assert _minta(klien, h, "ganti_sandi")["perlu"] is False
     assert klien.post(f"{B}/auth/verifikasi-email", headers=h, json={}).status_code == 409  # tidak ditandai tanpa bukti
-    assert _sandi(klien, h).status_code == 200
+    assert _sandi(klien, h).status_code == 403  # buktinya kata sandi akun
+    isi = {"kata_sandi_baru": BARU, "kata_sandi": SANDI}
+    assert klien.post(f"{B}/auth/ganti-kata-sandi", headers=h, json=isi).status_code == 200
 
 
 def test_tautan_palsu_ditolak(klien, surat):

@@ -17,6 +17,8 @@ from app.schemas.akses import (
     KodeBaruOut,
     KodeIn,
     KodeOut,
+    KodeSandiIn,
+    KodeSandiOut,
     LupaSandiOut,
     PeriksaKodeOut,
     TerimaUndanganIn,
@@ -58,6 +60,11 @@ def lupa_sandi(data: EmailIn, repo: RepoDep, settings: SettingsDep, latar: Backg
     if permintaan is not None and surel.aktif(settings):
         latar.add_task(layanan.kirim_kode_sandi, repo, permintaan, settings)
     return Amplop(data=LupaSandiOut(otomatis=surel.aktif(settings)))
+
+
+@router.post("/lupa-sandi/kode", summary="Kode 6 angka yang benar membuka formulir kata sandi baru")
+def tukar_kode(data: KodeSandiIn, repo: RepoDep) -> Amplop[KodeSandiOut]:
+    return Amplop(data=KodeSandiOut(kode=layanan.tukar_kode_pendek(repo, data.email, data.kode)))
 
 
 @router.post("/atur-ulang-sandi", summary="Buat kata sandi baru dengan kode; semua sesi lama berakhir")
