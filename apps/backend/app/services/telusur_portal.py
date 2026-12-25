@@ -46,7 +46,8 @@ SASARAN_KELIRU = {"www.wemakescholars.com"}
 URL_SUMBER = pemantau_ai.URL_TEMUAN_PORTAL
 # sistem beasiswa internal kampus: isinya hadiah bagi mahasiswa yang sudah terdaftar di sana
 KATALOG_INTERNAL = re.compile(
-    r"(^|\.)(academicworks\.(com|ca|co\.uk)|awardspring\.com|scholarshipuniverse\.com)$|^awards\.mohawkcollege\.ca$",
+    r"(^|\.)(academicworks\.(com|ca|co\.uk)|awardspring\.com|scholarshipuniverse\.com)$"
+    r"|^(awards\.mohawkcollege\.ca|financialaid\.wsu\.edu|www\.upei\.ca)$",
     re.IGNORECASE,
 )
 KUNCI_HARIAN = "temuan_portal_harian"

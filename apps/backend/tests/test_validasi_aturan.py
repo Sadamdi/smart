@@ -46,6 +46,8 @@ def test_laman_jelas_terbaca_tanpa_ai():
     "ubah",
     [
         {"warga": "Must be a citizen of Canada"},  # khusus warga negara lain
+        {"warga": "Be a Canadian national (and classified as International for fee purposes)"},
+        {"warga": "Be classified as a UK (Home) student for tuition fee purposes. International students see here"},
         {"warga": "International students who are asylum seekers in the UK"},  # kelompok khusus
         {"warga": "Have the nationality of one of the selected Global South countries (see country list)"},
         {"warga": "Must have a strong academic record"},  # kewarganegaraan tidak disebut
