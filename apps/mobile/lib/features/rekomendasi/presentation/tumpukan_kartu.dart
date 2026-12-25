@@ -339,13 +339,14 @@ class _Aksi extends StatelessWidget {
                   height: sisi,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: utama ? Warna.primary : Warna.kartu,
+                    color: utama ? null : Warna.kartu,
+                    gradient: utama ? Gradien.aksi : null,
                     border: utama ? null : Border.all(color: Warna.outline),
                   ),
                   child: Icon(
                     ikon,
                     size: utama ? 30 : 25,
-                    color: utama ? Warna.putih : Warna.navy,
+                    color: utama ? Warna.diAksi : Warna.navy,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -377,7 +378,7 @@ class _KartuBelakang extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final b = r.beasiswa;
     final dekat = lapis == 0;
-    final warna = dekat ? Warna.putih : Warna.navy;
+    const warna = Warna.putih;
     final sisa = b.tenggat == null ? null : sisaHari(b.tenggat!);
     final gaya = t.bodySmall?.copyWith(
       color: warna,
@@ -388,7 +389,7 @@ class _KartuBelakang extends StatelessWidget {
         alignment: Alignment.topCenter,
         padding: const EdgeInsets.fromLTRB(12, 6, 14, 0),
         decoration: BoxDecoration(
-          color: dekat ? Warna.primary : Warna.container4,
+          gradient: dekat ? Gradien.senja : Gradien.malam,
           borderRadius: BorderRadius.circular(22),
         ),
         child: Row(

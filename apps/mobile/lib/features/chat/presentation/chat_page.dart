@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,8 +12,9 @@ import '../../../core/lokal/model_ai.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chips.dart';
+import '../../../core/widgets/laut.dart';
+import '../../../core/widgets/pemandangan.dart';
 import '../../../core/widgets/samudra.dart';
-import '../../../core/widgets/smart_app_bar.dart';
 import '../data/chat_repository.dart';
 import 'lampiran_ui.dart';
 import 'saran_chat.dart';
@@ -64,7 +66,8 @@ class _ChatPageState extends State<ChatPage> {
   late final Worker _pendengarKembali;
 
   void _isiKembali(String? teks) {
-    if (teks == null || _isi.text.isNotEmpty) return; // ketikan baru tidak ditimpa
+    if (teks == null || _isi.text.isNotEmpty)
+      return; // ketikan baru tidak ditimpa
     _isi.text = teks;
     _isi.selection = TextSelection.collapsed(offset: teks.length);
   }
@@ -81,45 +84,98 @@ class _ChatPageState extends State<ChatPage> {
   final _gulir = ScrollController();
   final _fokus = FocusNode();
 
-  /// Percakapan yang masih kosong: ajakan bertanya di tengah, latar tetap polos.
-  Widget _mulai(TextTheme t) {
+  /// Percakapan yang masih kosong: Nyala menyapa, lalu pertanyaan yang bisa langsung ditekan.
+  Widget _mulai(TextTheme t, bool papan) {
     final lama = _c.daftarSesi.value ?? const <SesiChat>[];
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FilledButton.icon(
-              onPressed: _c.bisaMenjawab ? _fokus.requestFocus : null,
-              icon: const Icon(Icons.chat_bubble_outline_rounded),
-              label: const Text('Mulai bertanya'),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Tanyakan syarat, tenggat, atau berkas beasiswa.',
-              textAlign: TextAlign.center,
-              style: t.bodySmall,
-            ),
-            if (lama.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => _c.pilihSesi(lama.first),
-                child: Text(
-                  'Lanjutkan: ${lama.first.judul}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    final saran = saranBerikut(
+      const [],
+      lampiran: _c.lampiran.isNotEmpty,
+      data: _c.saranData,
+    );
+    const ikon = [
+      Icons.star_outline_rounded,
+      Icons.schedule_rounded,
+      Icons.description_outlined,
+      Icons.trending_up_rounded,
+    ];
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: LatarSenja(
+                  mimik: papan
+                      ? MimikNyala.lirik(_isi.text.length)
+                      : MimikNyala.senang,
+                  lebarNyala: papan ? 84 : 168,
+                  letak: papan
+                      ? const Alignment(0.86, 0.6)
+                      : const Alignment(0, 0.62),
+                  air: papan ? 50 : 84,
                 ),
               ),
-              TextButton(
-                onPressed: () => context.push('/chat/sesi'),
-                child: const Text('Lihat riwayat'),
+              Column(
+                children: [
+                  _kepala(t, diLangit: true),
+                  SizedBox(height: papan ? 60 : 208),
+                  const TepiLembar(),
+                ],
               ),
             ],
-          ],
+          ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!_c.bisaMenjawab) ...[
+                const _TidakTersedia(),
+                const SizedBox(height: 12),
+              ],
+              Text('Mau tanya apa?', style: t.headlineMedium),
+              const SizedBox(height: 2),
+              Text(
+                'Nyala menjawab dari data beasiswa di SMART.',
+                style: t.bodyMedium?.copyWith(color: Warna.muted),
+              ),
+              const SizedBox(height: 14),
+              if (_c.bisaMenjawab)
+                for (final (i, q) in saran.indexed)
+                  _BarisSaran(
+                    ikon: ikon[i % ikon.length],
+                    teks: q,
+                    onTap: () => _tanya(q),
+                  ),
+              if (lama.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => _c.pilihSesi(lama.first),
+                    icon: const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 18,
+                    ),
+                    label: Text(
+                      'Lanjutkan: ${lama.first.judul}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
+  }
+
+  void _tanya(String q) {
+    _isi.text = q;
+    _kirimPesan();
   }
 
   /// Gelembung jawaban yang sedang mengalir; kosong = model sedang menyiapkan jawaban.
@@ -201,7 +257,8 @@ class _ChatPageState extends State<ChatPage> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: saya ? Warna.primary : Warna.kartu,
+          color: saya ? null : Warna.kartu,
+          gradient: saya ? Gradien.pilihan : null,
           borderRadius: BorderRadius.circular(18),
           border: saya ? null : Border.all(color: Warna.container4),
         ),
@@ -402,53 +459,55 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  /// Baris di bawah kepala halaman: percakapan yang dibuka (ketuk untuk memilih), sumber jawaban AI, baru, dan menu.
-  Widget _barisSesi(TextTheme t) {
+  /// Kepala Asisten: riwayat, judul percakapan dengan sumber jawabannya, percakapan baru, dan titik tiga.
+  Widget _kepala(TextTheme t, {required bool diLangit}) {
+    final warna = diLangit ? Warna.putih : Warna.navy;
+    final gaya = IconButton.styleFrom(
+      fixedSize: const Size(44, 44),
+      backgroundColor: diLangit ? TokenTerang.nila : Warna.container2,
+      foregroundColor: warna,
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 4, 4),
+      padding: EdgeInsets.fromLTRB(
+        12,
+        MediaQuery.paddingOf(context).top + 8,
+        12,
+        8,
+      ),
       child: Row(
         children: [
+          IconButton(
+            tooltip: 'Riwayat percakapan',
+            style: gaya,
+            onPressed: () => context.push('/chat/sesi'),
+            icon: const Icon(Icons.format_list_bulleted_rounded),
+          ),
+          const SizedBox(width: 10),
           Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => context.push('/chat/sesi'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 9,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  diLangit ? 'Asisten' : _c.sesiJudul.value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.titleMedium?.copyWith(color: warna),
                 ),
-                decoration: BoxDecoration(
-                  color: Warna.kartu,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Warna.container4),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _c.sesiJudul.value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const Icon(Icons.expand_more_rounded, size: 18),
-                  ],
-                ),
-              ),
+                _PilihanAi(warna: diLangit ? Warna.heroTeks : Warna.muted),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          const _PilihanAi(),
           IconButton(
             tooltip: 'Percakapan baru',
+            style: gaya,
             onPressed: _c.mengirim.value ? null : _c.sesiBaru,
-            icon: const Icon(Icons.add_comment_outlined),
+            icon: const Icon(Icons.add_rounded),
           ),
+          const SizedBox(width: 6),
           PopupMenuButton<String>(
             tooltip: 'Menu chat',
+            style: gaya,
+            icon: const Icon(Icons.more_vert_rounded),
             onSelected: _menu,
             itemBuilder: (_) => const [
               PopupMenuItem(
@@ -489,28 +548,27 @@ class _ChatPageState extends State<ChatPage> {
         MediaQuery.viewInsetsOf(context).bottom >
         0; // papan ketik terbuka: sembunyikan hiasan
 
+    final kosong =
+        riwayat.hasValue &&
+        (riwayat.value ?? const []).isEmpty &&
+        _c.pesanSementara.value == null;
     return Scaffold(
-      appBar: const SmartAppBar(judul: 'Asisten'),
       body: Column(
         children: [
-          _barisSesi(t),
-          if (!tersedia)
-            Container(
-              width: double.infinity,
-              color: Warna.errorSoft,
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                'Asisten belum dapat menjawab saat ini. Anda tetap dapat menelusuri beasiswa dan melihat rekomendasi.',
-                style: TextStyle(color: Warna.error),
+          if (!kosong) ...[
+            _kepala(t, diLangit: false),
+            if (!tersedia)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: _TidakTersedia(),
               ),
-            ),
+          ],
           Expanded(
             child: riwayat.when(
               loading: () => const MemuatState(),
               error: (e, _) => Center(child: Text(pesanGalat(e))),
-              data: (daftar) =>
-                  daftar.isEmpty && _c.pesanSementara.value == null
-                  ? _mulai(t)
+              data: (daftar) => kosong
+                  ? _mulai(t, papan)
                   : ListView(
                       controller: _gulir,
                       padding: const EdgeInsets.all(16),
@@ -547,7 +605,7 @@ class _ChatPageState extends State<ChatPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(_c.catatan.value!, style: t.bodySmall),
             ),
-          if (!papan)
+          if (!papan && !kosong)
             SizedBox(
               height: 42,
               child: ListView(
@@ -569,10 +627,7 @@ class _ChatPageState extends State<ChatPage> {
                         child: ChipFilter(
                           label: q,
                           terpilih: false,
-                          onTap: () {
-                            _isi.text = q;
-                            _kirimPesan();
-                          },
+                          onTap: () => _tanya(q),
                         ),
                       ),
                     ),
@@ -663,12 +718,9 @@ class _ChatPageState extends State<ChatPage> {
                   IconButton.filled(
                     tooltip: kirim ? 'Hentikan jawaban' : 'Kirim',
                     style: IconButton.styleFrom(
-                      backgroundColor: Warna.primary,
-                      foregroundColor: Warna.putih,
-                      minimumSize: const Size(48, 52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
+                      backgroundColor: Warna.aksi,
+                      foregroundColor: Warna.diAksi,
+                      fixedSize: const Size(52, 52),
                     ),
                     onPressed: kirim ? _c.hentikan : _kirimPesan,
                     icon: Icon(kirim ? Icons.stop_rounded : Icons.send),
@@ -696,6 +748,72 @@ class _ChatPageState extends State<ChatPage> {
       ),
     );
   }
+}
+
+class _TidakTersedia extends StatelessWidget {
+  const _TidakTersedia();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Warna.errorSoft,
+      borderRadius: BorderRadius.circular(Jari.kontrol),
+    ),
+    child: Text(
+      'Asisten belum dapat menjawab saat ini. Anda tetap dapat menelusuri beasiswa dan melihat rekomendasi.',
+      style: TextStyle(color: Warna.error),
+    ),
+  );
+}
+
+/// Satu saran pertanyaan; ditekan langsung terkirim.
+class _BarisSaran extends StatelessWidget {
+  const _BarisSaran({
+    required this.ikon,
+    required this.teks,
+    required this.onTap,
+  });
+
+  final IconData ikon;
+  final String teks;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
+      color: Warna.kartu,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: Warna.gelap ? Colors.transparent : Warna.container3,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              Icon(ikon, size: 20, color: Warna.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  teks,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.arrow_forward_rounded, size: 18, color: Warna.primary),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Penanda asal jawaban: server, model AI di ponsel, atau data lokal.
@@ -726,7 +844,9 @@ class _LencanaSumber extends StatelessWidget {
 
 /// Pilihan sumber jawaban di kepala halaman: Otomatis, Ponsel, atau Server (panel penjelasan saat ditekan).
 class _PilihanAi extends StatelessWidget {
-  const _PilihanAi();
+  const _PilihanAi({required this.warna});
+
+  final Color warna;
 
   static const _label = {
     'otomatis': ('Otomatis', Icons.auto_awesome_rounded),
@@ -743,14 +863,29 @@ class _PilihanAi extends StatelessWidget {
         // Mode luring tidak menghubungi server, jadi jawaban selalu dari ponsel.
         final kunci = mesin.aktif.value ? 'ponsel' : mesin.modeAi.value;
         final (teks, ikon) = _label[kunci]!;
-        return Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: ActionChip(
-            avatar: Icon(ikon, size: 16, color: Warna.primary),
-            label: Text(teks),
-            labelStyle: const TextStyle(fontWeight: FontWeight.w700),
-            visualDensity: VisualDensity.compact,
-            onPressed: () => _buka(context, mesin),
+        return Semantics(
+          button: true,
+          label: 'Sumber jawaban: $teks',
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _buka(context, mesin),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(ikon, size: 14, color: warna),
+                  const SizedBox(width: 4),
+                  Text(
+                    teks,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: warna, fontWeight: FontWeight.w600),
+                  ),
+                  Icon(Icons.expand_more_rounded, size: 16, color: warna),
+                ],
+              ),
+            ),
           ),
         );
       },

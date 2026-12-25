@@ -130,14 +130,15 @@ void main() {
         );
         await t.pumpAndSettle();
         if (layar != 'masuk' && layar != 'Beranda') {
-          await t.tap(
-            layar == 'Profil'
-                ? find.byTooltip('Profil')
-                : find.descendant(
-                    of: find.byType(NavigationBar),
-                    matching: find.text(layar),
-                  ),
-          );
+          if (layar == 'Profil') await bukaAkun(t);
+          if (layar != 'Profil') {
+            await t.tap(
+              find.descendant(
+                of: find.byType(NavigationBar),
+                matching: find.text(layar),
+              ),
+            );
+          }
           await t.pumpAndSettle();
         }
         expect(t.takeException(), isNull, reason: 'overflow di $layar');
@@ -156,7 +157,7 @@ void main() {
         addTearDown(t.platformDispatcher.clearAllTestValues);
         await t.pumpWidget(aplikasi(ServerPalsu(_rute())));
         await t.pumpAndSettle();
-        await t.tap(find.byTooltip('Profil'));
+        await bukaAkun(t);
         await t.pumpAndSettle();
         await t.scrollUntilVisible(
           find.text('Ubah profil'),
@@ -211,7 +212,7 @@ void main() {
           );
           await t.pumpWidget(aplikasi(ServerPalsu(rute)));
           await t.pumpAndSettle();
-          await t.tap(find.byTooltip('Profil'));
+          await bukaAkun(t);
           await t.pumpAndSettle();
           final menu = find.text('Beasiswa Tersimpan');
           await t.scrollUntilVisible(menu, 200);

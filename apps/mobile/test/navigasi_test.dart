@@ -21,7 +21,7 @@ Map<String, Penangan> _rute() => {
 Future<void> _bukaTab(WidgetTester t, String nama) async {
   await t.tap(
     nama == 'Profil'
-        ? find.byTooltip('Profil')
+        ? find.text('Akun')
         : find.descendant(
             of: find.byType(NavigationBar),
             matching: find.text(nama),

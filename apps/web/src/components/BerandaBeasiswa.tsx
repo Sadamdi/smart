@@ -1,13 +1,15 @@
 "use client";
-import { Bookmark, CalendarCheck, CalendarClock, ChevronRight, ClipboardCheck, MessageCircle, Sparkles } from "lucide-react";
+import { Bookmark, CalendarClock, Check, ChevronRight, ClipboardCheck, Clock, Globe, GraduationCap, Lock, MessageCircle, Sparkles, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { DaftarChecklist } from "@/components/DaftarChecklist";
 import { BarisBeasiswa } from "@/components/BarisBeasiswa";
+import { DeretPintasan, KartuSorot, KepalaSenja } from "@/components/KepalaSenja";
+import type { MimikNyala } from "@/components/Nyala";
 import { TabWilayah, type Wilayah } from "@/components/Skor";
 import { PitaTenggat } from "@/components/PitaTenggat";
 import { KosongState, Tampil } from "@/components/state";
-import { Donat, JudulBagian, Kartu, Metrik, TautanTombol } from "@/components/ui";
+import { JudulBagian, Kartu, TautanTombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { kunci, useAksi, useChecklist, useKalender, useRekomendasi, useRingkasan, useTersimpan } from "@/lib/hooks";
 import { sisaHari } from "@/lib/format";
@@ -21,21 +23,22 @@ function TautanLihat({ href, children }: { href: string; children: ReactNode }) 
 }
 
 /**
- * Isi beranda yang sama untuk mahasiswa dan dosen: sapaan dan kelengkapan profil, jumlah beasiswa yang memenuhi dan hampir
- * memenuhi, pilihan utama, checklist, tenggat terdekat, beasiswa tersimpan, serta pintasan Kalender dan Asisten.
+ * Isi beranda yang sama untuk mahasiswa dan dosen: pemandangan dengan jumlah beasiswa per kategori, pintasan, kelengkapan
+ * profil, pilihan utama, checklist, tenggat terdekat, dan beasiswa tersimpan.
  * Server menilai beasiswa dari profil sesuai peran, jadi komponen ini tidak perlu tahu perannya. Bagian khusus peran
  * (misalnya profil akademik dan publikasi dosen) dimasukkan lewat `children`.
  */
 export function BerandaBeasiswa({
   nama,
-  deskripsi,
+  mimik,
   kelengkapan: kel,
   tautanProfil,
   pesanLengkapi,
   children,
 }: {
   nama: string;
-  deskripsi: string;
+  /** Dosen memakai kacamata. */
+  mimik?: MimikNyala;
   /** Kosong selama profil masih dimuat atau gagal dimuat. */
   kelengkapan: { nilai: number; kosong: string[] } | null;
   tautanProfil: string;
@@ -54,57 +57,61 @@ export function BerandaBeasiswa({
     kunci.checklist,
   );
 
-  const utama = rekom.data?.find((r) => r.kategori === "memenuhi") ?? rekom.data?.[0];
+  const cocok = rekom.data?.filter((r) => r.kategori === "memenuhi") ?? [];
+  const utama = (cocok.length ? cocok : (rekom.data ?? [])).slice(0, 4);
   const terdekat = kalender.data?.filter((a) => a.jenis === "tenggat" && (sisaHari(a.tanggal) ?? -1) >= 0).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
   const yangPertama = checklist.data?.[0];
-  const dalam7 = terdekat?.filter((a) => (sisaHari(a.tanggal) ?? 99) <= 7).length ?? 0;
 
   return (
     <div className="halaman-masuk space-y-8">
-      <header>
-        <h1 className="text-2xl font-extrabold leading-tight text-navy sm:text-[28px]">Halo, {nama.split(" ")[0]}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">{deskripsi}</p>
-      </header>
+      <KepalaSenja
+        sapaan={`Halo, ${nama.split(" ")[0]}`}
+        judul="Temukan beasiswa yang cocok untukmu"
+        keterangan="Lihat satu per satu beserta alasannya."
+        mimik={mimik}
+        angka={[
+          { ikon: Check, angka: ringkasan.data?.memenuhi ?? "...", label: "Memenuhi", href: "/rekomendasi?kategori=memenuhi" },
+          { ikon: TrendingUp, angka: ringkasan.data?.hampir_memenuhi ?? "...", label: "Hampir memenuhi", href: "/rekomendasi?kategori=hampir_memenuhi" },
+          { ikon: Lock, angka: ringkasan.data?.belum_memenuhi ?? "...", label: "Belum memenuhi", href: "/rekomendasi?kategori=belum_memenuhi" },
+        ]}
+      />
+      <DeretPintasan
+        butir={[
+          { href: "/jelajah", label: "Jelajah", ikon: GraduationCap },
+          { href: "/jelajah?wilayah=luar", label: "Luar negeri", ikon: Globe },
+          { href: "/tersimpan", label: "Tersimpan", ikon: Bookmark },
+          { href: "/kalender", label: "Tenggat", ikon: Clock },
+          { href: "/chat", label: "Asisten", ikon: MessageCircle },
+        ]}
+      />
+
+      {kel && kel.nilai < 100 && (
+        <section className="kartu-senja cincin-latar relative flex flex-wrap items-center gap-4 overflow-hidden rounded-hero p-5 text-white sm:p-6">
+          <div className="relative min-w-0 flex-1 basis-64">
+            <h2 className="text-lg font-extrabold">Lengkapi profilmu</h2>
+            <p className="mt-1 text-sm text-[var(--on-hero-muted)]">
+              {`Belum diisi: ${kel.kosong.slice(0, 3).join(", ")}${kel.kosong.length > 3 ? ", dan lainnya" : ""}.`}
+            </p>
+            <div
+              role="progressbar"
+              aria-valuenow={kel.nilai}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Kelengkapan profil"
+              className="mt-3 h-2 max-w-xs overflow-hidden rounded-full bg-white/25"
+            >
+              <div className="aksi h-full rounded-full" style={{ width: `${kel.nilai}%` }} />
+            </div>
+          </div>
+          <TautanTombol href={tautanProfil} className="relative">Lengkapi profil</TautanTombol>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
-          <section className="flex items-center gap-4 rounded-hero bg-c4 p-6">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-extrabold text-navy">{kel && kel.nilai < 100 ? "Lengkapi profilmu" : "Temukan yang pas untukmu"}</h2>
-              <p className="mt-1 text-sm text-navy">
-                {kel && kel.kosong.length > 0
-                  ? `Belum diisi: ${kel.kosong.slice(0, 3).join(", ")}${kel.kosong.length > 3 ? ", dan lainnya" : ""}.`
-                  : "Lihat rekomendasi satu per satu beserta alasannya."}
-              </p>
-              {kel && (
-                <div
-                  role="progressbar"
-                  aria-valuenow={kel.nilai}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Kelengkapan profil"
-                  className="mt-3 h-2 max-w-xs overflow-hidden rounded-full bg-card"
-                >
-                  <div className="h-full rounded-full bg-fill transition-[width] duration-300" style={{ width: `${kel.nilai}%` }} />
-                </div>
-              )}
-              <div className="mt-4 flex flex-wrap gap-2">
-                {kel && kel.nilai < 100 ? (
-                  <TautanTombol href={tautanProfil}>Lengkapi profil</TautanTombol>
-                ) : (
-                  <TautanTombol href="/rekomendasi">Lihat rekomendasi</TautanTombol>
-                )}
-                <TautanTombol href="/jelajah" varian="sekunder">Jelajah beasiswa</TautanTombol>
-              </div>
-            </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/gambar/buku.svg" alt="" className="hidden w-40 shrink-0 sm:block" />
-          </section>
-
-          <TabWilayah nilai={wilayah} onPilih={setWilayah} />
-
+        <div className="min-w-0 space-y-8 lg:col-span-2">
           <section>
-            <JudulBagian aksi={<TautanLihat href="/rekomendasi">Semua</TautanLihat>}>Pilihan utama untuk Anda</JudulBagian>
+            <JudulBagian aksi={<TautanLihat href="/rekomendasi">Lihat semua</TautanLihat>}>Pilihan utama</JudulBagian>
+            <TabWilayah nilai={wilayah} onPilih={setWilayah} className="mb-4" />
             <Tampil
               kueri={rekom}
               baris={1}
@@ -117,7 +124,15 @@ export function BerandaBeasiswa({
                 />
               }
             >
-              {() => (utama ? <BarisBeasiswa beasiswa={utama.beasiswa} kelayakan={utama} /> : null)}
+              {() => (
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {utama.map((r, i) => (
+                    <li key={r.beasiswa.id}>
+                      <KartuSorot beasiswa={r.beasiswa} kelayakan={r} urutan={i} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Tampil>
           </section>
 
@@ -179,12 +194,6 @@ export function BerandaBeasiswa({
         </div>
 
         <div className="min-w-0 space-y-6">
-          <div className="grid grid-cols-3 gap-3">
-            <Metrik label="Memenuhi syarat" nilai={ringkasan.data?.memenuhi ?? "-"} nada="utama" memuat={ringkasan.isPending} />
-            <Metrik label="Hampir memenuhi" nilai={ringkasan.data?.hampir_memenuhi ?? "-"} memuat={ringkasan.isPending} />
-            <Metrik label="Tenggat 7 hari" nilai={kalender.isPending ? "-" : dalam7} nada={dalam7 > 0 ? "bahaya" : undefined} memuat={kalender.isPending} />
-          </div>
-
           <Kartu>
             <JudulBagian>Tenggat terdekat</JudulBagian>
             <Tampil
@@ -213,29 +222,6 @@ export function BerandaBeasiswa({
             </Tampil>
           </Kartu>
 
-          <Kartu>
-            <JudulBagian>Peta kelayakan</JudulBagian>
-            <Tampil kueri={ringkasan} baris={1} adaIsi={() => true}>
-              {(r) => (
-                <Donat
-                  bagian={[
-                    { label: "Memenuhi", nilai: r.memenuhi, warna: "var(--ok)" },
-                    { label: "Hampir memenuhi", nilai: r.hampir_memenuhi, warna: "var(--primary-soft)" },
-                    { label: "Belum memenuhi", nilai: r.belum_memenuhi, warna: "var(--error)" },
-                  ]}
-                />
-              )}
-            </Tampil>
-          </Kartu>
-
-          <div className="grid grid-cols-1 gap-3">
-            <TautanTombol href="/kalender" varian="sekunder" className="w-full">
-              <CalendarCheck className="h-4 w-4" aria-hidden /> Buka Kalender
-            </TautanTombol>
-            <TautanTombol href="/chat" varian="sekunder" className="w-full">
-              <MessageCircle className="h-4 w-4" aria-hidden /> Tanya Asisten
-            </TautanTombol>
-          </div>
         </div>
       </div>
 

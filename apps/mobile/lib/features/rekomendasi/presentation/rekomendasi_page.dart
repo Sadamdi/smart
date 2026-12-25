@@ -6,15 +6,14 @@ import '../../../core/dependensi.dart';
 import '../../../core/preferensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chips.dart';
-import '../../../core/widgets/cincin_skor.dart';
 import '../../../core/widgets/kartu_beasiswa.dart';
 import '../../../core/widgets/smart_app_bar.dart';
 import '../../../core/widgets/state_widgets.dart';
-import '../../../core/widgets/tab_segmen.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../beasiswa/presentation/tersimpan_controller.dart';
 import '../../beasiswa/presentation/simpan_aksi.dart';
 import '../domain/rekomendasi.dart';
+import 'atur_rekomendasi.dart';
 import 'panduan_kartu.dart';
 import 'rekomendasi_controller.dart';
 import 'tumpukan_kartu.dart';
@@ -118,49 +117,30 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
         Kategori.hampirMemenuhi => ringkasan.hampirMemenuhi,
         Kategori.belumMemenuhi => ringkasan.belumMemenuhi,
       };
-      return '$label ($n)';
+      return '$label $n';
     }
 
     return Scaffold(
-      appBar: const SmartAppBar(judul: 'Untukmu'),
+      appBar: SmartAppBar(
+        judul: 'Untukmu',
+        profil: false,
+        setelahJudul: IconButton(
+          tooltip: 'Atur rekomendasi',
+          onPressed: () =>
+              aturRekomendasi(context, onHitungUlang: _hitungUlang),
+          icon: Icon(Icons.more_vert_rounded, color: Warna.primary),
+        ),
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           await _c.muatSemua();
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            TabSegmen<String>(
-              label: 'Tampilan rekomendasi',
-              nilai: tampilan,
-              pilihan: const [
-                PilihanSegmen('kartu', 'Kartu', ikon: Icons.style_outlined),
-                PilihanSegmen(
-                  'daftar',
-                  'Daftar',
-                  ikon: Icons.view_agenda_outlined,
-                ),
-              ],
-              onPilih: _pref.aturTampilan,
-            ),
-            const SizedBox(height: 8),
             Text(
-              tampilan == 'kartu'
-                  ? 'Satu per satu: geser kanan untuk menyimpan, kiri untuk melewati.'
-                  : 'Semua sekaligus, urut dari yang paling sesuai profilmu.',
-              style: t.bodySmall,
-            ),
-            const SizedBox(height: 14),
-            TabWilayah(nilai: _c.wilayah.value, onPilih: _c.pilihWilayah),
-            const SizedBox(height: 12),
-            TabSegmen<String>(
-              label: 'Urutkan rekomendasi',
-              nilai: _c.urut.value,
-              pilihan: const [
-                PilihanSegmen('kecocokan', 'Paling sesuai'),
-                PilihanSegmen('tenggat', 'Sesuai, tenggat terdekat'),
-              ],
-              onPilih: _c.pilihUrut,
+              '${_c.wilayah.value == 'luar' ? 'Luar negeri' : 'Dalam negeri'}, ${_c.urut.value == 'tenggat' ? 'tenggat terdekat' : 'paling sesuai'}',
+              style: t.bodyMedium?.copyWith(color: Warna.muted),
             ),
             const SizedBox(height: 12),
             SingleChildScrollView(
@@ -180,50 +160,17 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
                       onTap: () => _c.pilih(k),
                     ),
                   ],
-                  const SizedBox(width: 8),
-                  Semantics(
-                    button: true,
-                    label: 'Hitung ulang',
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(17),
-                      onTap: menghitung ? null : _hitungUlang,
-                      child: Container(
-                        height: 34,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        alignment: Alignment.center,
-                        child: menghitung
-                            ? const SizedBox(
-                                height: 16,
-                                width: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.refresh,
-                                    size: 16,
-                                    color: Warna.primary,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Hitung ulang',
-                                    style: t.labelLarge?.copyWith(
-                                      fontSize: 13,
-                                      color: Warna.primary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            if (menghitung)
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: LinearProgressIndicator(
+                  semanticsLabel: 'Menghitung ulang rekomendasi',
+                ),
+              ),
+            const SizedBox(height: 14),
             nilai.when(
               loading: () => const Padding(
                 padding: EdgeInsets.only(top: 60),

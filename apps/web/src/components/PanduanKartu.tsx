@@ -6,7 +6,7 @@ import { Tombol, cx } from "./ui";
 const LANGKAH = [
   { ikon: Bookmark, gerak: "peraga-kanan", warna: "bg-fill", judul: "Geser ke kanan untuk menyimpan", teks: "Masuk ke Tersimpan, dan tenggatnya masuk Kalender." },
   { ikon: X, gerak: "peraga-kiri", warna: "bg-danger-fill", judul: "Geser ke kiri untuk melewati", teks: "Yang dilewati tidak hilang. Bisa dimunculkan lagi." },
-  { ikon: LayoutList, gerak: "", warna: "bg-navy", judul: "Lebih suka membaca daftar?", teks: "Tekan Daftar di atas kartu. Pilihanmu diingat." },
+  { ikon: LayoutList, gerak: "", warna: "bg-navy", judul: "Lebih suka membaca daftar?", teks: "Ubah di Pengaturan, bagian Tampilan. Pilihanmu diingat." },
 ];
 
 /** Panduan sekali tampil untuk tumpukan kartu; bisa dibuka lagi lewat Cara memilih. */

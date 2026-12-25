@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'token_warna.g.dart';
 
+export 'token_warna.g.dart' show TokenTerang;
+
 /// Satu set warna lengkap untuk satu mode tampilan.
 class Palet {
   const Palet({
@@ -22,6 +24,7 @@ class Palet {
     required this.outline,
     required this.sukses,
     required this.suksesSoft,
+    required this.isian,
     required this.brightness,
   });
 
@@ -40,7 +43,8 @@ class Palet {
       errorSoft,
       outline,
       sukses,
-      suksesSoft;
+      suksesSoft,
+      isian;
   final Brightness brightness;
 
   /// Nilai diambil dari token tunggal (design/token/smart-token.json), sama dengan web.
@@ -61,10 +65,11 @@ class Palet {
     outline: TokenTerang.outline,
     sukses: TokenTerang.ok,
     suksesSoft: TokenTerang.okSoft,
+    isian: TokenTerang.fill,
     brightness: Brightness.light,
   );
 
-  /// Biru malam: latar hampir hitam kebiruan, kartu sedikit lebih terang, teks putih kebiruan.
+  /// Laut malam: latar navy keunguan, kartu sedikit lebih terang, teks putih keunguan.
   static const gelap = Palet(
     primary: TokenGelap.primaryTunggal,
     primarySoft: TokenGelap.primarySoft,
@@ -82,6 +87,7 @@ class Palet {
     outline: TokenGelap.outline,
     sukses: TokenGelap.ok,
     suksesSoft: TokenGelap.okSoft,
+    isian: TokenGelap.fill,
     brightness: Brightness.dark,
   );
 }
@@ -95,17 +101,33 @@ class Warna {
   static void pakai(Palet p) => _p = p;
   static bool get gelap => _p.brightness == Brightness.dark;
 
-  /// Biru tua datar untuk kartu hero (Beranda, kepala Profil) dan teks lembut di atasnya.
+  /// Navy untuk latar di belakang pemandangan senja, dan teks lembut di atasnya.
   static Color get hero => gelap ? TokenGelap.heroDatar : TokenTerang.heroDatar;
   static const heroTeks = TokenTerang.onHeroMuted;
 
   static const emas = TokenTerang.emas;
 
+  /// Kuning cahaya ekor Nyala: tombol utama, pilihan aktif, dan tenggat. Teks di atasnya [diAksi].
+  static const aksi = TokenTerang.emas;
+  static const diAksi = TokenTerang.onAksi;
+
+  /// Penanda beasiswa tersimpan. Kuning kurang terbaca di atas kartu putih.
+  static Color get tandaSimpan => gelap ? aksi : isian;
+
+  /// Tenggat di atas gradien gelap.
+  static const tenggat = TokenTerang.tenggat;
+
+  /// Latar tombol hapus dan tindakan berbahaya, teks putih di atasnya.
+  static Color get bahaya =>
+      gelap ? TokenGelap.dangerFill : TokenTerang.dangerFill;
+
   /// Bola dunia di Jelajah: laut dan negara yang belum punya beasiswa.
   static Color get laut => gelap ? TokenGelap.laut : TokenTerang.laut;
   static Color get darat => gelap ? TokenGelap.darat : TokenTerang.darat;
 
+  /// Teks, tautan, dan ikon aksen. Untuk latar berteks putih pakai [isian].
   static Color get primary => _p.primary;
+  static Color get isian => _p.isian;
   static Color get primarySoft => _p.primarySoft;
   static Color get navy => _p.navy;
   static Color get ink => _p.ink;
@@ -126,6 +148,92 @@ class Warna {
   static const putih = Color(0xFFFFFFFF);
 }
 
+/// Gradien Laut Senja (design/revamp/warna.py). Dipakai pada gambar, kartu sorotan, dan pilihan aktif; permukaan
+/// bacaan tetap datar.
+class Gradien {
+  Gradien._();
+
+  /// Langit dari atas ke [cakrawala] (0 sampai 1); di situlah pink muncul, tepat di atas permukaan air.
+  static LinearGradient langit(double cakrawala) => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: const [
+      TokenTerang.langitA,
+      TokenTerang.langitB,
+      TokenTerang.langitC,
+      TokenTerang.langitD,
+      TokenTerang.langitB,
+    ],
+    stops: [0, cakrawala * 0.38, cakrawala * 0.78, cakrawala, 1],
+  );
+
+  static const _miring = (
+    begin: Alignment(-1, -0.7),
+    end: Alignment(1, 0.7),
+    stops: [0.0, 0.6, 1.0],
+  );
+  static final malam = LinearGradient(
+    begin: _miring.begin,
+    end: _miring.end,
+    stops: _miring.stops,
+    colors: const [TokenTerang.malamA, TokenTerang.malamB, TokenTerang.malamC],
+  );
+  static final senja = LinearGradient(
+    begin: _miring.begin,
+    end: _miring.end,
+    stops: _miring.stops,
+    colors: const [TokenTerang.senjaA, TokenTerang.senjaB, TokenTerang.senjaC],
+  );
+  static final fajar = LinearGradient(
+    begin: _miring.begin,
+    end: _miring.end,
+    stops: _miring.stops,
+    colors: const [TokenTerang.fajarA, TokenTerang.fajarB, TokenTerang.fajarC],
+  );
+
+  /// Bergiliran untuk kartu berurutan.
+  static LinearGradient kartu(int i) => [malam, senja, fajar][i % 3];
+
+  /// Bola dunia dan kepala Jelajah.
+  static const samudra = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [TokenTerang.langitA, TokenTerang.langitB, TokenTerang.langitC],
+    stops: [0, 0.45, 1],
+  );
+
+  /// Pilihan terpilih dan gelembung pengguna, teks putih di atasnya.
+  static LinearGradient get pilihan => LinearGradient(
+    colors: Warna.gelap
+        ? const [TokenGelap.gradasiA, TokenGelap.gradasiB]
+        : const [TokenTerang.gradasiA, TokenTerang.gradasiB],
+  );
+
+  static const aksi = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [TokenTerang.aksiA, TokenTerang.aksiB],
+  );
+}
+
+/// Kilau tipis dari atas di latar tombol, apa pun warnanya.
+Widget _kilau(BuildContext _, Set<WidgetState> s, Widget? anak) =>
+    s.contains(WidgetState.disabled)
+    ? anak ?? const SizedBox.shrink()
+    : DecoratedBox(
+        decoration: const ShapeDecoration(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(Jari.kontrol)),
+          ),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0x3DFFFFFF), Color(0x00FFFFFF)],
+          ),
+        ),
+        child: anak,
+      );
+
 class Jari {
   Jari._();
 
@@ -140,7 +248,7 @@ List<BoxShadow> get bayanganKartu => Warna.gelap
     ? const []
     : const [
         BoxShadow(
-          color: Color(0x0D000000),
+          color: Color(0x1214206A),
           offset: Offset(0, 1),
           blurRadius: 2,
         ),
@@ -151,7 +259,9 @@ ThemeData buatTema({bool googleFonts = true, Palet w = Palet.terang}) {
   final skema = ColorScheme(
     brightness: w.brightness,
     primary: w.primary,
-    onPrimary: Warna.putih,
+    onPrimary: w.brightness == Brightness.dark
+        ? TokenGelap.langitB
+        : Warna.putih,
     primaryContainer: w.container4,
     onPrimaryContainer: w.navy,
     secondary: w.primarySoft,
@@ -161,7 +271,7 @@ ThemeData buatTema({bool googleFonts = true, Palet w = Palet.terang}) {
     tertiary: w.muted,
     onTertiary: Warna.putih,
     error: w.error,
-    onError: Warna.putih,
+    onError: w.brightness == Brightness.dark ? TokenGelap.langitB : Warna.putih,
     errorContainer: w.errorSoft,
     onErrorContainer: w.error,
     surface: w.surface,
@@ -258,7 +368,7 @@ ThemeData buatTema({bool googleFonts = true, Palet w = Palet.terang}) {
       filled: true,
       fillColor: w.kartu,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      hintStyle: tema.bodyMedium?.copyWith(color: w.outline),
+      hintStyle: tema.bodyMedium?.copyWith(color: w.muted),
       border: garis(w.outline),
       enabledBorder: garis(w.outline),
       focusedBorder: garis(w.primary, 2),
@@ -267,8 +377,13 @@ ThemeData buatTema({bool googleFonts = true, Palet w = Palet.terang}) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: w.primary,
-        foregroundColor: Warna.putih,
+        backgroundColor: Warna.aksi,
+        foregroundColor: Warna.diAksi,
+        iconColor: Warna.diAksi,
+        disabledBackgroundColor: w.container2,
+        disabledForegroundColor: w.muted,
+        disabledIconColor: w.muted,
+        backgroundBuilder: _kilau,
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: tema.labelLarge,
@@ -320,12 +435,12 @@ ThemeData buatTema({bool googleFonts = true, Palet w = Palet.terang}) {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: w.kartu,
-      selectedColor: w.primary,
+      selectedColor: w.isian,
       side: BorderSide(color: w.container4),
       shape: const StadiumBorder(),
       checkmarkColor: Warna.putih,
-      // Bawaan Material memakai teks gelap pada chip terpilih, padahal latarnya biru.
-      labelStyle: TextStyle(
+      // Bawaan Material memakai teks gelap pada chip terpilih, padahal latarnya bergradien.
+      labelStyle: tema.labelLarge?.copyWith(
         color: WidgetStateColor.resolveWith(
           (s) => s.contains(WidgetState.selected) ? Warna.putih : w.ink,
         ),

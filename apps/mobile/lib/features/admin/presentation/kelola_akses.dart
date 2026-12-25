@@ -536,7 +536,10 @@ class _LembarCabutState extends State<LembarCabut> {
       ),
       const SizedBox(height: 18),
       FilledButton(
-        style: FilledButton.styleFrom(backgroundColor: Warna.error),
+        style: FilledButton.styleFrom(
+          backgroundColor: Warna.bahaya,
+          foregroundColor: Warna.putih,
+        ),
         onPressed: _sibuk ? null : _kirim,
         child: const Text('Cabut peran'),
       ),

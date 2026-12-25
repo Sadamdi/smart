@@ -11,6 +11,7 @@ class BeasiswaRepository {
     String? jenjang,
     String? wilayah,
     String? negara,
+    String? provinsi,
     String? kursor,
     int batas = 10,
   }) async {
@@ -21,6 +22,7 @@ class BeasiswaRepository {
         'jenjang': jenjang,
         'wilayah': wilayah,
         'negara': negara,
+        'provinsi': provinsi,
         'kursor': kursor,
         'batas': batas,
       },
@@ -36,6 +38,19 @@ class BeasiswaRepository {
     return [
       for (final x in r.data as List)
         NegaraTujuan.fromJson(x as Map<String, dynamic>),
+    ];
+  }
+
+  /// Provinsi kantor penyelenggara beasiswa dalam negeri beserta jumlahnya.
+  Future<List<NegaraTujuan>> provinsi() async {
+    final r = await _api.get('/beasiswa/provinsi');
+    return [
+      for (final x in r.data as List)
+        NegaraTujuan(
+          (x as Map<String, dynamic>)['provinsi'] as String,
+          (x['jumlah'] as num).toInt(),
+          luarNegeri: false,
+        ),
     ];
   }
 

@@ -222,7 +222,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Halo, Dewi'), findsOneWidget);
     expect(find.text('UIN Malang'), findsOneWidget);
-    expect(find.text('50%'), findsOneWidget);
+    // Angka di kepala: jumlah dosen dan yang profilnya lengkap.
+    expect(find.text('Lengkap'), findsOneWidget);
     expect(find.text('Jenjang target'), findsOneWidget);
     expect(find.text('Unggah data dosen'), findsOneWidget);
     for (final label in ['Rekomendasi', 'Kalender']) {
@@ -314,7 +315,7 @@ void main() {
     });
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Profil'));
+    await t.tap(find.text('Akun'));
     await t.pumpAndSettle();
     expect(find.text('IPK'), findsNothing);
     expect(find.textContaining('Kelengkapan'), findsNothing);
@@ -347,7 +348,7 @@ void main() {
     });
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Profil'));
+    await t.tap(find.text('Akun'));
     await t.pumpAndSettle();
     await t.tap(find.text('Keluar'));
     await t.pumpAndSettle();

@@ -20,7 +20,7 @@ function Ombak({ className, warna }: { className: string; warna: string }) {
 }
 
 /**
- * Laut malam dengan Nyala sebagai satu-satunya sumber cahaya. Mengisi induknya yang `relative`; ombak bergerak sekali
+ * Laut senja dengan Nyala. Mengisi induknya yang `relative` dan berkelas `langit`; ombak bergerak sekali
  * lalu tenang. `tepi`: ombak terdekat sewarna halaman, dipakai saat formulir berada tepat di bawahnya.
  */
 export function PemandanganLaut({ mimik, tepi = false, posisi }: { mimik: MimikNyala; tepi?: boolean; posisi: string }) {
@@ -30,12 +30,12 @@ export function PemandanganLaut({ mimik, tepi = false, posisi }: { mimik: MimikN
         <span key={`${x}-${y}`} className="absolute rounded-full bg-[var(--on-hero-muted)] opacity-55" style={{ left: `${x}%`, top: `${y}%`, width: r, height: r }} />
       ))}
       <div className={cx("laut-nyala absolute aspect-square", posisi)}>
-        <span className="absolute -inset-[56%] rounded-full bg-[#2f6fe0]/15" />
-        <span className="absolute -inset-[26%] rounded-full bg-[#4f86ee]/15" />
-        <span className="absolute -inset-[2%] rounded-full bg-[#8fb4ff]/20" />
+        <span className="absolute -inset-[56%] rounded-full bg-[var(--fajar)]/10" />
+        <span className="absolute -inset-[26%] rounded-full bg-[var(--fajar)]/15" />
+        <span className="absolute -inset-[2%] rounded-full bg-[var(--fajar)]/25" />
       </div>
-      <Ombak className="laut-jauh" warna="#123a86" />
-      <Ombak className="laut-tengah" warna="#17489f" />
+      <Ombak className="laut-jauh" warna="var(--plum)" />
+      <Ombak className="laut-tengah" warna="var(--langit-c)" />
       <div className={cx("laut-nyala absolute aspect-square", posisi)}>
         <span className="laut-pantul absolute left-1/2 top-[99%] w-1/2 -translate-x-1/2 space-y-1.5">
           <i className="mx-auto block h-1 rounded-full bg-gold/50" />

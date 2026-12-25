@@ -19,6 +19,69 @@ void main() {
     'Pengaturan': '/pengaturan',
     'Daftar': '/daftar',
     'Tersimpan': '/tersimpan',
+    'Profil': '/profil',
+    'Dosen': '/',
+    'Instansi': '/',
+    'Admin': '/admin',
+  };
+  Map<String, Penangan> rute(String layar) => {
+    ...ruteTangkap(),
+    if (layar == 'Dosen' || layar == 'Instansi')
+      'GET /me': (o) => Balasan.ok({
+        ...penggunaJson(nama: 'Rina Lestari'),
+        'peran': layar == 'Dosen' ? 'dosen' : 'admin_instansi',
+      }),
+    'GET /me/dosen': (o) => Balasan.ok({
+      'id': 'd1',
+      'asal': 'manual',
+      'bidang_ilmu': 'Informatika',
+      'minat_riset': ['NLP'],
+      'jenjang_target': 'S3',
+    }),
+    'GET /instansi/ringkasan': (o) => Balasan.ok({
+      'instansi': {
+        'id': 'i1',
+        'nama': 'Universitas Contoh',
+        'jenis': 'perguruan_tinggi',
+        'status': 'aktif',
+      },
+      'total_dosen': 24,
+      'profil_lengkap': 9,
+      'per_jenjang_target': [
+        {'nilai': 'S3', 'jumlah': 14},
+        {'nilai': 'pascadoktoral', 'jumlah': 3},
+      ],
+      'per_jabatan_fungsional': [
+        {'nilai': 'Lektor', 'jumlah': 13},
+      ],
+      'per_pendidikan_terakhir': [],
+      'per_program_studi': [],
+      'minat_teratas': [
+        {'nilai': 'NLP', 'jumlah': 6},
+      ],
+      'diperbarui_terakhir': null,
+    }),
+    'GET /auth/dua-langkah/status': (o) =>
+        Balasan.ok({'wajib': true, 'aktif': true, 'terverifikasi': true}),
+    'GET /admin/laporan': (o) => Balasan.ok({
+      'beasiswa_per_status': {
+        'menunggu_validasi': 12,
+        'terbit': 569,
+        'kedaluwarsa': 40,
+        'ditolak': 9,
+      },
+      'sumber_per_status': {'berhasil': 40, 'gagal': 3, 'belum_pernah': 0},
+      'jumlah_sumber': 43,
+      'jumlah_mahasiswa': 52,
+      'jumlah_dosen': 12,
+      'pengajuan_menunggu': 2,
+      'lupa_sandi_menunggu': 1,
+    }),
+    'GET /admin/antrean-validasi': (o) => Balasan.ok([]),
+    'GET /admin/sumber': (o) => Balasan.ok([]),
+    'GET /admin/pengajuan-peran': (o) => Balasan.ok([]),
+    'GET /admin/instansi': (o) => Balasan.ok([]),
+    'GET /admin/lupa-sandi': (o) => Balasan.ok([]),
   };
   for (final gelap in [false, true]) {
     final mode = gelap ? 'gelap' : 'terang';
@@ -33,7 +96,7 @@ void main() {
         addTearDown(t.view.reset);
         addTearDown(t.platformDispatcher.clearAllTestValues);
         await t.pumpWidget(
-          aplikasi(ServerPalsu(ruteTangkap()), sudahMasuk: e.key != 'Daftar'),
+          aplikasi(ServerPalsu(rute(e.key)), sudahMasuk: e.key != 'Daftar'),
         );
         await t.pumpAndSettle();
         GoRouter.of(t.element(find.byType(Scaffold).first)).go(e.value);

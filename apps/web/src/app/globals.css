@@ -31,6 +31,7 @@
   --color-info-soft: var(--info-soft);
   --color-info-ink: var(--info-ink);
   --color-gold: var(--gold);
+  --color-on-aksi: var(--on-aksi);
   --color-scrim: var(--scrim);
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --shadow-kartu: var(--bayangan);
@@ -58,6 +59,16 @@ body {
   outline-offset: 2px;
   border-radius: 8px;
 }
+
+/* Laut Senja: gradien bersama. Kuning (aksi) hanya untuk tombol utama, pilihan aktif, dan tenggat. */
+.aksi { background: linear-gradient(180deg, var(--aksi-a), var(--aksi-b)); color: var(--on-aksi); }
+.pilihan { background: linear-gradient(90deg, var(--gradasi-a), var(--gradasi-b)); color: #fff; }
+.langit { background: linear-gradient(180deg, var(--langit-a) 0%, var(--langit-b) 26%, var(--langit-c) 52%, var(--langit-d) 68%, var(--langit-b) 100%); }
+.samudra { background: linear-gradient(180deg, var(--langit-a), var(--langit-b) 45%, var(--langit-c)); }
+.kartu-malam { background: linear-gradient(125deg, var(--malam-a), var(--malam-b) 60%, var(--malam-c)); }
+.kartu-senja { background: linear-gradient(125deg, var(--senja-a), var(--senja-b) 60%, var(--senja-c)); }
+.kartu-fajar { background: linear-gradient(125deg, var(--fajar-a), var(--fajar-b) 60%, var(--fajar-c)); }
+.cincin-latar::before { content: ""; position: absolute; right: -3.5rem; bottom: -3.5rem; width: 11rem; height: 11rem; border-radius: 999px; background: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 2.25rem rgba(255, 255, 255, 0.045); pointer-events: none; }
 
 /* Masuk halus saat berpindah halaman. */
 @keyframes masuk-halaman {

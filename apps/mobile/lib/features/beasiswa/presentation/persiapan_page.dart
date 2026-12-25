@@ -117,7 +117,7 @@ class _PersiapanPageState extends State<PersiapanPage> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Warna.hero,
+            gradient: Gradien.senja,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Row(
@@ -165,7 +165,7 @@ class _PersiapanPageState extends State<PersiapanPage> {
                         color: selesai[i]
                             ? Warna.primary
                             : i == kini
-                            ? const Color(0xFFFFB627)
+                            ? Warna.aksi
                             : Warna.kartu,
                         border: Border.all(
                           color: selesai[i] || i == kini
@@ -179,9 +179,7 @@ class _PersiapanPageState extends State<PersiapanPage> {
                             ? Icons.check_rounded
                             : Icons.more_horiz_rounded,
                         size: 18,
-                        color: selesai[i]
-                            ? Colors.white
-                            : const Color(0xFF0B1F44),
+                        color: selesai[i] ? Colors.white : Warna.diAksi,
                         semanticLabel: selesai[i] ? 'Selesai' : 'Belum',
                       ),
                     ),

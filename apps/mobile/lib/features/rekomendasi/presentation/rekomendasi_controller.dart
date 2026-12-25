@@ -32,7 +32,7 @@ class RekomendasiController extends GetxController {
   /// Untuk spanduk Memperbarui rekomendasi: diam, menghitung, lalu selesai sebentar sebelum kembali diam.
   final statusPerbarui = StatusPerbarui.diam.obs;
 
-  /// Beranda hanya menampilkan satu pilihan utama; mengambil satu butir mempercepat Beranda (bukan seluruh daftar).
+  /// Beranda hanya menampilkan dua pilihan utama; mengambil dua butir mempercepat Beranda (bukan seluruh daftar).
   final _utama = <String, Muatan<List<Rekomendasi>>>{};
 
   Muatan<List<Rekomendasi>> get utamaBeranda => _utama.putIfAbsent(
@@ -41,7 +41,7 @@ class RekomendasiController extends GetxController {
       () => _repo.daftar(
         kategori: Kategori.memenuhi,
         wilayah: wilayah.value,
-        batas: 1,
+        batas: 2,
       ),
     ),
   );

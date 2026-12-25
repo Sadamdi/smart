@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 
 import '../../../core/bola_dunia.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/bendera.dart';
 import '../../../core/widgets/logo.dart';
 import '../domain/beasiswa.dart';
 
@@ -17,18 +16,38 @@ const _terbang = Duration(milliseconds: 650);
 const _putarSendiri = Duration(seconds: 30);
 const _derajatPerDetik = 4.0;
 
-/// Bola dunia yang bisa diputar. Hanya negara yang punya beasiswa terbit yang berwarna, berangka, dan bisa dipilih.
-/// Pembaca layar memakai daftar negara di bawahnya, yang memuat pilihan yang sama.
+/// Yang ditunjukkan bola: semua negara, provinsi di Indonesia, atau negara lain saja.
+enum LingkupBola {
+  semua(Pandangan(112, 8)),
+  dalam(Pandangan(117.5, -2.4, 3.2)),
+  luar(Pandangan(60, 30));
+
+  const LingkupBola(this.awal);
+
+  final Pandangan awal;
+}
+
+/// Bola dunia yang bisa diputar. Hanya negara atau provinsi yang punya beasiswa terbit yang berangka dan bisa dipilih.
+/// Pembaca layar memakai daftar di bawahnya, yang memuat pilihan yang sama. Digambar untuk latar gelap.
 class BolaDunia extends StatefulWidget {
   const BolaDunia({
     super.key,
     required this.daftar,
     required this.onPilih,
     this.peta,
+    this.lingkup = LingkupBola.luar,
+    this.terpilih,
+    this.tinggi = 300,
   });
 
+  /// Negara, atau provinsi bila [lingkup] dalam negeri.
   final List<NegaraTujuan> daftar;
   final ValueChanged<String> onPilih;
+  final LingkupBola lingkup;
+
+  /// Nama negara atau provinsi yang sedang dibuka; bola mendekat dan menandainya kuning.
+  final String? terpilih;
+  final double tinggi;
 
   /// Diisi pada uji; aplikasi memuatnya dari aset.
   final PetaDunia? peta;
@@ -51,6 +70,11 @@ class BolaDuniaState extends State<BolaDunia>
     with SingleTickerProviderStateMixin {
   static Future<PetaDunia>? _muat;
 
+  /// Peta dibaca sekali lalu dipakai ulang selama aplikasi hidup.
+  static Future<PetaDunia> muatPeta() => _muat ??= rootBundle
+      .loadString('assets/data/dunia.json')
+      .then(PetaDunia.dariJson);
+
   /// Pandangan terakhir, agar bola tidak kembali ke awal sesudah digulir keluar layar.
   static Pandangan? _terakhir;
 
@@ -59,14 +83,13 @@ class BolaDuniaState extends State<BolaDunia>
 
   late final Ticker _ticker = createTicker(_langkah);
   final _gambar = ValueNotifier(0);
-  final _tengah = ValueNotifier<String?>(null);
   final _teks = <(String, Color), TextPainter>{};
   PetaDunia? _peta;
   var _negara = <String, NegaraTujuan>{};
-  Pandangan _p = _terakhir ?? const Pandangan(112, 14);
+  late Pandangan _p = _terakhir ?? widget.lingkup.awal;
   _Gerak? _gerak;
   Offset _laju = Offset.zero;
-  bool _putar = _terakhir == null;
+  late bool _putar = _terakhir == null && _bolehPutar;
   Duration _lalu = Duration.zero;
   List<KelompokPin> _pin = const [];
   double _skalaAwal = 1;
@@ -74,7 +97,14 @@ class BolaDuniaState extends State<BolaDunia>
   Pandangan get pandangan => _p;
   List<KelompokPin> get pin => _pin;
   bool get _diam => MediaQuery.of(context).disableAnimations;
-  bool get _dekat => _p.perbesar > 1.05;
+  bool get _provinsi => widget.lingkup == LingkupBola.dalam;
+  bool get _bolehPutar => !_provinsi && widget.terpilih == null;
+
+  /// Diperbesar oleh pengguna melebihi pandangan awal lingkupnya.
+  bool get _dekat => _p.perbesar > widget.lingkup.awal.perbesar * 1.05;
+
+  (double, double)? _pusat(String kode) =>
+      _provinsi ? pusatProvinsi[kode] : _peta?.pusat[kode];
 
   @override
   void initState() {
@@ -84,10 +114,7 @@ class BolaDuniaState extends State<BolaDunia>
       _peta = p;
       _susun();
     } else {
-      _muat ??= rootBundle
-          .loadString('assets/data/dunia.json')
-          .then(PetaDunia.dariJson);
-      _muat!.then((p) {
+      muatPeta().then((p) {
         if (!mounted) return;
         setState(() {
           _peta = p;
@@ -108,14 +135,17 @@ class BolaDuniaState extends State<BolaDunia>
   @override
   void didUpdateWidget(BolaDunia oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.daftar != widget.daftar) _susun();
+    final pindah = oldWidget.lingkup != widget.lingkup;
+    if (oldWidget.daftar != widget.daftar || pindah) _susun();
+    if (_peta != null && (pindah || oldWidget.terpilih != widget.terpilih)) {
+      _keTerpilih();
+    }
   }
 
   @override
   void dispose() {
     _ticker.dispose();
     _gambar.dispose();
-    _tengah.dispose();
     for (final t in _teks.values) {
       t.dispose();
     }
@@ -127,12 +157,24 @@ class BolaDuniaState extends State<BolaDunia>
     if (peta == null) return;
     _negara = {};
     for (final n in widget.daftar) {
-      final k = kodeNegara(n.nama);
-      if (k != null && peta.pusat.containsKey(k)) {
-        _negara.putIfAbsent(k, () => n);
-      }
+      final k = _provinsi ? n.nama : kodeNegara(n.nama);
+      if (k != null && _pusat(k) != null) _negara.putIfAbsent(k, () => n);
     }
-    _cariTengah();
+  }
+
+  String? get _kodeTerpilih => _negara.entries
+      .where((e) => e.value.nama == widget.terpilih)
+      .firstOrNull
+      ?.key;
+
+  /// Mendekat ke pilihan, atau kembali ke pandangan awal lingkupnya.
+  void _keTerpilih() {
+    final kode = _kodeTerpilih;
+    final p = kode == null ? null : _pusat(kode);
+    final ke = p == null
+        ? widget.lingkup.awal
+        : Pandangan(p.$1, p.$2, _provinsi ? 6 : 1.8);
+    _gerakkan(ke, lama: _terbang);
   }
 
   void _hidupkan() {
@@ -189,7 +231,6 @@ class BolaDuniaState extends State<BolaDunia>
     final dekat = _dekat;
     final ujung = _ujung;
     _p = _terakhir = p;
-    _cariTengah();
     _gambar.value++;
     if (dekat != _dekat || ujung != _ujung) setState(() {});
   }
@@ -199,24 +240,6 @@ class BolaDuniaState extends State<BolaDunia>
       : _p.perbesar >= perbesarMaks - 0.01
       ? 1
       : 0;
-
-  void _cariTengah() {
-    final s = Sumbu(_p);
-    String? dekat = _gerak?.tujuan;
-    if (dekat == null) {
-      var maks = 0.2;
-      for (final k in _negara.keys) {
-        final (b, l) = _peta!.pusat[k]!;
-        final (x, y, z) = keRuang(b, l);
-        final depan = s.proyeksi(x, y, z).$3;
-        if (depan > maks) {
-          maks = depan;
-          dekat = k;
-        }
-      }
-    }
-    _tengah.value = dekat;
-  }
 
   void _berhenti() {
     _putar = false;
@@ -246,9 +269,13 @@ class BolaDuniaState extends State<BolaDunia>
     final n = _negara[kode];
     if (n == null || _gerak?.tujuan != null) return;
     HapticFeedback.selectionClick();
-    final (b, l) = _peta!.pusat[kode]!;
+    final (b, l) = _pusat(kode)!;
     _gerakkan(
-      Pandangan(b, l.clamp(-75.0, 75.0), _p.perbesar.clamp(1.0, 2.5)),
+      Pandangan(
+        b,
+        l.clamp(-75.0, 75.0),
+        _provinsi ? 6 : math.max(1.8, _p.perbesar.clamp(1.0, 2.5)),
+      ),
       lama: _terbang,
       tujuan: kode,
       selesai: () {
@@ -268,6 +295,10 @@ class BolaDuniaState extends State<BolaDunia>
     final r0 = _jariJari(u);
     final d = o - u.center(Offset.zero);
     if (d.distance > r0) return const [];
+    // Batas provinsi tidak ada di peta; angkanya saja yang bisa dipilih.
+    if (_provinsi) {
+      return pin != null && pin.jarak(o.dx, o.dy) <= 26 ? pin.kode : const [];
+    }
     final r = r0 * _p.perbesar;
     final di = Sumbu(_p).balik(d.dx / r, -d.dy / r);
     final kode = di == null ? null : peta.negaraDi(di.$1, di.$2);
@@ -285,7 +316,7 @@ class BolaDuniaState extends State<BolaDunia>
     }
     var (x, y, z) = (0.0, 0.0, 0.0);
     for (final k in kode) {
-      final (b, l) = _peta!.pusat[k]!;
+      final (b, l) = _pusat(k)!;
       final (a, c, d) = keRuang(b, l);
       x += a;
       y += c;
@@ -327,12 +358,11 @@ class BolaDuniaState extends State<BolaDunia>
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    if (_peta != null && _negara.isEmpty) return const SizedBox.shrink();
     final setelan = MediaQuery.maybeGestureSettingsOf(context);
-    return Column(
+    return Stack(
       children: [
         SizedBox(
-          height: 300,
+          height: widget.tinggi,
           width: double.infinity,
           child: LayoutBuilder(
             builder: (context, b) {
@@ -380,48 +410,42 @@ class BolaDuniaState extends State<BolaDunia>
             },
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: ValueListenableBuilder(
-                valueListenable: _tengah,
-                builder: (_, kode, _) => _KartuTengah(
-                  _negara[kode],
-                  onTap: kode == null ? null : () => _pergiKe(kode),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _TombolPerbesar(
-              Icons.add_rounded,
-              'Perbesar bola dunia',
-              _ujung == 1
-                  ? null
-                  : () => _gerakkan(
-                      _p.salin(
-                        perbesar: math.min(perbesarMaks, _p.perbesar * 1.6),
+        Positioned(
+          right: 12,
+          bottom: 8,
+          child: Row(
+            children: [
+              _TombolPerbesar(
+                Icons.remove_rounded,
+                'Perkecil bola dunia',
+                _ujung == -1
+                    ? null
+                    : () => _gerakkan(
+                        _p.salin(perbesar: math.max(1, _p.perbesar / 1.6)),
                       ),
-                    ),
-            ),
-            const SizedBox(width: 8),
-            _TombolPerbesar(
-              Icons.remove_rounded,
-              'Perkecil bola dunia',
-              _ujung == -1
-                  ? null
-                  : () => _gerakkan(
-                      _p.salin(perbesar: math.max(1, _p.perbesar / 1.6)),
-                    ),
-            ),
-          ],
+              ),
+              const SizedBox(width: 4),
+              _TombolPerbesar(
+                Icons.add_rounded,
+                'Perbesar bola dunia',
+                _ujung == 1
+                    ? null
+                    : () => _gerakkan(
+                        _p.salin(
+                          perbesar: math.min(perbesarMaks, _p.perbesar * 1.6),
+                        ),
+                      ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-double _jariJari(Size u) => u.shortestSide / 2 - 8;
+/// Menyisakan ruang untuk dua lingkaran cahaya di sekeliling bola.
+double _jariJari(Size u) => u.shortestSide / 2 - 18;
 
 /// Dua jari langsung merebut gerakan dari daftar yang bisa digulir, supaya mencubit tidak menggulir halaman.
 class _GeserBola extends ScaleGestureRecognizer {
@@ -489,23 +513,39 @@ class _Pelukis extends CustomPainter {
     final sumbu = Sumbu(p);
     final piringan = Rect.fromCircle(center: tengah, radius: r0);
     final tujuan = s._gerak?.tujuan;
+    final provinsi = s._provinsi;
+    // Kuning: yang dituju atau dibuka; pada lingkup semua negara, Indonesia sebagai penanda rumah.
+    final kuning =
+        tujuan ??
+        s._kodeTerpilih ??
+        (s.widget.lingkup == LingkupBola.semua ? 'id' : null);
     Offset layar(double x, double y) =>
         Offset(tengah.dx + x * r, tengah.dy - y * r);
 
-    c.drawCircle(
-      tengah,
-      r0 + 6,
-      Paint()..color = Warna.primary.withValues(alpha: 0.12),
-    );
+    for (final (tambah, o) in const [(16.0, 0.1), (8.0, 0.15)]) {
+      c.drawCircle(
+        tengah,
+        r0 + tambah,
+        Paint()..color = TokenTerang.fajar.withValues(alpha: o),
+      );
+    }
     c.save();
     c.clipPath(Path()..addOval(piringan));
-    c.drawRect(piringan, Paint()..color = Warna.laut);
+    c.drawRect(
+      piringan,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [TokenTerang.langitC, TokenTerang.langitB],
+        ).createShader(piringan),
+    );
 
     final kosong = Path(), ada = Path(), sorot = Path();
     for (final e in peta.negara.entries) {
-      final jalur = e.key == tujuan
+      final jalur = e.key == kuning
           ? sorot
-          : s._negara.containsKey(e.key)
+          : (provinsi ? e.key == 'id' : s._negara.containsKey(e.key))
           ? ada
           : kosong;
       for (final cincin in e.value) {
@@ -530,11 +570,11 @@ class _Pelukis extends CustomPainter {
       }
     }
     final batas = Paint()
-      ..color = Warna.laut
+      ..color = TokenTerang.langitC
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.6;
-    c.drawPath(kosong, Paint()..color = Warna.darat);
-    c.drawPath(ada, Paint()..color = Warna.primary);
+    c.drawPath(kosong, Paint()..color = TokenTerang.darat);
+    c.drawPath(ada, Paint()..color = TokenTerang.daratAda);
     c.drawPath(kosong, batas);
     c.drawPath(ada, batas);
     c.drawPath(sorot, Paint()..color = Warna.emas);
@@ -545,7 +585,7 @@ class _Pelukis extends CustomPainter {
         ..shader = const RadialGradient(
           center: Alignment(-0.35, -0.4),
           radius: 0.75,
-          colors: [Color(0x29FFFFFF), Color(0x00FFFFFF), Color(0x42051438)],
+          colors: [Color(0x29FFFFFF), Color(0x00FFFFFF), Color(0x420A1440)],
           stops: [0.1, 0.55, 1],
         ).createShader(piringan),
     );
@@ -553,7 +593,7 @@ class _Pelukis extends CustomPainter {
 
     final pin = <PinNegara>[];
     for (final e in s._negara.entries) {
-      final (b, l) = peta.pusat[e.key]!;
+      final (b, l) = s._pusat(e.key)!;
       final (a, d, f) = keRuang(b, l);
       final (x, y, z) = sumbu.proyeksi(a, d, f);
       if (z > 0.12 && math.sqrt(x * x + y * y) * r < r0 - 6) {
@@ -561,28 +601,15 @@ class _Pelukis extends CustomPainter {
         pin.add(PinNegara(e.key, e.value.jumlah, o.dx, o.dy));
       }
     }
-    s._pin = kelompokkanPin(pin, 30);
+    s._pin = kelompokkanPin(pin, provinsi ? 26 : 32);
 
-    if (tujuan != null) _busur(c, peta, sumbu, tujuan, layar, tengah, r0);
+    if (tujuan != null && !provinsi)
+      _busur(c, peta, sumbu, tujuan, layar, tengah, r0);
     for (final k in s._pin) {
-      final gabungan = k.kode.length > 1;
+      final aktif = k.kode.contains(kuning);
+      final gabungan = !aktif && k.kode.length > 1;
       final o = Offset(k.x, k.y);
-      c.drawCircle(
-        o,
-        14,
-        Paint()..color = gabungan ? Warna.primary : Warna.kartu,
-      );
-      c.drawCircle(
-        o,
-        14,
-        Paint()
-          ..color = gabungan ? Warna.kartu : Warna.primary
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-      final warna = gabungan
-          ? (Warna.gelap ? const Color(0xFF061230) : Warna.putih)
-          : Warna.navy;
+      final warna = gabungan ? Warna.putih : TokenTerang.langitB;
       final t = s._teks.putIfAbsent(
         ('${k.jumlah}', warna),
         () => TextPainter(
@@ -597,6 +624,30 @@ class _Pelukis extends CustomPainter {
           ),
           textDirection: TextDirection.ltr,
         )..layout(),
+      );
+      final kapsul = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: o,
+          width: math.max(28, t.width + 16),
+          height: 26,
+        ),
+        const Radius.circular(13),
+      );
+      c.drawRRect(
+        kapsul,
+        Paint()
+          ..color = aktif
+              ? Warna.aksi
+              : gabungan
+              ? TokenTerang.senjaB
+              : Warna.putih,
+      );
+      c.drawRRect(
+        kapsul,
+        Paint()
+          ..color = gabungan ? Warna.putih : TokenTerang.langitB
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
       );
       t.paint(c, o - Offset(t.width / 2, t.height / 2));
     }
@@ -649,71 +700,6 @@ class _Pelukis extends CustomPainter {
   bool shouldRepaint(_Pelukis lama) => true;
 }
 
-class _KartuTengah extends StatelessWidget {
-  const _KartuTengah(this.negara, {this.onTap});
-
-  final NegaraTujuan? negara;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final n = negara;
-    return Material(
-      color: Warna.kartu,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Warna.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: n == null ? null : onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Row(
-              children: n == null
-                  ? [
-                      Expanded(
-                        child: Text(
-                          'Putar bola dunia, lalu pilih negara berwarna biru',
-                          style: t.bodySmall,
-                        ),
-                      ),
-                    ]
-                  : [
-                      Bendera(n.nama, lebar: 34),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              n.nama,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.titleSmall,
-                            ),
-                            Text('${n.jumlah} beasiswa', style: t.bodySmall),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 20,
-                        color: Warna.primary,
-                      ),
-                    ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _TombolPerbesar extends StatelessWidget {
   const _TombolPerbesar(this.ikon, this.label, this.onTap);
 
@@ -727,13 +713,11 @@ class _TombolPerbesar extends StatelessWidget {
     onPressed: onTap,
     icon: Icon(ikon),
     style: IconButton.styleFrom(
-      fixedSize: const Size(48, 48),
-      backgroundColor: Warna.kartu,
-      foregroundColor: Warna.primary,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Warna.outline),
-      ),
+      fixedSize: const Size(40, 40),
+      backgroundColor: TokenTerang.nila,
+      foregroundColor: Warna.putih,
+      disabledBackgroundColor: TokenTerang.nila.withValues(alpha: 0.4),
+      disabledForegroundColor: Warna.heroTeks.withValues(alpha: 0.5),
     ),
   );
 }

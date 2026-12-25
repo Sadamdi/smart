@@ -19,7 +19,13 @@ const _daftar = [
   NegaraTujuan('Uni Eropa', 27),
 ];
 
-Future<List<String>> _pasang(WidgetTester t, {bool diam = false}) async {
+Future<List<String>> _pasang(
+  WidgetTester t, {
+  bool diam = false,
+  LingkupBola lingkup = LingkupBola.semua,
+  String? terpilih,
+  List<NegaraTujuan> daftar = _daftar,
+}) async {
   final dipilih = <String>[];
   await t.pumpWidget(
     MaterialApp(
@@ -30,7 +36,13 @@ Future<List<String>> _pasang(WidgetTester t, {bool diam = false}) async {
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              BolaDunia(daftar: _daftar, onPilih: dipilih.add, peta: _peta),
+              BolaDunia(
+                daftar: daftar,
+                onPilih: dipilih.add,
+                peta: _peta,
+                lingkup: lingkup,
+                terpilih: terpilih,
+              ),
               const SizedBox(height: 1200),
             ],
           ),
@@ -99,6 +111,38 @@ void main() {
     }
     expect(dipilih, ['Australia']);
     expect(_s(t).pandangan.lintang, closeTo(-25, 3));
+  });
+
+  testWidgets('lingkup dalam negeri menampilkan titik per provinsi', (t) async {
+    final dipilih = await _pasang(
+      t,
+      diam: true,
+      lingkup: LingkupBola.dalam,
+      daftar: const [
+        NegaraTujuan('DKI Jakarta', 71, luarNegeri: false),
+        NegaraTujuan('Sulawesi Utara', 2, luarNegeri: false),
+      ],
+    );
+    expect(_s(t).pandangan.perbesar, LingkupBola.dalam.awal.perbesar);
+    expect(_s(t).pin.map((k) => k.kode.single), {
+      'DKI Jakarta',
+      'Sulawesi Utara',
+    });
+    final pin = _s(t).pin.firstWhere((k) => k.kode.contains('DKI Jakarta'));
+    await t.tapAt(_kotak(t).topLeft + Offset(pin.x, pin.y));
+    await t.pump(const Duration(seconds: 1));
+    expect(dipilih, ['DKI Jakarta']);
+  });
+
+  testWidgets('tujuan yang dipilih membuat bola mendekat, lalu kembali', (
+    t,
+  ) async {
+    await _pasang(t, diam: true);
+    await _pasang(t, diam: true, terpilih: 'Jepang');
+    expect(_s(t).pandangan.perbesar, greaterThan(1.5));
+    expect(_s(t).pandangan.bujur, closeTo(138, 6));
+    await _pasang(t, diam: true);
+    expect(_s(t).pandangan.perbesar, 1);
   });
 
   testWidgets('laut dan negara tanpa beasiswa tidak bisa dipilih', (t) async {

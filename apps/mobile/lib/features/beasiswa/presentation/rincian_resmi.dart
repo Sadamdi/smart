@@ -32,7 +32,7 @@ class RincianResmi extends StatelessWidget {
             ),
           if (r.kuota case final k?) _Teks('Kuota: $k'),
           if (r.manfaat.isNotEmpty)
-            _Lipat('Manfaat', r.manfaat.length, [_Daftar(r.manfaat)]),
+            _Lipat('Yang kamu dapat', r.manfaat.length, [_Daftar(r.manfaat)]),
           if (r.syarat.isNotEmpty)
             _Lipat(
               'Syarat lengkap',
@@ -46,11 +46,13 @@ class RincianResmi extends StatelessWidget {
             ),
           if (r.jadwal.isNotEmpty)
             _Lipat('Jadwal', r.jadwal.length, [
-              for (final (waktu, teks) in r.jadwal) ...[
-                if (waktu.isNotEmpty && !teks.contains(waktu))
-                  _Teks(waktu, tebal: true),
-                _Teks(teks),
-              ],
+              for (final (i, (waktu, teks)) in r.jadwal.indexed)
+                _Tahap(
+                  waktu: teks.contains(waktu) ? '' : waktu,
+                  teks: teks,
+                  pertama: i == 0,
+                  akhir: i == r.jadwal.length - 1,
+                ),
             ]),
           if (r.berkas.isNotEmpty)
             _Lipat('Dokumen yang diminta', r.berkas.length, [
@@ -105,14 +107,84 @@ class _Lipat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return ExpansionTile(
-      initiallyExpanded: buka,
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: 12),
-      expandedAlignment: Alignment.centerLeft,
-      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-      title: Text(jumlah > 0 ? '$judul ($jumlah)' : judul, style: t.titleSmall),
-      children: isi,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Warna.kartu,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          initiallyExpanded: buka,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          expandedAlignment: Alignment.centerLeft,
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Text(
+            jumlah > 0 ? '$judul ($jumlah)' : judul,
+            style: t.titleSmall,
+          ),
+          children: isi,
+        ),
+      ),
+    );
+  }
+}
+
+/// Satu tahap pada garis waktu; tahap pertama ditandai kuning.
+class _Tahap extends StatelessWidget {
+  const _Tahap({
+    required this.waktu,
+    required this.teks,
+    required this.pertama,
+    required this.akhir,
+  });
+
+  final String waktu;
+  final String teks;
+  final bool pertama;
+  final bool akhir;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                margin: const EdgeInsets.only(top: 4),
+                decoration: BoxDecoration(
+                  color: pertama ? Warna.aksi : null,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: pertama ? Warna.aksi : Warna.primary,
+                    width: 2.5,
+                  ),
+                ),
+              ),
+              if (!akhir)
+                Expanded(child: Container(width: 2, color: Warna.container4)),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: akhir ? 0 : 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (waktu.isNotEmpty) Text(waktu, style: t.titleSmall),
+                  Text(teks, style: _gaya(t)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -153,7 +225,20 @@ class _Daftar extends StatelessWidget {
               children: [
                 SizedBox(
                   width: nomor ? 26 : 16,
-                  child: Text(nomor ? '${i + 1}.' : '•', style: gaya),
+                  child: nomor
+                      ? Text('${i + 1}.', style: gaya)
+                      : Align(
+                          alignment: Alignment.topLeft,
+                          child: Container(
+                            width: 6,
+                            height: 6,
+                            margin: const EdgeInsets.only(top: 7),
+                            decoration: const BoxDecoration(
+                              color: Warna.aksi,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
                 ),
                 Expanded(child: Text(x, style: gaya)),
               ],

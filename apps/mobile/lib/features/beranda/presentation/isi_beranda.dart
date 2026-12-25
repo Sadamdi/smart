@@ -7,30 +7,30 @@ import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/cincin_skor.dart';
 import '../../../core/widgets/metrik_dan_progres.dart';
+import '../../../core/widgets/laut.dart';
+import '../../../core/widgets/pemandangan.dart';
 import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/state_widgets.dart';
-import '../../../core/widgets/tombol_bulat.dart';
-import '../../beasiswa/presentation/cari_page.dart';
 import '../../profil/presentation/foto_profil.dart';
 import '../../beasiswa/presentation/jelajah_controller.dart';
 import '../../notifikasi/presentation/notifikasi_controller.dart';
 import '../../kalender/domain/kalender.dart';
 import '../../beasiswa/presentation/simpan_aksi.dart';
+import '../../rekomendasi/domain/rekomendasi.dart';
 import '../../rekomendasi/presentation/rekomendasi_controller.dart';
 import '../../beasiswa/presentation/tersimpan_controller.dart';
 import '../../beasiswa/presentation/tersimpan_page.dart' show urutkanTenggat;
 import 'beranda_controller.dart';
 
-/// Isi beranda yang sama untuk mahasiswa dan dosen: sapaan, jumlah beasiswa yang memenuhi dan hampir memenuhi, kelengkapan
-/// profil, pilihan utama, tenggat terdekat, beasiswa tersimpan, serta pintasan Kalender dan Asisten.
+/// Isi beranda yang sama untuk mahasiswa dan dosen: pemandangan dengan jumlah beasiswa per kategori, pintasan, kelengkapan
+/// profil, pilihan utama, tenggat terdekat, dan beasiswa tersimpan.
 /// Server (dan mesin luring) menilai beasiswa dari profil sesuai peran, jadi widget ini tidak perlu tahu perannya. Bagian
 /// khusus peran, misalnya profil akademik dan publikasi dosen, dimasukkan lewat [tambahan].
 class IsiBeranda extends StatefulWidget {
   const IsiBeranda({
     super.key,
     required this.nama,
-    this.info,
-    required this.keterangan,
+    this.mimik = MimikNyala.gembira,
     required this.kosong,
     required this.total,
     required this.pesanLengkapi,
@@ -41,9 +41,8 @@ class IsiBeranda extends StatefulWidget {
 
   final String nama;
 
-  /// Baris kecil di atas sapaan, misalnya semester dan IPK atau bidang ilmu dan jenjang target.
-  final String? info;
-  final String keterangan;
+  /// Dosen memakai kacamata.
+  final MimikNyala mimik;
 
   /// Data utama profil yang belum diisi, dari [total] data utama.
   final List<String> kosong;
@@ -71,6 +70,7 @@ class _IsiBerandaState extends State<IsiBeranda> {
   @override
   void initState() {
     super.initState();
+    Get.find<NotifikasiController>().daftar.pastikan();
     _c.buka();
     _simpan.idTersimpan.pastikan();
     _simpan.daftar.pastikan();
@@ -92,279 +92,260 @@ class _IsiBerandaState extends State<IsiBeranda> {
 
     final r = ringkasan.data;
     final kurang = widget.kosong;
+    final notif = Get.find<NotifikasiController>();
+    void rekomendasi(Kategori k) {
+      _rek.pilih(k);
+      context.go('/rekomendasi');
+    }
+
     return Scaffold(
-      appBar: _KepalaBeranda(nama: widget.nama, info: widget.info),
       body: RefreshIndicator(
         onRefresh: segarkan,
+        edgeOffset: MediaQuery.paddingOf(context).top,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: EdgeInsets.zero,
           children: [
-            HeroKotakCari(
-              child: KotakCari(
-                petunjuk: 'Cari nama, kampus, atau negara',
-                onTap: () => context.push('/cari'),
-              ),
-            ),
-            const SizedBox(height: 14),
-            if (widget.spanduk case final spanduk?)
-              spanduk
-            else if (kurang.isNotEmpty)
-              Spanduk(
-                judul: kurang.length == 1
-                    ? 'Satu data lagi'
-                    : 'Lengkapi profilmu',
-                isi:
-                    '${widget.total - kurang.length} dari ${widget.total} data utama terisi',
-                bawah: Text(
-                  'Belum diisi: ${kurang.take(3).join(', ')}${kurang.length > 3 ? ', dan lainnya' : ''}.',
-                  style: Theme.of(context).textTheme.bodySmall,
+            KepalaPemandangan(
+              sapaan: 'Halo, ${widget.nama}',
+              judul: 'Temukan beasiswa yang cocok untukmu',
+              keterangan: 'Lihat satu per satu beserta alasannya.',
+              mimik: widget.mimik,
+              aksi: [
+                TombolLangit(
+                  ikon: Icons.search_rounded,
+                  tooltip: 'Cari beasiswa',
+                  onTap: () => context.push('/cari'),
                 ),
-                gambar: 'buku',
-                label: 'Lengkapi',
-                ikon: Icons.edit_outlined,
-                onTap: () => context.go('/profil'),
-              )
-            else
-              Spanduk(
-                judul: r == null
-                    ? widget.keterangan
-                    : '${r.memenuhi} beasiswa memenuhi syaratmu',
-                isi: 'Lihat satu per satu beserta alasannya.',
-                gambar: 'bintang',
-                label: 'Lihat',
-                onTap: () => context.go('/rekomendasi'),
-              ),
-            const SizedBox(height: 16),
-            DeretKategori([
-              (Icons.school_outlined, 'Jelajah', () => context.go('/jelajah')),
+                Obx(
+                  () => TombolLangit(
+                    ikon: Icons.notifications_none_rounded,
+                    tooltip: 'Notifikasi',
+                    onTap: () => context.push('/notifikasi'),
+                    lencana: notif.belumDibaca,
+                  ),
+                ),
+              ],
+              angka: [
+                (
+                  ikon: Icons.check_rounded,
+                  angka: r == null ? '...' : '${r.memenuhi}',
+                  label: 'Memenuhi',
+                  onTap: () => rekomendasi(Kategori.memenuhi),
+                ),
+                (
+                  ikon: Icons.trending_up_rounded,
+                  angka: r == null ? '...' : '${r.hampirMemenuhi}',
+                  label: 'Hampir',
+                  onTap: () => rekomendasi(Kategori.hampirMemenuhi),
+                ),
+                (
+                  ikon: Icons.lock_outline_rounded,
+                  angka: r == null ? '...' : '${r.belumMemenuhi}',
+                  label: 'Belum',
+                  onTap: () => rekomendasi(Kategori.belumMemenuhi),
+                ),
+              ],
+            ),
+            DeretPintasan([
               (
-                Icons.public_rounded,
-                'Luar negeri',
-                () {
+                depan: AvatarSaya(widget.nama, ukuran: 30),
+                ikon: null,
+                label: 'Akun',
+                aksi: () => context.go('/profil'),
+              ),
+              (
+                depan: null,
+                ikon: Icons.school_outlined,
+                label: 'Jelajah',
+                aksi: () => context.go('/jelajah'),
+              ),
+              (
+                depan: null,
+                ikon: Icons.public_rounded,
+                label: 'Luar negeri',
+                aksi: () {
                   Get.find<JelajahController>().pilihWilayah('luar');
                   context.go('/jelajah');
                 },
               ),
               (
-                Icons.bookmark_border_rounded,
-                'Tersimpan',
-                () => context.push('/tersimpan'),
+                depan: null,
+                ikon: Icons.bookmark_border_rounded,
+                label: 'Tersimpan',
+                aksi: () => context.push('/tersimpan'),
               ),
               (
-                Icons.schedule_rounded,
-                'Tenggat',
-                () => context.go('/kalender'),
+                depan: null,
+                ikon: Icons.schedule_rounded,
+                label: 'Tenggat',
+                aksi: () => context.go('/kalender'),
               ),
             ]),
-            const SizedBox(height: 16),
-            ringkasan.when(
-              loading: () => const SizedBox(height: 90, child: MemuatState()),
-              error: (e, _) => GalatState(
-                pesan: pesanGalat(e),
-                cobaLagi: () => _c.ringkasan.muat(),
-              ),
-              data: (r) => DeretAngka([
-                UbinAngka(
-                  Icons.check_rounded,
-                  '${r.memenuhi}',
-                  'Memenuhi',
-                  onTap: () => context.go('/rekomendasi'),
-                ),
-                UbinAngka(
-                  Icons.trending_up_rounded,
-                  '${r.hampirMemenuhi}',
-                  'Hampir memenuhi',
-                  onTap: () => context.go('/rekomendasi'),
-                ),
-                UbinAngka(
-                  Icons.lock_outline_rounded,
-                  '${r.belumMemenuhi}',
-                  'Belum memenuhi',
-                  onTap: () => context.go('/rekomendasi'),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 14),
-            Obx(
-              () => TabWilayah(
-                nilai: _rek.wilayah.value,
-                onPilih: _rek.pilihWilayah,
-              ),
-            ),
-            const SizedBox(height: 18),
-            JudulBagian(
-              'Pilihan Utama',
-              aksi: 'Lihat semua',
-              onAksi: () => context.go('/rekomendasi'),
-            ),
-            const SizedBox(height: 8),
-            utama.when(
-              loading: () => const SizedBox(height: 100, child: MemuatState()),
-              error: (e, _) => GalatState(
-                pesan: pesanGalat(e),
-                cobaLagi: () => _c.utama.muat(),
-              ),
-              data: (daftar) {
-                if (daftar.isEmpty) {
-                  return KosongState(
-                    ikon: Icons.auto_awesome_outlined,
-                    judul: 'Belum ada pilihan utama',
-                    pesan: widget.pesanLengkapi,
-                    aksi: () => context.go('/profil'),
-                    labelAksi: 'Lengkapi profil',
-                  );
-                }
-                final u = daftar.first;
-                return BarisBeasiswa(
-                  beasiswa: u.beasiswa,
-                  tersimpan: _simpan.ids.contains(u.beasiswa.id),
-                  onSimpan: () => ubahSimpan(
-                    context,
-                    u.beasiswa.id,
-                    tersimpan: _simpan.ids.contains(u.beasiswa.id),
-                  ),
-                  onBuka: () => context.push('/beasiswa/${u.beasiswa.id}'),
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            const JudulBagian('Tenggat Terdekat'),
-            const SizedBox(height: 8),
-            kalender.when(
-              loading: () => const SizedBox(height: 90, child: MemuatState()),
-              error: (e, _) => GalatState(
-                pesan: pesanGalat(e),
-                cobaLagi: () => _c.acara.muat(),
-              ),
-              data: (acara) {
-                final hariIni = DateTime.now();
-                final dekat =
-                    acara
-                        .where(
-                          (a) =>
-                              a.tenggat &&
-                              sisaHari(a.tanggal, sekarang: hariIni) >= 0,
-                        )
-                        .toList()
-                      ..sort((a, b) => a.tanggal.compareTo(b.tanggal));
-                if (dekat.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'Belum ada tenggat dalam waktu dekat. Simpan beasiswa agar tenggatnya muncul di sini.',
-                    ),
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final a in dekat.take(3)) _BarisTenggat(acara: a),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            JudulBagian(
-              'Beasiswa Tersimpan',
-              aksi: (tersimpan.data ?? const []).isEmpty ? null : 'Lihat semua',
-              onAksi: () => context.push('/tersimpan'),
-            ),
-            const SizedBox(height: 8),
-            tersimpan.when(
-              loading: () => const SizedBox(height: 90, child: MemuatState()),
-              error: (e, _) => GalatState(
-                pesan: pesanGalat(e),
-                cobaLagi: () => _simpan.daftar.muat(),
-              ),
-              data: (daftar) => daftar.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        'Belum ada beasiswa tersimpan. Ketuk ikon bookmark pada beasiswa untuk menyimpannya.',
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.spanduk case final spanduk?) ...[
+                    spanduk,
+                    const SizedBox(height: 18),
+                  ] else if (kurang.isNotEmpty) ...[
+                    Spanduk(
+                      judul: kurang.length == 1
+                          ? 'Satu data lagi'
+                          : 'Lengkapi profilmu',
+                      isi:
+                          '${widget.total - kurang.length} dari ${widget.total} data utama terisi',
+                      bawah: Text(
+                        'Belum diisi: ${kurang.take(3).join(', ')}${kurang.length > 3 ? ', dan lainnya' : ''}.',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: Warna.heroTeks),
                       ),
-                    )
-                  : Column(
-                      children: [
-                        for (final b in urutkanTenggat(daftar).take(3))
-                          BarisBeasiswa(
-                            beasiswa: b,
-                            onBuka: () => context.push('/beasiswa/${b.id}'),
-                          ),
-                      ],
+                      gambar: 'buku',
+                      label: 'Lengkapi',
+                      ikon: Icons.edit_outlined,
+                      onTap: () => context.go('/profil'),
                     ),
+                    const SizedBox(height: 18),
+                  ],
+                  if (ringkasan.adaGalat) ...[
+                    GalatState(
+                      pesan: pesanGalat(ringkasan.galat!),
+                      cobaLagi: () => _c.ringkasan.muat(),
+                    ),
+                    const SizedBox(height: 18),
+                  ],
+                  JudulBagian(
+                    'Pilihan utama',
+                    aksi: 'Lihat semua',
+                    onAksi: () => context.go('/rekomendasi'),
+                  ),
+                  const SizedBox(height: 8),
+                  Obx(
+                    () => TabWilayah(
+                      nilai: _rek.wilayah.value,
+                      onPilih: _rek.pilihWilayah,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  utama.when(
+                    loading: () =>
+                        const SizedBox(height: 100, child: MemuatState()),
+                    error: (e, _) => GalatState(
+                      pesan: pesanGalat(e),
+                      cobaLagi: () => _c.utama.muat(),
+                    ),
+                    data: (daftar) {
+                      if (daftar.isEmpty) {
+                        return KosongState(
+                          ikon: Icons.auto_awesome_outlined,
+                          judul: 'Belum ada pilihan utama',
+                          pesan: widget.pesanLengkapi,
+                          aksi: () => context.go('/profil'),
+                          labelAksi: 'Lengkapi profil',
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (final (i, u) in daftar.indexed)
+                            KartuSorot(
+                              beasiswa: u.beasiswa,
+                              kelayakan: u.kelayakan,
+                              urutan: i,
+                              tersimpan: _simpan.ids.contains(u.beasiswa.id),
+                              onSimpan: () => ubahSimpan(
+                                context,
+                                u.beasiswa.id,
+                                tersimpan: _simpan.ids.contains(u.beasiswa.id),
+                              ),
+                              onBuka: () =>
+                                  context.push('/beasiswa/${u.beasiswa.id}'),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  const JudulBagian('Tenggat terdekat'),
+                  const SizedBox(height: 8),
+                  kalender.when(
+                    loading: () =>
+                        const SizedBox(height: 90, child: MemuatState()),
+                    error: (e, _) => GalatState(
+                      pesan: pesanGalat(e),
+                      cobaLagi: () => _c.acara.muat(),
+                    ),
+                    data: (acara) {
+                      final hariIni = DateTime.now();
+                      final dekat =
+                          acara
+                              .where(
+                                (a) =>
+                                    a.tenggat &&
+                                    sisaHari(a.tanggal, sekarang: hariIni) >= 0,
+                              )
+                              .toList()
+                            ..sort((a, b) => a.tanggal.compareTo(b.tanggal));
+                      if (dekat.isEmpty) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            'Belum ada tenggat dalam waktu dekat. Simpan beasiswa agar tenggatnya muncul di sini.',
+                          ),
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (final a in dekat.take(3))
+                            _BarisTenggat(acara: a),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  JudulBagian(
+                    'Beasiswa tersimpan',
+                    aksi: (tersimpan.data ?? const []).isEmpty
+                        ? null
+                        : 'Lihat semua',
+                    onAksi: () => context.push('/tersimpan'),
+                  ),
+                  const SizedBox(height: 8),
+                  tersimpan.when(
+                    loading: () =>
+                        const SizedBox(height: 90, child: MemuatState()),
+                    error: (e, _) => GalatState(
+                      pesan: pesanGalat(e),
+                      cobaLagi: () => _simpan.daftar.muat(),
+                    ),
+                    data: (daftar) => daftar.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              'Belum ada beasiswa tersimpan. Ketuk ikon bookmark pada beasiswa untuk menyimpannya.',
+                            ),
+                          )
+                        : Column(
+                            children: [
+                              for (final b in urutkanTenggat(daftar).take(3))
+                                BarisBeasiswa(
+                                  beasiswa: b,
+                                  onBuka: () =>
+                                      context.push('/beasiswa/${b.id}'),
+                                ),
+                            ],
+                          ),
+                  ),
+                  for (final w in widget.tambahan) ...[
+                    const SizedBox(height: 16),
+                    w,
+                  ],
+                ],
+              ),
             ),
-            for (final w in widget.tambahan) ...[const SizedBox(height: 16), w],
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Kepala Beranda: inisial (membuka Akun), salam, nama, dan lonceng.
-class _KepalaBeranda extends StatelessWidget implements PreferredSizeWidget {
-  const _KepalaBeranda({required this.nama, this.info});
-
-  final String nama;
-  final String? info;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(76);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final notif = Get.find<NotifikasiController>();
-    notif.daftar.pastikan();
-    return AppBar(
-      toolbarHeight: 76,
-      titleSpacing: 12,
-      title: Row(
-        children: [
-          Tooltip(
-            message: 'Profil',
-            child: InkResponse(
-              onTap: () => context.go('/profil'),
-              radius: 28,
-              child: AvatarSaya(nama),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(salam(), style: t.bodySmall),
-                Text(
-                  'Halo, $nama',
-                  style: t.titleMedium?.copyWith(fontSize: 17),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (info != null)
-                  Text(
-                    info!,
-                    style: t.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: Obx(
-            () => TombolBulat(
-              ikon: Icons.notifications_none,
-              tooltip: 'Notifikasi',
-              onTap: () => context.push('/notifikasi'),
-              lencana: notif.belumDibaca,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

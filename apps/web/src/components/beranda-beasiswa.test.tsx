@@ -54,15 +54,15 @@ describe("beranda mahasiswa dan dosen", () => {
   ])("%s mendapat ringkasan, pilihan utama, tenggat, tersimpan, dan pintasan yang sama", async (peran, halaman, tautanProfil) => {
     pasang(peran);
     tampil(halaman);
-    expect(await screen.findByRole("heading", { name: "Halo, Rina" })).toBeInTheDocument();
+    expect(await screen.findByText("Halo, Rina")).toBeInTheDocument();
     expect((await screen.findAllByText("7")).length).toBeGreaterThan(0);
-    expect(screen.getByText("Memenuhi syarat")).toBeInTheDocument();
-    expect(screen.getAllByText("Hampir memenuhi").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: /7\s*Memenuhi/ })).toHaveAttribute("href", "/rekomendasi?kategori=memenuhi");
+    expect(screen.getByRole("link", { name: /Hampir memenuhi/ })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Beasiswa Doktor Contoh" })).toHaveAttribute("href", "/beasiswa/b1");
     expect(await screen.findByText("Tenggat Contoh")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: /Beasiswa Tersimpan Contoh/ })).toHaveAttribute("href", "/beasiswa/b2");
-    expect(screen.getByRole("link", { name: "Buka Kalender" })).toHaveAttribute("href", "/kalender");
-    expect(screen.getByRole("link", { name: "Tanya Asisten" })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("link", { name: "Tenggat" })).toHaveAttribute("href", "/kalender");
+    expect(screen.getByRole("link", { name: "Asisten" })).toHaveAttribute("href", "/chat");
     expect(await screen.findByRole("link", { name: "Lengkapi profil" })).toHaveAttribute("href", tautanProfil);
   });
 
@@ -79,13 +79,13 @@ describe("beranda mahasiswa dan dosen", () => {
     pasang("dosen", null);
     tampil(<BerandaDosen />);
     expect(await screen.findByRole("link", { name: "Isi profil" })).toHaveAttribute("href", "/dosen/profil");
-    expect(screen.getByText("Memenuhi syarat")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Hampir memenuhi/ })).toBeInTheDocument();
   });
 
   it("mahasiswa tidak memuat bagian khusus dosen", async () => {
     pasang("mahasiswa");
     tampil(<Beranda />);
-    await screen.findByRole("heading", { name: "Halo, Rina" });
+    await screen.findByText("Halo, Rina");
     expect(screen.queryByRole("heading", { name: "Publikasi" })).toBeNull();
   });
 });

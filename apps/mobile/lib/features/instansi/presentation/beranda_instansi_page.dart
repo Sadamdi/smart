@@ -3,11 +3,12 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/dependensi.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/metrik_dan_progres.dart';
-import '../../../core/widgets/smart_app_bar.dart';
+import '../../../core/widgets/laut.dart';
+import '../../../core/widgets/pemandangan.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../notifikasi/presentation/notifikasi_controller.dart';
+import '../../profil/presentation/foto_profil.dart';
 import '../domain/instansi.dart';
 import 'instansi_controller.dart';
 import 'komponen_instansi.dart';
@@ -26,38 +27,82 @@ class _BerandaInstansiPageState extends State<BerandaInstansiPage> {
   @override
   void initState() {
     super.initState();
+    Get.find<NotifikasiController>().daftar.pastikan();
     _c.ringkasan.pastikan();
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: const SmartAppBar(),
       body: RefreshIndicator(
         onRefresh: _c.ringkasan.muat,
+        edgeOffset: MediaQuery.paddingOf(context).top,
         child: Obx(() {
           final nama = Get.find<AuthController>().pengguna?.namaDepan;
+          final notif = Get.find<NotifikasiController>();
+          final r = _c.ringkasan.state.value.data;
+          String n(int? x) => x == null ? '...' : '$x';
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: EdgeInsets.zero,
             children: [
-              Text(
-                nama == null ? 'Panel Instansi' : 'Halo, $nama',
-                style: t.headlineMedium?.copyWith(fontSize: 22),
+              KepalaPemandangan(
+                sapaan: nama == null ? 'Panel Instansi' : 'Halo, $nama',
+                judul: 'Data dosen kampusmu, satu tempat',
+                keterangan: 'Pantau siapa yang siap studi lanjut.',
+                mimik: MimikNyala.senang.berkacamata(true),
+                aksi: [
+                  TombolLangit(
+                    ikon: Icons.notifications_none_rounded,
+                    tooltip: 'Notifikasi',
+                    onTap: () => context.push('/notifikasi'),
+                    lencana: notif.belumDibaca,
+                  ),
+                ],
+                angka: [
+                  (
+                    ikon: Icons.groups_2_outlined,
+                    angka: n(r?.totalDosen),
+                    label: 'Dosen',
+                    onTap: () => context.push('/instansi/dosen'),
+                  ),
+                  (
+                    ikon: Icons.task_alt_rounded,
+                    angka: n(r?.profilLengkap),
+                    label: 'Lengkap',
+                    onTap: null,
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Kelola data dosen instansi Anda dan pantau kesiapan studi lanjut mereka.',
-                style: t.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              _c.ringkasan.state.value.when(
-                loading: () => const MemuatState(baris: 2),
-                error: (e, _) => GalatState(
-                  pesan: pesanGalat(e),
-                  cobaLagi: _c.ringkasan.muat,
+              DeretPintasan([
+                (
+                  depan: AvatarSaya(nama ?? 'Admin', ukuran: 30),
+                  ikon: null,
+                  label: 'Akun',
+                  aksi: () => context.go('/profil'),
                 ),
-                data: (r) => _Isi(ringkasan: r),
+                (
+                  depan: null,
+                  ikon: Icons.list_alt_rounded,
+                  label: 'Data dosen',
+                  aksi: () => context.push('/instansi/dosen'),
+                ),
+                (
+                  depan: null,
+                  ikon: Icons.upload_file_rounded,
+                  label: 'Unggah massal',
+                  aksi: () => context.push('/instansi/unggah'),
+                ),
+              ]),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                child: _c.ringkasan.state.value.when(
+                  loading: () => const MemuatState(baris: 2),
+                  error: (e, _) => GalatState(
+                    pesan: pesanGalat(e),
+                    cobaLagi: _c.ringkasan.muat,
+                  ),
+                  data: (r) => _Isi(ringkasan: r),
+                ),
               ),
             ],
           );
@@ -76,7 +121,6 @@ class _Isi extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final r = ringkasan;
-    final lengkap = persen(r.profilLengkap, r.totalDosen);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -97,31 +141,6 @@ class _Isi extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Metrik(
-                  angka: '${r.totalDosen}',
-                  label: 'Data dosen',
-                  ikon: Icons.groups_2_outlined,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Metrik(
-                  angka: '$lengkap%',
-                  label: 'Profil lengkap',
-                  keterangan: '${r.profilLengkap} dari ${r.totalDosen}',
-                  ikon: Icons.task_alt_rounded,
-                  warna: Warna.sukses,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
         PintasanInstansi(
           ikon: Icons.upload_file_rounded,
           judul: 'Unggah data dosen',

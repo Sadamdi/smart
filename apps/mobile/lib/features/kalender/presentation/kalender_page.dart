@@ -503,7 +503,7 @@ class _Sel extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: hariIni ? Warna.primary : null,
+            gradient: hariIni ? Gradien.pilihan : null,
             shape: BoxShape.circle,
           ),
           child: Stack(

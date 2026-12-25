@@ -1,9 +1,10 @@
 "use client";
-import { ArrowRight, CircleCheck, Database, ListChecks } from "lucide-react";
+import { ArrowRight, CircleCheck, Clock, Database, Globe, ListChecks, UserCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { BantuanAdmin } from "@/components/BantuanAdmin";
+import { DeretPintasan, KepalaSenja } from "@/components/KepalaSenja";
 import { KosongState, Tampil } from "@/components/state";
-import { JudulHalaman, Kartu, Metrik, TautanTombol } from "@/components/ui";
+import { Kartu, TautanTombol } from "@/components/ui";
 import { useAntrean, useLaporan } from "@/lib/hooks";
 import { tanggalIndo } from "@/lib/format";
 import { daftarTindakan } from "@/lib/admin";
@@ -13,39 +14,32 @@ export default function AdminDashboard() {
   const antrean = useAntrean();
   return (
     <div className="halaman-masuk space-y-8">
-      <JudulHalaman judul="Dashboard Admin" deskripsi="Ringkasan data beasiswa, sumber pemantauan, dan pekerjaan yang menunggu Anda." aksi={<TautanTombol href="/admin/antrean">Buka antrean validasi</TautanTombol>} />
-      <BantuanAdmin judul="Alur kerja admin">
-        <ol className="list-decimal space-y-1 pl-5">
-          <li><b>Pantau sumber.</b> Di Kelola Sumber, tekan Pantau sekarang. Sistem membaca laman resmi dan menyimpan beasiswa yang ditemukan.</li>
-          <li><b>Periksa antrean.</b> Beasiswa baru masuk ke Antrean Validasi. Buka, perbaiki data bila perlu, lalu Terbitkan atau Tolak. Validasi AI dapat membantu menerbitkan yang terbukti di laman resmi.</li>
-          <li><b>Mahasiswa melihat hasilnya.</b> Hanya beasiswa berstatus terbit yang tampil di aplikasi.</li>
-        </ol>
-        <p>Laman yang menolak robot (kode 401, 403, atau dilarang robots.txt) otomatis ditolak dan tidak dicoba lagi. Tidak perlu diperiksa ulang.</p>
-      </BantuanAdmin>
+      <KepalaSenja
+        sapaan="Panel admin"
+        judul="Jaga data beasiswa tetap akurat"
+        keterangan={laporan.data ? `${laporan.data.beasiswa_per_status.menunggu_validasi ?? 0} beasiswa menunggu diperiksa.` : "Memuat ringkasan."}
+        mimik={{ rasa: "lirik", panjang: 8 }}
+        angka={[
+          { ikon: CircleCheck, angka: laporan.data?.beasiswa_per_status.terbit ?? "...", label: "Terbit" },
+          { ikon: Clock, angka: laporan.data?.beasiswa_per_status.menunggu_validasi ?? "...", label: "Antre", href: "/admin/antrean" },
+          { ikon: Users, angka: laporan.data ? laporan.data.jumlah_mahasiswa + (laporan.data.jumlah_dosen ?? 0) : "...", label: "Pengguna" },
+          { ikon: Database, angka: laporan.data?.jumlah_sumber ?? "...", label: "Sumber", href: "/admin/sumber" },
+        ]}
+      />
+      <DeretPintasan
+        butir={[
+          { href: "/admin/antrean", label: "Antrean", ikon: ListChecks },
+          { href: "/admin/sumber", label: "Sumber", ikon: Globe },
+          { href: "/admin/pengajuan", label: "Pengajuan peran", ikon: UserCheck },
+        ]}
+      />
       <Tampil
         kueri={laporan}
-        memuat={
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <Metrik key={i} label="Memuat" nilai="-" memuat />
-            ))}
-          </div>
-        }
       >
         {(l) => {
           const tindakan = daftarTindakan(l);
           return (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                <Link href="/admin/antrean" className="block rounded-kartu focus-visible:outline-2">
-                  <Metrik label="Menunggu validasi" nilai={l.beasiswa_per_status.menunggu_validasi ?? 0} catatan="Buka antrean" nada={(l.beasiswa_per_status.menunggu_validasi ?? 0) > 0 ? "utama" : undefined} />
-                </Link>
-                <Metrik label="Beasiswa terbit" nilai={l.beasiswa_per_status.terbit ?? 0} catatan="Tampil ke mahasiswa" />
-                <Link href="/admin/sumber" className="block rounded-kartu focus-visible:outline-2">
-                  <Metrik label="Sumber terpantau" nilai={l.jumlah_sumber} catatan={`${l.sumber_per_status.gagal ?? 0} gagal pada pemeriksaan terakhir`} nada={(l.sumber_per_status.gagal ?? 0) > 0 ? "bahaya" : undefined} />
-                </Link>
-                <Metrik label="Pengguna terdaftar" nilai={l.jumlah_mahasiswa + (l.jumlah_dosen ?? 0)} catatan={`${l.jumlah_mahasiswa} mahasiswa, ${l.jumlah_dosen ?? 0} dosen`} />
-              </div>
               <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <Kartu>
                 <h2 className="mb-3 text-lg font-bold text-navy">Perlu tindakan</h2>
@@ -110,6 +104,14 @@ export default function AdminDashboard() {
           )}
         </Tampil>
       </Kartu>
+      <BantuanAdmin judul="Alur kerja admin">
+        <ol className="list-decimal space-y-1 pl-5">
+          <li><b>Pantau sumber.</b> Di Kelola Sumber, tekan Pantau sekarang. Sistem membaca laman resmi dan menyimpan beasiswa yang ditemukan.</li>
+          <li><b>Periksa antrean.</b> Beasiswa baru masuk ke Antrean Validasi. Buka, perbaiki data bila perlu, lalu Terbitkan atau Tolak. Validasi AI dapat membantu menerbitkan yang terbukti di laman resmi.</li>
+          <li><b>Mahasiswa melihat hasilnya.</b> Hanya beasiswa berstatus terbit yang tampil di aplikasi.</li>
+        </ol>
+        <p>Laman yang menolak robot (kode 401, 403, atau dilarang robots.txt) otomatis ditolak dan tidak dicoba lagi. Tidak perlu diperiksa ulang.</p>
+      </BantuanAdmin>
     </div>
   );
 }

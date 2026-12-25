@@ -9,7 +9,7 @@
 | **Sumber bisnis** | Masukan tim dan arahan pengguna 24 Desember 2026; FR-SM-01 sampai 03 |
 | **Tipe** | Feature |
 | **Module** | backend, mobile, web, docs |
-| **Branch** | `feat/beranda-jelajah-asisten` |
+| **Branch** | `feat/laut-senja` |
 | **PR / Commit** | Belum ada |
 | **Last Updated** | 2026-12-25 |
 
@@ -19,19 +19,25 @@ Tampilan yang punya ciri sendiri di web dan aplikasi. Rincian beasiswa dan perba
 
 ## 2. Ringkasan
 
-- Desain memakai satu keluarga gradien: navy sebagai warna utama, ungu dan pink sebagai pendukung. Kuning cahaya ekor Nyala menandai tombol utama, pilihan aktif, dan tenggat.
-- Halaman Untukmu diringkas. Wilayah dan urutan dipilih lewat titik tiga di samping judul, bentuk kartu atau daftar dipilih di Pengaturan.
-- Desain baru mencakup Beranda semua peran, Jelajah dengan bola dunia, Asisten, dan halaman detail, untuk HP dan web, terang dan gelap.
-- Beasiswa dalam negeri dapat disaring menurut provinsi kantor penyelenggaranya.
+- Satu keluarga gradien: navy sebagai warna utama, ungu dan pink sebagai pendukung. Kuning cahaya ekor Nyala hanya untuk tombol utama, pilihan aktif di atas latar gelap, dan tenggat.
+- Beranda semua peran (mahasiswa, dosen, admin instansi, admin sistem) dibuka dengan pemandangan laut senja, judul, dan angka penting yang bisa ditekan. Pilihan utama memakai kartu bergradien dengan cincin syarat.
+- Untukmu: wilayah, urutan, dan hitung ulang ada di balik titik tiga di samping judul dan baru berlaku setelah Terapkan. Bentuk kartu atau daftar dipilih di Pengaturan.
+- Jelajah dibuka dengan bola dunia dan tiga lingkup: Semua, Dalam negeri, Luar negeri. Dalam negeri menampilkan titik per provinsi menurut kantor penyelenggara.
+- Asisten: layar awal dengan saran yang langsung terkirim saat ditekan, kepala ringkas berisi riwayat, sumber jawaban, dan percakapan baru.
+- Detail: kepala bergradien, "Yang kamu dapat", dan jadwal sebagai garis waktu.
+- Logo, ilustrasi, ikon aplikasi, dan ikon laman memakai palet yang sama.
+- Pemantau: penelusuran portal berjalan sendiri tiap hari pukul 01.10 sampai 06.10. Tiap temuan masuk antrean dan diperiksa satu per satu di laman resminya sebelum terbit.
 - Migrasi: tidak ada. Perubahan yang merusak: tidak.
 
 ## 3. Rencana
 
 - [x] Desain di FigCraft beserta gradien
 - [x] Backend provinsi penyelenggara
-- [ ] Masukan tim atas desain
-- [ ] Token warna dan tampilan baru di web
-- [ ] Token warna dan tampilan baru di HP
+- [x] Persetujuan desain oleh manajer proyek (25 Desember 2026)
+- [x] Token warna dan tampilan baru di web
+- [x] Token warna dan tampilan baru di HP
+- [x] Penelusuran portal harian
+- [ ] Rilis web dan APK
 
 ## 4. Dokumen terkait
 
