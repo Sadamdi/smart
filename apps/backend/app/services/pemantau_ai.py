@@ -588,8 +588,14 @@ _NAMA_LINTAS_NEGARA = re.compile(
     re.IGNORECASE,
 )
 _BOLEH_DAFTAR = re.compile(
-    r"eligib|open to|(may|can|could|encouraged to|welcome to) apply|are considered|are available"
+    r"eligib|open to|aimed at|(may|can|could|encouraged to|welcome to) apply|are considered|are available"
     r"|are awarded|welcomes?|regardless of|terbuka|berhak|dapat mendaftar",
+    re.IGNORECASE,
+)
+_PELAMAR_ASING = re.compile(
+    r"\binternational (student|applicant|candidate|undergraduate|graduate|postgraduate|scholar|citizen)"
+    r"|\binternational,? (and|or) |, international,|\b(all|any) (countr|nationalit)|\bindonesia|\basean\b"
+    r"|developing countr|global south|\boverseas (student|applicant)|semua negara|negara berkembang",
     re.IGNORECASE,
 )
 _TIDAK = re.compile(r"\b(not|cannot|except|excluding|ineligible|only (u\.?s|domestic))\b", re.IGNORECASE)
@@ -597,8 +603,8 @@ _TIDAK = re.compile(r"\b(not|cannot|except|excluding|ineligible|only (u\.?s|dome
 
 def kalimat_terbuka(teks: str) -> str | None:
     """Kalimat laman yang menyatakan pelamar lintas negara boleh mendaftar. Butir menu tidak dihitung kalimat."""
-    for k in re.split(r"(?<=[.!?;])\s+|\n+", teks):
-        if len(k.split()) >= 6 and TERMASUK_WNI.search(k) and _BOLEH_DAFTAR.search(k) and not _TIDAK.search(k):
+    for k in re.split(r"(?<=[.!?;])\s+|\n+", re.sub(r"\[https?://[^\]]*\]", "", teks)):
+        if len(k.split()) >= 6 and _PELAMAR_ASING.search(k) and _BOLEH_DAFTAR.search(k) and not _TIDAK.search(k):
             return k.strip()
     return None
 

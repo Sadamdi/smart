@@ -56,6 +56,8 @@ def test_kalimat_terbuka_bukan_dari_menu_atau_pengecualian():
     k = pemantau_ai.kalimat_terbuka
     assert k("Biaya penuh. The award is open to applicants from all countries.")
     assert not k("International Students\nApply\nInternational applicants")
+    assert not k("Awards are available to students who complete the International Baccalaureate Diploma.")
+    assert not k("Send the form to us [https://contoh.example/international-students] once you are eligible to enroll.")
     assert not k("International students are not eligible for this need based award.")
 
 
