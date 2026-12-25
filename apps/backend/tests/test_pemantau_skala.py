@@ -41,6 +41,17 @@ def test_indeks_ganda_mencari_hanya_calon_berkata_sama():
     assert indeks.cari("Program Baru Sama Sekali") is None
 
 
+def test_nama_sama_di_laman_sama_satu_program_walau_tahunnya_berbeda():
+    indeks, laman = IndeksGanda(), "https://kampus.example/biaya/beasiswa"
+    indeks.tambah("a", "Early Application Scholarship for MBA at Contoh Business School 2026", None, laman)
+    baru = "Contoh Business School Early Application Scholarship for MBA 2027"
+    assert indeks.cari(baru, tautan=laman + "/") == "a"
+    assert indeks.cari(baru, tautan="https://kampus.example/lain") is None
+    assert indeks.cari("Contoh Business School Early Application Scholarship 2027", tautan=laman) is None  # bukan MBA
+    indeks.tambah("b", "Joint Contoh/Bank Graduate Scholarship Program (JC/BGSP)", None, laman)
+    assert indeks.cari("Joint Contoh Bank Graduate Scholarship Program", tautan=laman) == "b"
+
+
 # ---------- ekstraksi aturan dan umpan ----------
 
 DAFTAR = (

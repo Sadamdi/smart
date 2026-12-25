@@ -506,6 +506,8 @@ def validasi_beasiswa(
             b.status = "ditolak"
             return _selesai(b, "ditolak", f"Program yang sama sudah terbit ({sama}). Tidak dimasukkan lagi.")
     if _luar_negeri(sesi, b, teks):
+        if portal(b.tautan_resmi):  # portal hanya penunjuk: datanya harus dibaca dari laman penyelenggaranya
+            return _selesai(b, "menunggu", "Validasi: laman resmi penyelenggaranya belum ditemukan. Perlu diperiksa admin.")
         kurang = alasan_temuan_ditahan(b.nama, data, teks, syarat)
         if kurang:
             return _selesai(b, "menunggu", f"Validasi: {kurang}. Perlu diperiksa admin.")
@@ -581,8 +583,10 @@ def alasan_tidak_terbuka_wni(
 
 
 _KUMPULAN = re.compile(
-    r"^\W*\d{1,3}\+? .*\b(scholarships|fellowships|opportunities|beasiswa)\b|\b(opportunities|scholarships) currently open\b"
-    r"|^(fully funded )?(scholarships|fellowships|grants)( and \w+)? (in|to) [\w .]{2,30}$",
+    r"^\W*(?:(?:top|best|daftar)\s+)?\d{1,3}\+? .*\b(scholarships|fellowships|opportunities|beasiswa)\b"
+    r"|\b(opportunities|scholarships) currently open\b"
+    r"|^(fully funded )?(scholarships|fellowships|grants)( and \w+)? (in|to) [\w .]{2,30}$"
+    r"|^\W*(view|see|browse|show|find|lihat|cari) (all|more|semua)\b|^criteria (&|and) ",
     re.IGNORECASE,
 )
 
@@ -590,7 +594,7 @@ _KUMPULAN = re.compile(
 def laman_kumpulan(nama: str, url: str | None) -> bool:
     """Artikel atau kategori portal yang memuat banyak program sekaligus."""
     return bool(_KUMPULAN.search(nama or "")) or bool(
-        url and portal(url) and re.search(r"/(category|kategori|tags?)/", url, re.IGNORECASE)
+        url and portal(url) and re.search(r"/(category|kategori|tags?)/|/search\b", url, re.IGNORECASE)
     )
 
 
