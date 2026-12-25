@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { LayarPembuka } from "@/components/LayarPembuka";
 import { Providers } from "@/components/Providers";
+import { KET_PORTAL, MEREK_PORTAL, NAMA_PORTAL, PORTAL } from "@/lib/edisi";
 import { SKRIP_TEMA } from "@/lib/tema";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -12,8 +13,8 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "SMART",
-  description: "Pemantauan dan rekomendasi beasiswa",
+  title: PORTAL ? `${MEREK_PORTAL}: ${NAMA_PORTAL}` : "SMART",
+  description: PORTAL ? KET_PORTAL : "Pemantauan dan rekomendasi beasiswa",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

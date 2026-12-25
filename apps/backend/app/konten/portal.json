@@ -1,0 +1,32 @@
+{
+  "agenda": [
+    { "tanggal": "2027-01-20", "judul": "Strategi Lolos Beasiswa Luar Negeri", "jenis": "Doctoral Talk", "contoh": true },
+    { "tanggal": "2027-01-27", "judul": "Penulisan Proposal Studi Doktoral", "jenis": "Mentoring", "contoh": true },
+    { "tanggal": "2027-02-03", "judul": "Doctoral Boot Camp Batch 2", "jenis": "Boot camp", "contoh": true }
+  ],
+  "panduan": [
+    { "judul": "Tentukan topik dan tujuan", "isi": "Rumuskan masalah riset yang ingin ditekuni, lalu sesuaikan dengan kebutuhan program studi." },
+    { "judul": "Cari calon pembimbing", "isi": "Baca publikasi terbarunya, lalu kirim surat singkat berisi latar belakang dan rencana riset." },
+    { "judul": "Susun proposal riset", "isi": "Muat latar masalah, tinjauan pustaka, metode, jadwal, dan hasil yang diharapkan." },
+    { "judul": "Siapkan berkas dan bahasa", "isi": "Kumpulkan ijazah, transkrip, surat rekomendasi, dan sertifikat bahasa sesuai syarat tujuan." },
+    { "judul": "Daftar universitas dan beasiswa", "isi": "Periksa tenggat keduanya di laman resmi, karena jadwalnya sering tidak bersamaan." }
+  ],
+  "tanya": [
+    { "tanya": "Apakah perlu membuat akun?", "jawab": "Tidak. Semua informasi di sini bisa langsung dibaca." },
+    { "tanya": "Dari mana data beasiswanya?", "jawab": "Dari laman resmi penyelenggara yang dipantau SMART. Setiap beasiswa memuat tautan ke sumbernya." },
+    { "tanya": "Mengapa ada beasiswa tanpa tenggat?", "jawab": "Laman resminya belum mengumumkan tanggal. Buka tautannya untuk memastikan jadwal terbaru." },
+    { "tanya": "Apakah beasiswa di sini pasti bisa saya dapatkan?", "jawab": "Tidak ada jaminan diterima. Seleksi sepenuhnya dilakukan penyelenggara." }
+  ],
+  "mentoring": [
+    { "judul": "Doctoral Talk", "isi": "Berbagi pengalaman memilih negara, pembimbing, dan beasiswa." },
+    { "judul": "Mentoring proposal", "isi": "Pendampingan menulis dan menyempurnakan proposal riset." },
+    { "judul": "Doctoral boot camp", "isi": "Beberapa hari terfokus untuk menyelesaikan berkas pendaftaran." }
+  ],
+  "skema": [
+    { "judul": "Double degree", "isi": "Satu masa studi di dua universitas, dengan gelar dari keduanya." },
+    { "judul": "Joint research", "isi": "Riset bersama dengan pembimbing dari kedua institusi." },
+    { "judul": "Sandwich", "isi": "Sebagian masa studi atau riset dijalani di universitas mitra." }
+  ],
+  "mitra": [],
+  "arsip": []
+}

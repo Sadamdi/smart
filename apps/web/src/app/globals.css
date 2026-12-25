@@ -68,6 +68,13 @@ body {
 .kartu-malam { background: linear-gradient(125deg, var(--malam-a), var(--malam-b) 60%, var(--malam-c)); }
 .kartu-senja { background: linear-gradient(125deg, var(--senja-a), var(--senja-b) 60%, var(--senja-c)); }
 .kartu-fajar { background: linear-gradient(125deg, var(--fajar-a), var(--fajar-b) 60%, var(--fajar-c)); }
+/* Enam bidang portal studi lanjut, dari malam ke fajar. */
+.bidang-1 { background: linear-gradient(150deg, var(--langit-b), var(--gradasi-a)); }
+.bidang-2 { background: linear-gradient(150deg, var(--malam-b), var(--malam-c)); }
+.bidang-3 { background: linear-gradient(150deg, var(--senja-a), var(--senja-b)); }
+.bidang-4 { background: linear-gradient(150deg, var(--senja-b), var(--senja-c)); }
+.bidang-5 { background: linear-gradient(150deg, var(--fajar-a), var(--fajar-b)); }
+.bidang-6 { background: linear-gradient(150deg, var(--plum), var(--fajar-c)); }
 .cincin-latar::before { content: ""; position: absolute; right: -3.5rem; bottom: -3.5rem; width: 11rem; height: 11rem; border-radius: 999px; background: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 2.25rem rgba(255, 255, 255, 0.045); pointer-events: none; }
 
 /* Masuk halus saat berpindah halaman. */

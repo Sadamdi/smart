@@ -281,8 +281,13 @@ class BeasiswaRepoPalsu:
         hitung = Counter(p for b in self._terlihat(hari_ini) if (p := self._provinsi(b)))
         return sorted(hitung.items(), key=lambda x: (-x[1], x[0]))
 
-    def per_negara(self, hari_ini: date) -> list[tuple[str, int]]:
-        return Counter(b.negara for b in self._terlihat(hari_ini) if b.negara).most_common()
+    def jumlah(self, hari_ini: date, jenjang=None, sampai=None) -> int:
+        baris = [b for b in self._terlihat(hari_ini) if not jenjang or jenjang in b.jenjang]
+        return sum(1 for b in baris if sampai is None or b.tenggat <= sampai)
+
+    def per_negara(self, hari_ini: date, jenjang=None) -> list[tuple[str, int]]:
+        baris = [b for b in self._terlihat(hari_ini) if not jenjang or jenjang in b.jenjang]
+        return Counter(b.negara for b in baris if b.negara).most_common()
 
     def detail(self, beasiswa_id: uuid.UUID, hari_ini: date):
         b = next((x for x in self._terlihat(hari_ini) if x.id == beasiswa_id), None)
