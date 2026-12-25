@@ -29,12 +29,21 @@ def test_sasaran_portal_keliru_diabaikan(monkeypatch):
         assert r["petunjuk"]["terbuka_wni"] is wni
 
 
-def test_katalog_internal_kampus_dilewati(monkeypatch):
-    html = """<h1>Alumni Award at Contoh College</h1>
+def test_katalog_kampus_hanya_yang_terbuka_bagi_pelamar_internasional(monkeypatch):
+    artikel = """<h1>Alumni Award at Contoh College</h1>
     <a href="https://contoh.academicworks.com/opportunities/12">Official website</a>"""
-    monkeypatch.setattr(laman, "ambil_dokumen", lambda u, **_: laman.Dokumen("", html))
-    r = telusur_portal.periksa("https://portal.example/scholarship/alumni", lambda *_: False, HARI, True)
-    assert r["hasil"] == "katalog internal kampus"
+    program = "<title>Alumni Award</title><h1>Alumni Award at Contoh College</h1><p>{}</p>" + "<p>Scholarship. </p>" * 20
+    for isi, hasil in (
+        ("Awarded to juniors in the College of Business.", "laman resmi tidak jelas"),
+        ("New international students are eligible to receive this award.", "antre"),
+    ):
+        laman_resmi = laman.Dokumen("Alumni Award at Contoh College.\n" + isi, program.format(isi))
+        monkeypatch.setattr(
+            laman, "ambil_dokumen", lambda u, d=laman_resmi, **_: laman.Dokumen("", artikel) if "portal" in u else d
+        )
+        r = telusur_portal.periksa("https://portal.example/scholarship/alumni", lambda *_: False, HARI, True)
+        assert r["hasil"] == hasil
+        assert bool(r.get("terbukti")) is (hasil == "antre")
     assert not telusur_portal.katalog_internal("https://www.contoh.example/academicworks.com")
 
 
