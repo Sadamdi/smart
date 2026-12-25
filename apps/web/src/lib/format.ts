@@ -67,7 +67,10 @@ export const LABEL_SYARAT: Record<string, string> = {
 export function nilaiBatas(v?: Record<string, unknown> | null): string {
   if (!v) return "";
   return Object.entries(v)
-    .map(([k, x]) => `${k.replace(/_/g, " ")}: ${Array.isArray(x) ? x.join(", ") : String(x)}`)
+    .map(([k, x]) => {
+      const isi = Array.isArray(x) ? x.join(", ") : String(x);
+      return k === "nilai" || k === "teks" ? isi : `${k.replace(/_/g, " ")}: ${isi}`;
+    })
     .join("; ");
 }
 

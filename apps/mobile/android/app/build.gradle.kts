@@ -28,7 +28,11 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "id.smart.smart_mobile"
+        // Portal studi lanjut (lib/main_portal.dart) memakai identitas sendiri agar terpasang berdampingan dengan SMART.
+        val portal = System.getenv("EDISI_PORTAL") == "1"
+        applicationId = if (portal) "id.smart.doktoral" else "id.smart.smart_mobile"
+        manifestPlaceholders["namaAplikasi"] = if (portal) "SMART Doktoral" else "SMART"
+        manifestPlaceholders["ikonAplikasi"] = if (portal) "@mipmap/ic_launcher_portal" else "@mipmap/ic_launcher"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 30 // LiteRT-LM (chatbot AI luring) butuh Android 11

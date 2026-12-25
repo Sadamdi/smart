@@ -1701,6 +1701,253 @@
     }
    }
   },
+  "/api/v1/publik/beasiswa": {
+   "get": {
+    "tags": [
+     "publik"
+    ],
+    "summary": "Daftar beasiswa terbit untuk pengunjung",
+    "operationId": "daftar_api_v1_publik_beasiswa_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "jenjang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(D3|D4|S1|S2|S3|pascadoktoral)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Jenjang"
+      }
+     },
+     {
+      "name": "negara",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 80
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Negara"
+      }
+     },
+     {
+      "name": "wilayah",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "dalam",
+          "luar"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Wilayah"
+      }
+     },
+     {
+      "name": "kursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kursor"
+      }
+     },
+     {
+      "name": "batas",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 20,
+       "title": "Batas"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_BeasiswaRingkas__"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/publik/ringkasan": {
+   "get": {
+    "tags": [
+     "publik"
+    ],
+    "summary": "Jumlah beasiswa terbit menurut negara",
+    "operationId": "ringkasan_api_v1_publik_ringkasan_get",
+    "parameters": [
+     {
+      "name": "jenjang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(D3|D4|S1|S2|S3|pascadoktoral)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Jenjang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_RingkasanPublik_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/publik/beasiswa/{beasiswa_id}": {
+   "get": {
+    "tags": [
+     "publik"
+    ],
+    "summary": "Detail beasiswa untuk pengunjung",
+    "operationId": "detail_api_v1_publik_beasiswa__beasiswa_id__get",
+    "parameters": [
+     {
+      "name": "beasiswa_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Beasiswa Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_BeasiswaPublik_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/publik/konten": {
+   "get": {
+    "tags": [
+     "publik"
+    ],
+    "summary": "Isi portal studi lanjut: agenda, panduan, tanya jawab, dan kemitraan",
+    "operationId": "konten_api_v1_publik_konten_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_KontenPortal_"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/rekomendasi": {
    "get": {
     "tags": [
@@ -5357,6 +5604,57 @@
     ],
     "title": "AdminInstansiRingkas"
    },
+   "Agenda": {
+    "properties": {
+     "tanggal": {
+      "type": "string",
+      "format": "date",
+      "title": "Tanggal"
+     },
+     "judul": {
+      "type": "string",
+      "title": "Judul"
+     },
+     "jenis": {
+      "type": "string",
+      "title": "Jenis"
+     },
+     "keterangan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Keterangan"
+     },
+     "tautan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tautan"
+     },
+     "contoh": {
+      "type": "boolean",
+      "title": "Contoh",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "tanggal",
+     "judul",
+     "jenis"
+    ],
+    "title": "Agenda"
+   },
    "Amplop_BeasiswaDetail_": {
     "properties": {
      "success": {
@@ -5383,6 +5681,33 @@
      "data"
     ],
     "title": "Amplop[BeasiswaDetail]"
+   },
+   "Amplop_BeasiswaPublik_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/BeasiswaPublik"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[BeasiswaPublik]"
    },
    "Amplop_CentangIn_": {
     "properties": {
@@ -5707,6 +6032,33 @@
      "data"
     ],
     "title": "Amplop[KodeSandiOut]"
+   },
+   "Amplop_KontenPortal_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/KontenPortal"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[KontenPortal]"
    },
    "Amplop_Kosong_": {
     "properties": {
@@ -6058,6 +6410,33 @@
      "data"
     ],
     "title": "Amplop[RingkasanOut]"
+   },
+   "Amplop_RingkasanPublik_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/RingkasanPublik"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[RingkasanPublik]"
    },
    "Amplop_SesiOut_": {
     "properties": {
@@ -6545,6 +6924,37 @@
      "data"
     ],
     "title": "Amplop[list[BeasiswaKartu]]"
+   },
+   "Amplop_list_BeasiswaRingkas__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/BeasiswaRingkas"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[BeasiswaRingkas]]"
    },
    "Amplop_list_ButirRiwayat__": {
     "properties": {
@@ -7587,6 +7997,146 @@
     ],
     "title": "BeasiswaKartu"
    },
+   "BeasiswaPublik": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "nama": {
+      "type": "string",
+      "title": "Nama"
+     },
+     "penyelenggara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Penyelenggara"
+     },
+     "negara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Negara"
+     },
+     "jenjang": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jenjang"
+     },
+     "tenggat": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tenggat"
+     },
+     "tautan_resmi": {
+      "type": "string",
+      "title": "Tautan Resmi"
+     },
+     "situs_penyelenggara": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Situs Penyelenggara"
+     },
+     "manfaat": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manfaat"
+     },
+     "rincian": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RincianBeasiswa"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tanggal_diperiksa": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tanggal Diperiksa"
+     },
+     "persyaratan": {
+      "items": {
+       "$ref": "#/components/schemas/PersyaratanPublik"
+      },
+      "type": "array",
+      "title": "Persyaratan",
+      "default": []
+     },
+     "berkas_wajib": {
+      "items": {
+       "$ref": "#/components/schemas/BerkasWajibOut"
+      },
+      "type": "array",
+      "title": "Berkas Wajib",
+      "default": []
+     },
+     "jenis_tautan": {
+      "type": "string",
+      "title": "Jenis Tautan",
+      "description": "beasiswa (laman programnya), informasi (artikel portal), atau situs (beranda atau laman daftar).",
+      "readOnly": true
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "nama",
+     "tautan_resmi",
+     "jenis_tautan"
+    ],
+    "title": "BeasiswaPublik",
+    "description": "Detail untuk pengunjung tanpa akun: isi laman resmi saja, tanpa penilaian terhadap profil."
+   },
    "BeasiswaRingkas": {
     "properties": {
      "id": {
@@ -7825,6 +8375,35 @@
     "type": "object",
     "title": "BuktiVerifikasi",
     "description": "Permintaan dari /auth/verifikasi. Kode boleh kosong bila sudah disetujui lewat kode atau tautan sebelumnya."
+   },
+   "Butir": {
+    "properties": {
+     "judul": {
+      "type": "string",
+      "title": "Judul"
+     },
+     "isi": {
+      "type": "string",
+      "title": "Isi"
+     },
+     "tautan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tautan"
+     }
+    },
+    "type": "object",
+    "required": [
+     "judul",
+     "isi"
+    ],
+    "title": "Butir"
    },
    "ButirRiwayat": {
     "properties": {
@@ -9460,6 +10039,68 @@
     ],
     "title": "KodeVerifikasiIn"
    },
+   "KontenPortal": {
+    "properties": {
+     "agenda": {
+      "items": {
+       "$ref": "#/components/schemas/Agenda"
+      },
+      "type": "array",
+      "title": "Agenda",
+      "default": []
+     },
+     "panduan": {
+      "items": {
+       "$ref": "#/components/schemas/Butir"
+      },
+      "type": "array",
+      "title": "Panduan",
+      "default": []
+     },
+     "tanya": {
+      "items": {
+       "$ref": "#/components/schemas/TanyaJawab"
+      },
+      "type": "array",
+      "title": "Tanya",
+      "default": []
+     },
+     "mentoring": {
+      "items": {
+       "$ref": "#/components/schemas/Butir"
+      },
+      "type": "array",
+      "title": "Mentoring",
+      "default": []
+     },
+     "skema": {
+      "items": {
+       "$ref": "#/components/schemas/Butir"
+      },
+      "type": "array",
+      "title": "Skema",
+      "default": []
+     },
+     "mitra": {
+      "items": {
+       "$ref": "#/components/schemas/Butir"
+      },
+      "type": "array",
+      "title": "Mitra",
+      "default": []
+     },
+     "arsip": {
+      "items": {
+       "$ref": "#/components/schemas/Butir"
+      },
+      "type": "array",
+      "title": "Arsip",
+      "default": []
+     }
+    },
+    "type": "object",
+    "title": "KontenPortal"
+   },
    "Kosong": {
     "properties": {
      "pesan": {
@@ -10629,6 +11270,31 @@
      "dapat_dikejar"
     ],
     "title": "PersyaratanOut"
+   },
+   "PersyaratanPublik": {
+    "properties": {
+     "jenis": {
+      "type": "string",
+      "title": "Jenis"
+     },
+     "nilai_batas": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nilai Batas"
+     }
+    },
+    "type": "object",
+    "required": [
+     "jenis"
+    ],
+    "title": "PersyaratanPublik"
    },
    "PreferensiNotifikasiIn": {
     "properties": {
@@ -12071,6 +12737,32 @@
     ],
     "title": "RingkasanOut"
    },
+   "RingkasanPublik": {
+    "properties": {
+     "jumlah": {
+      "type": "integer",
+      "title": "Jumlah"
+     },
+     "segera_tutup": {
+      "type": "integer",
+      "title": "Segera Tutup"
+     },
+     "negara": {
+      "items": {
+       "$ref": "#/components/schemas/NegaraOut"
+      },
+      "type": "array",
+      "title": "Negara"
+     }
+    },
+    "type": "object",
+    "required": [
+     "jumlah",
+     "segera_tutup",
+     "negara"
+    ],
+    "title": "RingkasanPublik"
+   },
    "RujukanOut": {
     "properties": {
      "id": {
@@ -12786,6 +13478,24 @@
      "teks"
     ],
     "title": "SyaratRinci"
+   },
+   "TanyaJawab": {
+    "properties": {
+     "tanya": {
+      "type": "string",
+      "title": "Tanya"
+     },
+     "jawab": {
+      "type": "string",
+      "title": "Jawab"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tanya",
+     "jawab"
+    ],
+    "title": "TanyaJawab"
    },
    "TargetStudi": {
     "properties": {

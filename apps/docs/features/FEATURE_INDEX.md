@@ -28,5 +28,6 @@ Satu baris per dokumen fitur. Area berurutan; nomor fitur berurutan di dalam are
 | 03-beasiswa-pemantauan | Bola dunia, kurasi, dan tautan resmi | `03-beasiswa-pemantauan/2. bola-dunia-kurasi-dan-tautan.md` | Implemented | Arahan 24 Des | F3 |
 | 03-beasiswa-pemantauan | Rincian lengkap dan provinsi penyelenggara | `03-beasiswa-pemantauan/3. rincian-dan-provinsi.md` | Implemented (backend, web, mobile) | Arahan 24 Des | F3 |
 | 08-admin | Tambah beasiswa oleh admin sistem | `08-admin/3. tambah-beasiswa.md` | Implemented (web, backend) | FR-SM-04 | F9 |
+| 10-portal-studi-lanjut | Portal studi lanjut tanpa akun | `10-portal-studi-lanjut/1. portal-terbuka.md` | Implemented (backend, web, mobile) | Arahan 25 Des | F6 |
 
 Berkas berstatus Planned belum ada; dibuat saat tugasnya dimulai. Mengubah status di sini dilakukan bersamaan dengan membuat berkasnya.

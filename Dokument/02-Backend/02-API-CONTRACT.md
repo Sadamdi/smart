@@ -65,6 +65,15 @@ Awalan semua jalur: `/api/v1`. Peran: P = publik, M = mahasiswa, A = admin. Konv
 | GET | /beasiswa/sinkron | M, A | Paket beasiswa terbit untuk mode luring. Memakai `ETag`; `If-None-Match` yang sama dibalas 304 |
 | GET | /beasiswa/{id} | M, A | Detail beserta persyaratan, berkas wajib, tautan resmi, dan `rincian` dari laman resmi: `manfaat`, `syarat` (`judul`, `teks`), `berkas`, `cara_daftar`, `jadwal` (`waktu`, `teks`), `lainnya` (`judul`, `butir`), `kontak`, `bahasa`, `sumber`, `dibaca_pada`. Paket `/beasiswa/sinkron` tidak memuat `rincian` |
 
+Untuk pengunjung tanpa akun (portal studi lanjut). Hanya data terbit, tanpa penilaian terhadap profil, dan boleh disimpan sementara oleh peramban:
+
+| Metode | Jalur | Peran | Fungsi |
+| --- | --- | --- | --- |
+| GET | /publik/beasiswa | Umum | Daftar terbit. Filter: `q`, `jenjang`, `negara`, `wilayah` (dalam, luar); paginasi kursor, `batas` paling banyak 50 |
+| GET | /publik/beasiswa/{id} | Umum | Detail dari laman resmi beserta persyaratan dan berkas wajib |
+| GET | /publik/ringkasan | Umum | `jumlah`, `segera_tutup` (30 hari), dan `negara`. Filter: `jenjang` |
+| GET | /publik/konten | Umum | Agenda, panduan, tanya jawab, dan kemitraan dari `app/konten/portal.json` |
+
 Catatan nama jalur: jalur memakai bahasa Indonesia (`/beasiswa`) mengikuti nama tabel. Bila tim memilih bahasa Inggris, ubah seluruh tabel ini sekaligus dan catat di ADR.
 
 ## Rekomendasi

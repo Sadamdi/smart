@@ -121,8 +121,8 @@ export function Pilihan({ className, children, ...p }: SelectHTMLAttributes<HTML
   );
 }
 
-export function Kartu({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cx("rounded-kartu bg-card p-5 shadow-kartu sm:p-6", className)}>{children}</section>;
+export function Kartu({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
+  return <section id={id} className={cx("rounded-kartu bg-card p-5 shadow-kartu sm:p-6", className)}>{children}</section>;
 }
 
 export function JudulHalaman({ judul, deskripsi, aksi }: { judul: string; deskripsi?: string; aksi?: ReactNode }) {
