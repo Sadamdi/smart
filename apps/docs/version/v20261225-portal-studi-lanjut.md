@@ -4,7 +4,7 @@
 | --- | --- |
 | **Versi** | portal 1.0.0 |
 | **Tanggal** | 2026-12-25 |
-| **Status** | Dalam pengerjaan |
+| **Status** | Released |
 | **Author** | Tim SMART |
 | **Sumber bisnis** | Permintaan dosen dan arahan pengguna 25 Desember 2026 |
 | **Tipe** | Feature |

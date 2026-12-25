@@ -343,17 +343,106 @@ class DaftarButir extends StatelessWidget {
   }
 }
 
-/// Data dosen belum diserahkan pengelola, jadi tidak ada angka yang ditampilkan.
-class BelumAdaDataDosen extends StatelessWidget {
-  const BelumAdaDataDosen({super.key});
+/// Baris batang mendatar; panjangnya relatif terhadap nilai terbesar.
+class DaftarBatang extends StatelessWidget {
+  const DaftarBatang(this.isi, {super.key});
+
+  final List<Batang> isi;
 
   @override
-  Widget build(BuildContext context) => KartuPortal(
-    judul: 'Menunggu data dosen',
-    anak: Text(
-      'Jumlah dosen, minat riset, dan progres studi tampil di sini setelah pengelola menyerahkan datanya. Yang ditampilkan hanya jumlah, tanpa nama perorangan.',
-      style: Theme.of(context).textTheme.bodyMedium,
-    ),
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final maks = isi.fold(1, (m, x) => x.jumlah > m ? x.jumlah : m);
+    return Column(
+      children: [
+        for (final x in isi)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 116,
+                  child: Text(
+                    x.nilai,
+                    style: t.titleSmall,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Container(
+                      height: 12,
+                      alignment: Alignment.centerLeft,
+                      decoration: BoxDecoration(
+                        color: Warna.container2,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: FractionallySizedBox(
+                        widthFactor: x.jumlah / maks,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: Gradien.pilihan,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 38),
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Text(
+                    '${x.jumlah}',
+                    textAlign: TextAlign.end,
+                    style: t.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Angka studi doktoral dosen dari laporan pengelola. Grafiknya mengikuti kolom yang dipilih pengelola.
+class LaporanDosen extends StatelessWidget {
+  const LaporanDosen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Muat(
+    ambil: Get.find<PortalData>().laporan,
+    baris: 1,
+    bangun: (l) {
+      final t = Theme.of(context).textTheme;
+      final waktu = l.diperbarui;
+      if (l.grafik.isEmpty) {
+        return KartuPortal(
+          judul: 'Belum ada laporan masuk',
+          anak: Text(
+            'Kampus, tahap studi, dan progres dosen tampil di sini setelah pengelola mengunggah laporan. Yang ditampilkan hanya jumlah, tanpa nama perorangan.',
+            style: t.bodyMedium,
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Studi doktoral dosen', style: t.titleLarge),
+          Text(
+            '${l.jumlahData} dosen dilaporkan${waktu == null ? '' : ', diperbarui ${formatTanggal(waktu)}'}',
+            style: t.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          for (final g in l.grafik)
+            KartuPortal(judul: g.judul, anak: DaftarBatang(g.isi)),
+        ],
+      );
+    },
   );
 }
 
@@ -608,7 +697,7 @@ class PemetaanPortal extends StatelessWidget {
     judul: 'Pemetaan dosen',
     ket: 'Gambaran kualifikasi, minat riset, dan rencana studi lanjut.',
     anak: [
-      const BelumAdaDataDosen(),
+      const LaporanDosen(),
       _konten(
         (k) => DaftarButir(
           judul: 'Roadmap studi lanjut',
@@ -648,74 +737,22 @@ class StatistikPortal extends StatelessWidget {
   const StatistikPortal({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return HalamanPortal(
-      judul: 'Dashboard',
-      ket: 'Statistik beasiswa S3 dan perkembangan studi dosen.',
-      anak: [
-        const KartuRingkasan(),
-        Muat(
-          ambil: Get.find<PortalData>().ringkasan,
-          bangun: (r) {
-            final d = r.negara.take(10).toList();
-            return KartuPortal(
-              judul: 'Beasiswa S3 menurut negara',
-              anak: Column(
-                children: [
-                  for (final n in d)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 104,
-                            child: Text(
-                              n.nama,
-                              style: t.titleSmall,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Expanded(
-                            child: ExcludeSemantics(
-                              child: Container(
-                                height: 12,
-                                alignment: Alignment.centerLeft,
-                                decoration: BoxDecoration(
-                                  color: Warna.container2,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: FractionallySizedBox(
-                                  widthFactor: n.jumlah / d.first.jumlah,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: Gradien.pilihan,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const SizedBox.expand(),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 38,
-                            child: Text(
-                              '${n.jumlah}',
-                              textAlign: TextAlign.end,
-                              style: t.titleSmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
+  Widget build(BuildContext context) => HalamanPortal(
+    judul: 'Dashboard',
+    ket: 'Perkembangan studi dosen dan statistik beasiswa S3.',
+    anak: [
+      const LaporanDosen(),
+      const KartuRingkasan(),
+      Muat(
+        ambil: Get.find<PortalData>().ringkasan,
+        bangun: (r) => KartuPortal(
+          judul: 'Beasiswa S3 menurut negara',
+          anak: DaftarBatang([
+            for (final n in r.negara.take(10))
+              (nilai: n.nama, jumlah: n.jumlah),
+          ]),
         ),
-        const BelumAdaDataDosen(),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }

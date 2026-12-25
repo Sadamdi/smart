@@ -57,9 +57,11 @@ class _KerangkaPortalState extends State<KerangkaPortal> {
     (Icons.bar_chart_outlined, Icons.bar_chart_rounded, 'Dashboard'),
   ];
   final _dibuka = <int>{0};
-  int _i = 0;
+  int _i = 0, _kunjungan = 0;
 
   void _pilih(int i) => setState(() {
+    // Dashboard dibangun ulang tiap dibuka supaya mengikuti laporan yang baru masuk.
+    if (i == 4 && i != _i) _kunjungan++;
     _i = i;
     _dibuka.add(i);
   });
@@ -79,7 +81,7 @@ class _KerangkaPortalState extends State<KerangkaPortal> {
             const BeasiswaPortal(),
             const KegiatanPortal(),
             const PanduanPortal(),
-            const StatistikPortal(),
+            StatistikPortal(key: ValueKey(_kunjungan)),
           ].indexed)
             _dibuka.contains(i) ? h : const SizedBox.shrink(),
         ],

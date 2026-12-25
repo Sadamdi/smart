@@ -35,6 +35,20 @@ Map<String, Penangan> _rute() => {
       {'negara': 'Internasional', 'jumlah': 12, 'luar_negeri': true},
     ],
   }),
+  'GET /publik/laporan': (o) => Balasan.ok({
+    'jumlah_data': 128,
+    'jumlah_laporan': 1,
+    'diperbarui': '2026-12-25T11:00:00Z',
+    'grafik': [
+      {
+        'judul': 'Tahap studi',
+        'isi': [
+          {'nilai': 'Penyusunan disertasi dan publikasi', 'jumlah': 71},
+          {'nilai': 'Kualifikasi', 'jumlah': 57},
+        ],
+      },
+    ],
+  }),
   'GET /publik/konten': (o) => Balasan.ok({
     'agenda': [
       {
@@ -183,6 +197,26 @@ void main() {
     expect(find.text('Biaya kuliah penuh'), findsOneWidget);
     await t.tap(find.text('Buka Laman Resmi'));
     expect(dibuka.single.toString(), 'https://contoh.example/b');
+  });
+
+  testWidgets('dashboard mengikuti laporan yang baru masuk', (t) async {
+    final rute = _rute();
+    final isi = rute['GET /publik/laporan']!;
+    rute['GET /publik/laporan'] = (o) => Balasan.ok({
+      'jumlah_data': 0,
+      'jumlah_laporan': 0,
+      'diperbarui': null,
+      'grafik': <Object>[],
+    });
+    await buka(t, rute: rute);
+    await menu(t, 'Dashboard');
+    expect(find.text('Belum ada laporan masuk'), findsOneWidget);
+    rute['GET /publik/laporan'] = isi;
+    await menu(t, 'Beranda');
+    await menu(t, 'Dashboard');
+    expect(find.text('Tahap studi'), findsOneWidget);
+    expect(find.text('71'), findsOneWidget);
+    expect(find.textContaining('128 dosen dilaporkan'), findsOneWidget);
   });
 
   testWidgets('server putus menampilkan galat dan bisa dicoba lagi', (t) async {

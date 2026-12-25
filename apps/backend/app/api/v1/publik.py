@@ -8,8 +8,10 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy.orm import Session
 
 from app.api.deps import get_beasiswa_repo
+from app.db import get_session
 from app.repositories.beasiswa import BeasiswaRepo, FilterBeasiswa
 from app.schemas.beasiswa import (
     BeasiswaPublik,
@@ -21,8 +23,9 @@ from app.schemas.beasiswa import (
     RingkasanPublik,
 )
 from app.schemas.common import Amplop, Meta
-from app.schemas.portal import KontenPortal
+from app.schemas.portal import KontenPortal, LaporanPortal
 from app.services import beasiswa as layanan
+from app.services import laporan_portal
 from app.services.kartu import luar_negeri
 from app.services.rincian import publik as rincian_publik
 
@@ -112,3 +115,14 @@ def _konten() -> dict:
 )
 def konten() -> Amplop[KontenPortal]:
     return Amplop(data=KontenPortal(**_konten()))
+
+
+@router.get(
+    "/laporan",
+    summary="Jumlah studi doktoral dosen dari laporan yang diunggah pengelola",
+    response_model=Amplop[LaporanPortal],
+)
+def laporan(respons: Response, sesi: Annotated[Session, Depends(get_session)]) -> Amplop[LaporanPortal]:
+    # Lebih singkat daripada data lain supaya Dashboard segera mengikuti laporan yang baru masuk.
+    respons.headers["Cache-Control"] = "public, max-age=0, s-maxage=20"
+    return Amplop(data=laporan_portal.tampil(sesi))

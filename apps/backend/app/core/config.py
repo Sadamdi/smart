@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     web_url: str = "https://smart-web-three.vercel.app"
     surel_kunci: str = ""
 
+    # Kode pengelola portal studi lanjut untuk mengunggah laporan. Portal tidak punya akun, jadi kode ini satu-satunya kunci:
+    # acak dan minimal 16 karakter. Kosong atau lebih pendek: unggah laporan tertutup.
+    kode_pengelola: str = ""
+
     upload_dir: str = "data/unggahan"
     upload_maks_byte: int = 10 * 1024 * 1024
     # Total berkas per pengguna di server, supaya penyimpanan tidak membengkak.

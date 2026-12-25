@@ -71,6 +71,33 @@ class RingkasanPortal {
       .length;
 }
 
+typedef Batang = ({String nilai, int jumlah});
+
+/// Angka studi doktoral dosen dari laporan yang diunggah pengelola. Hanya jumlah, tanpa data perorangan.
+class LaporanPortal {
+  LaporanPortal(Map<String, dynamic> j)
+    : jumlahData = (j['jumlah_data'] as num).toInt(),
+      diperbarui = DateTime.tryParse(j['diperbarui'] as String? ?? '')
+          ?.toLocal(),
+      grafik = [
+        for (final g in KontenPortal._peta(j['grafik']))
+          (
+            judul: g['judul'] as String,
+            isi: [
+              for (final x in KontenPortal._peta(g['isi']))
+                (
+                  nilai: x['nilai'] as String,
+                  jumlah: (x['jumlah'] as num).toInt(),
+                ),
+            ],
+          ),
+      ];
+
+  final int jumlahData;
+  final DateTime? diperbarui;
+  final List<({String judul, List<Batang> isi})> grafik;
+}
+
 /// Pembaca data publik. Ringkasan dan isi portal dibaca sekali per sesi; [segarkan] membacanya ulang.
 class PortalData {
   PortalData(this._dio);
@@ -112,6 +139,10 @@ class PortalData {
     }).then((b) => RingkasanPortal(b['data'] as Map<String, dynamic>)),
     () => _ringkasan = null,
   );
+
+  /// Tidak disimpan, supaya Dashboard mengikuti laporan yang baru masuk setiap kali dibuka.
+  Future<LaporanPortal> laporan() async =>
+      LaporanPortal((await _baca('/laporan'))['data'] as Map<String, dynamic>);
 
   /// Kegagalan tidak disimpan, supaya percobaan berikutnya memanggil server lagi.
   Future<T> _sekali<T>(Future<T> f, void Function() lupakan) async {

@@ -7,7 +7,7 @@ const backendOrigin = process.env.BACKEND_ORIGIN;
 
 // Satu kode, dua situs. NEXT_PUBLIC_EDISI=portal: portal studi lanjut yang terbuka tanpa akun. Tanpa nilai: SMART.
 const portal = process.env.NEXT_PUBLIC_EDISI === "portal";
-const HALAMAN_PORTAL = ["/info", "/pemetaan", "/panduan", "/kegiatan", "/kemitraan", "/beasiswa-doktoral", "/statistik"];
+const HALAMAN_PORTAL = ["/info", "/pemetaan", "/panduan", "/kegiatan", "/kemitraan", "/beasiswa-doktoral", "/statistik", "/unggah-laporan"];
 const HALAMAN_SMART = ["/masuk", "/daftar", "/lupa-sandi", "/kode", "/verifikasi", "/rekomendasi", "/jelajah", "/tersimpan", "/kalender", "/dokumen", "/chat", "/memori", "/profil", "/pengaturan", "/privasi", "/notifikasi", "/beasiswa", "/dosen", "/instansi", "/admin"];
 
 const nextConfig: NextConfig = {
