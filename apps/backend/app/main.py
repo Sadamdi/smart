@@ -35,7 +35,7 @@ def _tugas_validasi() -> None:
     with sesi_baru() as sesi:
         if pemantau_ai.auto_validasi_aktif(sesi):
             pemantau_ai.validasi_tanpa_ai(sesi, get_settings(), date.today(), batas=15)
-            pemantau_ai.validasi_antrean(sesi, get_settings(), date.today(), batas=5)
+            pemantau_ai.validasi_antrean(sesi, get_settings(), date.today(), batas=10)
 
 
 def _tugas_rincian() -> None:
@@ -78,6 +78,16 @@ def _tugas_pantau() -> None:
         pemantau_ai.pantau_semua(sesi, get_settings(), date.today())
 
 
+def _tugas_telusur() -> None:
+    """Artikel baru di portal informasi, dicari laman resminya lalu diantrekan untuk divalidasi."""
+    from app.db import sesi_baru
+    from app.services import pemantau_ai, telusur_portal
+
+    with sesi_baru() as sesi:
+        if pemantau_ai.auto_validasi_aktif(sesi):
+            telusur_portal.telusuri_harian(sesi, date.today())
+
+
 @asynccontextmanager
 async def _siklus(_: FastAPI):
     penjadwal = None
@@ -96,6 +106,7 @@ async def _siklus(_: FastAPI):
         # Pemantauan bertahap: tiap 20 menit pukul 00.00 sampai 06.59, beberapa sumber yang jatuh tempo per putaran,
         # agar server satu proses tidak menjalankan ratusan sumber sekaligus.
         penjadwal.add_job(_tugas_pantau, "cron", hour="0-6", minute="*/20", max_instances=1, coalesce=True)
+        penjadwal.add_job(_tugas_telusur, "cron", hour="1-6", minute=10, max_instances=1, coalesce=True)
         penjadwal.add_job(_tugas_kedaluwarsa, "cron", hour=0, minute=10, max_instances=1, coalesce=True)
         penjadwal.add_job(_tugas_pengingat, "cron", hour=7, minute=5, max_instances=1, coalesce=True)
         penjadwal.start()
