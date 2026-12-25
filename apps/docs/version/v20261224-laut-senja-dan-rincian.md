@@ -4,13 +4,13 @@
 | --- | --- |
 | **Versi** | v1.27.0 |
 | **Tanggal** | 2026-12-24 |
-| **Status** | In Progress |
+| **Status** | Released |
 | **Author** | Tim SMART |
 | **Sumber bisnis** | Masukan tim dan arahan pengguna 24 Desember 2026; FR-SM-01 sampai 03 |
 | **Tipe** | Feature |
 | **Module** | backend, mobile, web, docs |
 | **Branch** | `feat/laut-senja` |
-| **PR / Commit** | Belum ada |
+| **PR / Commit** | PR 195, 196; rilis app-v1.27.0-b40 |
 | **Last Updated** | 2026-12-25 |
 
 ## 1. Tujuan
@@ -37,7 +37,7 @@ Tampilan yang punya ciri sendiri di web dan aplikasi. Rincian beasiswa dan perba
 - [x] Token warna dan tampilan baru di web
 - [x] Token warna dan tampilan baru di HP
 - [x] Penelusuran portal harian
-- [ ] Rilis web dan APK
+- [x] Rilis web dan APK (1.27.0+40, pembaruan opsional)
 
 ## 4. Dokumen terkait
 
