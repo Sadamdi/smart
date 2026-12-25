@@ -1,5 +1,5 @@
 "use client";
-import { BelumAdaDataDosen, DaftarButir, HalamanBidang } from "@/components/Portal";
+import { DaftarButir, HalamanBidang, LaporanDosen } from "@/components/Portal";
 import { useKonten } from "@/lib/portal";
 
 export default function Pemetaan() {
@@ -7,7 +7,7 @@ export default function Pemetaan() {
   return (
     <HalamanBidang href="/pemetaan">
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        <BelumAdaDataDosen />
+        <LaporanDosen />
         <DaftarButir judul="Roadmap studi lanjut" butir={k?.panduan} nomor />
       </div>
     </HalamanBidang>

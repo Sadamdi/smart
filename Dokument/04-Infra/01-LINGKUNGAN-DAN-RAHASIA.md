@@ -37,6 +37,7 @@ Setiap komponen punya `.env.example` yang masuk repo (tanpa nilai rahasia) dan `
 | PENJADWAL_AKTIF, PANTAU_BATAS_PER_PUTARAN | backend | Penjadwal di dalam aplikasi dan jumlah sumber per putaran pemantauan (bawaan 12) |
 | FCM_CREDENTIALS_PATH | backend | Berkas kredensial push; di luar repo |
 | SUREL_KUNCI | backend, web | Kunci tanda tangan titipan email; nilainya sama di keduanya. Kosong berarti email mati |
+| KODE_PENGELOLA | backend | Kode untuk mengunggah laporan di portal studi lanjut. Acak, minimal 16 karakter. Kosong berarti tertutup |
 | WEB_URL | backend | Alamat web, dipakai untuk tautan di email dan titipan pengiriman |
 | SMTP_USER, SMTP_PASSWORD | web (Vercel) | Alamat Gmail SMART dan sandi aplikasinya |
 | CRAWLER_JEDA_DETIK | crawler | Jeda antarpermintaan bawaan |
