@@ -34,9 +34,9 @@ export function KepalaPortal() {
       <div className={cx(LEBAR, "flex min-h-16 items-center gap-3 py-2")}>
         <Link href="/" aria-label={`${MEREK_PORTAL}, beranda`} className="flex min-w-0 flex-1 items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/tulisan.svg" alt="" className="h-7 shrink-0 dark:hidden [[data-theme=dark]_&]:hidden" />
+          <img src="/tulisan.svg" alt="" className="tulisan-terang h-7 shrink-0" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/tulisan-putih.svg" alt="" className="hidden h-7 shrink-0 [[data-theme=dark]_&]:block" />
+          <img src="/tulisan-putih.svg" alt="" className="tulisan-gelap h-7 shrink-0" />
           <span className="min-w-0">
             <b className="block text-lg font-extrabold leading-none tracking-tight text-primary sm:text-xl">Doktoral</b>
             <span className="mt-0.5 block truncate text-xs text-muted">{PENGELOLA || "Bidang Studi Lanjut"}</span>
