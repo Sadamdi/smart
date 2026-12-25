@@ -14,6 +14,7 @@ it("SMART: beranda tetap, halaman portal tidak terbuka", async () => {
   const asal = alihan.map((a) => a.source);
   expect(asal).toContain("/info/:sisa*");
   expect(asal).toContain("/beasiswa-doktoral/:sisa*");
+  expect(asal).toContain("/unggah-laporan/:sisa*");
   expect(asal).not.toContain("/masuk/:sisa*");
   expect(asal).not.toContain("/beasiswa/:sisa*");
 });

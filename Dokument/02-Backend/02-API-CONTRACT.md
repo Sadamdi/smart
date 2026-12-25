@@ -73,6 +73,18 @@ Untuk pengunjung tanpa akun (portal studi lanjut). Hanya data terbit, tanpa peni
 | GET | /publik/beasiswa/{id} | Umum | Detail dari laman resmi beserta persyaratan dan berkas wajib |
 | GET | /publik/ringkasan | Umum | `jumlah`, `segera_tutup` (30 hari), dan `negara`. Filter: `jenjang` |
 | GET | /publik/konten | Umum | Agenda, panduan, tanya jawab, dan kemitraan dari `app/konten/portal.json` |
+| GET | /publik/laporan | Umum | Jumlah studi doktoral dosen dari semua laporan yang masuk: `jumlah_data`, `jumlah_laporan`, `diperbarui`, `grafik` |
+
+### Pengelola portal
+
+Portal tidak punya akun. Jalur ini dibuka dengan kepala `X-Kode-Pengelola` yang dicocokkan dengan `KODE_PENGELOLA`; kode yang salah dijawab 401, dan 403 bila kodenya belum dipasang.
+
+| Metode | Jalur | Peran | Fungsi |
+| --- | --- | --- | --- |
+| GET | /pengelola/laporan | Kode | Daftar laporan yang masuk, terbaru dahulu |
+| POST | /pengelola/laporan/periksa | Kode | Membaca kolom XLSX atau CSV (`berkas`, paling besar 2 MB) tanpa menyimpan |
+| POST | /pengelola/laporan | Kode | Menyimpan jumlah per kolom pilihan (`berkas`, `nama`, `kolom` berulang). Laporan bernama sama diganti |
+| DELETE | /pengelola/laporan/{id} | Kode | Menghapus satu laporan |
 
 Catatan nama jalur: jalur memakai bahasa Indonesia (`/beasiswa`) mengikuti nama tabel. Bila tim memilih bahasa Inggris, ubah seluruh tabel ini sekaligus dan catat di ADR.
 

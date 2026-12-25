@@ -6,7 +6,7 @@ param(
   [string[]]$Abis = @("arm64", "arm32"),
   # Portal studi lanjut (lib/main_portal.dart): identitas, nama, dan versinya sendiri, tanpa akun dan tanpa pembaruan otomatis.
   [switch]$Portal,
-  [string]$VersiPortal = "1.0.0+1"
+  [string]$VersiPortal = "1.1.0+2"
 )
 
 $ErrorActionPreference = "Stop"

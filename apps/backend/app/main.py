@@ -18,6 +18,7 @@ from app.api.v1 import (
     instansi,
     me,
     memori,
+    pengelola,
     publik,
     referensi,
     rekomendasi,
@@ -149,6 +150,7 @@ def buat_app() -> FastAPI:
     app.include_router(referensi.router, prefix=API_PREFIX)
     app.include_router(beasiswa.router, prefix=API_PREFIX)
     app.include_router(publik.router, prefix=API_PREFIX)
+    app.include_router(pengelola.router, prefix=API_PREFIX)
     app.include_router(rekomendasi.router, prefix=API_PREFIX)
     app.include_router(dokumen.router, prefix=API_PREFIX)
     app.include_router(aktivitas.router, prefix=API_PREFIX)

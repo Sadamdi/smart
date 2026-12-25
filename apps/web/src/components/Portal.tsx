@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { KET_PORTAL, MEREK_PORTAL, NAMA_PORTAL, PENGELOLA, TAUTAN_APLIKASI } from "@/lib/edisi";
-import { NAMA_BULAN } from "@/lib/format";
-import { BIDANG, bidang, useKonten, useRingkasan, type Agenda, type Butir } from "@/lib/portal";
+import { NAMA_BULAN, waktuIndo } from "@/lib/format";
+import { BIDANG, bidang, useKonten, useLaporan, useRingkasan, type Agenda, type Butir } from "@/lib/portal";
 import { PemandanganLaut } from "./PemandanganLaut";
 import { GalatState, KosongState, MemuatState } from "./state";
 import { useTema } from "./Tema";
@@ -88,7 +88,12 @@ export function KakiPortal() {
             </a>
           )}
         </div>
-        <p className="max-w-sm text-sm text-[var(--on-hero-muted)]">Data beasiswa dipantau SMART dari laman resmi. Pendaftaran dan seleksi dilakukan penyelenggara.</p>
+        <div className="max-w-sm text-sm text-[var(--on-hero-muted)]">
+          <p>Data beasiswa dipantau SMART dari laman resmi. Pendaftaran dan seleksi dilakukan penyelenggara.</p>
+          <Link href="/unggah-laporan" className="mt-2 inline-flex min-h-11 items-center font-semibold text-white hover:underline">
+            Unggah laporan (khusus pengelola)
+          </Link>
+        </div>
       </div>
     </footer>
   );
@@ -368,34 +373,69 @@ export function TanyaJawab() {
 export function SebaranNegara({ batas = 10 }: { batas?: number }) {
   const r = useRingkasan();
   const d = r.data?.negara.slice(0, batas) ?? [];
-  const maks = Math.max(1, ...d.map((n) => n.jumlah));
   return (
     <Kartu>
       <JudulBagian>Beasiswa S3 menurut negara</JudulBagian>
       {r.isPending && <MemuatState baris={3} />}
       {r.isError && <GalatState galat={r.error} onCoba={() => r.refetch()} />}
-      <ul className="space-y-3">
-        {d.map((n) => (
-          <li key={n.negara} className="grid grid-cols-[7.5rem_1fr_2rem] items-center gap-3 text-sm sm:grid-cols-[10rem_1fr_2.5rem]">
-            <Link href={`/beasiswa-doktoral?negara=${encodeURIComponent(n.negara)}`} className="truncate font-semibold text-navy hover:underline">
-              {n.negara}
-            </Link>
-            <span aria-hidden className="h-3 rounded-full bg-c2">
-              <span className="pilihan block h-3 rounded-full" style={{ width: `${(n.jumlah / maks) * 100}%` }} />
-            </span>
-            <b className="text-right tabular-nums text-navy">{n.jumlah}</b>
-          </li>
-        ))}
-      </ul>
+      <DaftarBatang isi={d.map((n) => ({ nilai: n.negara, jumlah: n.jumlah, href: `/beasiswa-doktoral?negara=${encodeURIComponent(n.negara)}` }))} />
     </Kartu>
   );
 }
 
-/** Data dosen belum pernah diserahkan pengelola, jadi tidak ada angka yang ditampilkan. */
-export function BelumAdaDataDosen() {
+function DaftarBatang({ isi }: { isi: { nilai: string; jumlah: number; href?: string }[] }) {
+  const maks = Math.max(1, ...isi.map((x) => x.jumlah));
   return (
-    <Kartu>
-      <KosongState judul="Menunggu data dosen" pesan="Jumlah dosen, minat riset, dan progres studi tampil di sini setelah pengelola menyerahkan datanya. Yang ditampilkan hanya jumlah, tanpa nama perorangan." />
-    </Kartu>
+    <ul className="space-y-3">
+      {isi.map((x) => (
+        <li key={x.nilai} className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)_auto]">
+          {x.href ? (
+            <Link href={x.href} className="truncate font-semibold text-navy hover:underline">
+              {x.nilai}
+            </Link>
+          ) : (
+            <span className="break-words font-semibold leading-snug text-navy">{x.nilai}</span>
+          )}
+          <span aria-hidden className="h-3 rounded-full bg-c2">
+            <span className="pilihan block h-3 rounded-full" style={{ width: `${(x.jumlah / maks) * 100}%` }} />
+          </span>
+          <b className="min-w-8 text-right tabular-nums text-navy">{x.jumlah.toLocaleString("id-ID")}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Angka studi doktoral dosen dari laporan yang diunggah pengelola. Kolom dan jumlah grafiknya mengikuti laporan itu. */
+export function LaporanDosen({ className }: { className?: string }) {
+  const l = useLaporan();
+  if (l.isPending) return <MemuatState baris={1} />;
+  if (l.isError) return <GalatState galat={l.error} onCoba={() => l.refetch()} />;
+  const { jumlah_data, diperbarui, grafik } = l.data;
+  if (!grafik.length)
+    return (
+      <Kartu>
+        <KosongState judul="Belum ada laporan masuk" pesan="Kampus, tahap studi, dan progres dosen tampil di sini setelah pengelola mengunggah laporan. Yang ditampilkan hanya jumlah, tanpa nama perorangan." />
+      </Kartu>
+    );
+  return (
+    <section aria-labelledby="laporan-dosen">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="laporan-dosen" className="text-lg font-bold text-navy sm:text-xl">
+          Studi doktoral dosen
+        </h2>
+        <p className="text-sm text-muted">
+          {jumlah_data.toLocaleString("id-ID")} dosen dilaporkan{diperbarui && `, diperbarui ${waktuIndo(diperbarui)}`}
+        </p>
+      </div>
+      <div className={cx("grid grid-cols-1 items-start gap-5", className)}>
+        {grafik.map((g) => (
+          <Kartu key={g.judul}>
+            <JudulBagian>{g.judul}</JudulBagian>
+            <DaftarBatang isi={g.isi} />
+          </Kartu>
+        ))}
+      </div>
+    </section>
   );
 }
