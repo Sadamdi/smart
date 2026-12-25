@@ -43,7 +43,8 @@ class PitaSinkron extends StatelessWidget {
         _ => null,
       };
       return AnimatedSize(
-        duration: diam ? Duration.zero : const Duration(milliseconds: 220),
+        // Nol memicu galat tata letak di AnimatedSize.
+        duration: Duration(milliseconds: diam ? 1 : 220),
         curve: Curves.easeOutCubic,
         alignment: Alignment.bottomCenter,
         child: s == StatusSinkron.diam

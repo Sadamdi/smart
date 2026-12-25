@@ -9,6 +9,7 @@ import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/pemandangan.dart';
 import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/state_widgets.dart';
+import '../../../core/widgets/tombol_profil.dart';
 import '../domain/beasiswa.dart';
 import 'bola_dunia.dart';
 import 'jelajah_controller.dart';
@@ -103,6 +104,7 @@ class _JelajahPageState extends State<JelajahPage> {
                     tooltip: 'Tersimpan',
                     onTap: () => context.push('/tersimpan'),
                   ),
+                  const TombolProfil(),
                 ],
               ),
             ),

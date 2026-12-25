@@ -4,9 +4,12 @@ import 'package:get/get.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/samudra.dart';
+import '../../auth/domain/verifikasi.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../auth/presentation/lembar_verifikasi.dart';
 
-/// Ganti kata sandi dan ganti email. Keduanya meminta kata sandi saat ini dan mengakhiri sesi di perangkat lain.
+/// Ganti kata sandi dan ganti email. Keduanya meminta kata sandi saat ini dan kode dari email, lalu mengakhiri sesi di
+/// perangkat lain.
 class KeamananPage extends StatelessWidget {
   const KeamananPage({super.key});
 
@@ -18,8 +21,10 @@ class KeamananPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
+          const AjakanEmail(),
           _Formulir(
             judul: 'Ganti kata sandi',
+            ket: 'Kode konfirmasi dikirim ke email akunmu.',
             kolom: const [
               _Kolom('Kata sandi lama', _wajib),
               _Kolom('Kata sandi baru', _sandiBaru),
@@ -27,19 +32,31 @@ class KeamananPage extends StatelessWidget {
             ],
             periksa: (v) =>
                 v[1] == v[2] ? null : 'Ulangan kata sandi baru belum sama.',
-            kirim: (v) => c.gantiSandi(v[0], v[1]),
+            kirim: (v) => verifikasiLalu(
+              context,
+              TujuanVerifikasi.gantiSandi,
+              sandi: v[0],
+              jalankan: (b) => c.gantiSandi(v[0], v[1], b),
+            ),
             berhasil: 'Kata sandi diganti. Sesi di perangkat lain berakhir.',
           ),
           const SizedBox(height: 16),
           Obx(
             () => _Formulir(
               judul: 'Ganti email',
-              ket: 'Email saat ini: ${c.pengguna?.email ?? '-'}',
+              ket:
+                  'Email saat ini: ${c.pengguna?.email ?? '-'}. Kode konfirmasi dikirim ke alamat yang baru.',
               kolom: const [
                 _Kolom('Email baru', _email, rahasia: false),
                 _Kolom('Kata sandi saat ini', _wajib),
               ],
-              kirim: (v) => c.gantiEmail(v[0].trim(), v[1]),
+              kirim: (v) => verifikasiLalu(
+                context,
+                TujuanVerifikasi.gantiEmail,
+                sandi: v[1],
+                emailBaru: v[0].trim(),
+                jalankan: (b) => c.gantiEmail(v[0].trim(), v[1], b),
+              ),
               berhasil: 'Email diganti. Sesi di perangkat lain berakhir.',
             ),
           ),
@@ -79,7 +96,9 @@ class _Formulir extends StatefulWidget {
   final String? ket;
   final List<_Kolom> kolom;
   final String? Function(List<String>)? periksa;
-  final Future<void> Function(List<String>) kirim;
+
+  /// False bila pengguna membatalkan verifikasinya; isiannya dibiarkan.
+  final Future<bool> Function(List<String>) kirim;
 
   @override
   State<_Formulir> createState() => _FormulirState();
@@ -111,11 +130,12 @@ class _FormulirState extends State<_Formulir> {
     if (salah != null) return;
     FocusScope.of(context).unfocus();
     try {
-      await widget.kirim(v);
-      for (final c in _isi) {
-        c.clear();
+      if (await widget.kirim(v)) {
+        for (final c in _isi) {
+          c.clear();
+        }
+        _info = widget.berhasil;
       }
-      _info = widget.berhasil;
     } catch (e) {
       _galat = pesanGalat(e);
     }

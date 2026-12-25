@@ -103,6 +103,7 @@ Map<String, dynamic> penggunaJson({
 }) => {
   'id': '11111111-1111-1111-1111-111111111111',
   'email': 'nabila@kampus.ac.id',
+  'email_terverifikasi_pada': '2026-12-25T00:00:00Z',
   'peran': 'mahasiswa',
   'nama': nama,
   'kampus': lengkap ? 'Universitas Contoh' : null,
@@ -212,11 +213,5 @@ Widget aplikasi(
 
 /// Menekan pintasan Akun di Beranda; pada layar pendek perlu digulir dulu.
 Future<void> bukaAkun(WidgetTester t) async {
-  await t.scrollUntilVisible(
-    find.text('Akun'),
-    120,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await t.pumpAndSettle();
-  await t.tap(find.text('Akun'));
+  await t.tap(find.byTooltip('Profil').first);
 }
