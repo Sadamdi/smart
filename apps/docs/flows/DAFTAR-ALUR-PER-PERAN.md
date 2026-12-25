@@ -31,7 +31,7 @@ Angka pada kolom FigCraft adalah nomor alur di berkas desain.
 | Daftar sebagai mahasiswa, isian salah ditolak, lalu diantar ke Profil | `[x] layar` | `[x] layar` | 1 |
 | Daftar sebagai dosen, lalu diantar ke profil akademik | `[x] layar` | `[x] uji` | 1, 6 |
 | Masuk, sandi salah, dan keluar | `[x] layar` | `[x] layar` | 1 |
-| Lupa kata sandi sampai masuk dengan sandi baru, lewat kode dari admin | `[x] layar` | `[x] layar` | 2 |
+| Lupa kata sandi sampai masuk dengan sandi baru, lewat kode 6 angka atau tombol di email | `[x] layar` | `[x] layar` | 2 |
 | Menerima undangan admin instansi, akun baru maupun akun lama | `[x] layar` | `[x] uji` | 7 |
 | Halaman dalam tertutup bagi tamu | `[x] layar` | `[x] uji` | 21 |
 

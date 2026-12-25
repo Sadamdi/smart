@@ -212,3 +212,18 @@ Migrasi yang sama menambah jenis dokumen `transkrip`. Jumlah tabel sekarang 22.
 3. Nama berkas migrasi: `NNN_deskripsi_singkat.py`. Catat migrasi di entri `apps/docs/version/`.
 4. Skrip `seed` hanya `insert` atau `upsert`. Skrip `cleanup` terpisah dan menolak jalan kecuali `APP_ENV` dan daftar putih host terpenuhi (lihat `04-Infra/01-LINGKUNGAN-DAN-RAHASIA.md`).
 5. Perubahan tabel yang sudah dipakai kode wajib diikuti penyesuaian dokumen ini dan DP-SM-001 (angka 13 tabel di `docs/` ikut berubah bila tabel bertambah).
+
+## Verifikasi email (migrasi 0023, 25 Desember 2026)
+
+Tabel `verifikasi` menyimpan permintaan verifikasi untuk perubahan akun yang peka. Barisnya dihapus dua hari setelah kedaluwarsa.
+
+| Kolom | Isi |
+| --- | --- |
+| `pengguna_id` | Pemilik permintaan, ikut terhapus bersama akunnya |
+| `tujuan` | `email_akun`, `ganti_sandi`, `ganti_email`, atau `hapus_akun` |
+| `email` | Alamat tujuan surat, terenkripsi |
+| `kode_sidik`, `tautan_sidik` | Sidik HMAC kode 6 angka dan rahasia tautan |
+| `percobaan` | Jumlah kode salah; lima membatalkan permintaan |
+| `kedaluwarsa_pada`, `disetujui_pada`, `ditolak_pada`, `dipakai_pada` | Riwayat keadaannya |
+
+Kolom tambahan: `pengguna.email_terverifikasi_pada`, serta `kode_akses.pendek_sidik`, `pendek_sampai`, dan `percobaan` untuk kode 6 angka lupa kata sandi.
