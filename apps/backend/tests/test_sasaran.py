@@ -320,7 +320,7 @@ def test_pemantau_melengkapi_nama_generik_dan_tidak_menggandakan_saat_dipantau_u
 @pytest.mark.parametrize(
     ("jawaban", "teks", "nama_akhir", "status"),
     [
-        ({"penyelenggara": "The University of Adelaide"}, "Research Scholarship at the University of Adelaide.",
+        ({"penyelenggara": "The University of Adelaide"}, "Research Scholarship at the University of Adelaide is open to all international students.",
          "University of Adelaide Research Scholarship", "terbit"),
         ({"penyelenggara": "University of Melbourne"}, "Research Scholarship for international students.",
          "Research Scholarship", "ditolak"),
