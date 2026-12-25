@@ -11,6 +11,8 @@ export type Pengguna = {
   peran: Peran | string;
   /** Waktu foto profil terakhir diganti; kosong bila belum ada foto. */
   foto_pada?: string | null;
+  /** Kosong bila pemilik belum membuktikan alamat emailnya lewat kode atau tautan. */
+  email_terverifikasi_pada?: string | null;
   instansi_id?: string | null;
   nama: string;
   tanggal_lahir?: string | null;

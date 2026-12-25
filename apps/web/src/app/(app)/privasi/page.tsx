@@ -3,8 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Brain, Laptop, ServerCog } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useVerifikasi } from "@/components/LembarVerifikasi";
 import { pesanGalat } from "@/components/state";
-import { JudulHalaman, Kartu, Masukan, Tombol } from "@/components/ui";
+import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, Tombol } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { useAksi, useStatistikMemori } from "@/lib/hooks";
 import { bersihkanLuring } from "@/lib/luring";
@@ -21,7 +22,10 @@ export default function Privasi() {
   const qc = useQueryClient();
   const memori = useStatistikMemori();
   const saklar = useAksi((aktif: boolean) => kirim("/me/memori/pengaturan", "PUT", { aktif }), ["memori"]);
-  const hapus = useAksi(() => kirim("/me", "DELETE"));
+  const verifikasi = useVerifikasi();
+  const [sandi, setSandi] = useState("");
+  const [menghapus, setMenghapus] = useState(false);
+  const [galatHapus, setGalatHapus] = useState("");
   const [konfirmasi, setKonfirmasi] = useState("");
   const [mengunduh, setMengunduh] = useState(false);
   const [galatEkspor, setGalatEkspor] = useState("");
@@ -88,31 +92,46 @@ export default function Privasi() {
       </Kartu>
       <Kartu className="border-danger-soft">
         <h2 className="mb-1 text-lg font-bold text-danger">Hapus akun dan data</h2>
-        <p className="mb-4 text-sm text-ink">Akun dan seluruh data pribadi dihapus dan tidak dapat dipulihkan. Ketik HAPUS untuk melanjutkan.</p>
-        <div className="flex max-w-md flex-col gap-3 sm:flex-row">
-          <Masukan aria-label="Ketik HAPUS" value={konfirmasi} onChange={(e) => setKonfirmasi(e.target.value)} />
-          <Tombol
-            varian="bahaya"
-            disabled={konfirmasi !== "HAPUS" || hapus.isPending}
-            onClick={() =>
-              hapus.mutate(undefined, {
-                onSuccess: async () => {
-                  tokenStore.hapus();
-                  await bersihkanLuring();
-                  qc.clear();
-                  router.replace("/masuk");
-                },
-              })
+        <p className="mb-4 text-sm text-ink">Akun dan seluruh data pribadi dihapus dan tidak dapat dipulihkan. Ketik HAPUS dan kata sandimu, lalu konfirmasi dengan kode dari email.</p>
+        <form
+          method="post"
+          noValidate
+          className="max-w-md space-y-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setGalatHapus("");
+            setMenghapus(true);
+            try {
+              await verifikasi.mulai({ tujuan: "hapus_akun", kata_sandi: sandi }, async (bukti) => {
+                await kirim("/me/hapus", "POST", bukti);
+                tokenStore.hapus();
+                await bersihkanLuring();
+                qc.clear();
+                router.replace("/masuk");
+              });
+            } catch (x) {
+              setGalatHapus(pesanGalat(x).pesan);
+            } finally {
+              setMenghapus(false);
             }
-          >
+          }}
+        >
+          <Medan label="Ketik HAPUS">
+            <Masukan value={konfirmasi} autoComplete="off" onChange={(e) => setKonfirmasi(e.target.value)} />
+          </Medan>
+          <Medan label="Kata sandi">
+            <MasukanSandi autoComplete="current-password" value={sandi} onChange={(e) => setSandi(e.target.value)} />
+          </Medan>
+          <Tombol type="submit" varian="bahaya" disabled={konfirmasi !== "HAPUS" || !sandi || menghapus}>
             Hapus akun
           </Tombol>
-        </div>
-        {hapus.isError && (
+        </form>
+        {galatHapus && (
           <p role="alert" className="mt-2 text-sm text-danger">
-            {pesanGalat(hapus.error).pesan}
+            {galatHapus}
           </p>
         )}
+        {verifikasi.lembar}
       </Kartu>
     </div>
   );

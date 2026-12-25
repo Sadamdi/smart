@@ -9,6 +9,13 @@ export function tanggalIndo(iso?: string | null): string {
   return `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}`;
 }
 
+/** "25 Desember 2026 pukul 10.35" menurut jam perangkat. */
+export function waktuIndo(iso: string): string {
+  const t = new Date(iso);
+  const jam = [t.getHours(), t.getMinutes()].map((n) => String(n).padStart(2, "0")).join(".");
+  return `${t.getDate()} ${BULAN[t.getMonth()]} ${t.getFullYear()} pukul ${jam}`;
+}
+
 /** Selisih hari dari hari ini (zona waktu lokal) ke tanggal ISO. */
 export function sisaHari(iso?: string | null, sekarang: Date = new Date()): number | null {
   if (!iso) return null;

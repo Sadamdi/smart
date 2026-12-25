@@ -10,6 +10,7 @@ import { aturUlangSandi, kodeDariPagar, mintaAturUlang, periksaKode, terimaDenga
 import { ApiError } from "@/lib/api";
 import { tanggalIndo } from "@/lib/format";
 import { useSiap } from "@/lib/siap";
+import { KotakKode } from "./KotakKode";
 import { useMimik } from "./PanelAuth";
 import { Masukan, MasukanSandi, Medan, Tombol } from "./ui";
 
@@ -33,6 +34,7 @@ export function FormLupaSandi() {
   const { rasa, pengamat } = useMimik({ rasa: "bingung" });
   const f = useForm<z.infer<typeof skemaEmail>>({ resolver: zodResolver(skemaEmail) });
 
+  if (terkirim?.otomatis) return <KodeSandi email={terkirim.email} ganti={() => setTerkirim(null)} />;
   if (terkirim)
     return (
       <div className="space-y-5" role="status">
@@ -40,16 +42,12 @@ export function FormLupaSandi() {
           <MailCheck className="h-7 w-7" aria-hidden />
         </span>
         <div className="space-y-2 text-sm text-ink">
-          <p className="text-lg font-bold text-navy">{terkirim.otomatis ? "Periksa emailmu" : "Permintaan tercatat"}</p>
+          <p className="text-lg font-bold text-navy">Permintaan tercatat</p>
           <p>
             Bila <b className="break-all text-navy">{terkirim.email}</b> terdaftar,{" "}
-            {terkirim.otomatis
-              ? "tautan untuk membuat kata sandi baru segera sampai di email itu. Tautannya berlaku 24 jam."
-              : "admin SMART mengirim kodenya ke email itu. Ini dikerjakan orang, jadi bisa memakan waktu sampai satu hari kerja."}
+            admin SMART mengirim kodenya ke email itu. Ini dikerjakan orang, jadi bisa memakan waktu sampai satu hari kerja.
           </p>
-          <p>
-            {terkirim.otomatis ? "Belum ada setelah beberapa menit? Periksa folder spam, lalu minta lagi." : "Periksa juga folder spam."} SMART tidak pernah meminta kata sandimu.
-          </p>
+          <p>Periksa juga folder spam. SMART tidak pernah meminta kata sandimu.</p>
         </div>
         <Link href="/kode" className="flex min-h-11 w-full items-center justify-center rounded-kontrol aksi px-5 text-sm font-semibold  hover:brightness-105">
           Saya sudah punya kode
@@ -98,6 +96,103 @@ export function FormLupaSandi() {
   );
 }
 
+const skemaSandiKode = z
+  .object({ kata_sandi: z.string().min(8, "Kata sandi minimal 8 karakter").max(128), ulang: z.string() })
+  .refine((v) => v.kata_sandi === v.ulang, { path: ["ulang"], message: "Kata sandi tidak sama" });
+const JEDA_ULANG = 45;
+
+/** Kode 6 angka dan kata sandi baru dalam satu layar. Tautan di email tetap bisa dipakai sebagai jalan lain. */
+function KodeSandi({ email, ganti }: { email: string; ganti: () => void }) {
+  const router = useRouter();
+  const [kode, setKode] = useState("");
+  const [galat, setGalat] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [jeda, setJeda] = useState(JEDA_ULANG);
+  const { rasa, pengamat } = useMimik({ rasa: "senang" });
+  const f = useForm<z.infer<typeof skemaSandiKode>>({ resolver: zodResolver(skemaSandiKode), defaultValues: { kata_sandi: "", ulang: "" } });
+  const e = f.formState.errors;
+  useEffect(() => {
+    if (jeda <= 0) return;
+    const t = setTimeout(() => setJeda((j) => j - 1), 1000);
+    return () => clearTimeout(t);
+  }, [jeda]);
+
+  return (
+    <form
+      method="post"
+      noValidate
+      className="space-y-4"
+      {...pengamat}
+      onSubmit={f.handleSubmit(async (v) => {
+        if (kode.length < 6) {
+          setGalat("Ketik 6 angka dari email.");
+          return;
+        }
+        setGalat(null);
+        try {
+          await aturUlangSandi(kode, v.kata_sandi, email);
+          rasa({ rasa: "girang" });
+          router.replace("/");
+        } catch (x) {
+          setGalat(pesanDari(x));
+          rasa({ rasa: "bingung" });
+        }
+      })}
+    >
+      <p className="text-sm text-ink">
+        Bila <b className="break-all text-navy">{email}</b> terdaftar, kode 6 angka segera sampai di sana. Kode berlaku 30 menit. Tombol di email itu juga bisa langsung dipakai.
+      </p>
+      <KotakKode
+        nilai={kode}
+        galat={!!galat}
+        ubah={(k) => {
+          setKode(k);
+          setGalat(null);
+        }}
+      />
+      <Medan label="Kata sandi baru" galat={e.kata_sandi?.message} bantuan="Minimal 8 karakter">
+        <MasukanSandi autoComplete="new-password" {...f.register("kata_sandi")} />
+      </Medan>
+      <Medan label="Ulangi kata sandi" galat={e.ulang?.message}>
+        <MasukanSandi autoComplete="new-password" {...f.register("ulang")} />
+      </Medan>
+      {galat && <Galat>{galat}</Galat>}
+      {info && !galat && (
+        <p role="status" className="text-sm text-ink">
+          {info}
+        </p>
+      )}
+      <Tombol type="submit" className="w-full" disabled={f.formState.isSubmitting}>
+        {f.formState.isSubmitting ? "Menyimpan" : "Simpan kata sandi"}
+      </Tombol>
+      <p className="flex flex-wrap justify-center gap-x-6 text-sm">
+        <button
+          type="button"
+          disabled={jeda > 0}
+          className={`${TAUT} disabled:text-muted disabled:no-underline`}
+          onClick={async () => {
+            setGalat(null);
+            setInfo(null);
+            setJeda(JEDA_ULANG);
+            try {
+              await mintaAturUlang(email);
+              setKode("");
+              setInfo("Kode baru dikirim. Kode sebelumnya tidak berlaku lagi. Periksa juga folder spam.");
+            } catch (x) {
+              setGalat(pesanDari(x));
+            }
+          }}
+        >
+          {jeda > 0 ? `Kirim ulang dalam ${jeda} detik` : "Kirim ulang kode"}
+        </button>
+        <button type="button" className={TAUT} onClick={ganti}>
+          Ganti email
+        </button>
+      </p>
+    </form>
+  );
+}
+
 /** Kode bisa diketik atau datang dari tautan (setelah tanda pagar). Langkah berikutnya mengikuti jenis kodenya. */
 export function FormKode() {
   const siap = useSiap();
@@ -124,10 +219,11 @@ export function FormKode() {
   }
 
   useEffect(() => {
-    const dari = kodeDariPagar(window.location.hash);
-    if (!dari) return;
-    window.history.replaceState(null, "", window.location.pathname); // kode tidak tertinggal di riwayat peramban
+    // Dibaca di dalam penunda: efek yang dijalankan dua kali tidak boleh menghapus kodenya sebelum dipakai.
     const t = setTimeout(() => {
+      const dari = kodeDariPagar(window.location.hash);
+      if (!dari) return;
+      window.history.replaceState(null, "", window.location.pathname); // kode tidak tertinggal di riwayat peramban
       setKode(dari);
       void periksa(dari);
     });

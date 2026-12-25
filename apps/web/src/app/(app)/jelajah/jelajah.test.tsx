@@ -1,3 +1,4 @@
+import { TAMPILAN_REKOMENDASI } from "@/lib/preferensi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,5 +65,14 @@ describe("Untukmu", () => {
     expect(await screen.findByText("Luar negeri, tenggat terdekat")).toBeInTheDocument();
     await waitFor(() => expect(terakhir("/rekomendasi").get("wilayah")).toBe("luar"));
     expect(terakhir("/rekomendasi").get("urut")).toBe("tenggat");
+  });
+  it("bentuk kartu atau daftar dipilih di lembar yang sama, bawaannya kartu", async () => {
+    tampil(<Rekomendasi />);
+    fireEvent.click(await screen.findByRole("button", { name: "Atur rekomendasi" }));
+    expect(screen.getByRole("button", { name: "Kartu", hidden: true })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Daftar", hidden: true }));
+    expect(localStorage.getItem(TAMPILAN_REKOMENDASI) ?? "kartu").toBe("kartu");
+    fireEvent.click(screen.getByRole("button", { name: "Terapkan", hidden: true }));
+    await waitFor(() => expect(localStorage.getItem(TAMPILAN_REKOMENDASI)).toContain("daftar"));
   });
 });
