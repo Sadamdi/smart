@@ -10,7 +10,7 @@
     <application
         android:label="${namaAplikasi}"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="${ikonAplikasi}">
         <activity
             android:name=".MainActivity"
             android:exported="true"

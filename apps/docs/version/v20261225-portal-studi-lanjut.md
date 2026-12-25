@@ -1,4 +1,4 @@
-# Portal studi lanjut tanpa akun
+# SMART Doktoral: portal studi lanjut tanpa akun
 
 | Atribut | Nilai |
 | --- | --- |

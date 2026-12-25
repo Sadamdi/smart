@@ -8,6 +8,7 @@ import '../core/widgets/layar_pembuka.dart';
 import 'portal_beasiswa.dart';
 import 'portal_halaman.dart';
 
+const merekPortal = 'SMART Doktoral';
 const namaPortal = 'Bidang Studi Lanjut (Doctoral)';
 
 class PortalApp extends StatelessWidget {
@@ -20,7 +21,7 @@ class PortalApp extends StatelessWidget {
     final tema = Get.find<TemaController>();
     return Obx(
       () => MaterialApp(
-        title: 'Studi Lanjut',
+        title: merekPortal,
         debugShowCheckedModeBanner: false,
         theme: buatTema(googleFonts: googleFonts),
         darkTheme: buatTema(googleFonts: googleFonts, w: Palet.gelap),

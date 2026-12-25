@@ -1,9 +1,9 @@
 "use client";
-import { ArrowRight, BookOpenText, CalendarDays, Check, ChevronDown, CircleHelp, CirclePlay, Globe, GraduationCap, Hourglass, Landmark, Menu, Moon, Sun, X, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpenText, CalendarDays, Check, ChevronDown, CircleHelp, CirclePlay, Download, Globe, GraduationCap, Hourglass, Landmark, Menu, Moon, Sun, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { KET_PORTAL, NAMA_PORTAL, PENGELOLA } from "@/lib/edisi";
+import { KET_PORTAL, MEREK_PORTAL, NAMA_PORTAL, PENGELOLA, TAUTAN_APLIKASI } from "@/lib/edisi";
 import { NAMA_BULAN } from "@/lib/format";
 import { BIDANG, bidang, useKonten, useRingkasan, type Agenda, type Butir } from "@/lib/portal";
 import { PemandanganLaut } from "./PemandanganLaut";
@@ -32,14 +32,14 @@ export function KepalaPortal() {
   return (
     <header className="sticky top-0 z-30 border-b border-c3 bg-card">
       <div className={cx(LEBAR, "flex min-h-16 items-center gap-3 py-2")}>
-        <Link href="/" className="flex min-w-0 flex-1 items-center gap-3">
+        <Link href="/" aria-label={`${MEREK_PORTAL}, beranda`} className="flex min-w-0 flex-1 items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/tulisan.svg" alt="SMART" className="h-7 shrink-0 dark:hidden [[data-theme=dark]_&]:hidden" />
+          <img src="/tulisan.svg" alt="" className="h-7 shrink-0 dark:hidden [[data-theme=dark]_&]:hidden" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/tulisan-putih.svg" alt="SMART" className="hidden h-7 shrink-0 [[data-theme=dark]_&]:block" />
-          <span className="min-w-0 border-l border-c4 pl-3">
-            <b className="block text-sm leading-tight text-navy sm:text-base xl:whitespace-nowrap">{NAMA_PORTAL}</b>
-            {PENGELOLA && <span className="block text-xs text-muted">{PENGELOLA}</span>}
+          <img src="/tulisan-putih.svg" alt="" className="hidden h-7 shrink-0 [[data-theme=dark]_&]:block" />
+          <span className="min-w-0">
+            <b className="block text-lg font-extrabold leading-none tracking-tight text-primary sm:text-xl">Doktoral</b>
+            <span className="mt-0.5 block truncate text-xs text-muted">{PENGELOLA || "Bidang Studi Lanjut"}</span>
           </span>
         </Link>
         <nav aria-label="Menu utama" className="hidden xl:block">
@@ -80,8 +80,13 @@ export function KakiPortal() {
     <footer className="kartu-malam mt-12 text-white">
       <div className={cx(LEBAR, "flex flex-wrap items-center justify-between gap-4 py-7")}>
         <div>
-          <p className="font-bold">{NAMA_PORTAL}</p>
-          <p className="mt-1 max-w-md text-sm text-[var(--on-hero-muted)]">Mendorong peningkatan kualifikasi akademik, riset, dan jejaring global dosen.</p>
+          <p className="font-bold">{MEREK_PORTAL}</p>
+          <p className="mt-1 max-w-md text-sm text-[var(--on-hero-muted)]">{NAMA_PORTAL}. Mendorong peningkatan kualifikasi akademik, riset, dan jejaring global dosen.</p>
+          {TAUTAN_APLIKASI && (
+            <a href={TAUTAN_APLIKASI} className="aksi mt-4 inline-flex min-h-11 items-center gap-2 rounded-kontrol px-5 text-sm font-semibold">
+              <Download className="h-4 w-4" aria-hidden /> Unduh aplikasi Android
+            </a>
+          )}
         </div>
         <p className="max-w-sm text-sm text-[var(--on-hero-muted)]">Data beasiswa dipantau SMART dari laman resmi. Pendaftaran dan seleksi dilakukan penyelenggara.</p>
       </div>

@@ -38,7 +38,7 @@ $nama = "smart"
 $tambahan = @($manifestDefine)
 if ($Portal) {
   $versionFull = $VersiPortal
-  $nama = "studi-lanjut"
+  $nama = "smart-doktoral"
   $v = $VersiPortal -split '\+'
   $tambahan = @("--target=lib/main_portal.dart", "--build-name=$($v[0])", "--build-number=$($v[1])")
 }

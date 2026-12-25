@@ -393,7 +393,7 @@ class BerandaPortal extends StatelessWidget {
         padding: EdgeInsets.zero,
         children: [
           KepalaPemandangan(
-            sapaan: 'SMART',
+            sapaan: merekPortal,
             judul: namaPortal,
             keterangan: 'Roadmap, informasi, dan mentoring dosen infokom',
             aksi: [

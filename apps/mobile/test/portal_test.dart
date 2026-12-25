@@ -137,7 +137,7 @@ void main() {
     t,
   ) async {
     final s = await buka(t);
-    expect(find.text(namaPortal), findsOneWidget);
+    expect(find.text(merekPortal), findsOneWidget);
     expect(find.text('Pemetaan dosen'), findsOneWidget);
     await t.scrollUntilVisible(
       find.text('Contoh jadwal'),
