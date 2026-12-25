@@ -81,6 +81,13 @@ class PersyaratanOut(BaseModel):
     catatan: str | None = None
 
 
+class PersyaratanPublik(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    jenis: str
+    nilai_batas: dict | None = None
+
+
 class BerkasWajibOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -132,3 +139,19 @@ class BeasiswaDetail(BeasiswaRingkas, KelayakanKartu):
     dasar_peluang: str | None = None  # statistik (ada rasio terdokumentasi) atau perkiraan
     statistik_seleksi: list[StatistikSeleksi] = []
     tingkat_persaingan: str | None = None  # sangat_ketat, ketat, sedang, longgar (bila tanpa rasio terdokumentasi)
+
+
+class BeasiswaPublik(BeasiswaRingkas):
+    """Detail untuk pengunjung tanpa akun: isi laman resmi saja, tanpa penilaian terhadap profil."""
+
+    manfaat: str | None = None
+    rincian: RincianBeasiswa | None = None
+    tanggal_diperiksa: datetime | None = None
+    persyaratan: list[PersyaratanPublik] = []
+    berkas_wajib: list[BerkasWajibOut] = []
+
+
+class RingkasanPublik(BaseModel):
+    jumlah: int
+    segera_tutup: int  # bertenggat dalam 30 hari
+    negara: list[NegaraOut]

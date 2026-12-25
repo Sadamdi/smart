@@ -39,7 +39,8 @@ class DetailBeasiswa:
 class BeasiswaRepo(Protocol):
     def daftar(self, filter_: FilterBeasiswa, kursor: str | None, batas: int, hari_ini: date) -> HalamanBeasiswa: ...
     def detail(self, beasiswa_id: uuid.UUID, hari_ini: date) -> DetailBeasiswa | None: ...
-    def per_negara(self, hari_ini: date) -> list[tuple[str, int]]: ...
+    def per_negara(self, hari_ini: date, jenjang: str | None = None) -> list[tuple[str, int]]: ...
+    def jumlah(self, hari_ini: date, jenjang: str | None = None, sampai: date | None = None) -> int: ...
     def per_provinsi(self, hari_ini: date) -> list[tuple[str, int]]: ...
 
 
@@ -74,6 +75,10 @@ def saring_wilayah(wilayah: str | None):
     return {"luar": luar, "dalam": ~luar}.get(wilayah or "")
 
 
+def _berjenjang(jenjang: str | None) -> list:
+    return [Beasiswa.jenjang.contains([jenjang])] if jenjang else []
+
+
 def _escape_like(teks: str) -> str:
     return teks.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
@@ -97,8 +102,7 @@ class BeasiswaRepoSql:
                     Beasiswa.negara == negara_kanonik(filter_.q),
                 )
             )
-        if filter_.jenjang:
-            stmt = stmt.where(Beasiswa.jenjang.contains([filter_.jenjang]))
+        stmt = stmt.where(*_berjenjang(filter_.jenjang))
         if filter_.negara:
             stmt = stmt.where(Beasiswa.negara == filter_.negara)
         saring = saring_wilayah(filter_.wilayah)
@@ -127,11 +131,18 @@ class BeasiswaRepoSql:
         berkas = list(self.sesi.scalars(select(BerkasWajib).where(BerkasWajib.beasiswa_id == b.id)))
         return DetailBeasiswa(beasiswa=b, persyaratan=syarat, berkas_wajib=berkas)
 
-    def per_negara(self, hari_ini: date) -> list[tuple[str, int]]:
+    def jumlah(self, hari_ini: date, jenjang: str | None = None, sampai: date | None = None) -> int:
+        """`sampai`: hanya yang tenggatnya paling lambat tanggal itu."""
+        stmt = select(func.count()).select_from(Beasiswa).where(*_terlihat(hari_ini), *_berjenjang(jenjang))
+        if sampai:
+            stmt = stmt.where(Beasiswa.tenggat <= sampai)
+        return int(self.sesi.scalar(stmt) or 0)
+
+    def per_negara(self, hari_ini: date, jenjang: str | None = None) -> list[tuple[str, int]]:
         jumlah = func.count()
         stmt = (
             select(Beasiswa.negara, jumlah)
-            .where(*_terlihat(hari_ini), func.trim(func.coalesce(Beasiswa.negara, "")) != "")
+            .where(*_terlihat(hari_ini), *_berjenjang(jenjang), func.trim(func.coalesce(Beasiswa.negara, "")) != "")
             .group_by(Beasiswa.negara)
             .order_by(jumlah.desc(), Beasiswa.negara)
         )
