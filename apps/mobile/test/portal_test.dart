@@ -139,7 +139,11 @@ void main() {
     final s = await buka(t);
     expect(find.text(namaPortal), findsOneWidget);
     expect(find.text('Pemetaan dosen'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Contoh jadwal'), 200);
+    await t.scrollUntilVisible(
+      find.text('Contoh jadwal'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('247'), findsOneWidget);
     expect(find.text('Masuk'), findsNothing);
     expect(

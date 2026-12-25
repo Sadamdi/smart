@@ -114,23 +114,27 @@ class KartuPortal extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 14),
     padding: const EdgeInsets.all(18),
     decoration: hiasKartu(sudut: 20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                judul,
-                style: Theme.of(context).textTheme.titleMedium,
+    // Efek sentuh digambar di atas kartu, bukan tertutup warnanya.
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  judul,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
-            ),
-            ?ekor,
-          ],
-        ),
-        const SizedBox(height: 10),
-        anak,
-      ],
+              ?ekor,
+            ],
+          ),
+          const SizedBox(height: 10),
+          anak,
+        ],
+      ),
     ),
   );
 }
