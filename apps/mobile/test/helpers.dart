@@ -209,3 +209,14 @@ Widget aplikasi(
   );
   return SmartApp(googleFonts: false, pembuka: pembuka);
 }
+
+/// Menekan pintasan Akun di Beranda; pada layar pendek perlu digulir dulu.
+Future<void> bukaAkun(WidgetTester t) async {
+  await t.scrollUntilVisible(
+    find.text('Akun'),
+    120,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await t.pumpAndSettle();
+  await t.tap(find.text('Akun'));
+}

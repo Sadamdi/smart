@@ -1,11 +1,12 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Download, MessageCircle, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, SendHorizonal, Square, Trash2, Upload, X } from "lucide-react";
+import { ArrowRight, BarChart3, Clock, Download, FileText, MessageCircle, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, SendHorizonal, Square, Star, Trash2, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GelembungChat } from "@/components/GelembungChat";
 import { Lembar } from "@/components/Lembar";
 import { LembarYakin, type Yakin } from "@/components/LembarYakin";
+import { PemandanganLaut } from "@/components/PemandanganLaut";
 import { PratinjauLampiran } from "@/components/PratinjauLampiran";
 import { SumberJawaban } from "@/components/SumberJawaban";
 import { TeksMarkdown } from "@/components/TeksMarkdown";
@@ -24,6 +25,7 @@ function pisahLampiran(pesan: string): { teks: string; nama: string[] } {
   return { teks: pesan.slice(0, m.index).trimEnd(), nama: m[1].split(";").map((x) => x.trim()).filter(Boolean) };
 }
 
+const IKON_SARAN = [Clock, FileText, Star];
 const SARAN_UMUM = ["Beasiswa apa yang tenggatnya paling dekat?", "Berkas apa yang harus saya siapkan?"];
 const SARAN = {
   mahasiswa: [...SARAN_UMUM, "Beasiswa S2 apa yang sesuai dengan IPK saya?"],
@@ -159,13 +161,13 @@ export default function Asisten() {
   }
 
   useEffect(() => {
+    if (daftar.length === 0 && !menunggu) return;
     dasar.current?.scrollIntoView?.({ block: "end" });
   }, [daftar.length, menunggu]);
 
   /** Mengirim pesan dan menampilkan jawaban bertahap (per potongan); dapat dihentikan, jawaban yang dibatalkan tidak disimpan. */
-  async function kirimPesan(e: React.FormEvent) {
-    e.preventDefault();
-    const isi = pesan.trim();
+  async function tanyakan(teksPesan: string) {
+    const isi = teksPesan.trim();
     if (!isi || menunggu) return;
     setGalat(null);
     setMenunggu(isi);
@@ -222,6 +224,7 @@ export default function Asisten() {
   }
 
   const tersedia = status.data?.tersedia;
+  const kosong = daftar.length === 0 && !menunggu;
   const saranModel = useSaranChat(sesiId, daftar.length > 0 && !menunggu && tersedia !== false);
   const saranLanjutan = (saranModel.data ?? []).slice(0, 4);
 
@@ -393,36 +396,48 @@ export default function Asisten() {
         </Lembar>
       )}
       <Kartu className="flex min-h-[420px] flex-col overflow-hidden !p-0">
-        <p className="border-b border-c4/60 px-4 py-2 text-sm font-bold text-navy sm:px-6">{sesiAktif?.judul ?? "Percakapan baru"}</p>
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6" style={{ maxHeight: "60vh" }} aria-live="polite">
+        {!kosong && <p className="border-b border-c4/60 px-4 py-3 text-sm font-bold text-navy sm:px-6">{sesiAktif?.judul ?? "Percakapan baru"}</p>}
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6" style={{ maxHeight: kosong ? undefined : "60vh" }} aria-live="polite">
           {sesiId !== null && riwayat.isPending ? (
             <MemuatState baris={2} />
           ) : riwayat.isError ? (
             <GalatState galat={riwayat.error} onCoba={() => riwayat.refetch()} />
-          ) : daftar.length === 0 && !menunggu ? (
-            <div className="flex min-h-[18rem] flex-col items-center justify-center text-center">
-              <Tombol type="button" disabled={tersedia === false} onClick={() => pesanRef.current?.focus()}>
-                <MessageCircle className="h-4 w-4" aria-hidden /> Mulai bertanya
-              </Tombol>
+          ) : kosong ? (
+            <>
+              <div className="langit relative -mx-4 -mt-4 h-60 overflow-hidden sm:-mx-6 sm:-mt-6 sm:h-72">
+                <PemandanganLaut mimik={{ rasa: "senang" }} posisi="bottom-9 left-1/2 w-40 -translate-x-1/2 sm:w-48" />
+                <div aria-hidden className="absolute inset-x-0 -bottom-px h-6 rounded-t-[24px] bg-card" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-extrabold text-navy">Mau tanya apa?</h2>
+                <p className="mt-1 text-sm text-muted">Nyala menjawab dari data beasiswa di SMART.</p>
+              </div>
+              <ul className="grid gap-2.5">
+                {(SARAN[saya?.peran as keyof typeof SARAN] ?? SARAN.mahasiswa).map((s, i) => {
+                  const Ikon = IKON_SARAN[i % IKON_SARAN.length];
+                  return (
+                    <li key={s}>
+                      <button
+                        type="button"
+                        disabled={tersedia === false}
+                        onClick={() => void tanyakan(s)}
+                        className="flex min-h-14 w-full items-center gap-3 rounded-[18px] border border-c3 bg-c1 px-4 py-2.5 text-left text-sm font-bold text-navy transition-colors hover:bg-c2 disabled:opacity-60"
+                      >
+                        <Ikon className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+                        <span className="min-w-0 flex-1">{s}</span>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
               {daftarSesi[0] && (
-                <button type="button" onClick={() => pilihSesi(daftarSesi[0].id)} className="mt-2 min-h-11 max-w-full truncate px-3 text-sm font-semibold text-primary hover:underline">
-                  Lanjutkan: {daftarSesi[0].judul}
+                <button type="button" onClick={() => pilihSesi(daftarSesi[0].id)} className="flex min-h-11 max-w-full items-center gap-2 text-sm font-semibold text-primary hover:underline">
+                  <MessageCircle className="h-4 w-4 shrink-0" aria-hidden />
+                  <span className="min-w-0 truncate">Lanjutkan: {daftarSesi[0].judul}</span>
                 </button>
               )}
-              <div className="mt-6 flex flex-wrap justify-center gap-2">
-                {(SARAN[saya?.peran as keyof typeof SARAN] ?? SARAN.mahasiswa).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    disabled={tersedia === false}
-                    onClick={() => setPesan(s)}
-                    className="min-h-11 rounded-full border border-c4 bg-card px-4 py-2 text-sm font-medium text-navy transition-colors hover:bg-c2 disabled:opacity-60"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
+            </>
           ) : null}
           {daftar.map((c) => (
             <div key={c.id} className="space-y-2">
@@ -485,7 +500,7 @@ export default function Asisten() {
               <button
                 key={q}
                 type="button"
-                onClick={() => setPesan(q)}
+                onClick={() => void tanyakan(q)}
                 className="min-h-11 shrink-0 rounded-full border border-c4 bg-card px-4 py-2 text-sm font-medium text-navy transition-colors hover:bg-c2"
               >
                 {q}
@@ -493,7 +508,12 @@ export default function Asisten() {
             ))}
           </div>
         )}
-        <form onSubmit={kirimPesan} className="flex gap-2 border-t border-c4/60 p-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void tanyakan(pesan);
+          }}
+          className="flex gap-2 border-t border-c4/60 p-4">
           <input
             ref={berkasRef}
             type="file"
@@ -508,13 +528,13 @@ export default function Asisten() {
           <Tombol type="button" varian="hantu" aria-label="Lampirkan berkas" disabled={mengunggah || lampiran.length >= 3 || tersedia === false} onClick={() => berkasRef.current?.click()}>
             <Paperclip className="h-4 w-4" aria-hidden />
           </Tombol>
-          <Masukan ref={pesanRef} aria-label="Pesan" placeholder="Tulis pertanyaan" maxLength={PESAN_MAKS} value={pesan} onChange={(e) => setPesan(e.target.value)} disabled={tersedia === false} />
+          <Masukan ref={pesanRef} aria-label="Pesan" placeholder="Tulis pertanyaanmu" className="!rounded-full px-5" maxLength={PESAN_MAKS} value={pesan} onChange={(e) => setPesan(e.target.value)} disabled={tersedia === false} />
           {menunggu ? (
-            <Tombol type="button" aria-label="Hentikan" onClick={hentikan}>
+            <Tombol type="button" className="!rounded-full !px-3.5" aria-label="Hentikan" onClick={hentikan}>
               <Square className="h-4 w-4" aria-hidden />
             </Tombol>
           ) : (
-            <Tombol type="submit" aria-label="Kirim" disabled={!pesan.trim() || tersedia === false}>
+            <Tombol type="submit" className="!rounded-full !px-3.5" aria-label="Kirim" disabled={!pesan.trim() || tersedia === false}>
               <SendHorizonal className="h-4 w-4" aria-hidden />
             </Tombol>
           )}

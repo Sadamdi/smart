@@ -3,21 +3,32 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../theme/app_theme.dart';
 
 /// Laut malam dan Nyala untuk layar perkenalan, masuk, dan daftar (design/revamp/sambut.py).
 /// Digambar langsung supaya mata, sayap, dan ombak bisa bergerak. Semua gerak berhingga, tidak ada yang berputar terus.
 
 // Warna ilustrasi, sama di kedua mode karena lautnya selalu malam.
 const _emas = Color(0xFFFFB627);
-const _badan = Color(0xFF2F6FE0);
-const _antena = Color(0xFF5B8FF0);
-const _sayap = Color(0xFFCFDFFF);
-const _topi = Color(0xFFA9C3FF);
+const _antena = Color(0xFF8F86F0);
 const _lampu = Color(0xFFFFE7B0);
-const _bola = Color(0xFF0B2A66);
-const _ombakJauh = Color(0xFF123A86);
-const _ombakTengah = Color(0xFF17489F);
+const _bola = Color(0xFF14206A);
+const _badan = [Color(0xFF5F8DFF), Color(0xFF5A3FC0)];
+const _sayap = [Color(0xFFF1ECFF), Color(0xFFB9B1FF)];
+const _lentera = [Color(0xFFFFD36B), Color(0xFFFF9A5C)];
+const _topi = [Color(0xFFDCD8FF), Color(0xFFA79CF5)];
+
+Paint _cat(
+  List<Color> warna,
+  Rect kotak, {
+  Alignment dari = Alignment.topCenter,
+  Alignment ke = Alignment.bottomCenter,
+}) => Paint()
+  ..shader = LinearGradient(
+    begin: dari,
+    end: ke,
+    colors: warna,
+  ).createShader(kotak);
 
 /// Mimik Nyala sebagai angka, supaya peralihan antarmimik mulus.
 @immutable
@@ -125,7 +136,7 @@ void gambarNyala(
         ..cubicTo(30, 66, 12, 92, 24, 112)
         ..cubicTo(34, 128, 58, 122, 70, 112)
         ..close(),
-      isi(_sayap),
+      _cat(_sayap, const Rect.fromLTRB(20, 80, 70, 124)),
     );
     kanvas.restore();
   }
@@ -134,7 +145,7 @@ void gambarNyala(
       ..moveTo(78, 138)
       ..quadraticBezierTo(100, 190, 122, 138)
       ..close(),
-    isi(_emas),
+    _cat(_lentera, const Rect.fromLTRB(78, 138, 122, 166)),
   );
   kanvas.drawPath(
     Path()
@@ -144,7 +155,12 @@ void gambarNyala(
       ..cubicTo(142, 134, 124, 150, 100, 150)
       ..cubicTo(76, 150, 58, 134, 58, 104)
       ..close(),
-    isi(_badan),
+    _cat(
+      _badan,
+      const Rect.fromLTRB(58, 62, 142, 150),
+      dari: Alignment.topLeft,
+      ke: Alignment.bottomRight,
+    ),
   );
 
   const putih = Warna.putih;
@@ -245,7 +261,12 @@ void gambarNyala(
       ..quadraticBezierTo(100, 66, 124, 76)
       ..lineTo(124, 66)
       ..close(),
-    isi(_topi),
+    _cat(
+      _topi,
+      const Rect.fromLTRB(52, 34, 148, 76),
+      dari: Alignment.topLeft,
+      ke: Alignment.bottomRight,
+    ),
   );
   kanvas.drawPath(
     Path()
@@ -254,7 +275,12 @@ void gambarNyala(
       ..lineTo(100, 72)
       ..lineTo(52, 54)
       ..close(),
-    isi(_topi),
+    _cat(
+      _topi,
+      const Rect.fromLTRB(52, 34, 148, 76),
+      dari: Alignment.topLeft,
+      ke: Alignment.bottomRight,
+    ),
   );
   kanvas.drawLine(
     const Offset(142, 57),
@@ -275,8 +301,8 @@ const _bintang = [
   (0.60, 0.07, 1.3),
 ];
 
-/// Bintang, cahaya di sekitar Nyala, dua ombak, dan pantulan cahaya. [geser] menggerakkan ombak dalam satuan
-/// panjang gelombang; [langitDari] adalah batas atas langit, boleh di luar kanvas.
+/// Langit senja, bintang, cahaya di cakrawala dan di sekitar Nyala, dua ombak, lalu pantulannya. [geser] menggerakkan
+/// ombak dalam satuan panjang gelombang; [langitDari] adalah batas atas langit, boleh di luar kanvas; [air] tinggi air.
 void gambarLaut(
   Canvas kanvas,
   Size ukuran, {
@@ -284,21 +310,41 @@ void gambarLaut(
   required double jari,
   required double geser,
   double langitDari = 0,
+  double? bintangDari,
+  double air = 84,
 }) {
   final w = ukuran.width, h = ukuran.height;
   Paint isi(Color c, double o) => Paint()..color = c.withValues(alpha: o);
+  final langit = Rect.fromLTRB(0, langitDari, w, h);
+  kanvas.drawRect(
+    Offset.zero & ukuran,
+    Paint()
+      ..shader = Gradien.langit((h - air - langitDari) / (h - langitDari))
+          .createShader(langit),
+  );
+  final atas = bintangDari ?? langitDari;
   for (final (x, y, r) in _bintang) {
     kanvas.drawCircle(
-      Offset(x * w, langitDari + y * (h - 90 - langitDari)),
+      Offset(x * w, atas + y * (h - air - 6 - atas)),
       r,
       isi(Warna.heroTeks, 0.55),
     );
   }
-  kanvas.drawCircle(pusat, jari * 1.9, isi(_badan, 0.14));
-  kanvas.drawCircle(pusat, jari * 1.35, isi(const Color(0xFF4F86EE), 0.16));
-  kanvas.drawCircle(pusat, jari * 0.85, isi(const Color(0xFF8FB4FF), 0.2));
+  for (final (k, o) in const [(0.62, 0.1), (0.44, 0.13), (0.27, 0.16)]) {
+    kanvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(w * 0.62, h - air),
+        width: w * k * 2,
+        height: 120 * k,
+      ),
+      isi(TokenTerang.fajar, o),
+    );
+  }
+  kanvas.drawCircle(pusat, jari * 1.75, isi(TokenTerang.fajar, 0.08));
+  kanvas.drawCircle(pusat, jari * 1.3, isi(const Color(0xFFFFC48A), 0.11));
+  kanvas.drawCircle(pusat, jari * 0.85, isi(const Color(0xFFFFDF9E), 0.16));
 
-  void ombak(double y, double panjang, double fase, Color warna) {
+  void ombak(double y, double panjang, double fase, Color atas, Color bawah) {
     final p = w * panjang;
     var x = -p * (fase % 1);
     final j = Path()..moveTo(x, y);
@@ -312,11 +358,17 @@ void gambarLaut(
       ..lineTo(x, h + 2)
       ..lineTo(-p, h + 2)
       ..close();
-    kanvas.drawPath(j, Paint()..color = warna);
+    kanvas.drawPath(j, _cat([atas, bawah], Rect.fromLTRB(0, y - 9, w, h)));
   }
 
-  ombak(h - 84, 0.55, 0.35 + geser * 0.5, _ombakJauh);
-  ombak(h - 56, 0.65, 0.7 + geser * 0.8, _ombakTengah);
+  ombak(h - air, 0.55, 0.35 + geser * 0.5, TokenTerang.plum, TokenTerang.nila);
+  ombak(
+    h - air + 28,
+    0.65,
+    0.7 + geser * 0.8,
+    TokenTerang.langitC,
+    TokenTerang.langitB,
+  );
   for (final (i, l, o) in const [
     (0, 96.0, 0.5),
     (1, 58.0, 0.35),
@@ -327,7 +379,7 @@ void gambarLaut(
         Rect.fromCenter(
           center: Offset(
             pusat.dx + math.sin((geser + i) * math.pi) * 3,
-            h - 60 + i * 11,
+            h - air + 24 + i * 11,
           ),
           width: l * math.min(1, jari / 92),
           height: 4,
@@ -471,7 +523,7 @@ class _PelukisNyala extends CustomPainter {
       pusat: asal + Offset(w / 2, w * 0.55),
       jari: w * 0.56,
       geser: Curves.easeOutCubic.transform(s._ombak.value) * 0.9,
-      langitDari: -130,
+      bintangDari: -130,
     );
     final kepak =
         math.sin(r * math.pi * 8) * 0.3 * sisa +

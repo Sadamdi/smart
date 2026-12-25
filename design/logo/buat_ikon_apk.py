@@ -17,7 +17,7 @@ def render(isi):
         h, png = pathlib.Path(d) / "a.html", pathlib.Path(d) / "a.png"
         h.write_text(f"<body style='margin:0'>{isi}", encoding="utf-8")
         subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={d}/p", "--default-background-color=00000000",
-                        "--window-size=1024,1024", f"--screenshot={png}", h.as_uri()], capture_output=True, timeout=90)
+                        "--window-size=1024,1024", f"--screenshot={png}", h.as_uri()], capture_output=True, timeout=240)
         return Image.open(png).convert("RGBA").copy()
 
 

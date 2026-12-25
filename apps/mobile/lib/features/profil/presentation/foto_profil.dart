@@ -46,14 +46,14 @@ class KepalaAkun extends StatelessWidget {
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color: Warna.primary,
+                      color: Warna.aksi,
                       shape: BoxShape.circle,
                       border: Border.all(color: Warna.surface, width: 2),
                     ),
                     child: const Icon(
                       Icons.photo_camera_outlined,
                       size: 15,
-                      color: Warna.putih,
+                      color: Warna.diAksi,
                     ),
                   ),
                 ),

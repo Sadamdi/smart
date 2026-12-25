@@ -14,7 +14,7 @@ export function GelembungChat({ dari, children }: { dari: "pengguna" | "asisten"
       <div
         className={cx(
           "max-w-full rounded-kartu px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]",
-          pengguna ? "whitespace-pre-wrap rounded-br-md bg-fill text-white" : "rounded-bl-md bg-c2 text-navy",
+          pengguna ? "whitespace-pre-wrap rounded-br-md pilihan" : "rounded-bl-md bg-c2 text-navy",
         )}
       >
         {children}

@@ -8,13 +8,13 @@ export const cx = (...k: (string | false | null | undefined)[]) => k.filter(Bool
 
 type Varian = "utama" | "sekunder" | "hantu" | "bahaya";
 const VARIAN: Record<Varian, string> = {
-  utama: "bg-fill text-white shadow-sm hover:bg-fill-hover disabled:bg-c3 disabled:text-muted disabled:shadow-none",
+  utama: "aksi shadow-sm hover:brightness-105 disabled:[background:var(--c3)] disabled:text-muted disabled:shadow-none",
   sekunder: "bg-c2 text-primary hover:bg-c3 disabled:opacity-60",
   hantu: "bg-transparent text-primary hover:bg-c2 disabled:opacity-60",
   bahaya: "bg-danger-fill text-white hover:bg-danger-fill-hover disabled:opacity-60",
 };
 const DASAR =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-kontrol px-5 py-2.5 text-sm font-semibold transition-colors duration-150 active:scale-[0.99] disabled:cursor-not-allowed";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-kontrol px-5 py-2.5 text-sm font-semibold transition-[background-color,filter] duration-150 active:scale-[0.99] disabled:cursor-not-allowed";
 
 export function Tombol({
   varian = "utama",
@@ -145,7 +145,7 @@ export function ChipFilter({ aktif, onClick, children }: { aktif?: boolean; onCl
       onClick={onClick}
       className={cx(
         "inline-flex min-h-11 items-center rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors duration-150",
-        aktif ? "border-fill bg-fill text-white" : "border-c4 bg-card text-navy hover:bg-c2",
+        aktif ? "pilihan border-transparent" : "border-c4 bg-card text-navy hover:bg-c2",
       )}
     >
       {children}
@@ -182,13 +182,13 @@ export function TabSegmen<T extends string>({
             onClick={() => onPilih(p.nilai)}
             className={cx(
               "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors duration-150",
-              aktif ? "bg-card text-navy shadow-kartu" : "text-muted hover:text-navy",
+              aktif ? "pilihan" : "text-muted hover:text-navy",
             )}
           >
             {p.ikon && <p.ikon className="h-4 w-4" aria-hidden />}
             {p.label}
             {p.jumlah !== undefined && (
-              <span className={cx("rounded-full px-1.5 text-xs tabular-nums", aktif ? "bg-c2 text-navy" : "bg-card/70")}>{p.jumlah}</span>
+              <span className={cx("rounded-full px-1.5 text-xs tabular-nums", aktif ? "bg-white/20 text-white" : "bg-card/70")}>{p.jumlah}</span>
             )}
           </button>
         );

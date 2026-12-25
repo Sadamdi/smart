@@ -52,7 +52,7 @@ export default function BerandaDosen() {
   return (
     <BerandaBeasiswa
       nama={saya.nama}
-      deskripsi="Berikut ringkasan beasiswa studi lanjut dan tenggat terdekat untuk Anda."
+      mimik={{ rasa: "girang", kacamata: true }}
       kelengkapan={profil.isSuccess ? { nilai: kel.nilai, kosong: kel.kurang } : null}
       tautanProfil="/dosen/profil"
       pesanLengkapi="Lengkapi profil akademik (pendidikan terakhir, jenjang target, bidang ilmu) agar Mesin Rekomendasi dapat memeriksa syarat beasiswa."

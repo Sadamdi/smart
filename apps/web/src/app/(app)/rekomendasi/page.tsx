@@ -1,29 +1,85 @@
 "use client";
-import { Layers, LayoutList, RefreshCw, Sparkles } from "lucide-react";
+import { Building2, Check, Clock, EllipsisVertical, Globe, Layers, RefreshCw, Sparkles, Star } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, type ComponentType } from "react";
 import { KartuBeasiswa } from "@/components/KartuBeasiswa";
+import { Lembar } from "@/components/Lembar";
 import { TumpukanKartu } from "@/components/TumpukanKartu";
-import { TabWilayah, type Wilayah } from "@/components/Skor";
+import type { Wilayah } from "@/components/Skor";
 import { KosongState, MemuatKisi, Tampil, pesanGalat } from "@/components/state";
-import { JudulHalaman, Kartu, Pilihan, TabSegmen, Tombol, TautanTombol } from "@/components/ui";
+import { Kartu, TabSegmen, Tombol, TautanTombol, cx } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { kelengkapanDosen } from "@/lib/dosen";
 import { kelengkapanProfil } from "@/lib/profil";
 import { useAksi, useProfilDosen, useRekomendasi, useRingkasan, useSaya } from "@/lib/hooks";
 import { LABEL_KATEGORI } from "@/lib/format";
-import { TAMPILAN_REKOMENDASI, aturPreferensi, usePreferensi } from "@/lib/preferensi";
+import { TAMPILAN_REKOMENDASI, usePreferensi } from "@/lib/preferensi";
 
 const KATEGORI = ["", "memenuhi", "hampir_memenuhi", "belum_memenuhi"] as const;
 type Kat = (typeof KATEGORI)[number];
 const URUTAN = [
-  { nilai: "kecocokan", label: "Paling sesuai" },
-  { nilai: "tenggat", label: "Sesuai, tenggat terdekat" },
+  { nilai: "kecocokan", label: "Paling sesuai", ikon: Star },
+  { nilai: "tenggat", label: "Tenggat terdekat", ikon: Clock },
+] as const;
+const WILAYAH = [
+  { nilai: "dalam", label: "Dalam negeri", ikon: Building2 },
+  { nilai: "luar", label: "Luar negeri", ikon: Globe },
 ] as const;
 type Urut = (typeof URUTAN)[number]["nilai"];
 
-export default function Rekomendasi() {
-  const [kategori, setKategori] = useState<Kat>("");
+function Opsi<T extends string>({ judul, nilai, pilihan, onPilih }: { judul: string; nilai: T; pilihan: readonly { nilai: T; label: string; ikon: ComponentType<{ className?: string }> }[]; onPilih: (v: T) => void }) {
+  return (
+    <fieldset className="mt-4">
+      <legend className="mb-2 text-sm font-bold text-muted">{judul}</legend>
+      <div className="grid grid-cols-2 gap-2.5">
+        {pilihan.map((p) => (
+          <button
+            key={p.nilai}
+            type="button"
+            aria-pressed={p.nilai === nilai}
+            onClick={() => onPilih(p.nilai)}
+            className={cx("flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 text-left text-sm font-bold text-navy", p.nilai === nilai ? "border-primary bg-c3" : "border-c3 bg-card hover:bg-c1")}
+          >
+            <p.ikon className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 flex-1">{p.label}</span>
+            {p.nilai === nilai && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Lembar di balik titik tiga: wilayah, urutan, dan hitung ulang. Pilihan baru berlaku saat Terapkan ditekan. */
+function Atur({ wilayah, urut, onTerapkan, onHitung, tutup }: { wilayah: Wilayah; urut: Urut; onTerapkan: (w: Wilayah, u: Urut) => void; onHitung: () => void; tutup: () => void }) {
+  const [w, setW] = useState(wilayah);
+  const [u, setU] = useState(urut);
+  return (
+    <Lembar judul="Atur rekomendasi" tutup={tutup}>
+      <Opsi judul="Wilayah" nilai={w} pilihan={WILAYAH} onPilih={setW} />
+      <Opsi judul="Urutkan" nilai={u} pilihan={URUTAN} onPilih={setU} />
+      <div className="mt-4 space-y-1">
+        <button type="button" onClick={onHitung} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-2 text-left text-sm font-bold text-navy hover:bg-c2">
+          <RefreshCw className="h-5 w-5 text-primary" aria-hidden /> Hitung ulang rekomendasi
+        </button>
+        <Link href="/pengaturan" className="flex min-h-12 items-center gap-3 rounded-2xl px-2 text-sm font-bold text-navy hover:bg-c2">
+          <Layers className="h-5 w-5 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1">
+            Tampilan kartu atau daftar <span className="block text-xs font-medium text-muted">Ada di Pengaturan</span>
+          </span>
+        </Link>
+      </div>
+      <Tombol className="mt-5 w-full" onClick={() => onTerapkan(w, u)}>
+        Terapkan
+      </Tombol>
+    </Lembar>
+  );
+}
+
+function Isi({ awal }: { awal: Kat }) {
+  const [kategori, setKategori] = useState<Kat>(awal);
+  const [atur, setAtur] = useState(false);
   const [wilayah, setWilayah] = useState<Wilayah>("dalam");
   const saya = useSaya().data;
   const [urut, setUrut] = useState<Urut>("kecocokan");
@@ -44,49 +100,49 @@ export default function Rekomendasi() {
       ]
     : [saya?.program_studi, saya?.jenjang, saya?.semester ? `Semester ${saya.semester}` : null, saya?.ipk ? `IPK ${saya.ipk}` : null];
 
-  const jumlah = (k: Kat) => (k === "" ? undefined : ringkasan.data?.[k as keyof NonNullable<typeof ringkasan.data>]);
+  const r = ringkasan.data;
+  const jumlah = (k: Kat) => (k === "" ? r && r.memenuhi + r.hampir_memenuhi + r.belum_memenuhi : ringkasan.data?.[k as keyof NonNullable<typeof ringkasan.data>]);
 
   return (
     <div className="halaman-masuk">
-      <JudulHalaman
-        judul="Rekomendasi Beasiswa"
-        deskripsi="Bantuan memilih, bukan jaminan diterima."
-        aksi={
-          <TabSegmen
-            label="Tampilan"
-            nilai={tampilan}
-            onPilih={(v) => aturPreferensi(TAMPILAN_REKOMENDASI, v)}
-            pilihan={[
-              { nilai: "kartu", label: "Kartu", ikon: Layers },
-              { nilai: "daftar", label: "Daftar", ikon: LayoutList },
-            ]}
-          />
-        }
-      />
+      <header className="mb-5">
+        <div className="flex items-center gap-1">
+          <h1 className="text-2xl font-extrabold leading-tight text-navy sm:text-[28px]">Untukmu</h1>
+          <button type="button" aria-label="Atur rekomendasi" aria-haspopup="dialog" onClick={() => setAtur(true)} className="flex h-11 w-11 items-center justify-center rounded-full text-primary hover:bg-c2">
+            <EllipsisVertical className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+        <p className="text-sm text-muted" role="status">
+          {hitung.isPending ? "Menghitung ulang rekomendasi" : `${wilayah === "luar" ? "Luar negeri" : "Dalam negeri"}, ${urut === "tenggat" ? "tenggat terdekat" : "paling sesuai"}`}
+        </p>
+      </header>
+      {atur && (
+        <Atur
+          wilayah={wilayah}
+          urut={urut}
+          tutup={() => setAtur(false)}
+          onTerapkan={(w, u) => {
+            setWilayah(w);
+            setUrut(u);
+            setAtur(false);
+          }}
+          onHitung={() => {
+            setAtur(false);
+            hitung.mutate();
+          }}
+        />
+      )}
       {hitung.isError && (
         <p role="alert" className="mb-4 rounded-kontrol bg-danger-soft px-3 py-2 text-sm text-danger-ink">
           {pesanGalat(hitung.error).pesan}
         </p>
       )}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <TabWilayah nilai={wilayah} onPilih={setWilayah} />
-        <label className="flex items-center gap-2 text-sm font-semibold text-muted">
-          <span className="shrink-0">Urutkan</span>
-          <Pilihan aria-label="Urutan rekomendasi" value={urut} onChange={(e) => setUrut(e.target.value as Urut)}>
-            {URUTAN.map((x) => (
-              <option key={x.nilai} value={x.nilai}>
-                {x.label}
-              </option>
-            ))}
-          </Pilihan>
-        </label>
-      </div>
       <div className="mb-5">
         <TabSegmen
           label="Kategori"
           nilai={kategori}
           onPilih={setKategori}
-          pilihan={KATEGORI.map((k) => ({ nilai: k, label: k === "" ? "Semua" : LABEL_KATEGORI[k], jumlah: jumlah(k) }))}
+          pilihan={KATEGORI.map((k) => ({ nilai: k, label: k === "" ? "Semua" : k === "hampir_memenuhi" ? "Hampir" : LABEL_KATEGORI[k], jumlah: jumlah(k) }))}
         />
       </div>
       <Tampil
@@ -134,9 +190,6 @@ export default function Rekomendasi() {
                 </p>
               )}
             </div>
-            <Tombol varian="sekunder" onClick={() => hitung.mutate()} disabled={hitung.isPending}>
-              <RefreshCw className="h-4 w-4" aria-hidden /> {hitung.isPending ? "Menghitung" : "Hitung ulang"}
-            </Tombol>
           </div>
         </Kartu>
       )}
@@ -145,5 +198,18 @@ export default function Rekomendasi() {
         <TautanTombol href="/chat">Buka Asisten</TautanTombol>
       </div>
     </div>
+  );
+}
+
+function DariParam() {
+  const k = useSearchParams().get("kategori") ?? "";
+  return <Isi key={k} awal={KATEGORI.find((x) => x === k) ?? ""} />;
+}
+
+export default function Rekomendasi() {
+  return (
+    <Suspense fallback={<MemuatKisi jumlah={4} />}>
+      <DariParam />
+    </Suspense>
   );
 }

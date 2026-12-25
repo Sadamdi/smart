@@ -63,7 +63,7 @@ function Sidebar({ pengguna, mode, tutup }: { pengguna: Pengguna; mode: Mode; tu
                       aria-current={aktif ? "page" : undefined}
                       className={cx(
                         "relative flex min-h-11 items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm transition-colors duration-150",
-                        aktif ? "bg-c4 font-bold text-navy" : "font-medium text-muted hover:bg-c1 hover:text-navy",
+                        aktif ? "bg-c3 font-bold text-navy" : "font-medium text-muted hover:bg-c1 hover:text-navy",
                       )}
                     >
                       <m.ikon className="h-5 w-5 shrink-0" />

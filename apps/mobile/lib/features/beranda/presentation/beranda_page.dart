@@ -15,14 +15,6 @@ class BerandaPage extends StatelessWidget {
     final p = Get.find<AuthController>().pengguna;
     return IsiBeranda(
       nama: p?.namaDepan ?? 'Mahasiswa',
-      info: p != null && (p.jenjang ?? '').isNotEmpty
-          ? [
-              if (p.semester != null) 'Semester ${p.semester}',
-              p.jenjang!,
-              if ((p.ipk ?? '').isNotEmpty) 'IPK ${p.ipk}',
-            ].join(' · ')
-          : null,
-      keterangan: 'Lihat beasiswa yang paling sesuai dengan profilmu dan tenggat yang perlu dikejar.',
       spanduk: p?.admin == true
           ? Spanduk(
               judul: 'Panel admin',

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/format.dart';
@@ -10,6 +10,7 @@ import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/cincin_skor.dart';
 import '../../../core/widgets/gambar_beasiswa.dart';
 import '../../../core/widgets/metrik_dan_progres.dart';
+import '../../../core/widgets/pemandangan.dart';
 import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../../core/widgets/tombol_bulat.dart';
@@ -70,17 +71,24 @@ class _DetailPageState extends State<DetailPage> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: nilai.hasValue ? Warna.container4 : null,
-        leadingWidth: 56,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: TombolBulat.kembali(context),
+        backgroundColor: nilai.hasValue ? TokenTerang.malamA : null,
+        systemOverlayStyle: nilai.hasValue ? SystemUiOverlayStyle.light : null,
+        leadingWidth: 60,
+        leading: Center(
+          child: nilai.hasValue
+              ? TombolLangit(
+                  ikon: Icons.arrow_back_rounded,
+                  tooltip: 'Kembali',
+                  onTap: () =>
+                      context.canPop() ? context.pop() : context.go('/'),
+                )
+              : TombolBulat.kembali(context),
         ),
         actions: [
           if (nilai.hasValue)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: TombolBulat(
+              padding: const EdgeInsets.only(right: 8),
+              child: TombolLangit(
                 ikon: tersimpan
                     ? Icons.bookmark_rounded
                     : Icons.bookmark_border_rounded,
@@ -182,52 +190,22 @@ class _Isi extends StatelessWidget {
     final b = detail.ringkas;
     final tenggat = b.tenggat;
     final sisa = tenggat == null ? null : sisaHari(tenggat);
-    final meta = [
-      if ((b.penyelenggara ?? '').isNotEmpty) b.penyelenggara!,
-      if ((b.negara ?? '').isNotEmpty) b.negara!,
-    ].join(' · ');
     final kalender = Get.find<KalenderController>();
     final checklist = kalender.checklist.value
         ?.where((c) => c.beasiswa.id == b.id)
         .firstOrNull;
 
-    final dekat = sisa != null && sisa >= 0 && sisa <= 7;
-    final warnaTenggat = dekat ? Warna.error : Warna.navy;
     final catatan = detail.catatanKekurangan;
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        ColoredBox(
-          color: Warna.container4,
-          child: ExcludeSemantics(
-            child: SizedBox(
-              height: 130,
-              child: SvgPicture.asset('assets/gambar/kalender.svg'),
-            ),
-          ),
-        ),
+        _Kepala(detail: detail),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  GambarBeasiswa(b, ukuran: 52),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(b.nama, style: t.titleLarge),
-                        if (meta.isNotEmpty) Text(meta, style: t.bodySmall),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
               DeretAngka([
                 UbinAngka(
                   Icons.schedule_rounded,
@@ -245,16 +223,6 @@ class _Isi extends StatelessWidget {
                   'Berkas',
                 ),
               ]),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  if ((b.jenjang ?? '').isNotEmpty) Lencana(b.jenjang!),
-                  if (detail.kategori != null)
-                    Lencana.kategori(Kategori.dari(detail.kategori!)),
-                ],
-              ),
               if (detail.ringkas.kelayakan != null) ...[
                 const SizedBox(height: 16),
                 _KartuStatus(kelayakan: detail.ringkas.kelayakan!),
@@ -264,20 +232,6 @@ class _Isi extends StatelessWidget {
                 const SizedBox(height: 12),
                 _DataSeleksi(statistik: detail.statistik),
               ],
-              const SizedBox(height: 16),
-              _KotakInfo(
-                warnaLatar: dekat ? Warna.errorSoft : Warna.container2,
-                warnaTeks: warnaTenggat,
-                label: 'TENGGAT',
-                nilai: tenggat == null
-                    ? 'Belum diumumkan'
-                    : sisa! < 0
-                    ? 'Sudah lewat'
-                    : sisa == 0
-                    ? 'Hari ini'
-                    : '$sisa hari lagi',
-                keterangan: tenggat == null ? null : formatTanggal(tenggat),
-              ),
               const SizedBox(height: 24),
               _Bagian(
                 judul: 'Syarat dan kelayakanmu',
@@ -309,7 +263,7 @@ class _Isi extends StatelessWidget {
                   (detail.rincian!.manfaat.isEmpty &&
                       (detail.manfaat ?? '').trim().isNotEmpty))
                 _Bagian(
-                  judul: 'Manfaat',
+                  judul: 'Yang kamu dapat',
                   anak: Text(
                     (detail.manfaat ?? '').trim().isEmpty
                         ? 'Rincian manfaat belum tercatat. Lihat laman resmi.'
@@ -417,46 +371,117 @@ class _Isi extends StatelessWidget {
   }
 }
 
-class _KotakInfo extends StatelessWidget {
-  const _KotakInfo({
-    required this.warnaLatar,
-    required this.warnaTeks,
-    required this.label,
-    required this.nilai,
-    this.keterangan,
-  });
+/// Kepala bergradien: logo dan penyelenggara, nama beasiswa, tenggat, lalu negara, jenjang, dan kategori.
+class _Kepala extends StatelessWidget {
+  const _Kepala({required this.detail});
 
-  final Color warnaLatar;
-  final Color warnaTeks;
-  final String label;
-  final String nilai;
-  final String? keterangan;
+  final BeasiswaDetail detail;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: warnaLatar,
-        borderRadius: BorderRadius.circular(14),
+    final b = detail.ringkas;
+    final tenggat = b.tenggat;
+    final sisa = tenggat == null ? null : sisaHari(tenggat);
+    return DecoratedBox(
+      // Tegak dan mulai dari warna bilah atas supaya keduanya menyambung.
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomRight,
+          colors: [TokenTerang.malamA, TokenTerang.malamB, TokenTerang.senjaB],
+        ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            label,
-            style: t.labelSmall?.copyWith(color: warnaTeks, letterSpacing: 0.5),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    GambarBeasiswa(b, ukuran: 52),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        b.penyelenggara ?? 'Penyelenggara belum tercatat',
+                        style: t.bodyMedium?.copyWith(color: Warna.heroTeks),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  b.nama,
+                  style: t.headlineSmall?.copyWith(
+                    color: Warna.putih,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.schedule_rounded,
+                      size: 18,
+                      color: Warna.tenggat,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        sisa == null
+                            ? 'Tenggat belum diumumkan'
+                            : sisa < 0
+                            ? 'Tenggat sudah lewat, ${formatTanggal(tenggat!)}'
+                            : sisa == 0
+                            ? 'Tenggat hari ini'
+                            : '$sisa hari lagi, ${formatTanggal(tenggat!)}',
+                        style: t.titleSmall?.copyWith(color: Warna.tenggat),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if ((b.negara ?? '').isNotEmpty) _Tanda(b.negara!),
+                    if ((b.jenjang ?? '').isNotEmpty) _Tanda(b.jenjang!),
+                    if (detail.kategori != null)
+                      Lencana.kategori(Kategori.dari(detail.kategori!)),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(nilai, style: t.titleMedium?.copyWith(color: warnaTeks)),
-          if (keterangan != null)
-            Text(keterangan!, style: t.bodySmall?.copyWith(color: warnaTeks)),
+          const TepiLembar(),
         ],
       ),
     );
   }
+}
+
+class _Tanda extends StatelessWidget {
+  const _Tanda(this.teks);
+
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    decoration: BoxDecoration(
+      color: const Color(0x29FFFFFF),
+      borderRadius: BorderRadius.circular(Jari.bulat),
+    ),
+    child: Text(
+      teks,
+      style: Theme.of(context).textTheme.labelMedium
+          ?.copyWith(color: Warna.putih, fontWeight: FontWeight.w700),
+    ),
+  );
 }
 
 class _Bagian extends StatelessWidget {

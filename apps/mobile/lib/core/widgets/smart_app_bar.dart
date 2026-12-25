@@ -10,10 +10,19 @@ import 'tombol_bulat.dart';
 
 /// Kepala halaman tab: logo SMART dan lonceng notifikasi dalam lingkaran.
 class SmartAppBar extends StatefulWidget implements PreferredSizeWidget {
-  const SmartAppBar({super.key, this.judul});
+  const SmartAppBar({
+    super.key,
+    this.judul,
+    this.setelahJudul,
+    this.profil = true,
+  });
 
   /// Judul layar tab; null menampilkan logo.
   final String? judul;
+
+  /// Tombol tepat di kanan judul, misalnya titik tiga.
+  final Widget? setelahJudul;
+  final bool profil;
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
@@ -42,7 +51,18 @@ class _SmartAppBarState extends State<SmartAppBar> {
       toolbarHeight: 64,
       titleSpacing: 16,
       title: widget.judul != null
-          ? Text(widget.judul!, style: t.titleLarge?.copyWith(fontSize: 22))
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    widget.judul!,
+                    style: t.titleLarge?.copyWith(fontSize: 22),
+                  ),
+                ),
+                ?widget.setelahJudul,
+              ],
+            )
           : Row(
               children: [
                 const LogoSmart(ukuran: 32),
@@ -57,12 +77,14 @@ class _SmartAppBarState extends State<SmartAppBar> {
               ],
             ),
       actions: [
-        TombolBulat(
-          ikon: Icons.person_outline,
-          tooltip: 'Profil',
-          onTap: () => context.go('/profil'),
-        ),
-        const SizedBox(width: 8),
+        if (widget.profil) ...[
+          TombolBulat(
+            ikon: Icons.person_outline,
+            tooltip: 'Profil',
+            onTap: () => context.go('/profil'),
+          ),
+          const SizedBox(width: 8),
+        ],
         Padding(
           padding: const EdgeInsets.only(right: 12),
           child: TombolBulat(

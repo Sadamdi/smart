@@ -98,6 +98,32 @@ Map<String, Penangan> ruteTangkap() {
         'tenggat': hariKe(9),
       },
     ]),
+    'GET /beasiswa/negara': (o) => Balasan.ok([
+      for (final (n, j) in const [
+        ('Indonesia', 143),
+        ('Amerika Serikat', 39),
+        ('Inggris', 38),
+        ('Australia', 29),
+        ('Jerman', 27),
+        ('Jepang', 25),
+        ('Tiongkok', 15),
+        ('Thailand', 9),
+        ('India', 4),
+      ])
+        {'negara': n, 'jumlah': j, 'luar_negeri': n != 'Indonesia'},
+    ]),
+    'GET /beasiswa/provinsi': (o) => Balasan.ok([
+      for (final (p, j) in const [
+        ('DKI Jakarta', 71),
+        ('Jawa Timur', 21),
+        ('Jawa Barat', 12),
+        ('DI Yogyakarta', 9),
+        ('Kalimantan Timur', 4),
+        ('Sulawesi Selatan', 3),
+        ('Sumatera Utara', 2),
+      ])
+        {'provinsi': p, 'jumlah': j},
+    ]),
     'GET /beasiswa': (o) =>
         Balasan.ok([unggul, riset, pimpin], meta: {'next_cursor': null}),
     'GET /beasiswa/1': (o) => Balasan.ok({

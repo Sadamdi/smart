@@ -57,7 +57,7 @@ export function PanelAuth({
   return (
     <KonteksMimik.Provider value={setMimik}>
       <div className={`grid min-h-dvh bg-surface ${sapaan ? "max-lg:grid-rows-[minmax(15rem,1fr)_auto]" : "max-lg:grid-rows-[15rem_1fr]"} lg:grid-cols-[minmax(0,47fr)_minmax(0,53fr)]`}>
-        <div className="laut-wadah relative bg-[var(--hero-a)] px-6 pt-6 text-white lg:hidden">
+        <div className="laut-wadah langit relative px-6 pt-6 text-white lg:hidden">
           <PemandanganLaut mimik={mimik} tepi posisi={sapaan ? "laut-sapa" : "bottom-9 right-6 w-32 sm:right-[12%] sm:w-36"} />
           <div className="relative">
             <Merek className="h-8" />
@@ -65,7 +65,7 @@ export function PanelAuth({
             <p className="mt-1 max-w-[12rem] text-sm text-[var(--on-hero-muted)] sm:max-w-xs">{sapaan?.teks ?? deskripsi}</p>
           </div>
         </div>
-        <aside className="sticky top-0 hidden h-dvh min-h-[620px] flex-col overflow-hidden bg-[var(--hero-a)] px-12 pb-7 pt-11 text-white lg:flex xl:px-14">
+        <aside className="sticky top-0 hidden h-dvh min-h-[620px] flex-col langit overflow-hidden px-12 pb-7 pt-11 text-white lg:flex xl:px-14">
           <PemandanganLaut mimik={mimik} posisi={sapaan ? "bottom-[120px] left-1/2 w-[min(300px,40vh)] -translate-x-1/2" : "bottom-[120px] right-[6%] w-[min(250px,30vh)]"} />
           <div className="relative mb-9">
             <Merek className="h-11" />

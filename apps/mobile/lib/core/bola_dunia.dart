@@ -6,7 +6,7 @@ import 'dart:typed_data';
 /// Web memakai hitungan yang sama di src/lib/globe.ts; ubah keduanya bersama.
 typedef Titik3 = (double, double, double);
 
-const double perbesarMaks = 6;
+const double perbesarMaks = 14;
 const double _rad = math.pi / 180;
 
 class Pandangan {
@@ -21,6 +21,48 @@ class Pandangan {
         perbesar ?? this.perbesar,
       );
 }
+
+/// Perkiraan pusat tiap provinsi (bujur, lintang), untuk titik beasiswa dalam negeri.
+const pusatProvinsi = <String, (double, double)>{
+  'Aceh': (96.9, 4.2),
+  'Sumatera Utara': (99.0, 2.4),
+  'Sumatera Barat': (100.5, -0.9),
+  'Riau': (101.8, 0.5),
+  'Kepulauan Riau': (104.5, 0.9),
+  'Jambi': (102.7, -1.6),
+  'Bengkulu': (102.4, -3.6),
+  'Sumatera Selatan': (104.1, -3.2),
+  'Kepulauan Bangka Belitung': (106.4, -2.4),
+  'Lampung': (105.0, -4.9),
+  'Banten': (106.1, -6.4),
+  'DKI Jakarta': (106.8, -6.2),
+  'Jawa Barat': (107.6, -6.9),
+  'Jawa Tengah': (110.2, -7.2),
+  'DI Yogyakarta': (110.4, -7.9),
+  'Jawa Timur': (112.7, -7.7),
+  'Bali': (115.1, -8.4),
+  'Nusa Tenggara Barat': (117.4, -8.7),
+  'Nusa Tenggara Timur': (121.1, -8.7),
+  'Kalimantan Barat': (111.1, -0.1),
+  'Kalimantan Tengah': (113.4, -1.6),
+  'Kalimantan Selatan': (115.4, -3.0),
+  'Kalimantan Timur': (116.4, 0.5),
+  'Kalimantan Utara': (116.2, 3.1),
+  'Sulawesi Utara': (124.5, 1.2),
+  'Gorontalo': (122.4, 0.7),
+  'Sulawesi Tengah': (121.0, -1.2),
+  'Sulawesi Barat': (119.3, -2.5),
+  'Sulawesi Selatan': (120.0, -4.0),
+  'Sulawesi Tenggara': (122.1, -4.1),
+  'Maluku Utara': (127.8, 0.7),
+  'Maluku': (129.4, -3.2),
+  'Papua Barat Daya': (131.7, -1.0),
+  'Papua Barat': (133.5, -2.2),
+  'Papua Tengah': (136.2, -3.7),
+  'Papua': (139.3, -2.7),
+  'Papua Pegunungan': (139.4, -4.2),
+  'Papua Selatan': (139.5, -7.1),
+};
 
 class CincinPeta {
   CincinPeta(this.derajat) : ruang = Float64List(derajat.length ~/ 2 * 3) {

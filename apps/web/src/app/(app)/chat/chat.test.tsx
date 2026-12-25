@@ -103,11 +103,10 @@ describe("Asisten", () => {
     tampil();
     const lanjut = await screen.findByRole("button", { name: "Lanjutkan: Beasiswa Jepang" });
     expect(screen.queryByText("Ini daftarnya")).not.toBeInTheDocument(); // ada riwayat, tetapi tidak dibuka sendiri
-    fireEvent.click(screen.getByRole("button", { name: "Mulai bertanya" }));
-    expect(screen.getByLabelText("Pesan")).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Mau tanya apa?" })).toBeInTheDocument();
     fireEvent.click(lanjut);
     expect(await screen.findByText("Ini daftarnya")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Mulai bertanya" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Mau tanya apa?" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Syarat IPK" }));
     expect(await screen.findByText("IPK 3.0")).toBeInTheDocument();
     expect(screen.queryByText("Ini daftarnya")).not.toBeInTheDocument();
@@ -147,6 +146,19 @@ describe("Asisten", () => {
     expect(screen.getByRole("button", { name: /Buka berkas asli/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Tutup pratinjau/ }));
     await waitFor(() => expect(screen.queryByText("IPK 3,72 dan IELTS 7.0")).toBeNull());
+  });
+
+  it("menekan saran langsung mengirim pertanyaannya", async () => {
+    const f = pasang({
+      tersedia: true,
+      kirim: sse([{ e: "selesai", d: { id: "9", sesi_id: "baru", pesan: "x", jawaban: "Siapkan transkrip.", waktu: "2026-12-25T11:00:00", rujukan: [] } }]),
+    });
+    tampil();
+    await screen.findByText("Layanan AI tersedia");
+    fireEvent.click(screen.getByRole("button", { name: "Berkas apa yang harus saya siapkan?" }));
+    expect(await screen.findByText("Siapkan transkrip.")).toBeInTheDocument();
+    const panggilan = f.mock.calls.find((c) => String(c[0]).endsWith("/chat/stream"));
+    expect(JSON.parse(String((panggilan?.[1] as RequestInit).body)).pesan).toBe("Berkas apa yang harus saya siapkan?");
   });
 
   it("contoh pertanyaan mengikuti peran", async () => {

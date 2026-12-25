@@ -6,129 +6,198 @@
  */
 :root {
   color-scheme: light;
-  --primary: #1f5fd1; /* teks, tautan, ikon aksen */
-  --primary-tunggal: #1f5fd1; /* warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile) */
-  --fill: #1f5fd1; /* latar tombol dan penanda aktif, teks putih di atasnya */
-  --fill-hover: #1a4fb0;
-  --primary-soft: #6e9cf5;
-  --navy: #0b1f44; /* judul */
+  --primary: #3c3fae; /* teks, tautan, ikon aksen */
+  --primary-tunggal: #3c3fae; /* teks, tautan, dan ikon aksen di mobile */
+  --fill: #3c3fae; /* latar tombol dan penanda aktif, teks putih di atasnya */
+  --fill-hover: #2e3196;
+  --primary-soft: #8a8df0;
+  --navy: #151a4a; /* judul */
   --emas: #ffb627;
-  --ink: #33415f; /* teks isi */
-  --muted: #54637f; /* teks sekunder */
-  --surface: #f5f8ff; /* latar halaman */
+  --ink: #3a3e6b; /* teks isi */
+  --muted: #5d608a; /* teks sekunder */
+  --surface: #f7f6ff; /* latar halaman */
   --card: #ffffff; /* latar kartu */
-  --c1: #eef3ff;
-  --c2: #e4ecff;
-  --c3: #d9e5ff;
-  --c4: #cfdfff;
-  --outline: #c6d2ea; /* garis pemisah */
-  --line: #7c8596; /* garis kontrol formulir, kontras bukan teks 3:1 */
-  --error: #ba1a1a;
+  --c1: #f1f0ff;
+  --c2: #e9e7ff;
+  --c3: #dfdcff;
+  --c4: #d3d0fb;
+  --outline: #cfcdea; /* garis pemisah */
+  --line: #7f81a6; /* garis kontrol formulir, kontras bukan teks 3:1 */
+  --error: #c22f3f;
   --danger-fill: #ba1a1a;
   --danger-fill-hover: #93000a;
-  --error-soft: #ffdad6;
+  --error-soft: #fde3e8;
   --danger-ink: #8c1212;
   --ok: #14744a;
   --ok-soft: #d8f3e5;
   --warn: #8a5a00;
   --warn-soft: #ffefd0;
-  --info-soft: #cfdfff;
-  --info-ink: #0b3a8a;
+  --info-soft: #dfdcff;
+  --info-ink: #2e3196;
   --gold: #ffb627;
-  --hero-a: #0b2a66;
-  --hero-b: #0b2a66;
-  --hero-datar: #0b2a66; /* latar hero tanpa gradasi (mobile) */
-  --laut: #d9e6ff; /* laut pada bola dunia */
-  --darat: #aebfe3; /* negara tanpa beasiswa pada bola dunia */
+  --hero-a: #14206a;
+  --hero-b: #50359b;
+  --hero-datar: #0a1440; /* latar hero tanpa gradasi (mobile) */
+  --laut: #50359b; /* laut pada bola dunia */
+  --darat: #6a62c6; /* negara tanpa beasiswa pada bola dunia */
   --on-hero: #ffffff;
-  --on-hero-muted: #c6d6f8;
-  --bayangan: 0 1px 2px rgba(5, 27, 56, 0.06), 0 4px 16px rgba(5, 27, 56, 0.04);
-  --scrim: rgba(5, 27, 56, 0.45);
+  --on-hero-muted: #d5d6ff;
+  --on-aksi: #14206a; /* teks dan ikon di atas kuning */
+  --aksi-a: #ffce54; /* cahaya ekor Nyala: tombol utama, pilihan aktif, tenggat */
+  --aksi-b: #ffae2e;
+  --tenggat: #ffcf6b; /* tenggat di atas gradien gelap */
+  --langit-a: #0a1440; /* langit senja, dari atas ke cakrawala */
+  --langit-b: #14206a;
+  --langit-c: #50359b;
+  --langit-d: #c14f8f;
+  --fajar: #ff9dbd; /* cahaya di atas cakrawala */
+  --plum: #85409a;
+  --nila: #2e2f8c;
+  --malam-a: #0f1b5c; /* kartu bergradien malam */
+  --malam-b: #24339b;
+  --malam-c: #4b49c4;
+  --senja-a: #2c2580; /* kartu bergradien senja */
+  --senja-b: #5a379f;
+  --senja-c: #8f4db0;
+  --fajar-a: #4f2a86; /* kartu bergradien fajar */
+  --fajar-b: #8c3d93;
+  --fajar-c: #c04f86;
+  --darat-ada: #cdc6ff; /* negara yang punya beasiswa */
+  --gradasi-a: #2a37a3; /* pilihan terpilih dan gelembung pengguna, teks putih di atasnya */
+  --gradasi-b: #6a3aa6;
+  --bayangan: 0 1px 2px rgba(20, 32, 106, 0.06), 0 6px 20px rgba(60, 45, 140, 0.07);
+  --scrim: rgba(10, 20, 64, 0.5);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --primary: #8ab0ff; /* teks, tautan, ikon aksen */
-  --primary-tunggal: #5b8ff0; /* warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile) */
-  --fill: #2f6ad6; /* latar tombol dan penanda aktif, teks putih di atasnya */
-  --fill-hover: #3a76e0;
-  --primary-soft: #6e9cf5;
-  --navy: #e9efff; /* judul */
+  --primary: #b3b8ff; /* teks, tautan, ikon aksen */
+  --primary-tunggal: #b3b8ff; /* teks, tautan, dan ikon aksen di mobile */
+  --fill: #5560dd; /* latar tombol dan penanda aktif, teks putih di atasnya */
+  --fill-hover: #6670ea;
+  --primary-soft: #8a8df0;
+  --navy: #efeeff; /* judul */
   --emas: #ffb627;
-  --ink: #c5d0e8; /* teks isi */
-  --muted: #96a6c8; /* teks sekunder */
-  --surface: #0b1428; /* latar halaman */
-  --card: #14203b; /* latar kartu */
-  --c1: #17243f;
-  --c2: #1b2b4d;
-  --c3: #1f3260;
-  --c4: #2a3f70;
-  --outline: #34476e; /* garis pemisah */
-  --line: #6b7a94; /* garis kontrol formulir, kontras bukan teks 3:1 */
-  --error: #ff8f86;
+  --ink: #d0d1f2; /* teks isi */
+  --muted: #a9abd8; /* teks sekunder */
+  --surface: #0e1138; /* latar halaman */
+  --card: #1b1d4c; /* latar kartu */
+  --c1: #1f2153;
+  --c2: #272a63;
+  --c3: #30326f;
+  --c4: #3a3c80;
+  --outline: #45478a; /* garis pemisah */
+  --line: #7f82ba; /* garis kontrol formulir, kontras bukan teks 3:1 */
+  --error: #ff93a0;
   --danger-fill: #c23b32;
   --danger-fill-hover: #d24a40;
-  --error-soft: #3b1b1f;
+  --error-soft: #4a1c38;
   --danger-ink: #ffb4ab;
   --ok: #5fd39a;
-  --ok-soft: #123527;
+  --ok-soft: #123f38;
   --warn: #ffd27a;
   --warn-soft: #33270f;
-  --info-soft: #24396b;
-  --info-ink: #bcd4ff;
+  --info-soft: #30326f;
+  --info-ink: #cdd0ff;
   --gold: #ffb627;
-  --hero-a: #081a45;
-  --hero-b: #081a45;
-  --hero-datar: #081a45; /* latar hero tanpa gradasi (mobile) */
-  --laut: #12234a; /* laut pada bola dunia */
-  --darat: #33497c; /* negara tanpa beasiswa pada bola dunia */
+  --hero-a: #14206a;
+  --hero-b: #50359b;
+  --hero-datar: #0a1440; /* latar hero tanpa gradasi (mobile) */
+  --laut: #50359b; /* laut pada bola dunia */
+  --darat: #6a62c6; /* negara tanpa beasiswa pada bola dunia */
   --on-hero: #ffffff;
-  --on-hero-muted: #c6d6f8;
+  --on-hero-muted: #d5d6ff;
+  --on-aksi: #14206a; /* teks dan ikon di atas kuning */
+  --aksi-a: #ffce54; /* cahaya ekor Nyala: tombol utama, pilihan aktif, tenggat */
+  --aksi-b: #ffae2e;
+  --tenggat: #ffcf6b; /* tenggat di atas gradien gelap */
+  --langit-a: #0a1440; /* langit senja, dari atas ke cakrawala */
+  --langit-b: #14206a;
+  --langit-c: #50359b;
+  --langit-d: #c14f8f;
+  --fajar: #ff9dbd; /* cahaya di atas cakrawala */
+  --plum: #85409a;
+  --nila: #2e2f8c;
+  --malam-a: #0f1b5c; /* kartu bergradien malam */
+  --malam-b: #24339b;
+  --malam-c: #4b49c4;
+  --senja-a: #2c2580; /* kartu bergradien senja */
+  --senja-b: #5a379f;
+  --senja-c: #8f4db0;
+  --fajar-a: #4f2a86; /* kartu bergradien fajar */
+  --fajar-b: #8c3d93;
+  --fajar-c: #c04f86;
+  --darat-ada: #cdc6ff; /* negara yang punya beasiswa */
+  --gradasi-a: #4353d6; /* pilihan terpilih dan gelembung pengguna, teks putih di atasnya */
+  --gradasi-b: #8547b0;
   --bayangan: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.25);
-  --scrim: rgba(0, 0, 0, 0.6);
+  --scrim: rgba(4, 6, 26, 0.7);
 }
 
 /* Cadangan tanpa JavaScript: ikuti tema perangkat. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --primary: #8ab0ff; /* teks, tautan, ikon aksen */
-    --primary-tunggal: #5b8ff0; /* warna utama bila satu warna dipakai untuk teks dan latar tombol (mobile) */
-    --fill: #2f6ad6; /* latar tombol dan penanda aktif, teks putih di atasnya */
-    --fill-hover: #3a76e0;
-    --primary-soft: #6e9cf5;
-    --navy: #e9efff; /* judul */
+    --primary: #b3b8ff; /* teks, tautan, ikon aksen */
+    --primary-tunggal: #b3b8ff; /* teks, tautan, dan ikon aksen di mobile */
+    --fill: #5560dd; /* latar tombol dan penanda aktif, teks putih di atasnya */
+    --fill-hover: #6670ea;
+    --primary-soft: #8a8df0;
+    --navy: #efeeff; /* judul */
     --emas: #ffb627;
-    --ink: #c5d0e8; /* teks isi */
-    --muted: #96a6c8; /* teks sekunder */
-    --surface: #0b1428; /* latar halaman */
-    --card: #14203b; /* latar kartu */
-    --c1: #17243f;
-    --c2: #1b2b4d;
-    --c3: #1f3260;
-    --c4: #2a3f70;
-    --outline: #34476e; /* garis pemisah */
-    --line: #6b7a94; /* garis kontrol formulir, kontras bukan teks 3:1 */
-    --error: #ff8f86;
+    --ink: #d0d1f2; /* teks isi */
+    --muted: #a9abd8; /* teks sekunder */
+    --surface: #0e1138; /* latar halaman */
+    --card: #1b1d4c; /* latar kartu */
+    --c1: #1f2153;
+    --c2: #272a63;
+    --c3: #30326f;
+    --c4: #3a3c80;
+    --outline: #45478a; /* garis pemisah */
+    --line: #7f82ba; /* garis kontrol formulir, kontras bukan teks 3:1 */
+    --error: #ff93a0;
     --danger-fill: #c23b32;
     --danger-fill-hover: #d24a40;
-    --error-soft: #3b1b1f;
+    --error-soft: #4a1c38;
     --danger-ink: #ffb4ab;
     --ok: #5fd39a;
-    --ok-soft: #123527;
+    --ok-soft: #123f38;
     --warn: #ffd27a;
     --warn-soft: #33270f;
-    --info-soft: #24396b;
-    --info-ink: #bcd4ff;
+    --info-soft: #30326f;
+    --info-ink: #cdd0ff;
     --gold: #ffb627;
-    --hero-a: #081a45;
-    --hero-b: #081a45;
-    --hero-datar: #081a45; /* latar hero tanpa gradasi (mobile) */
-    --laut: #12234a; /* laut pada bola dunia */
-    --darat: #33497c; /* negara tanpa beasiswa pada bola dunia */
+    --hero-a: #14206a;
+    --hero-b: #50359b;
+    --hero-datar: #0a1440; /* latar hero tanpa gradasi (mobile) */
+    --laut: #50359b; /* laut pada bola dunia */
+    --darat: #6a62c6; /* negara tanpa beasiswa pada bola dunia */
     --on-hero: #ffffff;
-    --on-hero-muted: #c6d6f8;
+    --on-hero-muted: #d5d6ff;
+    --on-aksi: #14206a; /* teks dan ikon di atas kuning */
+    --aksi-a: #ffce54; /* cahaya ekor Nyala: tombol utama, pilihan aktif, tenggat */
+    --aksi-b: #ffae2e;
+    --tenggat: #ffcf6b; /* tenggat di atas gradien gelap */
+    --langit-a: #0a1440; /* langit senja, dari atas ke cakrawala */
+    --langit-b: #14206a;
+    --langit-c: #50359b;
+    --langit-d: #c14f8f;
+    --fajar: #ff9dbd; /* cahaya di atas cakrawala */
+    --plum: #85409a;
+    --nila: #2e2f8c;
+    --malam-a: #0f1b5c; /* kartu bergradien malam */
+    --malam-b: #24339b;
+    --malam-c: #4b49c4;
+    --senja-a: #2c2580; /* kartu bergradien senja */
+    --senja-b: #5a379f;
+    --senja-c: #8f4db0;
+    --fajar-a: #4f2a86; /* kartu bergradien fajar */
+    --fajar-b: #8c3d93;
+    --fajar-c: #c04f86;
+    --darat-ada: #cdc6ff; /* negara yang punya beasiswa */
+    --gradasi-a: #4353d6; /* pilihan terpilih dan gelembung pengguna, teks putih di atasnya */
+    --gradasi-b: #8547b0;
     --bayangan: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.25);
-    --scrim: rgba(0, 0, 0, 0.6);
+    --scrim: rgba(4, 6, 26, 0.7);
   }
 }

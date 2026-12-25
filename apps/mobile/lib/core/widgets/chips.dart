@@ -28,7 +28,8 @@ class ChipFilter extends StatelessWidget {
           height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: terpilih ? Warna.primary : Warna.kartu,
+            color: terpilih ? null : Warna.kartu,
+            gradient: terpilih ? Gradien.pilihan : null,
             border: terpilih ? null : Border.all(color: Warna.outline),
             borderRadius: BorderRadius.circular(17),
           ),

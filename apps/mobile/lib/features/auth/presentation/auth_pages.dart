@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/kode_akses.dart';
 import 'auth_controller.dart';
-import 'laut.dart';
+import '../../../core/widgets/laut.dart';
 
 part 'akses_pages.dart';
 

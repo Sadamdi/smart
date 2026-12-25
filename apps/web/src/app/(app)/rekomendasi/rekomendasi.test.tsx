@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tokenStore } from "@/lib/token";
 import Rekomendasi from "./page";
 
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+
 function balas(status: number, body: unknown) {
   return { status, ok: status < 400, json: async () => body };
 }

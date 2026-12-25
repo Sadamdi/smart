@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/preferensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/tema_controller.dart';
 import '../../../core/update/app_update_checker.dart';
 import '../../../core/update/versi_aplikasi.dart';
 import '../../../core/widgets/samudra.dart';
+import '../../../core/widgets/tab_segmen.dart';
 import '../../auth/presentation/auth_controller.dart';
 import 'pengaturan_controller.dart';
 
@@ -32,6 +34,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
   Widget _bangun(BuildContext context) {
     final p = Get.find<AuthController>().pengguna;
     final tema = Get.find<TemaController>();
+    final pref = Get.find<PreferensiLokal>();
     final pesan = ScaffoldMessenger.of(context);
 
     Future<void> ubah({required bool email, required bool push}) async {
@@ -51,7 +54,48 @@ class _PengaturanPageState extends State<PengaturanPage> {
               children: [
                 _Grup(
                   judul: 'Tampilan',
-                  anak: _Segmen(nilai: tema.mode.value, onPilih: tema.atur),
+                  anak: TabSegmen<ThemeMode>(
+                    label: 'Tampilan',
+                    nilai: tema.mode.value,
+                    pilihan: const [
+                      PilihanSegmen(ThemeMode.system, 'Sistem'),
+                      PilihanSegmen(ThemeMode.light, 'Terang'),
+                      PilihanSegmen(ThemeMode.dark, 'Gelap'),
+                    ],
+                    onPilih: tema.atur,
+                  ),
+                ),
+                _Grup(
+                  judul: 'Bentuk rekomendasi',
+                  anak: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TabSegmen<String>(
+                        label: 'Bentuk rekomendasi',
+                        nilai: pref.tampilan.value,
+                        pilihan: const [
+                          PilihanSegmen(
+                            'kartu',
+                            'Kartu',
+                            ikon: Icons.style_outlined,
+                          ),
+                          PilihanSegmen(
+                            'daftar',
+                            'Daftar',
+                            ikon: Icons.view_agenda_outlined,
+                          ),
+                        ],
+                        onPilih: pref.aturTampilan,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        pref.tampilan.value == 'kartu'
+                            ? 'Satu per satu: geser kanan untuk menyimpan, kiri untuk melewati.'
+                            : 'Semua sekaligus, urut dari yang paling sesuai profilmu.',
+                        style: t.bodySmall,
+                      ),
+                    ],
+                  ),
                 ),
                 _Grup(
                   judul: 'Pengingat tenggat',
@@ -95,7 +139,10 @@ class _PengaturanPageState extends State<PengaturanPage> {
                         horizontal: 16,
                       ),
                       leading: const UbinIkon(Icons.lock_outline_rounded),
-                      title: Text('Email dan kata sandi', style: _judulBaris(t)),
+                      title: Text(
+                        'Email dan kata sandi',
+                        style: _judulBaris(t),
+                      ),
                       subtitle: Text(
                         p.email,
                         maxLines: 1,
@@ -243,63 +290,6 @@ class _Kartu extends StatelessWidget {
 }
 
 /// Pilihan tampilan: latar kapsul lembut, segmen aktif berwarna utama.
-class _Segmen extends StatelessWidget {
-  const _Segmen({required this.nilai, required this.onPilih});
-
-  final ThemeMode nilai;
-  final ValueChanged<ThemeMode> onPilih;
-
-  static const _opsi = [
-    (ThemeMode.system, 'Sistem'),
-    (ThemeMode.light, 'Terang'),
-    (ThemeMode.dark, 'Gelap'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Warna.container2,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        children: [
-          for (final (mode, label) in _opsi)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: nilai == mode,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => onPilih(mode),
-                  child: Container(
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: nilai == mode ? Warna.primary : null,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      label,
-                      style: t.labelLarge?.copyWith(
-                        color: nilai == mode ? Warna.putih : Warna.ink,
-                        fontWeight: nilai == mode
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Grup extends StatelessWidget {
   const _Grup({required this.judul, required this.anak});
 

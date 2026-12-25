@@ -9,7 +9,6 @@ export default function Beranda() {
   return (
     <BerandaBeasiswa
       nama={saya.nama}
-      deskripsi="Berikut ringkasan beasiswa dan tenggat terdekat untukmu."
       kelengkapan={kelengkapanProfil(saya)}
       tautanProfil="/profil"
       pesanLengkapi="Lengkapi profil akademik agar Mesin Rekomendasi dapat memeriksa syarat beasiswa."

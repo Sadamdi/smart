@@ -18,7 +18,7 @@ BoxDecoration hiasKartu({double sudut = 18, Color? warna, Color? tepi}) =>
           ? const []
           : const [
               BoxShadow(
-                color: Color(0x0F0B1F44),
+                color: Color(0x122A1F6A),
                 offset: Offset(0, 2),
                 blurRadius: 12,
               ),
@@ -246,7 +246,9 @@ class BarisBeasiswa extends StatelessWidget {
                         tersimpan == true
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
-                        color: tersimpan == true ? Warna.primary : Warna.navy,
+                        color: tersimpan == true
+                            ? Warna.tandaSimpan
+                            : Warna.navy,
                       ),
                     )
                   else
@@ -321,8 +323,8 @@ class KotakCari extends StatelessWidget {
                   onPressed: onSaring,
                   icon: const Icon(Icons.filter_alt_outlined, size: 18),
                   style: IconButton.styleFrom(
-                    backgroundColor: Warna.primary,
-                    foregroundColor: Warna.putih,
+                    backgroundColor: Warna.aksi,
+                    foregroundColor: Warna.diAksi,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -341,7 +343,7 @@ class KotakCari extends StatelessWidget {
   );
 }
 
-/// Spanduk ajakan berlatar biru muda dengan ilustrasi di kanan.
+/// Spanduk ajakan bergradien dengan ilustrasi di kanan.
 class Spanduk extends StatelessWidget {
   const Spanduk({
     super.key,
@@ -370,7 +372,7 @@ class Spanduk extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 10, 18),
       decoration: BoxDecoration(
-        color: Warna.container4,
+        gradient: Gradien.senja,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
@@ -379,9 +381,15 @@ class Spanduk extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(judul, style: t.titleLarge?.copyWith(fontSize: 19)),
+                Text(
+                  judul,
+                  style: t.titleLarge?.copyWith(
+                    fontSize: 19,
+                    color: Warna.putih,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(isi, style: t.bodySmall?.copyWith(color: Warna.navy)),
+                Text(isi, style: t.bodySmall?.copyWith(color: Warna.heroTeks)),
                 ?bawah,
                 if (label != null) ...[
                   const SizedBox(height: 12),
