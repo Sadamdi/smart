@@ -413,6 +413,9 @@ def validasi_beasiswa(
     """
     from app.services import validasi_aturan
 
+    if laman_kumpulan(b.nama, b.tautan_resmi):
+        b.status = "ditolak"
+        return _selesai(b, "ditolak", "Kumpulan beberapa beasiswa, bukan satu program. Tidak dimasukkan.")
     tautan_baru: str | None = None
     if teks is None:
         try:
@@ -497,15 +500,15 @@ def validasi_beasiswa(
     if bukan_wni:
         b.status = "ditolak"
         return _selesai(b, "ditolak", f"Tidak terbuka untuk WNI: {bukan_wni}. Tidak dimasukkan.")
-    if b.negara != "Indonesia" and _dari_portal(sesi, b):
-        kurang = alasan_temuan_ditahan(b.nama, data, teks)
-        if kurang:
-            return _selesai(b, "menunggu", f"Validasi: {kurang}. Perlu diperiksa admin.")
     if indeks is not None:
         sama = indeks.cari(b.nama, b.penyelenggara, b.tautan_resmi)
         if sama is not None and sama != b.id:
             b.status = "ditolak"
             return _selesai(b, "ditolak", f"Program yang sama sudah terbit ({sama}). Tidak dimasukkan lagi.")
+    if _luar_negeri(sesi, b, teks):
+        kurang = alasan_temuan_ditahan(b.nama, data, teks, syarat)
+        if kurang:
+            return _selesai(b, "menunggu", f"Validasi: {kurang}. Perlu diperiksa admin.")
 
     tenggat = data.get("_tenggat") or tenggat_terverifikasi(data.get("tenggat"), data.get("kutipan_tenggat"), teks)
     if b.tenggat is None and tenggat is not None:
@@ -577,9 +580,30 @@ def alasan_tidak_terbuka_wni(
     return None
 
 
-def _dari_portal(sesi: Session, b: Beasiswa) -> bool:
+_KUMPULAN = re.compile(
+    r"^\W*\d{1,3}\+? .*\b(scholarships|fellowships|opportunities|beasiswa)\b|\b(opportunities|scholarships) currently open\b"
+    r"|^(fully funded )?(scholarships|fellowships|grants)( and \w+)? (in|to) [\w .]{2,30}$",
+    re.IGNORECASE,
+)
+
+
+def laman_kumpulan(nama: str, url: str | None) -> bool:
+    """Artikel atau kategori portal yang memuat banyak program sekaligus."""
+    return bool(_KUMPULAN.search(nama or "")) or bool(
+        url and portal(url) and re.search(r"/(category|kategori|tags?)/", url, re.IGNORECASE)
+    )
+
+
+def _luar_negeri(sesi: Session, b: Beasiswa, teks: str) -> bool:
+    """Program di luar Indonesia. Bila negaranya belum diketahui, dinilai dari sumber dan bahasa lamannya."""
+    from app.services import urai
+
+    if b.negara:
+        return b.negara != "Indonesia"
+    if (urlparse(b.tautan_resmi).hostname or "").endswith(".id"):
+        return False
     sumber = sesi.get(Sumber, b.sumber_id) if b.sumber_id else None
-    return sumber is not None and sumber.url == URL_TEMUAN_PORTAL
+    return (sumber is not None and sumber.url == URL_TEMUAN_PORTAL) or urai.bahasa(teks) != "id"
 
 
 _NAMA_LINTAS_NEGARA = re.compile(
@@ -609,14 +633,17 @@ def kalimat_terbuka(teks: str) -> str | None:
     return None
 
 
-def alasan_temuan_ditahan(nama: str, data: dict, teks: str) -> str | None:
-    """Temuan portal luar negeri baru terbit bila laman resminya terbukti menerima pelamar dari Indonesia.
+def alasan_temuan_ditahan(nama: str, data: dict, teks: str, syarat: list[tuple[str, dict]] | None = None) -> str | None:
+    """Beasiswa luar negeri hasil pemantauan baru terbit bila laman resminya terbukti menerima pelamar dari Indonesia.
 
     Portal dunia memuat ribuan hadiah internal kampus, jadi laman yang diam soal asal pelamar belum cukup. Data dari
     aturan (validasi_aturan) sudah membuktikannya sendiri; data dari AI wajib disertai kutipan yang ada di laman."""
     if data.get("khusus_warga_kampus") is True and ada_kutipan(data.get("kutipan_khusus"), teks):
         return f"khusus yang sudah terdaftar di lembaganya ({str(data['kutipan_khusus']).strip()[:120]})"
     if "_syarat" in data or _NAMA_LINTAS_NEGARA.search(nama) or kalimat_terbuka(teks):
+        return None
+    # syarat terukur sudah terbukti kutipannya oleh syarat_valid
+    if any(j == "kewarganegaraan" and TERMASUK_WNI.search(str(isi.get("nilai"))) for j, isi in syarat or []):
         return None
     kutipan = data.get("kutipan_kewarganegaraan")
     if ada_kutipan(kutipan, teks) and (data.get("terbuka_untuk_wni") is True or TERMASUK_WNI.search(str(kutipan))):
