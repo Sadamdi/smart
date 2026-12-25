@@ -8,7 +8,7 @@ import { adaPenilaian, adaSyarat, type KelayakanKartu } from "./Skor";
 import { cx } from "./ui";
 
 /** Baris ringkas beasiswa: gambar berinisial, nama, penyelenggara, sisa hari, dan jumlah syarat terpenuhi. */
-export function BarisBeasiswa({ beasiswa, kelayakan, ekor }: { beasiswa: BeasiswaRingkas; kelayakan?: KelayakanKartu; ekor?: ReactNode }) {
+export function BarisBeasiswa({ beasiswa, kelayakan, ekor, akar = "/beasiswa" }: { beasiswa: BeasiswaRingkas; kelayakan?: KelayakanKartu; ekor?: ReactNode; akar?: string }) {
   const kel = adaPenilaian(kelayakan) ? kelayakan : adaPenilaian(beasiswa) ? beasiswa : null;
   const sisa = sisaHari(beasiswa.tenggat);
   const genting = sisa !== null && sisa >= 0 && sisa <= 7;
@@ -17,7 +17,7 @@ export function BarisBeasiswa({ beasiswa, kelayakan, ekor }: { beasiswa: Beasisw
       <Thumbnail beasiswa={beasiswa} />
       <div className="min-w-0 flex-1">
         <h3 className="text-sm font-bold leading-snug text-navy">
-          <Link href={`/beasiswa/${beasiswa.id}`} className="after:absolute after:inset-0">
+          <Link href={`${akar}/${beasiswa.id}`} className="after:absolute after:inset-0">
             {beasiswa.nama}
           </Link>
         </h3>
