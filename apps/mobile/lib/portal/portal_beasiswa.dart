@@ -103,43 +103,55 @@ class _BeasiswaPortalState extends State<BeasiswaPortal> {
           SliverToBoxAdapter(
             child: Container(
               decoration: const BoxDecoration(gradient: Gradien.samudra),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                MediaQuery.paddingOf(context).top + 14,
-                16,
-                0,
-              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    _negara.isEmpty ? 'Beasiswa S3 dunia' : 'S3 di $_negara',
-                    style: t.headlineSmall?.copyWith(color: Warna.putih),
-                  ),
-                  Text(
-                    'Putar bola dunia, lalu ketuk titiknya.',
-                    style: t.bodyMedium?.copyWith(color: Warna.heroTeks),
-                  ),
-                  const SizedBox(height: 12),
-                  TabLingkup(
-                    nilai: _negara.isEmpty
-                        ? _wilayah
-                        : (_negara == 'Indonesia' ? 'dalam' : 'luar'),
-                    pilihan: const [
-                      (kode: '', label: 'Semua', jumlah: null),
-                      (kode: 'dalam', label: 'Dalam negeri', jumlah: null),
-                      (kode: 'luar', label: 'Luar negeri', jumlah: null),
-                    ],
-                    onPilih: (k) => _pilih(wilayah: k),
-                  ),
-                  Muat(
-                    ambil: _data.ringkasan,
-                    bangun: (r) => BolaDunia(
-                      daftar: r.negara,
-                      lingkup: LingkupBola.semua,
-                      terpilih: _negara.isEmpty ? null : _negara,
-                      tinggi: 270,
-                      onPilih: (n) => _pilih(negara: n),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      MediaQuery.paddingOf(context).top + 14,
+                      16,
+                      0,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _negara.isEmpty
+                              ? 'Beasiswa S3 dunia'
+                              : 'S3 di $_negara',
+                          style: t.headlineSmall?.copyWith(color: Warna.putih),
+                        ),
+                        Text(
+                          'Putar bola dunia, lalu ketuk titiknya.',
+                          style: t.bodyMedium?.copyWith(color: Warna.heroTeks),
+                        ),
+                        const SizedBox(height: 12),
+                        TabLingkup(
+                          nilai: _negara.isEmpty
+                              ? _wilayah
+                              : (_negara == 'Indonesia' ? 'dalam' : 'luar'),
+                          pilihan: const [
+                            (kode: '', label: 'Semua', jumlah: null),
+                            (
+                              kode: 'dalam',
+                              label: 'Dalam negeri',
+                              jumlah: null,
+                            ),
+                            (kode: 'luar', label: 'Luar negeri', jumlah: null),
+                          ],
+                          onPilih: (k) => _pilih(wilayah: k),
+                        ),
+                        Muat(
+                          ambil: _data.ringkasan,
+                          bangun: (r) => BolaDunia(
+                            daftar: r.negara,
+                            lingkup: LingkupBola.semua,
+                            terpilih: _negara.isEmpty ? null : _negara,
+                            tinggi: 270,
+                            onPilih: (n) => _pilih(negara: n),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const TepiLembar(),
