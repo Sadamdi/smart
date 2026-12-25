@@ -61,6 +61,13 @@ Cadangkan dulu (`pg_dump`), jalankan percobaan tanpa menulis dan tunjukkan hasil
 - Dua proyek: `smart-dev` dan `smart-test`. Aktifkan ekstensi `vector` (Database, Extensions) di keduanya. Rencana gratis Supabase membatasi jumlah proyek aktif; bila prod memakai Supabase juga, cek batasnya.
 - Sambungan memakai connection string dari dasbor (mode langsung atau pooler). Simpan di `.env` masing-masing komponen, bukan di repo.
 - Backend adalah satu-satunya klien basis data; aplikasi tidak memakai anon key Supabase. Jangan mengaktifkan akses langsung dari klien.
+- Peran `anon` dan `authenticated` tidak punya hak apa pun atas tabel di skema `public` (dicabut di produksi pada 25 Desember 2026, termasuk hak bawaan untuk tabel baru). Pada proyek Supabase baru, jalankan ini sesudah migrasi pertama:
+
+  ```sql
+  REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+  ```
+
 - Migrasi hanya lewat Alembic. Jangan mengubah skema dari dasbor.
 
 Backend, web, dan crawler dijalankan langsung di mesin pengembang agar cepat dimuat ulang.
