@@ -9,7 +9,7 @@ import interaksi
 import web
 from bola import PUSAT, _D, _jalur, titik
 from dasar import B, DN, IKON, bulatik, ik, lg, mini, tbl
-from interaksi import LARUT, MORF, NAIK, bendera, ke
+from interaksi import LARUT, MORF, NAIK, bendera, ke, profil_ku
 from mobil import nav
 from sambut import BINTANG, GRADIEN, KUNING, LAUT, SUB, nyala, ombak, status, tempat, ufuk
 from warna import GELAP, KARTU, UNGU, gr, langit
@@ -56,27 +56,29 @@ def besar(b, warna="malam", lebar=None):
     return ke(isi, "Detail", MORF, f"width:{lebar}px" if lebar else "").replace("<div ", f"<div class='bsr glp' style='background-image:{KARTU[warna]}' ", 1)
 
 
-def kepala_hero(judul, ket, tokoh, w=390, h=352):
+def kepala_hero(judul, ket, tokoh, w=390, h=352, inisial="AD"):
     return (status() + laut_hero(w, h, 306, 180, 88) + tempat(tokoh, 226, 100, 160, "Nyala")
-            + f"<div class=hrb>{ke(ik('cari', 20), 'Cari', MORF)}{ke(ik('lonceng', 20), 'Notifikasi', LARUT)}</div>" + tempat(f"<h1>{judul}</h1><p>{ket}</p>", 24, 104, 212, "", 0, "hrj"))
+            + f"<div class=hrb>{ke(ik('cari', 20), 'Cari', MORF)}{ke(ik('lonceng', 20), 'Notifikasi', LARUT)}{profil_ku(inisial)}</div>" + tempat(f"<h1>{judul}</h1><p>{ket}</p>", 24, 104, 212, "", 0, "hrj"))
 
 
-PINTAS = [("ava", "Akun", "Akun", "AD"), ("toga", "Jelajah", "Jelajah", ""), ("dunia", "Luar negeri", "Jelajah luar negeri", ""), ("simpan", "Tersimpan", "Tersimpan", ""), ("jam", "Tenggat", "Kalender", "")]
+PINTAS = [("toga", "Jelajah", "Jelajah", ""), ("dunia", "Luar negeri", "Jelajah luar negeri", ""), ("simpan", "Tersimpan", "Tersimpan", ""), ("jam", "Tenggat", "Kalender", "")]
 
 
 def wadah(judul, ket, tokoh, angka, chip, isi, aktif=None):
-    return kepala_hero(judul, ket, tokoh) + tempat(pil(angka), 20, 268) + f"<div class=lmb style='top:326px'>{pintas(chip)}{isi}</div>" + (nav(aktif) if aktif is not None else "")
+    inisial = chip[0][3] if chip[0][0] == "ava" else "AD"  # akun ada di kanan atas, bukan di pintasan
+    chip = [c for c in chip if c[0] != "ava"]
+    return kepala_hero(judul, ket, tokoh, inisial=inisial) + tempat(pil(angka), 20, 268) + f"<div class=lmb style='top:326px'>{pintas(chip)}{isi}</div>" + (nav(aktif) if aktif is not None else "")
 
 
 def beranda(dosen=False):
     isi = "<div class=jd><b>Pilihan utama</b><div class=dl><span class=on>Dalam</span><span>Luar</span></div></div>" + besar(DN[0]) + besar(DN[1], "senja")
-    chip = [("ava", "Akun", "Akun", "BS" if dosen else "AD"), *PINTAS[1:]]
+    chip = [("ava", "Akun", "Akun", "BS" if dosen else "AD"), *PINTAS]
     return wadah(JUDUL, "Lihat satu per satu beserta alasannya.", nyala(160, "girang" if not dosen else "senang", dosen), [("cek", 15, "Memenuhi"), ("naik", 80, "Hampir"), ("gembok", 41, "Belum")], chip, isi, 0)
 
 
 def beranda_gulir():
     """Beranda setelah digulir: kepala mengecil, tombol tetap di kanan."""
-    return ("<div class=kcl2>" + status() + f"<b>Pilihan utama</b><div class=hrb>{ik('cari', 20)}{ik('lonceng', 20)}</div></div><div style='height:66px'></div>" + besar(DN[1], "senja")
+    return ("<div class=kcl2>" + status() + f"<b>Pilihan utama</b><div class=hrb>{ik('cari', 20)}{ik('lonceng', 20)}{profil_ku()}</div></div><div style='height:66px'></div>" + besar(DN[1], "senja")
             + "<div class=jd><b>Tenggat terdekat</b><a>Semua</a></div>" + "".join(interaksi.web_baris(b) for b in B[:3]) + "<div class=jd><b>Tersimpan</b><a>Semua</a></div>" + interaksi.web_baris(B[3]) + nav(0))
 
 
@@ -135,7 +137,7 @@ def _pin(d, sorot=None):
 
 
 def _kepala_j():
-    return status() + tempat("<h1>Jelajah</h1>", 24, 54, 240, "", 0, "hrj") + f"<div class=hrb>{ke(ik('cari', 20), 'Cari', MORF)}{ik('saring', 20)}</div>"
+    return status() + tempat("<h1>Jelajah</h1>", 24, 54, 240, "", 0, "hrj") + f"<div class=hrb>{ke(ik('cari', 20), 'Cari', MORF)}{ik('saring', 20)}{profil_ku()}</div>"
 
 
 def tempat_chip(d, tuju):
@@ -165,7 +167,7 @@ def jelajah_prov():
 
 def _kepala_a(judul="Asisten", tuju="Daftar percakapan"):
     sumber = ke(ik("bintang", 13) + "<span>Otomatis</span>" + ik("turun", 13), "Pengaturan Asisten", NAIK)
-    return f"<div class=ksa>{ke(ik('daftar', 20), tuju, LARUT)}<div class=isi><b>{judul}</b>{sumber}</div>{ke(ik('tambah', 20), 'Asisten: mulai', LARUT)}{ke(ik('titik', 20), 'Menu titik tiga', NAIK)}</div>"
+    return f"<div class=ksa>{ke(ik('daftar', 20), tuju, LARUT)}<div class=isi><b>{judul}</b>{sumber}</div>{ke(ik('tambah', 20), 'Asisten: mulai', LARUT)}{ke(ik('titik', 20), 'Menu titik tiga', NAIK)}{profil_ku()}</div>"
 
 
 def tulis(isi="Tulis pertanyaanmu", kirim="kirim", fokus=False):
@@ -204,7 +206,7 @@ def _rujuk(b):
 def asisten():
     isi = ("<p>Ada <b>2 beasiswa</b> dengan tenggat kurang dari 10 hari:</p><p>1. Beasiswa Unggulan, <b>3 hari lagi</b>. Tiga dari empat syarat sudah kamu penuhi, transkrip belum diunggah.</p><p>2. Australia Awards, <b>9 hari lagi</b>. Skor IELTS belum ada di profilmu.</p>"
            "<small class=srj>Dijawab dari 2 data ini</small>" + _rujuk(B[0]) + _rujuk(B[1]))
-    return ("<div class=atp>" + _kepala_a("Tenggat paling dekat") + "</div>" + _aku("Tenggat paling dekat minggu ini") + _jawab("girang", isi) + "<div style='padding-left:48px'>" + saran([("berkas", "Buatkan daftar periksa berkas"), ("jam", "Susun jadwal sampai tenggat")], "Tanya lagi") + "</div>" + tulis() + nav(4))
+    return ("<div class=atp>" + _kepala_a("Tenggat dekat") + "</div>" + _aku("Tenggat paling dekat minggu ini") + _jawab("girang", isi) + "<div style='padding-left:48px'>" + saran([("berkas", "Buatkan daftar periksa berkas"), ("jam", "Susun jadwal sampai tenggat")], "Tanya lagi") + "</div>" + tulis() + nav(4))
 
 
 def asisten_gagal():
@@ -332,7 +334,7 @@ ALUR = [
 
 CSS = """
 .hrj h1{color:#fff;font-size:27px;line-height:33px;margin:0 0 8px}.hrj p{color:#d5d6ff;font-size:13.5px;line-height:19px;margin:0}
-.hrb{position:absolute;right:20px;top:48px;display:flex;gap:10px}.hrb>*{width:44px;height:44px;border-radius:22px;background:#2d3390;color:#fff;display:flex;align-items:center;justify-content:center;padding:12px}
+.hrb{position:absolute;right:20px;top:48px;display:flex;gap:10px}.hrb>*{width:44px;height:44px;border-radius:22px;background:#2d3390;color:#fff;display:flex;align-items:center;justify-content:center;padding:12px}.hrb .pfl{width:44px;height:44px}
 .pil3{display:flex;gap:7px}.pil3 span{display:flex;gap:5px;align-items:center;height:38px;border-radius:19px;padding:0 11px;background:#34348f;color:#e6e4ff;font-size:12.5px;white-space:nowrap}.pil3 span.on{background:#ffb627;color:#14206a}.pil3 b{font-size:15px}
 .lmb{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:28px 28px 0 0;padding:18px 20px 0}
 .pnt{display:flex;gap:8px;margin:0 -20px 14px 0;width:700px}.pntk{display:flex;gap:8px;align-items:center;height:44px;border-radius:22px;background:var(--card);padding:0 14px 0 10px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 2px 10px rgba(28,24,96,.06)}.pntk svg{color:var(--a1)}.pntk>i:not(.avk){width:28px;height:28px;border-radius:14px;color:#fff;display:flex;align-items:center;justify-content:center}.pntk>i svg{color:#fff}.pntk.on{background:var(--pri);background-image:var(--tombol);color:var(--onpri)}.pntk small{font-weight:500}
@@ -346,7 +348,7 @@ CSS = """
 .lgk3{display:flex;background:#10164f;border-radius:22px;padding:4px}.lgk3>div{flex:1;text-align:center;border-radius:18px;padding:7px 0;color:#d5d6ff}.lgk3 b{font-size:12.5px;display:block}.lgk3 small{color:inherit;font-size:11px;opacity:.8}.lgk3 .on{background:#ffb627;color:#14206a}
 .pnb{position:absolute;min-width:34px;height:26px;border-radius:13px;background:#fff;color:#14206a;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #14206a}.pnb.ems{background:#ffb627;color:#2a1c00}
 .ksa{display:flex;gap:10px;align-items:center}.ksa>div:not(.isi){width:42px;height:42px;border-radius:21px;background:var(--card);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(28,24,96,.07)}.ksa .isi{text-align:left}.ksa .isi>b{font-size:17px;white-space:nowrap}.ksa .isi>div{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--sub);font-weight:600}
-.atl{position:absolute;left:20px;right:20px;top:46px}.atl .ksa>div:not(.isi){background:#2d3390;color:#fff}.atl .ksa .isi>b{color:#fff}.atl .ksa .isi>div{color:#d5d6ff}.atp{margin-bottom:18px}
+.atl{position:absolute;left:20px;right:20px;top:46px}.atl .ksa>div:not(.isi):not(:last-child){background:#2d3390;color:#fff}.atl .ksa .isi>b{color:#fff}.atl .ksa .isi>div{color:#d5d6ff}.atp{margin-bottom:18px}
 .srn>div{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px;font-size:13.5px;font-weight:600;line-height:18px;box-shadow:0 2px 10px rgba(28,24,96,.05)}.srn svg{color:var(--a1)}.srj{margin:12px 0 7px;font-weight:600}
 .ljt{display:flex;gap:10px;align-items:center;color:var(--pri);font-weight:700;font-size:13px;padding:6px 14px}
 .tls{position:absolute;left:16px;right:16px;bottom:108px;height:54px;border-radius:27px;background:var(--card);border:1.5px solid var(--line);display:flex;gap:10px;align-items:center;padding:0 6px 0 16px;box-shadow:0 4px 18px rgba(28,24,96,.1)}.tls .ph{color:var(--sub)}.tls .lmp{color:var(--sub)}.tls>i{width:42px;height:42px;border-radius:21px;background:#ffb627;background-image:linear-gradient(180deg,#ffce54 0%,#ffae2e 100%);color:#14206a;display:flex;align-items:center;justify-content:center}.pgk{position:absolute;left:0;right:0;bottom:86px;text-align:center;font-size:11px}

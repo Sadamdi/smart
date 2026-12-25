@@ -347,9 +347,9 @@ NAMA_HP = set(ISI)
 NAMA_SURAT = set(SURAT)
 
 ALUR = [
-    ("Lupa kata sandi", "Tautan sekali pakai dikirim otomatis ke email akun. Bila email gagal terkirim, admin sistem yang mengirimnya",
-     [("Masuk", "Tekan Lupa kata sandi"), ("Lupa sandi", "Tulis email, minta kode"), ("Lupa sandi: terkirim", "Jawaban sama walau email tidak terdaftar"), ("Email: kata sandi baru", "Tekan tombol atau salin kode"), ("Kode", "Tempel kode"), ("Kode: ditolak", "Bila sudah dipakai atau kedaluwarsa"), ("Kode: sandi baru", "Simpan, langsung masuk"), ("Beranda", "Sesi lama di perangkat lain berakhir"), ("Lupa sandi: lewat admin", "Cadangan: email otomatis mati"), ("Lupa sandi admin", "Admin menekan Buat kode"), ("Kode siap dikirim", "Admin mengirim sendiri")],
-     [("Masuk", "Klik Lupa kata sandi"), ("Lupa sandi", "Tulis email"), ("Lupa sandi: terkirim", "Periksa email"), ("Email: kata sandi baru", "Klik tombolnya"), ("Kode: sandi baru", "Tautan mengisi kode sendiri"), ("Beranda", "Langsung masuk"), ("Lupa sandi: lewat admin", "Cadangan: email otomatis mati"), ("Lupa kata sandi admin", "Admin menekan Buat kode"), ("Kode siap dikirim", "Salin tautan atau tulis email")]),
+    ("Lupa kata sandi", "Kode 6 angka dan tautan sekali pakai dikirim otomatis ke email akun. Bila email gagal terkirim, admin sistem yang mengirimnya",
+     [("Masuk", "Tekan Lupa kata sandi"), ("Lupa sandi", "Tulis email, minta kode"), ("Lupa sandi: terkirim", "Isi kode dan kata sandi baru. Jawaban sama walau email tidak terdaftar"), ("Email: kata sandi baru", "Lihat kodenya"), ("Lupa sandi: kode salah", "Bila salah atau kedaluwarsa"), ("Kode: sandi baru", "Jalan kedua: dari tombol di email"), ("Beranda", "Sesi lama di perangkat lain berakhir"), ("Lupa sandi: lewat admin", "Cadangan: email otomatis mati"), ("Lupa sandi admin", "Admin menekan Buat kode"), ("Kode siap dikirim", "Admin mengirim sendiri")],
+     [("Masuk", "Klik Lupa kata sandi"), ("Lupa sandi", "Tulis email"), ("Lupa sandi: terkirim", "Isi kode dan kata sandi baru"), ("Email: kata sandi baru", "Lihat kodenya, atau klik tombolnya"), ("Lupa sandi: kode salah", "Bila salah atau kedaluwarsa"), ("Kode: sandi baru", "Jalan kedua: dari tombol di email"), ("Beranda", "Langsung masuk"), ("Lupa sandi: lewat admin", "Cadangan: email otomatis mati"), ("Lupa kata sandi admin", "Admin menekan Buat kode"), ("Kode siap dikirim", "Salin tautan atau tulis email")]),
     ("Undangan admin kampus", "Admin sistem membuatkan akses; penerima membuat kata sandinya sendiri. Jalan kedua di samping mengajukan diri",
      [("Instansi admin", "Tekan Undang admin instansi"), ("Undang admin", "Isi email dan instansi"), ("Undangan terkirim", "SMART mengirim emailnya"), ("Email: undangan", "Diterima calon admin"), ("Kode", "Penerima memasukkan kode"), ("Kode: undangan", "Isi nama dan kata sandi"), ("Admin instansi, kosong", "Mulai isi data"), ("Cabut admin", "Bila tidak bertugas lagi")],
      [("Instansi dan admin", "Klik Undang admin instansi"), ("Undang admin", "Isi email dan instansi"), ("Undangan terkirim", "SMART mengirim emailnya"), ("Email: undangan", "Diterima calon admin"), ("Kode: undangan", "Penerima membuat akun"), ("Ringkasan instansi", "Mulai isi data"), ("Cabut admin", "Bila tidak bertugas lagi")]),
@@ -362,9 +362,6 @@ ALUR += [
     ("Menambah beasiswa sendiri", "Untuk beasiswa yang tidak terbaca pemantau. Tetap lewat antrean, jadi diperiksa sekali lagi sebelum terbit",
      [],
      [("Antrean validasi", "Klik Tambah beasiswa"), ("Tambah beasiswa", "Isi data, syarat, dan berkas"), ("Periksa beasiswa", "Periksa lalu terbitkan")]),
-    ("Keamanan akun", "Ganti kata sandi atau email selalu meminta kata sandi saat ini dan mengakhiri sesi di perangkat lain",
-     [("Pengaturan", "Ketuk Email dan kata sandi"), ("Email dan kata sandi", "Isi lalu simpan"), ("Privasi", "Unduh data atau hapus akun"), ("Hapus akun", "Ketik HAPUS, baru tombolnya aktif")],
-     [("Pengaturan", "Isi formulir lalu simpan"), ("Privasi", "Unduh data, atau ketik HAPUS untuk menghapus akun")]),
     ("Akun admin instansi", "Tanpa profil akademik: hanya nama, foto, keamanan, dan keluar",
      [("Admin instansi", "Ketuk ikon akun"), ("Akun admin instansi", "Ubah nama atau foto")],
      [("Ringkasan instansi", "Buka Pengaturan"), ("Pengaturan admin instansi", "Ubah nama atau foto")]),
