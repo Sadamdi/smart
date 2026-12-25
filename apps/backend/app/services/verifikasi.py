@@ -88,7 +88,9 @@ def minta(
     lama = repo.sejak(pengguna.id, kini - timedelta(hours=1))
     if len(lama) >= MAKS_PER_JAM:
         raise RateLimited("Kode sudah dikirim lima kali. Coba lagi satu jam lagi")
-    if lama and lama[0].dibuat_pada > kini - JEDA:
+    # Jeda hanya untuk permintaan yang sama dan belum selesai; memperbaiki alamat yang salah ketik tidak perlu menunggu.
+    sama = [v for v in lama if v.tujuan == data.tujuan and v.email.lower() == email and not v.dipakai_pada]
+    if sama and sama[0].dibuat_pada > kini - JEDA:
         raise RateLimited("Kode baru saja dikirim. Tunggu sebentar sebelum meminta lagi")
     kode, rahasia, v_id = f"{secrets.randbelow(10**6):06d}", secrets.token_hex(32), uuid.uuid4()
     for v in lama:  # kode baru membatalkan yang belum dipakai
@@ -170,6 +172,8 @@ def pakai(
 def verifikasi_email(
     repo: VerifikasiRepo, para: PenggunaRepo, pengguna: Pengguna, bukti: BuktiVerifikasi, settings: Settings
 ) -> Pengguna:
+    if not surel.aktif(settings):
+        raise Conflict("Pengiriman email sedang dimatikan, jadi email belum bisa diverifikasi")
     pakai(repo, pengguna, bukti, EMAIL_AKUN, settings)
     pengguna.email_terverifikasi_pada = _kini()
     return para.simpan(pengguna)

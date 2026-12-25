@@ -133,13 +133,14 @@ def test_permintaan_dibatasi_dan_kode_baru_membatalkan_yang_lama(klien, h, surat
     lama = _minta(klien, h, "ganti_sandi")
     monkeypatch.setattr(verifikasi, "JEDA", timedelta(seconds=45))
     _minta(klien, h, "ganti_sandi", status=429)
+    _minta(klien, h, "ganti_email", email_baru="salah@example.com")  # keperluan atau alamat lain tidak perlu menunggu
     monkeypatch.setattr(verifikasi, "JEDA", timedelta(0))
     baru = _minta(klien, h, "ganti_sandi")
     assert _sandi(klien, h, lama, surat[0]["kode"]).status_code == 422
-    for _ in range(3):
+    for _ in range(2):
         _minta(klien, h, "hapus_akun")
     _minta(klien, h, "ganti_sandi", status=429)
-    assert _sandi(klien, h, baru, surat[1]["kode"]).status_code == 200
+    assert _sandi(klien, h, baru, surat[3]["kode"]).status_code == 200
 
 
 def test_kedaluwarsa_dan_email_gagal(klien, h, surat, monkeypatch):
@@ -171,6 +172,7 @@ def test_salah_alamat_saat_mendaftar_tidak_mengakhiri_sesi(klien, h, surat):
 
 def test_tanpa_pengiriman_email_verifikasi_tidak_diminta(klien, h):
     assert _minta(klien, h, "ganti_sandi")["perlu"] is False
+    assert klien.post(f"{B}/auth/verifikasi-email", headers=h, json={}).status_code == 409  # tidak ditandai tanpa bukti
     assert _sandi(klien, h).status_code == 200
 
 
