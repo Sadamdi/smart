@@ -3,7 +3,10 @@
 param(
   [string]$ApiBaseUrl = "",
   # Hanya untuk uji di emulator: -Abis x64. Rilis sungguhan memakai bawaan (arm64 dan arm32).
-  [string[]]$Abis = @("arm64", "arm32")
+  [string[]]$Abis = @("arm64", "arm32"),
+  # Portal studi lanjut (lib/main_portal.dart): identitas, nama, dan versinya sendiri, tanpa akun dan tanpa pembaruan otomatis.
+  [switch]$Portal,
+  [string]$VersiPortal = "1.0.0+1"
 )
 
 $ErrorActionPreference = "Stop"
@@ -31,12 +34,21 @@ if (-not (Test-Path (Join-Path $Root "android\key.properties"))) {
 }
 
 $versionFull = (Select-String -Path (Join-Path $Root "pubspec.yaml") -Pattern '^version:\s*(.+)$').Matches.Groups[1].Value.Trim()
+$nama = "smart"
+$tambahan = @($manifestDefine)
+if ($Portal) {
+  $versionFull = $VersiPortal
+  $nama = "studi-lanjut"
+  $v = $VersiPortal -split '\+'
+  $tambahan = @("--target=lib/main_portal.dart", "--build-name=$($v[0])", "--build-number=$($v[1])")
+}
+$env:EDISI_PORTAL = if ($Portal) { "1" } else { "" }
 $version = $versionFull -replace '\+', '-b'   # nama berkas aman: 1.0.1+2 menjadi 1.0.1-b2
 $releasesDir = Join-Path $Root "releases"
 New-Item -ItemType Directory -Force -Path $releasesDir | Out-Null
 $define = "API_BASE_URL=$ApiBaseUrl"
 
-Write-Host "==> SMART $versionFull | API: $ApiBaseUrl"
+Write-Host "==> $nama $versionFull | API: $ApiBaseUrl"
 Jalankan { flutter pub get }
 if ($LASTEXITCODE -ne 0) { throw "flutter pub get gagal" }
 
@@ -44,8 +56,8 @@ $targets = @{ arm64 = "android-arm64"; arm32 = "android-arm"; x64 = "android-x64
 foreach ($abi in $Abis) {
   $t = @{ Target = $targets[$abi]; Name = $abi }
   Write-Host "==> Build $($t.Name)"
-  Jalankan { flutter build apk --release --target-platform $t.Target --dart-define=$define $manifestDefine }
+  Jalankan { flutter build apk --release --target-platform $t.Target --dart-define=$define @tambahan }
   if ($LASTEXITCODE -ne 0) { throw "flutter build $($t.Name) gagal" }
-  Copy-Item (Join-Path $Root "build\app\outputs\flutter-apk\app-release.apk") (Join-Path $releasesDir "smart-$version-$($t.Name).apk") -Force
+  Copy-Item (Join-Path $Root "build\app\outputs\flutter-apk\app-release.apk") (Join-Path $releasesDir "$nama-$version-$($t.Name).apk") -Force
 }
 Write-Host "==> Selesai. arm64 untuk kebanyakan ponsel 2018 ke atas, arm32 untuk ponsel Android 32-bit lama."
