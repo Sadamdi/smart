@@ -22,6 +22,7 @@ import 'statistik_chat.dart';
 import '../../../core/widgets/teks_markdown.dart';
 import '../../pengaturan/presentation/sumber_jawaban.dart';
 import '../../../core/widgets/state_widgets.dart';
+import '../../../core/widgets/tombol_profil.dart';
 import 'chat_controller.dart';
 
 class ChatPage extends StatefulWidget {
@@ -497,13 +498,16 @@ class _ChatPageState extends State<ChatPage> {
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Percakapan baru',
-            style: gaya,
-            onPressed: _c.mengirim.value ? null : _c.sesiBaru,
-            icon: const Icon(Icons.add_rounded),
-          ),
-          const SizedBox(width: 6),
+          // Layar awal sudah percakapan baru.
+          if (!diLangit) ...[
+            IconButton(
+              tooltip: 'Percakapan baru',
+              style: gaya,
+              onPressed: _c.mengirim.value ? null : _c.sesiBaru,
+              icon: const Icon(Icons.add_rounded),
+            ),
+            const SizedBox(width: 4),
+          ],
           PopupMenuButton<String>(
             tooltip: 'Menu chat',
             style: gaya,
@@ -530,6 +534,7 @@ class _ChatPageState extends State<ChatPage> {
               PopupMenuItem(value: 'hapus', child: Text('Hapus semua riwayat')),
             ],
           ),
+          const TombolProfil(),
         ],
       ),
     );

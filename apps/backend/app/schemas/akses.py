@@ -37,7 +37,11 @@ class TerimaUndanganIn(KodeIn):
     kata_sandi: KataSandi
 
 
-class AturUlangSandiIn(KodeIn):
+class AturUlangSandiIn(BaseModel):
+    # 6 angka dari email, atau kode panjang dari tautan
+    kode: Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=40)]
+    # wajib untuk kode 6 angka; kode panjang dari tautan sudah menunjuk akunnya sendiri
+    email: EmailStr | None = None
     kata_sandi_baru: KataSandi
 
 

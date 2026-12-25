@@ -2,6 +2,7 @@
 import { Bookmark, CalendarClock, Check, ChevronRight, ClipboardCheck, Clock, Globe, GraduationCap, Lock, MessageCircle, Sparkles, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { AjakanEmail } from "@/components/AjakanEmail";
 import { DaftarChecklist } from "@/components/DaftarChecklist";
 import { BarisBeasiswa } from "@/components/BarisBeasiswa";
 import { DeretPintasan, KartuSorot, KepalaSenja } from "@/components/KepalaSenja";
@@ -84,6 +85,8 @@ export function BerandaBeasiswa({
           { href: "/chat", label: "Asisten", ikon: MessageCircle },
         ]}
       />
+
+      <AjakanEmail />
 
       {kel && kel.nilai < 100 && (
         <section className="kartu-senja cincin-latar relative flex flex-wrap items-center gap-4 overflow-hidden rounded-hero p-5 text-white sm:p-6">

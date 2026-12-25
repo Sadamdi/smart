@@ -31,7 +31,7 @@ Future<void> _bukaDariProfil(WidgetTester t, ServerPalsu s) async {
   addTearDown(t.view.reset);
   await t.pumpWidget(aplikasi(s));
   await t.pumpAndSettle();
-  await t.tap(find.text('Akun'));
+  await t.tap(find.byTooltip('Profil'));
   await t.pumpAndSettle();
   final menu = find.text('Beasiswa Tersimpan');
   await t.ensureVisible(menu);

@@ -17,7 +17,7 @@ def kerangka(menu, aktif, isi, siapa=("AD", "Adam", "Mahasiswa")):
 
 
 def kop(judul, ket="", aksi=""):
-    return f"<div class=kop><div class=isi><h1>{judul}</h1><small>{ket}</small></div>{aksi}<span class=bulat>{ik('lonceng')}</span></div>"
+    return f"<div class=kop><div class=isi><h1>{judul}</h1><small>{ket}</small></div>{aksi}<span class=bulat>{ik('lonceng')}</span><div data-ke='Profil|dissolve|left|180|easeOut'><span class=pfl>AD</span></div></div>"
 
 
 def kol(*bagian, lebar=None):

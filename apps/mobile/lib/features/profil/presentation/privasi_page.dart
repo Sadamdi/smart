@@ -9,7 +9,9 @@ import '../../../core/api_client.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/samudra.dart';
+import '../../auth/domain/verifikasi.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../auth/presentation/lembar_verifikasi.dart';
 
 /// Penjelasan singkat bagaimana data disimpan, beserta unduh data dan hapus akun.
 class PrivasiPage extends StatefulWidget {
@@ -52,14 +54,21 @@ class _PrivasiPageState extends State<PrivasiPage> {
   }
 
   Future<void> _hapus() async {
-    final yakin = await showDialog<bool>(
+    final sandi = await showDialog<String>(
       context: context,
       builder: (_) => const _YakinHapusAkun(),
     );
-    if (yakin != true || !mounted) return;
+    if (sandi == null || !mounted) return;
     await _jalankan(() async {
-      await _api.delete('/me');
-      await Get.find<AuthController>().akunDihapus();
+      final c = Get.find<AuthController>();
+      final selesai = await verifikasiLalu(
+        context,
+        TujuanVerifikasi.hapusAkun,
+        sandi: sandi,
+        jalankan: c.hapusAkun,
+      );
+      if (!selesai) return null;
+      await c.akunDihapus();
       return 'Akun dan data sudah dihapus';
     });
   }
@@ -111,7 +120,8 @@ class _PrivasiPageState extends State<PrivasiPage> {
   }
 }
 
-/// Penghapusan permanen baru dapat ditekan sesudah HAPUS diketik, sama seperti di web.
+/// Penghapusan permanen baru dapat ditekan sesudah HAPUS dan kata sandi diketik, sama seperti di web. Mengembalikan kata
+/// sandinya untuk meminta kode konfirmasi.
 class _YakinHapusAkun extends StatefulWidget {
   const _YakinHapusAkun();
 
@@ -121,6 +131,7 @@ class _YakinHapusAkun extends StatefulWidget {
 
 class _YakinHapusAkunState extends State<_YakinHapusAkun> {
   var _isi = '';
+  var _sandi = '';
 
   @override
   Widget build(BuildContext context) {
@@ -143,17 +154,25 @@ class _YakinHapusAkunState extends State<_YakinHapusAkun> {
             ),
             onChanged: (v) => setState(() => _isi = v.trim()),
           ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('sandi-hapus'),
+            obscureText: true,
+            autocorrect: false,
+            decoration: const InputDecoration(labelText: 'Kata sandi'),
+            onChanged: (v) => setState(() => _sandi = v),
+          ),
         ],
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: () => Navigator.pop(context),
           child: const Text('Batal'),
         ),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: Warna.error),
-          onPressed: _isi == 'HAPUS'
-              ? () => Navigator.pop(context, true)
+          onPressed: _isi == 'HAPUS' && _sandi.isNotEmpty
+              ? () => Navigator.pop(context, _sandi)
               : null,
           child: const Text('Hapus akun'),
         ),

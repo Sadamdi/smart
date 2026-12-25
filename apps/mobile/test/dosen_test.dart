@@ -302,7 +302,7 @@ void main() {
     final s = ServerPalsu(_rute());
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.text('Akun'));
+    await t.tap(find.byTooltip('Profil'));
     await t.pumpAndSettle();
     expect(find.text('Profil Akademik'), findsOneWidget);
 
@@ -342,7 +342,7 @@ void main() {
     _layarTinggi(t);
     await t.pumpWidget(aplikasi(ServerPalsu(_rute())));
     await t.pumpAndSettle();
-    await t.tap(find.text('Akun'));
+    await t.tap(find.byTooltip('Profil'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(
       find.text('Keluar'),
@@ -369,7 +369,7 @@ void main() {
     _layarTinggi(t);
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.text('Akun'));
+    await t.tap(find.byTooltip('Profil'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     expect(find.byKey(const Key('jenjang-target')), findsOneWidget);
@@ -512,7 +512,7 @@ void main() {
     );
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.text('Akun'));
+    await t.tap(find.byTooltip('Profil'));
     await t.pumpAndSettle();
     await t.tap(find.text('Ubah data diri'));
     await t.pumpAndSettle();
@@ -571,7 +571,7 @@ void main() {
     );
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.text('Akun'));
+    await t.tap(find.byTooltip('Profil'));
     await t.pumpAndSettle();
     String ipk() => t
         .widget<TextFormField>(

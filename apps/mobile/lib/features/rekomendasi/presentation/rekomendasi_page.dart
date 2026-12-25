@@ -123,7 +123,6 @@ class _RekomendasiPageState extends State<RekomendasiPage> {
     return Scaffold(
       appBar: SmartAppBar(
         judul: 'Untukmu',
-        profil: false,
         setelahJudul: IconButton(
           tooltip: 'Atur rekomendasi',
           onPressed: () =>

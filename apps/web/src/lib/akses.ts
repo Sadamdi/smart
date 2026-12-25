@@ -27,8 +27,9 @@ const pos = <T>(jalur: string, isi: unknown) => apiFetch<T>(jalur, { method: "PO
 export const mintaAturUlang = async (email: string) => (await pos<{ otomatis?: boolean }>("/auth/lupa-sandi", { email })).data?.otomatis ?? false;
 export const periksaKode = async (kode: string) => (await pos<IsiKode>("/auth/kode/periksa", { kode })).data;
 
-export async function aturUlangSandi(kode: string, kataSandi: string) {
-  tokenStore.simpan((await pos<TokenOut>("/auth/atur-ulang-sandi", { kode, kata_sandi_baru: kataSandi })).data);
+/** Kode panjang dari tautan sudah menunjuk akunnya; kode 6 angka perlu disertai emailnya. */
+export async function aturUlangSandi(kode: string, kataSandi: string, email?: string) {
+  tokenStore.simpan((await pos<TokenOut>("/auth/atur-ulang-sandi", { kode, kata_sandi_baru: kataSandi, email })).data);
 }
 export async function terimaDenganAkunBaru(kode: string, nama: string, kataSandi: string) {
   tokenStore.simpan((await pos<TokenOut>("/auth/undangan/daftar", { kode, nama, kata_sandi: kataSandi })).data);

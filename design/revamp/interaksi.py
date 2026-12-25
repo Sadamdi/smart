@@ -88,10 +88,15 @@ def aksi_kartu(tuju="Kartu: digeser"):
             + ke(f"<span>{ik('panah', 26)}</span><small>Detail</small>", "Detail") + "</div>")
 
 
+def profil_ku(inisial="AD"):
+    """Foto profil berbingkai kuning, selalu paling kanan atas di setiap tab, menuju Akun."""
+    return ke(f"<span class=pfl>{inisial}</span>", "Akun", MORF, "padding:0;background:none")
+
+
 def kepala_rek(aktif="Kartu"):
-    """Judul dan titik tiga saja. Wilayah dan urutan ada di titik tiga, Kartu atau Daftar ada di Pengaturan."""
+    """Judul dan titik tiga saja. Wilayah, urutan, dan bentuk Kartu atau Daftar ada di titik tiga."""
     return ("<div class=bar style='margin-bottom:4px;gap:4px'><h1>Untukmu</h1>" + ke(ik("titik", 22), "Rekomendasi: atur", NAIK, "width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--pri)")
-            + f"<span class=isi></span><span class=bulat>{ik('lonceng')}</span></div>" + ke("<small style='margin:-6px 0 12px;font-size:13px'>Dalam negeri, paling sesuai</small>", "Rekomendasi: atur", NAIK) + chips(["Semua 136", "Memenuhi 15", "Hampir 80"]).replace("class=cip", "class=cip style='margin:0 0 14px;flex-wrap:nowrap'"))
+            + f"<span class=isi></span><span class=bulat>{ik('lonceng')}</span><span style='width:4px'></span>{profil_ku()}</div>" + ke("<small style='margin:-6px 0 12px;font-size:13px'>Dalam negeri, paling sesuai</small>", "Rekomendasi: atur", NAIK) + chips(["Semua 136", "Memenuhi 15", "Hampir 80"]).replace("class=cip", "class=cip style='margin:0 0 14px;flex-wrap:nowrap'"))
 
 
 def _pilihan(judul, opsi, aktif):
@@ -100,7 +105,7 @@ def _pilihan(judul, opsi, aktif):
 
 def rek_atur():
     return (rekomendasi() + "<div class=tirai></div><div class=lbr><i class=gag></i><h2>Atur rekomendasi</h2>" + _pilihan("Wilayah", [("gedung", "Dalam negeri"), ("dunia", "Luar negeri")], 0)
-            + _pilihan("Urutkan", [("bintang", "Paling sesuai"), ("jam", "Tenggat terdekat")], 0) + ke(f"{ik('kartu2', 18)}<span class=isi>Tampilan kartu atau daftar ada di Pengaturan</span>{ik('panah', 16)}", "Pengaturan", MORF, "display:flex;gap:10px;align-items:center;margin:18px 0 16px;color:var(--sub);font-size:13px") + ke(tbl("Terapkan", None, "", True), "Rekomendasi, kartu", LARUT) + "</div>")
+            + _pilihan("Urutkan", [("bintang", "Paling sesuai"), ("jam", "Tenggat terdekat")], 0) + _pilihan("Tampilan", [("kartu2", "Kartu"), ("daftar", "Daftar")], 0) + "<div style='height:18px'></div>" + ke(tbl("Terapkan", None, "", True), "Rekomendasi, kartu", LARUT) + "</div>")
 
 
 def rekomendasi():
@@ -365,7 +370,7 @@ def kop_rek():
 
 
 def w_rek_atur():
-    return w_rekomendasi() + "<div class='kartu wat'>" + _pilihan("Wilayah", [("gedung", "Dalam negeri"), ("dunia", "Luar negeri")], 0) + _pilihan("Urutkan", [("bintang", "Paling sesuai"), ("jam", "Tenggat terdekat")], 0) + "</div>"
+    return w_rekomendasi() + "<div class='kartu wat'>" + _pilihan("Wilayah", [("gedung", "Dalam negeri"), ("dunia", "Luar negeri")], 0) + _pilihan("Urutkan", [("bintang", "Paling sesuai"), ("jam", "Tenggat terdekat")], 0) + _pilihan("Tampilan", [("kartu2", "Kartu"), ("daftar", "Daftar")], 0) + "</div>"
 
 
 def w_rek(isi):

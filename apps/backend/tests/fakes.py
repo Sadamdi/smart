@@ -16,6 +16,7 @@ from app.models import (
     Pengguna,
     Persyaratan,
     ProfilDosen,
+    Verifikasi,
 )
 from app.rekomendasi.lokasi import provinsi_penyelenggara
 from app.repositories.beasiswa import (
@@ -54,6 +55,31 @@ class PenggunaRepoPalsu:
 
     def hapus(self, pengguna: Pengguna) -> None:
         self.data.pop(pengguna.id, None)
+
+
+class VerifikasiRepoPalsu:
+    def __init__(self) -> None:
+        self.data: dict[uuid.UUID, Verifikasi] = {}
+        self.audit: list[LogAudit] = []
+
+    def ambil(self, verifikasi_id: uuid.UUID):
+        return self.data.get(verifikasi_id)
+
+    def bertautan(self, tautan_sidik: str):
+        return next((v for v in self.data.values() if v.tautan_sidik == tautan_sidik), None)
+
+    def sejak(self, pengguna_id: uuid.UUID, waktu: datetime):
+        milik = [v for v in self.data.values() if v.pengguna_id == pengguna_id and v.dibuat_pada > waktu]
+        return sorted(milik, key=lambda v: v.dibuat_pada, reverse=True)
+
+    def tambah(self, *objek: object) -> None:
+        for o in objek:
+            if isinstance(o, Verifikasi):
+                self.data[o.id] = o
+            else:
+                self.audit.append(o)
+
+    def simpan(self) -> None: ...
 
 
 class ProfilDosenRepoPalsu:

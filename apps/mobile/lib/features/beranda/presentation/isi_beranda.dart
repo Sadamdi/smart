@@ -11,7 +11,8 @@ import '../../../core/widgets/laut.dart';
 import '../../../core/widgets/pemandangan.dart';
 import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/state_widgets.dart';
-import '../../profil/presentation/foto_profil.dart';
+import '../../../core/widgets/tombol_profil.dart';
+import '../../auth/presentation/lembar_verifikasi.dart';
 import '../../beasiswa/presentation/jelajah_controller.dart';
 import '../../notifikasi/presentation/notifikasi_controller.dart';
 import '../../kalender/domain/kalender.dart';
@@ -124,6 +125,7 @@ class _IsiBerandaState extends State<IsiBeranda> {
                     lencana: notif.belumDibaca,
                   ),
                 ),
+                const TombolProfil(),
               ],
               angka: [
                 (
@@ -147,12 +149,6 @@ class _IsiBerandaState extends State<IsiBeranda> {
               ],
             ),
             DeretPintasan([
-              (
-                depan: AvatarSaya(widget.nama, ukuran: 30),
-                ikon: null,
-                label: 'Akun',
-                aksi: () => context.go('/profil'),
-              ),
               (
                 depan: null,
                 ikon: Icons.school_outlined,
@@ -186,6 +182,7 @@ class _IsiBerandaState extends State<IsiBeranda> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const AjakanEmail(jarakBawah: 18),
                   if (widget.spanduk case final spanduk?) ...[
                     spanduk,
                     const SizedBox(height: 18),

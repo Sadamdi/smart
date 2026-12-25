@@ -35,7 +35,7 @@ class _PanduanKartuState extends State<PanduanKartu>
     ),
     (
       judul: 'Lebih suka membaca daftar?',
-      teks: 'Pilih Daftar di Pengaturan untuk membandingkan banyak beasiswa sekaligus.',
+      teks: 'Tekan titik tiga di atas, lalu pilih Daftar untuk membandingkan banyak beasiswa sekaligus.',
     ),
   ];
 

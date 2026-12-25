@@ -5,7 +5,9 @@ import { Layers, LayoutList, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { AjakanEmail, useVerifikasiEmail } from "@/components/AjakanEmail";
 import { KepalaAkun } from "@/components/FotoProfil";
+import { useVerifikasi } from "@/components/LembarVerifikasi";
 import { pesanGalat } from "@/components/state";
 import { useTema } from "@/components/Tema";
 import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, TabSegmen, TautanTombol, Tombol, cx } from "@/components/ui";
@@ -79,13 +81,15 @@ function Tampilan() {
 }
 
 function GantiSandi() {
+  const verifikasi = useVerifikasi();
   const f = useForm<IsianSandi>({ resolver: zodResolver(skemaSandi) });
   const [info, setInfo] = useState<string | null>(null);
   const [galat, setGalat] = useState<unknown>(null);
   const e = f.formState.errors;
   return (
     <Kartu>
-      <h2 className="mb-4 text-lg font-bold text-navy">Ganti kata sandi</h2>
+      <h2 className="mb-1 text-lg font-bold text-navy">Ganti kata sandi</h2>
+      <p className="mb-4 text-sm text-ink">Kode konfirmasi dikirim ke email akunmu sebelum kata sandinya diganti.</p>
       <form
         method="post"
         className="max-w-md space-y-4"
@@ -94,10 +98,12 @@ function GantiSandi() {
           setInfo(null);
           setGalat(null);
           try {
-            const r = await kirim<TokenOut>("/auth/ganti-kata-sandi", "POST", { kata_sandi_lama: v.lama, kata_sandi_baru: v.baru });
-            tokenStore.simpan(r.data);
-            f.reset();
-            setInfo("Kata sandi diganti. Sesi di perangkat lain berakhir.");
+            await verifikasi.mulai({ tujuan: "ganti_sandi", kata_sandi: v.lama }, async (bukti) => {
+              const r = await kirim<TokenOut>("/auth/ganti-kata-sandi", "POST", { kata_sandi_lama: v.lama, kata_sandi_baru: v.baru, ...bukti });
+              tokenStore.simpan(r.data);
+              f.reset();
+              setInfo("Kata sandi diganti. Sesi di perangkat lain berakhir.");
+            });
           } catch (x) {
             setGalat(x);
           }
@@ -126,6 +132,7 @@ function GantiSandi() {
           </p>
         )}
       </form>
+      {verifikasi.lembar}
     </Kartu>
   );
 }
@@ -136,6 +143,7 @@ const skemaEmail = z.object({
 });
 
 function GantiEmail() {
+  const verifikasi = useVerifikasi();
   const qc = useQueryClient();
   const saya = useSaya().data;
   const f = useForm<z.infer<typeof skemaEmail>>({ resolver: zodResolver(skemaEmail) });
@@ -146,8 +154,12 @@ function GantiEmail() {
     <Kartu>
       <h2 className="mb-1 text-lg font-bold text-navy">Ganti email</h2>
       <p className="mb-4 text-sm text-ink">
-        Email saat ini: <strong className="text-navy">{saya?.email ?? "-"}</strong>
+        Email saat ini: <strong className="break-all text-navy">{saya?.email ?? "-"}</strong>
+        {saya?.email_terverifikasi_pada && " (terverifikasi)"}. Kode konfirmasi dikirim ke alamat yang baru.
       </p>
+      <div className="mb-4 empty:hidden">
+        <AjakanEmail />
+      </div>
       <form
         method="post"
         className="max-w-md space-y-4"
@@ -156,11 +168,14 @@ function GantiEmail() {
           setInfo(null);
           setGalat(null);
           try {
-            const r = await kirim<TokenOut>("/auth/ganti-email", "POST", { email_baru: v.email, kata_sandi: v.sandi });
-            tokenStore.simpan(r.data);
-            f.reset();
-            await qc.invalidateQueries();
-            setInfo("Email diganti. Sesi di perangkat lain berakhir.");
+            const isi = { email_baru: v.email, kata_sandi: v.sandi };
+            await verifikasi.mulai({ tujuan: "ganti_email", ...isi }, async (bukti) => {
+              const r = await kirim<TokenOut>("/auth/ganti-email", "POST", { ...isi, ...bukti });
+              tokenStore.simpan(r.data);
+              f.reset();
+              await qc.invalidateQueries();
+              setInfo("Email diganti. Sesi di perangkat lain berakhir.");
+            });
           } catch (x) {
             setGalat(x);
           }
@@ -186,6 +201,7 @@ function GantiEmail() {
           </p>
         )}
       </form>
+      {verifikasi.lembar}
     </Kartu>
   );
 }
@@ -231,6 +247,9 @@ export default function Pengaturan() {
   const saya = useSaya().data;
   const pref = useAksi((v: { email: boolean; push: boolean }) => kirim("/me/preferensi-notifikasi", "PUT", v), kunci.saya);
 
+  const buktiEmail = useVerifikasiEmail();
+  const [galatEmail, setGalatEmail] = useState<unknown>(null);
+
   const email = saya?.preferensi_notifikasi.email ?? false;
   const push = saya?.preferensi_notifikasi.push ?? true;
 
@@ -256,17 +275,23 @@ export default function Pengaturan() {
                 className="h-5 w-5 accent-primary"
                 checked={nilai}
                 disabled={pref.isPending || !saya}
-                onChange={(e) => pref.mutate({ email: k === "email" ? e.target.checked : email, push: k === "push" ? e.target.checked : push })}
+                onChange={(e) => {
+                  const baru = { email: k === "email" ? e.target.checked : email, push: k === "push" ? e.target.checked : push };
+                  setGalatEmail(null);
+                  if (k === "email" && baru.email && !saya?.email_terverifikasi_pada) buktiEmail.verifikasi(() => pref.mutate(baru)).catch(setGalatEmail);
+                  else pref.mutate(baru);
+                }}
               />
               {label}
             </label>
           ))}
         </div>
-        {pref.isError && (
+        {(pref.isError || galatEmail != null) && (
           <p role="alert" className="mt-2 text-sm text-danger">
-            {pesanGalat(pref.error).pesan}
+            {pesanGalat(galatEmail ?? pref.error).pesan}
           </p>
         )}
+        {buktiEmail.lembar}
       </Kartu>
 
       <GantiEmail />

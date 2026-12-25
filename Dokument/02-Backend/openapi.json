@@ -293,6 +293,228 @@
     ]
    }
   },
+  "/api/v1/auth/verifikasi": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Kirim kode dan tautan verifikasi untuk satu perubahan akun",
+    "operationId": "minta_verifikasi_api_v1_auth_verifikasi_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MintaVerifikasiIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_VerifikasiOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/verifikasi/{verifikasi_id}": {
+   "get": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Keadaan permintaan, dipantau layar yang menunggu persetujuan lewat tautan",
+    "operationId": "keadaan_verifikasi_api_v1_auth_verifikasi__verifikasi_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "verifikasi_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Verifikasi Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_KeadaanOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/verifikasi-email": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Selesaikan verifikasi email akun dengan kode",
+    "operationId": "verifikasi_email_api_v1_auth_verifikasi_email_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuktiVerifikasi"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_PenggunaOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/tautan/periksa": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Isi permintaan di balik tautan email, tanpa sesi",
+    "operationId": "periksa_tautan_api_v1_auth_tautan_periksa_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TautanIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_TautanOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/tautan/putuskan": {
+   "post": {
+    "tags": [
+     "autentikasi"
+    ],
+    "summary": "Setujui atau tolak permintaan dari tautan email",
+    "operationId": "putuskan_tautan_api_v1_auth_tautan_putuskan_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PutusanIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_TautanOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/auth/kode/periksa": {
    "post": {
     "tags": [
@@ -902,6 +1124,52 @@
     ]
    }
   },
+  "/api/v1/me/hapus": {
+   "post": {
+    "tags": [
+     "akun dan profil"
+    ],
+    "summary": "Hapus akun beserta datanya dengan verifikasi email",
+    "operationId": "hapus_terverifikasi_api_v1_me_hapus_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuktiVerifikasi"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_Kosong_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/me/dosen": {
    "get": {
     "tags": [
@@ -1109,6 +1377,25 @@
       "description": "dalam atau luar negeri"
      },
      {
+      "name": "provinsi",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 60
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Provinsi kantor penyelenggara",
+       "title": "Provinsi"
+      },
+      "description": "Provinsi kantor penyelenggara"
+     },
+     {
       "name": "kursor",
       "in": "query",
       "required": false,
@@ -1229,6 +1516,32 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/Amplop_list_NegaraOut__"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/beasiswa/provinsi": {
+   "get": {
+    "tags": [
+     "beasiswa"
+    ],
+    "summary": "Provinsi kantor penyelenggara beasiswa dalam negeri beserta jumlahnya",
+    "operationId": "provinsi_tersedia_api_v1_beasiswa_provinsi_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Amplop_list_ProvinsiOut__"
         }
        }
       }
@@ -5215,6 +5528,33 @@
     ],
     "title": "Amplop[InteraksiOut]"
    },
+   "Amplop_KeadaanOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/KeadaanOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[KeadaanOut]"
+   },
    "Amplop_KodeBaruOut_": {
     "properties": {
      "success": {
@@ -5755,6 +6095,33 @@
     ],
     "title": "Amplop[SumberOut]"
    },
+   "Amplop_TautanOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/TautanOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[TautanOut]"
+   },
    "Amplop_TerapkanOut_": {
     "properties": {
      "success": {
@@ -5903,6 +6270,33 @@
      "data"
     ],
     "title": "Amplop[Union[ProfilDosenOut, NoneType]]"
+   },
+   "Amplop_VerifikasiOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "$ref": "#/components/schemas/VerifikasiOut"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[VerifikasiOut]"
    },
    "Amplop_dict_": {
     "properties": {
@@ -6336,6 +6730,37 @@
     ],
     "title": "Amplop[list[PengajuanOut]]"
    },
+   "Amplop_list_ProvinsiOut__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/ProvinsiOut"
+      },
+      "type": "array",
+      "title": "Data"
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Meta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "data"
+    ],
+    "title": "Amplop[list[ProvinsiOut]]"
+   },
    "Amplop_list_RekomendasiOut__": {
     "properties": {
      "success": {
@@ -6583,6 +7008,12 @@
      "nama_sumber": {
       "type": "string",
       "title": "Nama Sumber"
+     },
+     "jenis_tautan": {
+      "type": "string",
+      "title": "Jenis Tautan",
+      "description": "beasiswa (laman programnya), informasi (artikel portal), atau situs (beranda atau laman daftar).",
+      "readOnly": true
      }
     },
     "type": "object",
@@ -6591,7 +7022,8 @@
      "nama",
      "tautan_resmi",
      "status",
-     "nama_sumber"
+     "nama_sumber",
+     "jenis_tautan"
     ],
     "title": "AntreanItem"
    },
@@ -6599,9 +7031,21 @@
     "properties": {
      "kode": {
       "type": "string",
-      "maxLength": 80,
-      "minLength": 10,
+      "maxLength": 40,
+      "minLength": 6,
       "title": "Kode"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
      },
      "kata_sandi_baru": {
       "type": "string",
@@ -6616,6 +7060,27 @@
      "kata_sandi_baru"
     ],
     "title": "AturUlangSandiIn"
+   },
+   "BagianRinci": {
+    "properties": {
+     "judul": {
+      "type": "string",
+      "title": "Judul"
+     },
+     "butir": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Butir"
+     }
+    },
+    "type": "object",
+    "required": [
+     "judul",
+     "butir"
+    ],
+    "title": "BagianRinci"
    },
    "BeasiswaDetail": {
     "properties": {
@@ -6750,6 +7215,16 @@
       ],
       "title": "Manfaat"
      },
+     "rincian": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RincianBeasiswa"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "tanggal_diperiksa": {
       "anyOf": [
        {
@@ -6831,13 +7306,20 @@
        }
       ],
       "title": "Tingkat Persaingan"
+     },
+     "jenis_tautan": {
+      "type": "string",
+      "title": "Jenis Tautan",
+      "description": "beasiswa (laman programnya), informasi (artikel portal), atau situs (beranda atau laman daftar).",
+      "readOnly": true
      }
     },
     "type": "object",
     "required": [
      "id",
      "nama",
-     "tautan_resmi"
+     "tautan_resmi",
+     "jenis_tautan"
     ],
     "title": "BeasiswaDetail"
    },
@@ -6962,13 +7444,20 @@
        }
       ],
       "title": "Situs Penyelenggara"
+     },
+     "jenis_tautan": {
+      "type": "string",
+      "title": "Jenis Tautan",
+      "description": "beasiswa (laman programnya), informasi (artikel portal), atau situs (beranda atau laman daftar).",
+      "readOnly": true
      }
     },
     "type": "object",
     "required": [
      "id",
      "nama",
-     "tautan_resmi"
+     "tautan_resmi",
+     "jenis_tautan"
     ],
     "title": "BeasiswaKartu"
    },
@@ -7045,13 +7534,20 @@
        }
       ],
       "title": "Situs Penyelenggara"
+     },
+     "jenis_tautan": {
+      "type": "string",
+      "title": "Jenis Tautan",
+      "description": "beasiswa (laman programnya), informasi (artikel portal), atau situs (beranda atau laman daftar).",
+      "readOnly": true
      }
     },
     "type": "object",
     "required": [
      "id",
      "nama",
-     "tautan_resmi"
+     "tautan_resmi",
+     "jenis_tautan"
     ],
     "title": "BeasiswaRingkas"
    },
@@ -7159,6 +7655,37 @@
      "berkas"
     ],
     "title": "Body_unggah_dosen_api_v1_instansi_dosen_unggah_post"
+   },
+   "BuktiVerifikasi": {
+    "properties": {
+     "verifikasi_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verifikasi Id"
+     },
+     "kode": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{6}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kode"
+     }
+    },
+    "type": "object",
+    "title": "BuktiVerifikasi",
+    "description": "Permintaan dari /auth/verifikasi beserta kodenya. Kode boleh kosong bila sudah disetujui lewat tautan."
    },
    "ButirRiwayat": {
     "properties": {
@@ -7585,6 +8112,16 @@
       ],
       "title": "Manfaat"
      },
+     "rincian": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RincianBeasiswa"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "tanggal_diperiksa": {
       "anyOf": [
        {
@@ -7681,6 +8218,12 @@
        }
       ],
       "title": "Alasan Ditandai"
+     },
+     "jenis_tautan": {
+      "type": "string",
+      "title": "Jenis Tautan",
+      "description": "beasiswa (laman programnya), informasi (artikel portal), atau situs (beranda atau laman daftar).",
+      "readOnly": true
      }
     },
     "type": "object",
@@ -7688,7 +8231,8 @@
      "id",
      "nama",
      "tautan_resmi",
-     "status"
+     "status",
+     "jenis_tautan"
     ],
     "title": "DetailAdmin"
    },
@@ -8034,6 +8578,30 @@
    },
    "GantiEmailIn": {
     "properties": {
+     "verifikasi_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verifikasi Id"
+     },
+     "kode": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{6}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kode"
+     },
      "email_baru": {
       "type": "string",
       "format": "email",
@@ -8055,6 +8623,30 @@
    },
    "GantiSandiIn": {
     "properties": {
+     "verifikasi_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verifikasi Id"
+     },
+     "kode": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{6}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kode"
+     },
      "kata_sandi_lama": {
       "type": "string",
       "maxLength": 128,
@@ -8405,6 +8997,24 @@
     ],
     "title": "InteraksiOut"
    },
+   "JadwalRinci": {
+    "properties": {
+     "waktu": {
+      "type": "string",
+      "title": "Waktu"
+     },
+     "teks": {
+      "type": "string",
+      "title": "Teks"
+     }
+    },
+    "type": "object",
+    "required": [
+     "waktu",
+     "teks"
+    ],
+    "title": "JadwalRinci"
+   },
    "JumlahPerNilai": {
     "properties": {
      "nilai": {
@@ -8422,6 +9032,26 @@
      "jumlah"
     ],
     "title": "JumlahPerNilai"
+   },
+   "KeadaanOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "menunggu",
+       "disetujui",
+       "ditolak",
+       "kedaluwarsa",
+       "dipakai"
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "KeadaanOut"
    },
    "KeputusanIn": {
     "properties": {
@@ -8873,6 +9503,50 @@
     },
     "type": "object",
     "title": "Meta"
+   },
+   "MintaVerifikasiIn": {
+    "properties": {
+     "tujuan": {
+      "type": "string",
+      "enum": [
+       "email_akun",
+       "ganti_sandi",
+       "ganti_email",
+       "hapus_akun"
+      ],
+      "title": "Tujuan"
+     },
+     "kata_sandi": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kata Sandi"
+     },
+     "email_baru": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email Baru"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tujuan"
+    ],
+    "title": "MintaVerifikasiIn"
    },
    "MulaiDuaLangkahOut": {
     "properties": {
@@ -9459,6 +10133,18 @@
        }
       ],
       "title": "Foto Pada"
+     },
+     "email_terverifikasi_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email Terverifikasi Pada"
      }
     },
     "type": "object",
@@ -10807,6 +11493,44 @@
     "title": "ProfilLanjutan",
     "description": "Profil lanjutan (opsional) untuk pencarian yang lebih terarah. Dikirim utuh; mengganti isi sebelumnya."
    },
+   "ProvinsiOut": {
+    "properties": {
+     "provinsi": {
+      "type": "string",
+      "title": "Provinsi"
+     },
+     "jumlah": {
+      "type": "integer",
+      "title": "Jumlah"
+     }
+    },
+    "type": "object",
+    "required": [
+     "provinsi",
+     "jumlah"
+    ],
+    "title": "ProvinsiOut",
+    "description": "Beasiswa dalam negeri menurut provinsi kantor penyelenggaranya, bukan syarat domisili."
+   },
+   "PutusanIn": {
+    "properties": {
+     "rahasia": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Rahasia"
+     },
+     "setuju": {
+      "type": "boolean",
+      "title": "Setuju"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rahasia",
+     "setuju"
+    ],
+    "title": "PutusanIn"
+   },
    "ReferensiWilayahOut": {
     "properties": {
      "negara": {
@@ -10924,6 +11648,119 @@
     ],
     "title": "RekomendasiOut",
     "description": "Skor kelayakan (0 sampai 100) adalah seberapa banyak syarat terukur terpenuhi, bukan peluang diterima.\nBernilai None bila beasiswa belum punya syarat terukur."
+   },
+   "RincianBeasiswa": {
+    "properties": {
+     "manfaat": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Manfaat",
+      "default": []
+     },
+     "syarat": {
+      "items": {
+       "$ref": "#/components/schemas/SyaratRinci"
+      },
+      "type": "array",
+      "title": "Syarat",
+      "default": []
+     },
+     "berkas": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Berkas",
+      "default": []
+     },
+     "cara_daftar": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Cara Daftar",
+      "default": []
+     },
+     "jadwal": {
+      "items": {
+       "$ref": "#/components/schemas/JadwalRinci"
+      },
+      "type": "array",
+      "title": "Jadwal",
+      "default": []
+     },
+     "kuota": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kuota"
+     },
+     "kontak": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Kontak",
+      "default": []
+     },
+     "catatan": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Catatan",
+      "default": []
+     },
+     "lainnya": {
+      "items": {
+       "$ref": "#/components/schemas/BagianRinci"
+      },
+      "type": "array",
+      "title": "Lainnya",
+      "default": []
+     },
+     "sumber": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sumber",
+      "default": []
+     },
+     "bahasa": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bahasa"
+     },
+     "dibaca_pada": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dibaca Pada"
+     }
+    },
+    "type": "object",
+    "title": "RincianBeasiswa",
+    "description": "Isi laman resmi yang sudah dibuktikan dengan kutipannya. Bagian yang tidak tertulis di laman kosong."
    },
    "RingkasanInstansiOut": {
     "properties": {
@@ -11720,6 +12557,24 @@
     ],
     "title": "SyaratIn"
    },
+   "SyaratRinci": {
+    "properties": {
+     "judul": {
+      "type": "string",
+      "title": "Judul",
+      "default": ""
+     },
+     "teks": {
+      "type": "string",
+      "title": "Teks"
+     }
+    },
+    "type": "object",
+    "required": [
+     "teks"
+    ],
+    "title": "SyaratRinci"
+   },
    "TargetStudi": {
     "properties": {
      "jenjang": {
@@ -11762,6 +12617,56 @@
     },
     "type": "object",
     "title": "TargetStudi"
+   },
+   "TautanIn": {
+    "properties": {
+     "rahasia": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Rahasia"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rahasia"
+    ],
+    "title": "TautanIn"
+   },
+   "TautanOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "menunggu",
+       "disetujui",
+       "ditolak",
+       "kedaluwarsa",
+       "dipakai"
+      ],
+      "title": "Status"
+     },
+     "tujuan": {
+      "type": "string",
+      "title": "Tujuan"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "diminta_pada": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Diminta Pada"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "tujuan",
+     "email",
+     "diminta_pada"
+    ],
+    "title": "TautanOut"
    },
    "TerapkanOut": {
     "properties": {
@@ -12084,6 +12989,52 @@
      "type"
     ],
     "title": "ValidationError"
+   },
+   "VerifikasiOut": {
+    "properties": {
+     "perlu": {
+      "type": "boolean",
+      "title": "Perlu"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "dikirim_ke": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dikirim Ke"
+     },
+     "berlaku_detik": {
+      "type": "integer",
+      "title": "Berlaku Detik",
+      "default": 0
+     },
+     "jeda_detik": {
+      "type": "integer",
+      "title": "Jeda Detik",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "perlu"
+    ],
+    "title": "VerifikasiOut"
    },
    "app__api__v1__admin__PengaturanIn": {
     "properties": {

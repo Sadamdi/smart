@@ -315,7 +315,7 @@ void main() {
     });
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.text('Akun'));
+    await t.tap(find.byTooltip('Profil'));
     await t.pumpAndSettle();
     expect(find.text('IPK'), findsNothing);
     expect(find.textContaining('Kelengkapan'), findsNothing);
@@ -348,7 +348,7 @@ void main() {
     });
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.text('Akun'));
+    await t.tap(find.byTooltip('Profil'));
     await t.pumpAndSettle();
     await t.tap(find.text('Keluar'));
     await t.pumpAndSettle();

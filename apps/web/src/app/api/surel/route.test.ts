@@ -63,6 +63,14 @@ describe("pengantar email", () => {
     expect(s.html).not.toContain("halaman Punya kode");
     expect((await minta({ ...lengkap, catatan: { nada: "lain", teks: "x" } })).status).toBe(422);
   });
+  it("menaruh kode 6 angka di atas tombolnya, tanpa menyebut halaman Punya kode", async () => {
+    await minta({ ...SURAT, kode: "012345", jenis_kode: "otp", tautan: "https://smart.test/verifikasi#abc", label: "Periksa dan setujui" });
+    const s = kirim.mock.calls[0][0];
+    expect(s.html.indexOf("012345")).toBeLessThan(s.html.indexOf("Periksa dan setujui"));
+    expect(s.html).not.toContain("Punya kode");
+    expect(s.text).toContain("Kode Anda: 012345");
+  });
+
   it("menolak tanda tangan salah, permintaan basi, dan isi yang tidak sah", async () => {
     expect((await minta(SURAT, { kunci: "lain" })).status).toBe(401);
     expect((await minta(SURAT, { umur: 600 })).status).toBe(401);

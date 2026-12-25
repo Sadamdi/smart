@@ -180,6 +180,7 @@ body {
 .ny-geleng-1 { animation: ny-geleng-1 520ms ease-out; }
 @keyframes ny-lompat-0 { 35% { transform: translateY(-6%); } 75% { transform: translateY(1%); } }
 @keyframes ny-lompat-1 { 35% { transform: translateY(-6%); } 75% { transform: translateY(1%); } }
+.geleng { animation: ny-geleng-0 420ms ease-out; }
 @keyframes ny-geleng-0 { 20%, 60% { transform: translateX(-4%); } 40%, 80% { transform: translateX(4%); } }
 @keyframes ny-geleng-1 { 20%, 60% { transform: translateX(-4%); } 40%, 80% { transform: translateX(4%); } }
 .ny[class*="ny-lompat"] .ny-sayap-kiri, .laut-datang .ny-sayap-kiri { animation: kepak-kiri 130ms ease-in-out 4 alternate; }
@@ -240,3 +241,6 @@ input[type="checkbox"][role="switch"]:checked::before { transform: translateX(1.
 @keyframes peraga-kiri { 60%, 100% { transform: translateX(-34px) rotate(-10deg); } }
 .peraga-kanan { animation: peraga-kanan 1.4s ease-in-out 3 both; }
 .peraga-kiri { animation: peraga-kiri 1.4s ease-in-out 3 both; }
+
+/* Edge menambahkan ikon matanya sendiri; tombol tampilkan kata sandi sudah ada. */
+input::-ms-reveal { display: none; }

@@ -1,5 +1,5 @@
 "use client";
-import { Building2, Check, Clock, EllipsisVertical, Globe, Layers, RefreshCw, Sparkles, Star } from "lucide-react";
+import { Building2, Check, Clock, EllipsisVertical, Globe, Layers, LayoutList, RefreshCw, Sparkles, Star } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type ComponentType } from "react";
@@ -14,7 +14,7 @@ import { kelengkapanDosen } from "@/lib/dosen";
 import { kelengkapanProfil } from "@/lib/profil";
 import { useAksi, useProfilDosen, useRekomendasi, useRingkasan, useSaya } from "@/lib/hooks";
 import { LABEL_KATEGORI } from "@/lib/format";
-import { TAMPILAN_REKOMENDASI, usePreferensi } from "@/lib/preferensi";
+import { TAMPILAN_REKOMENDASI, aturPreferensi, usePreferensi } from "@/lib/preferensi";
 
 const KATEGORI = ["", "memenuhi", "hampir_memenuhi", "belum_memenuhi"] as const;
 type Kat = (typeof KATEGORI)[number];
@@ -25,6 +25,10 @@ const URUTAN = [
 const WILAYAH = [
   { nilai: "dalam", label: "Dalam negeri", ikon: Building2 },
   { nilai: "luar", label: "Luar negeri", ikon: Globe },
+] as const;
+const TAMPILAN = [
+  { nilai: "kartu", label: "Kartu", ikon: Layers },
+  { nilai: "daftar", label: "Daftar", ikon: LayoutList },
 ] as const;
 type Urut = (typeof URUTAN)[number]["nilai"];
 
@@ -51,26 +55,28 @@ function Opsi<T extends string>({ judul, nilai, pilihan, onPilih }: { judul: str
   );
 }
 
-/** Lembar di balik titik tiga: wilayah, urutan, dan hitung ulang. Pilihan baru berlaku saat Terapkan ditekan. */
+/** Lembar di balik titik tiga: wilayah, urutan, tampilan, dan hitung ulang. Pilihan baru berlaku saat Terapkan ditekan. */
 function Atur({ wilayah, urut, onTerapkan, onHitung, tutup }: { wilayah: Wilayah; urut: Urut; onTerapkan: (w: Wilayah, u: Urut) => void; onHitung: () => void; tutup: () => void }) {
   const [w, setW] = useState(wilayah);
   const [u, setU] = useState(urut);
+  const [t, setT] = useState<"kartu" | "daftar">(usePreferensi(TAMPILAN_REKOMENDASI) === "daftar" ? "daftar" : "kartu");
   return (
     <Lembar judul="Atur rekomendasi" tutup={tutup}>
       <Opsi judul="Wilayah" nilai={w} pilihan={WILAYAH} onPilih={setW} />
       <Opsi judul="Urutkan" nilai={u} pilihan={URUTAN} onPilih={setU} />
+      <Opsi judul="Tampilan" nilai={t} pilihan={TAMPILAN} onPilih={setT} />
       <div className="mt-4 space-y-1">
         <button type="button" onClick={onHitung} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-2 text-left text-sm font-bold text-navy hover:bg-c2">
           <RefreshCw className="h-5 w-5 text-primary" aria-hidden /> Hitung ulang rekomendasi
         </button>
-        <Link href="/pengaturan" className="flex min-h-12 items-center gap-3 rounded-2xl px-2 text-sm font-bold text-navy hover:bg-c2">
-          <Layers className="h-5 w-5 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1">
-            Tampilan kartu atau daftar <span className="block text-xs font-medium text-muted">Ada di Pengaturan</span>
-          </span>
-        </Link>
       </div>
-      <Tombol className="mt-5 w-full" onClick={() => onTerapkan(w, u)}>
+      <Tombol
+        className="mt-5 w-full"
+        onClick={() => {
+          aturPreferensi(TAMPILAN_REKOMENDASI, t);
+          onTerapkan(w, u);
+        }}
+      >
         Terapkan
       </Tombol>
     </Lembar>
