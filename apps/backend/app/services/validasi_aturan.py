@@ -70,10 +70,21 @@ _KHUSUS = re.compile(
 )
 
 
+# syarat satu negara yang kerap berdampingan dengan kata "international" pada kalimat yang sama
+_SATU_NEGARA = re.compile(
+    r"\bbe an? (?!international|overseas|non)[\w ]{3,25} (national|citizen)\b"
+    r"|\bclass(ed|ified) as an? (uk|home|domestic|eu)\b"
+    r"|permanently resid|\b(uk|home|domestic) students? (only|for tuition)|\buk (\(home\) )?student",
+    re.IGNORECASE,
+)
+
+
 def _terbuka_wni(b: Beasiswa, hasil: dict, petunjuk: Petunjuk | None = None) -> bool:
     """Laman menyatakan terbuka untuk WNI, atau penyelenggaranya Indonesia, dan tidak ada pembatasan lain."""
     syarat = [f"{x['judul']} {x['teks']}" for x in hasil.get("syarat", [])]
     if any(_WARGA.search(t) and not TERMASUK_WNI.search(t) for t in syarat):
+        return False
+    if any(_SATU_NEGARA.search(t) and not _INDONESIA.search(t) for t in syarat):
         return False
     if any(_KHUSUS.search(t) and not _INDONESIA.search(t) and not _SEMUA.search(t) for t in syarat):
         return False
