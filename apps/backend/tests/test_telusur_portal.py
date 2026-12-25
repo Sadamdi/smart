@@ -39,15 +39,24 @@ def test_katalog_internal_kampus_dilewati(monkeypatch):
 
 
 def test_temuan_portal_wajib_terbukti_menerima_pelamar_asing():
-    teks = "Open to all international students. Applicants must be currently enrolled at Contoh College."
+    teks = "Applicants of any nationality. Applicants must be currently enrolled at Contoh College."
+    nama = "Merit Award at Contoh College"
     tahan = pemantau_ai.alasan_temuan_ditahan
-    buka = {"terbuka_untuk_wni": True, "kutipan_kewarganegaraan": "Open to all international students"}
-    assert tahan(buka, teks) is None
-    assert tahan({"_syarat": [], "terbuka_untuk_wni": True}, teks) is None  # sudah dibuktikan oleh aturan
-    assert "tidak menyebut" in tahan({"terbuka_untuk_wni": None}, teks)
-    assert "tidak menyebut" in tahan({**buka, "kutipan_kewarganegaraan": "tidak ada di laman"}, teks)
+    buka = {"terbuka_untuk_wni": True, "kutipan_kewarganegaraan": "Applicants of any nationality"}
+    assert tahan(nama, buka, teks) is None
+    assert tahan(nama, {"_syarat": [], "terbuka_untuk_wni": True}, teks) is None  # sudah dibuktikan oleh aturan
+    assert tahan("International Student Award at Contoh College", {}, teks) is None
+    assert "tidak menyebut" in tahan(nama, {"terbuka_untuk_wni": None}, teks)
+    assert "tidak menyebut" in tahan(nama, {**buka, "kutipan_kewarganegaraan": "tidak ada di laman"}, teks)
     khusus = {**buka, "khusus_warga_kampus": True, "kutipan_khusus": "must be currently enrolled at Contoh College"}
-    assert "sudah terdaftar" in tahan(khusus, teks)
+    assert "sudah terdaftar" in tahan(nama, khusus, teks)
+
+
+def test_kalimat_terbuka_bukan_dari_menu_atau_pengecualian():
+    k = pemantau_ai.kalimat_terbuka
+    assert k("Biaya penuh. The award is open to applicants from all countries.")
+    assert not k("International Students\nApply\nInternational applicants")
+    assert not k("International students are not eligible for this need based award.")
 
 
 @butuh_db

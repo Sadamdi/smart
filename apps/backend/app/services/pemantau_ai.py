@@ -498,7 +498,7 @@ def validasi_beasiswa(
         b.status = "ditolak"
         return _selesai(b, "ditolak", f"Tidak terbuka untuk WNI: {bukan_wni}. Tidak dimasukkan.")
     if b.negara != "Indonesia" and _dari_portal(sesi, b):
-        kurang = alasan_temuan_ditahan(data, teks)
+        kurang = alasan_temuan_ditahan(b.nama, data, teks)
         if kurang:
             return _selesai(b, "menunggu", f"Validasi: {kurang}. Perlu diperiksa admin.")
     if indeks is not None:
@@ -582,14 +582,35 @@ def _dari_portal(sesi: Session, b: Beasiswa) -> bool:
     return sumber is not None and sumber.url == URL_TEMUAN_PORTAL
 
 
-def alasan_temuan_ditahan(data: dict, teks: str) -> str | None:
+_NAMA_LINTAS_NEGARA = re.compile(
+    r"\binternational (student|undergraduate|graduate|postgraduate|master|merit|excellence)"
+    r"|erasmus|global south|\basean\b|\basian?\b",
+    re.IGNORECASE,
+)
+_BOLEH_DAFTAR = re.compile(
+    r"eligib|open to|(may|can|could|encouraged to|welcome to) apply|are considered|are available"
+    r"|are awarded|welcomes?|regardless of|terbuka|berhak|dapat mendaftar",
+    re.IGNORECASE,
+)
+_TIDAK = re.compile(r"\b(not|cannot|except|excluding|ineligible|only (u\.?s|domestic))\b", re.IGNORECASE)
+
+
+def kalimat_terbuka(teks: str) -> str | None:
+    """Kalimat laman yang menyatakan pelamar lintas negara boleh mendaftar. Butir menu tidak dihitung kalimat."""
+    for k in re.split(r"(?<=[.!?;])\s+|\n+", teks):
+        if len(k.split()) >= 6 and TERMASUK_WNI.search(k) and _BOLEH_DAFTAR.search(k) and not _TIDAK.search(k):
+            return k.strip()
+    return None
+
+
+def alasan_temuan_ditahan(nama: str, data: dict, teks: str) -> str | None:
     """Temuan portal luar negeri baru terbit bila laman resminya terbukti menerima pelamar dari Indonesia.
 
     Portal dunia memuat ribuan hadiah internal kampus, jadi laman yang diam soal asal pelamar belum cukup. Data dari
     aturan (validasi_aturan) sudah membuktikannya sendiri; data dari AI wajib disertai kutipan yang ada di laman."""
     if data.get("khusus_warga_kampus") is True and ada_kutipan(data.get("kutipan_khusus"), teks):
         return f"khusus yang sudah terdaftar di lembaganya ({str(data['kutipan_khusus']).strip()[:120]})"
-    if "_syarat" in data:
+    if "_syarat" in data or _NAMA_LINTAS_NEGARA.search(nama) or kalimat_terbuka(teks):
         return None
     kutipan = data.get("kutipan_kewarganegaraan")
     if ada_kutipan(kutipan, teks) and (data.get("terbuka_untuk_wni") is True or TERMASUK_WNI.search(str(kutipan))):
