@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { aturUlangSandi, kodeDariPagar, mintaAturUlang, periksaKode, terimaDenganAkunBaru, terimaDenganAkunLama, type IsiKode } from "@/lib/akses";
+import { aturUlangSandi, kodeDariPagar, mintaAturUlang, periksaKode, terimaDenganAkunBaru, terimaDenganAkunLama, tukarKodeSandi, type IsiKode } from "@/lib/akses";
 import { ApiError } from "@/lib/api";
 import { tanggalIndo } from "@/lib/format";
 import { useSiap } from "@/lib/siap";
@@ -101,74 +101,56 @@ const skemaSandiKode = z
   .refine((v) => v.kata_sandi === v.ulang, { path: ["ulang"], message: "Kata sandi tidak sama" });
 const JEDA_ULANG = 45;
 
-/** Kode 6 angka dan kata sandi baru dalam satu layar. Tautan di email tetap bisa dipakai sebagai jalan lain. */
+/** Kode 6 angka dulu. Bila benar, barulah kolom kata sandi baru muncul. Tautan di email melewati langkah kode ini. */
 function KodeSandi({ email, ganti }: { email: string; ganti: () => void }) {
-  const router = useRouter();
   const [kode, setKode] = useState("");
+  const [tiket, setTiket] = useState<string | null>(null);
+  const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [jeda, setJeda] = useState(JEDA_ULANG);
-  const { rasa, pengamat } = useMimik({ rasa: "senang" });
-  const f = useForm<z.infer<typeof skemaSandiKode>>({ resolver: zodResolver(skemaSandiKode), defaultValues: { kata_sandi: "", ulang: "" } });
-  const e = f.formState.errors;
+  const { rasa } = useMimik({ rasa: "senang" });
   useEffect(() => {
     if (jeda <= 0) return;
     const t = setTimeout(() => setJeda((j) => j - 1), 1000);
     return () => clearTimeout(t);
   }, [jeda]);
+  if (tiket) return <SandiBaru email={email} tiket={tiket} />;
+
+  async function ketik(k: string) {
+    setKode(k);
+    setGalat(null);
+    if (k.length < 6) return;
+    setSibuk(true);
+    try {
+      setTiket(await tukarKodeSandi(email, k));
+      rasa({ rasa: "girang" });
+    } catch (x) {
+      setKode("");
+      setGalat(pesanDari(x));
+      rasa({ rasa: "bingung" });
+    } finally {
+      setSibuk(false);
+    }
+  }
 
   return (
-    <form
-      method="post"
-      noValidate
-      className="space-y-4"
-      {...pengamat}
-      onSubmit={f.handleSubmit(async (v) => {
-        if (kode.length < 6) {
-          setGalat("Ketik 6 angka dari email.");
-          return;
-        }
-        setGalat(null);
-        try {
-          await aturUlangSandi(kode, v.kata_sandi, email);
-          rasa({ rasa: "girang" });
-          router.replace("/");
-        } catch (x) {
-          setGalat(pesanDari(x));
-          rasa({ rasa: "bingung" });
-        }
-      })}
-    >
+    <div className="space-y-5">
       <p className="text-sm text-ink">
-        Bila <b className="break-all text-navy">{email}</b> terdaftar, kode 6 angka segera sampai di sana. Kode berlaku 30 menit. Tombol di email itu juga bisa langsung dipakai.
+        Bila <b className="break-all text-navy">{email}</b> terdaftar, kode 6 angka segera sampai di sana. Ketik kodenya, atau tekan tombol di email itu untuk langsung membuat kata sandi baru.
       </p>
-      <KotakKode
-        nilai={kode}
-        galat={!!galat}
-        ubah={(k) => {
-          setKode(k);
-          setGalat(null);
-        }}
-      />
-      <Medan label="Kata sandi baru" galat={e.kata_sandi?.message} bantuan="Minimal 8 karakter">
-        <MasukanSandi autoComplete="new-password" {...f.register("kata_sandi")} />
-      </Medan>
-      <Medan label="Ulangi kata sandi" galat={e.ulang?.message}>
-        <MasukanSandi autoComplete="new-password" {...f.register("ulang")} />
-      </Medan>
-      {galat && <Galat>{galat}</Galat>}
-      {info && !galat && (
+      <KotakKode nilai={kode} galat={!!galat} nonaktif={sibuk} ubah={(k) => void ketik(k)} />
+      {galat ? (
+        <Galat>{galat}</Galat>
+      ) : (
         <p role="status" className="text-sm text-ink">
-          {info}
+          {sibuk ? "Memeriksa" : (info ?? "Berlaku 30 menit. Tidak ada di kotak masuk? Periksa folder spam.")}
         </p>
       )}
-      <Tombol type="submit" className="w-full" disabled={f.formState.isSubmitting}>
-        {f.formState.isSubmitting ? "Menyimpan" : "Simpan kata sandi"}
-      </Tombol>
       <p className="flex flex-wrap justify-center gap-x-6 text-sm">
         <button
           type="button"
-          disabled={jeda > 0}
+          disabled={jeda > 0 || sibuk}
           className={`${TAUT} disabled:text-muted disabled:no-underline`}
           onClick={async () => {
             setGalat(null);
@@ -177,7 +159,7 @@ function KodeSandi({ email, ganti }: { email: string; ganti: () => void }) {
             try {
               await mintaAturUlang(email);
               setKode("");
-              setInfo("Kode baru dikirim. Kode sebelumnya tidak berlaku lagi. Periksa juga folder spam.");
+              setInfo("Kode baru dikirim. Kode sebelumnya tidak berlaku lagi.");
             } catch (x) {
               setGalat(pesanDari(x));
             }
@@ -189,6 +171,50 @@ function KodeSandi({ email, ganti }: { email: string; ganti: () => void }) {
           Ganti email
         </button>
       </p>
+    </div>
+  );
+}
+
+function SandiBaru({ email, tiket }: { email: string; tiket: string }) {
+  const router = useRouter();
+  const [galat, setGalat] = useState<string | null>(null);
+  const { rasa, pengamat } = useMimik({ rasa: "senang" });
+  const f = useForm<z.infer<typeof skemaSandiKode>>({ resolver: zodResolver(skemaSandiKode), defaultValues: { kata_sandi: "", ulang: "" } });
+  const e = f.formState.errors;
+  return (
+    <form
+      method="post"
+      noValidate
+      className="space-y-4"
+      {...pengamat}
+      onSubmit={f.handleSubmit(async (v) => {
+        setGalat(null);
+        try {
+          await aturUlangSandi(tiket, v.kata_sandi);
+          rasa({ rasa: "girang" });
+          router.replace("/");
+        } catch (x) {
+          setGalat(pesanDari(x));
+          rasa({ rasa: "bingung" });
+        }
+      })}
+    >
+      <p role="status" className="flex items-start gap-2 text-sm text-ink">
+        <MailCheck className="h-5 w-5 shrink-0 text-ok" aria-hidden />
+        <span>
+          Kodenya benar. Buat kata sandi baru untuk <b className="break-all text-navy">{email}</b>.
+        </span>
+      </p>
+      <Medan label="Kata sandi baru" galat={e.kata_sandi?.message} bantuan="Minimal 8 karakter">
+        <MasukanSandi autoComplete="new-password" autoFocus {...f.register("kata_sandi")} />
+      </Medan>
+      <Medan label="Ulangi kata sandi" galat={e.ulang?.message}>
+        <MasukanSandi autoComplete="new-password" {...f.register("ulang")} />
+      </Medan>
+      {galat && <Galat>{galat}</Galat>}
+      <Tombol type="submit" className="w-full" disabled={f.formState.isSubmitting}>
+        {f.formState.isSubmitting ? "Menyimpan" : "Simpan kata sandi"}
+      </Tombol>
     </form>
   );
 }
