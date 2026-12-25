@@ -3,13 +3,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import Response
 
-from app.api.deps import get_dosen_repo, get_pengguna_repo, pengguna_saat_ini
+from app.api.deps import get_dosen_repo, get_pengguna_repo, get_verifikasi_repo, pengguna_saat_ini
 from app.core.config import Settings, get_settings
 from app.models import Pengguna
 from app.repositories.dosen import ProfilDosenRepo
 from app.repositories.pengguna import PenggunaRepo
+from app.repositories.verifikasi import VerifikasiRepo
 from app.schemas.common import Amplop, Kosong
 from app.schemas.pengguna import PenggunaOut, PreferensiNotifikasiIn, ProfilIn
+from app.schemas.verifikasi import BuktiVerifikasi
 from app.services import auth as layanan_auth
 from app.services import foto as layanan_foto
 from app.services import profil as layanan
@@ -17,6 +19,7 @@ from app.services import profil as layanan
 router = APIRouter(prefix="/me", tags=["akun dan profil"])
 
 RepoDep = Annotated[PenggunaRepo, Depends(get_pengguna_repo)]
+BuktiDep = Annotated[VerifikasiRepo, Depends(get_verifikasi_repo)]
 RepoDosenDep = Annotated[ProfilDosenRepo, Depends(get_dosen_repo)]
 SaatIni = Annotated[Pengguna, Depends(pengguna_saat_ini)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -33,8 +36,10 @@ def ubah_profil(data: ProfilIn, pengguna: SaatIni, repo: RepoDep) -> Amplop[Peng
 
 
 @router.put("/preferensi-notifikasi", summary="Ubah preferensi surel dan push", response_model=Amplop[PenggunaOut])
-def ubah_preferensi(data: PreferensiNotifikasiIn, pengguna: SaatIni, repo: RepoDep) -> Amplop[PenggunaOut]:
-    return Amplop(data=PenggunaOut.model_validate(layanan.ubah_preferensi(repo, pengguna, data)))
+def ubah_preferensi(
+    data: PreferensiNotifikasiIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep
+) -> Amplop[PenggunaOut]:
+    return Amplop(data=PenggunaOut.model_validate(layanan.ubah_preferensi(repo, pengguna, data, settings)))
 
 
 @router.post("/foto", summary="Pasang foto profil (JPG, PNG, atau WebP, maksimal 5 MB)", response_model=Amplop[PenggunaOut])
@@ -63,6 +68,15 @@ def ekspor(pengguna: SaatIni, repo_dosen: RepoDosenDep) -> Amplop[dict]:
 
 
 @router.delete("", summary="Hapus akun beserta datanya", response_model=Amplop[Kosong])
-def hapus(pengguna: SaatIni, repo: RepoDep, settings: SettingsDep) -> Amplop[Kosong]:
-    layanan_auth.hapus_akun(repo, pengguna, settings)
+def hapus(pengguna: SaatIni, repo: RepoDep, bukti: BuktiDep, settings: SettingsDep) -> Amplop[Kosong]:
+    # Tanpa verifikasi, jadi hanya berhasil bila pengiriman email dimatikan. Aplikasi memakai POST /me/hapus.
+    layanan_auth.hapus_akun(repo, bukti, pengguna, BuktiVerifikasi(), settings)
+    return Amplop(data=Kosong())
+
+
+@router.post("/hapus", summary="Hapus akun beserta datanya dengan verifikasi email", response_model=Amplop[Kosong])
+def hapus_terverifikasi(
+    data: BuktiVerifikasi, pengguna: SaatIni, repo: RepoDep, bukti: BuktiDep, settings: SettingsDep
+) -> Amplop[Kosong]:
+    layanan_auth.hapus_akun(repo, bukti, pengguna, data, settings)
     return Amplop(data=Kosong())

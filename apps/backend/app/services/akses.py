@@ -9,6 +9,7 @@ Aturannya:
 - akun admin sistem tidak bisa diatur ulang lewat jalur ini.
 """
 
+import hmac
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -41,6 +42,12 @@ MASA = {UNDANGAN: timedelta(days=7), SANDI: timedelta(hours=24)}
 _HURUF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # tanpa I, O, 0, 1 yang mudah tertukar
 _TIDAK_BERLAKU = "Kode tidak berlaku. Periksa kembali kodenya atau minta kode baru"
 
+MASA_PENDEK = timedelta(minutes=30)
+MAKS_SALAH = 5
+_PENDEK_SALAH = "Kode salah atau sudah tidak berlaku. Periksa email terakhir dari SMART, atau minta kode baru"
+
+# batas tebakan kode 6 angka per email dalam sehari, di luar batas lima kali per kode
+pembatas_kode_pendek = PembatasPercobaan(maks=15, jendela_detik=86400)
 pembatas_lupa_sandi = PembatasPercobaan(maks=3, jendela_detik=3600)
 
 
@@ -50,6 +57,10 @@ def _kode_baru() -> str:
 
 def _sidik_kode(kode: str) -> str:
     return sidik("".join(c for c in kode.upper() if c.isalnum()), "kode_akses")
+
+
+def _sidik_pendek(k: KodeAkses, kode: str) -> str:
+    return sidik(f"{k.id}|{kode}", "kode_akses.pendek")
 
 
 def status(k: KodeAkses) -> str:
@@ -93,6 +104,7 @@ def _audit(pelaku_id: uuid.UUID | None, aksi: str, sasaran: str, sasaran_id: uui
 def _pasang(k: KodeAkses, kode: str) -> None:
     k.kode_sidik = _sidik_kode(kode)
     k.kedaluwarsa_pada = datetime.now(UTC) + MASA[k.jenis]
+    k.pendek_sidik = k.pendek_sampai = None
 
 
 def _terbitkan(repo: InstansiRepo, admin: Pengguna, k: KodeAkses, aksi: str) -> KodeBaruOut:
@@ -216,6 +228,7 @@ def _jadikan_admin(repo: InstansiRepo, p: Pengguna, k: KodeAkses) -> None:
     kini = datetime.now(UTC)
     p.peran, p.instansi_id = "admin_instansi", k.instansi_id
     k.dipakai_pada, k.pengguna_id = kini, p.id
+    p.email_terverifikasi_pada = p.email_terverifikasi_pada or kini  # kodenya hanya sampai ke pemilik alamat ini
     pengajuan = repo.pengajuan_terakhir(p.id)
     if pengajuan is not None and pengajuan.status == "menunggu":  # pengajuannya terjawab oleh undangan ini
         pengajuan.status, pengajuan.diputuskan_oleh, pengajuan.diputuskan_pada = "disetujui", k.dibuat_oleh, kini
@@ -274,17 +287,42 @@ def kirim_kode_sandi(repo: InstansiRepo, k: KodeAkses, settings: Settings) -> No
     """Dikerjakan sesudah jawaban terkirim, supaya lamanya jawaban tidak menunjukkan apakah emailnya terdaftar.
 
     Kode baru berlaku hanya bila suratnya terkirim. Bila gagal, permintaannya tetap menunggu di halaman admin."""
-    kode = _kode_baru()
-    if not surel.kode_sandi(settings, k.email, kode):
+    kode, pendek = _kode_baru(), f"{secrets.randbelow(10**6):06d}"
+    if not surel.kode_sandi(settings, k.email, kode, pendek):
         return
     _pasang(k, kode)
+    k.pendek_sidik, k.pendek_sampai, k.percobaan = _sidik_pendek(k, pendek), datetime.now(UTC) + MASA_PENDEK, 0
     repo.tambah(_audit(None, "kirim_kode_sandi", "kode_akses", k.id))
     repo.simpan()
 
 
+def _ambil_pendek(repo: InstansiRepo, email: str, kode: str) -> KodeAkses:
+    """Jawabannya sama untuk email yang tidak terdaftar, kode salah, dan kode kedaluwarsa."""
+    kunci = email.lower()
+    try:
+        pembatas_kode_pendek.periksa(kunci)
+    except RateLimited as exc:
+        raise RateLimited("Terlalu banyak kode salah hari ini. Pakai tombol di email, atau coba lagi besok") from exc
+    terbuka = repo.kode_terbuka(SANDI, kunci)
+    k = repo.kode(terbuka[0].id) if terbuka else None  # dibaca ulang dengan kunci baris
+    if k is not None and k.pendek_sidik and k.pendek_sampai > datetime.now(UTC) and k.percobaan < MAKS_SALAH:
+        if status(k) == "aktif" and hmac.compare_digest(k.pendek_sidik, _sidik_pendek(k, kode)):
+            return k
+        k.percobaan += 1
+        repo.simpan()
+    pembatas_kode_pendek.catat_gagal(kunci)
+    raise ValidationFailed(_PENDEK_SALAH)
+
+
 def atur_ulang(repo: InstansiRepo, data: AturUlangSandiIn, settings: Settings) -> tuple[str, TokenOut]:
     """Email akun (untuk kabar perubahan) dan token sesi barunya."""
-    k = _ambil_aktif(repo, data.kode, SANDI)
+    pendek = data.kode.strip()
+    if len(pendek) == 6 and pendek.isdigit():
+        if data.email is None:
+            raise ValidationFailed("Tulis juga email akunnya")
+        k = _ambil_pendek(repo, data.email, pendek)
+    else:
+        k = _ambil_aktif(repo, data.kode, SANDI)
     p = repo.pengguna(k.pengguna_id) if k.pengguna_id else None
     if p is None or p.peran == "admin":
         raise NotFound(_TIDAK_BERLAKU)
@@ -293,6 +331,7 @@ def atur_ulang(repo: InstansiRepo, data: AturUlangSandiIn, settings: Settings) -
     p.kata_sandi = hash_sandi(data.kata_sandi_baru)
     p.versi_token = (p.versi_token or 0) + 1
     k.dipakai_pada = datetime.now(UTC)
+    p.email_terverifikasi_pada = p.email_terverifikasi_pada or k.dipakai_pada
     repo.tambah(_audit(p.id, "atur_ulang_sandi", "pengguna", p.id))
     repo.simpan()
     return p.email, token_untuk(p, settings)

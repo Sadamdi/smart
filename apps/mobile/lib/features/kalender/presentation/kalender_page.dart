@@ -368,7 +368,9 @@ class _GridBulanState extends State<_GridBulan> {
             const SizedBox(height: 4),
             AnimatedSize(
               duration: MediaQuery.of(context).disableAnimations
-                  ? Duration.zero
+                  ? const Duration(
+                      milliseconds: 1,
+                    ) // nol memicu galat tata letak
                   : const Duration(milliseconds: 260),
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,

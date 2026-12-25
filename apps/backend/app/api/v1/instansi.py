@@ -37,8 +37,8 @@ router_admin = APIRouter(prefix="/admin/pengajuan-peran", tags=["admin"], depend
 
 
 @router.post("/pengajuan", status_code=201, summary="Ajukan diri sebagai admin instansi")
-def ajukan(data: PengajuanIn, pengguna: SaatIni, repo: RepoDep) -> Amplop[PengajuanOut]:
-    return Amplop(data=layanan.ajukan(repo, pengguna, data))
+def ajukan(data: PengajuanIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep) -> Amplop[PengajuanOut]:
+    return Amplop(data=layanan.ajukan(repo, pengguna, data, settings))
 
 
 @router.get("/pengajuan/saya", summary="Pengajuan admin instansi terakhir milik saya")

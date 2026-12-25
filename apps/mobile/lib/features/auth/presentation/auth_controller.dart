@@ -7,6 +7,7 @@ import '../../chat/data/chat_repository.dart';
 import '../data/auth_repository.dart';
 import '../domain/kode_akses.dart';
 import '../domain/pengguna.dart';
+import '../domain/verifikasi.dart';
 
 enum StatusAuth { memeriksa, keluar, masuk }
 
@@ -75,6 +76,10 @@ class AuthController extends GetxController {
   Future<bool?> mintaAturUlang(String email) =>
       _coba(() => _repo.mintaAturUlang(email));
 
+  /// Kode 6 angka dari email dan kata sandi baru sekaligus. Berhasil berarti langsung masuk.
+  Future<void> aturUlangSandi(String email, String kode, String sandi) =>
+      _kirim(() => _repo.aturUlangSandi(kode, sandi, email: email));
+
   Future<IsiKode?> periksaKode(String kode) =>
       _coba(() => _repo.periksaKode(kode));
 
@@ -121,11 +126,22 @@ class AuthController extends GetxController {
     state.value = AuthState(StatusAuth.masuk, p);
   }
 
-  Future<void> gantiSandi(String lama, String baru) async =>
-      perbaruiPengguna(await _repo.gantiSandi(lama, baru));
+  Future<void> gantiSandi(
+    String lama,
+    String baru,
+    BuktiVerifikasi bukti,
+  ) async => perbaruiPengguna(await _repo.gantiSandi(lama, baru, bukti));
 
-  Future<void> gantiEmail(String email, String sandi) async =>
-      perbaruiPengguna(await _repo.gantiEmail(email, sandi));
+  Future<void> gantiEmail(
+    String email,
+    String sandi,
+    BuktiVerifikasi bukti,
+  ) async => perbaruiPengguna(await _repo.gantiEmail(email, sandi, bukti));
+
+  Future<void> verifikasiEmail(BuktiVerifikasi bukti) async =>
+      perbaruiPengguna(await _repo.verifikasiEmail(bukti));
+
+  Future<void> hapusAkun(BuktiVerifikasi bukti) => _repo.hapusAkun(bukti);
 
   void perbaruiPengguna(Pengguna p) =>
       state.value = AuthState(StatusAuth.masuk, p);

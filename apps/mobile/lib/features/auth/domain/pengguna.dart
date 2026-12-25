@@ -25,10 +25,14 @@ class Pengguna {
     this.skorBahasa = const {},
     this.peran = 'mahasiswa',
     this.fotoPada,
+    this.emailTerverifikasi = false,
   });
 
   /// Waktu foto profil terakhir diganti; null bila belum ada foto.
   final String? fotoPada;
+
+  /// Pemiliknya sudah membuktikan alamat email akun lewat kode atau tautan.
+  final bool emailTerverifikasi;
   final String id;
   final String peran;
   final String email;
@@ -106,7 +110,8 @@ class Pengguna {
     kewarganegaraan: j['kewarganegaraan'] as String?,
     kondisiKhusus: [for (final x in (j['kondisi_khusus'] as List? ?? [])) '$x'],
     catatanTambahan: j['catatan_tambahan'] as String?,
-    notifEmail: (j['preferensi_notifikasi'] as Map?)?['email'] as bool? ?? false,
+    notifEmail:
+        (j['preferensi_notifikasi'] as Map?)?['email'] as bool? ?? false,
     notifPush: (j['preferensi_notifikasi'] as Map?)?['push'] as bool? ?? true,
     profilLanjutan: Map<String, dynamic>.from(
       j['profil_lanjutan'] as Map? ?? {},
@@ -114,6 +119,7 @@ class Pengguna {
     skorBahasa: Map<String, dynamic>.from(j['skor_bahasa'] as Map? ?? {}),
     peran: (j['peran'] as String?) ?? 'mahasiswa',
     fotoPada: j['foto_pada'] as String?,
+    emailTerverifikasi: j['email_terverifikasi_pada'] != null,
   );
 }
 

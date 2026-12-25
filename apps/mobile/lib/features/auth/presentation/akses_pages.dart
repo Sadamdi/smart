@@ -13,7 +13,14 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
   final _email = TextEditingController();
   final _fEmail = FocusNode();
   final _c = Get.find<AuthController>();
-  late final _isian = Listenable.merge([_email, _fEmail]);
+  late final _isian = Listenable.merge([_email, _fEmail, _sandi, _fSandi]);
+  final _kode = TextEditingController();
+  final _sandi = TextEditingController();
+  final _fSandi = FocusNode();
+  final _kunciBaru = GlobalKey<FormState>();
+  Timer? _hitung;
+  int _jeda = 0;
+  bool _lihat = false;
   bool _terkirim = false;
   bool _otomatis = false;
 
@@ -25,9 +32,44 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
 
   @override
   void dispose() {
-    _email.dispose();
+    _hitung?.cancel();
+    for (final x in [_email, _kode, _sandi]) {
+      x.dispose();
+    }
     _fEmail.dispose();
+    _fSandi.dispose();
     super.dispose();
+  }
+
+  void _mulaiJeda() {
+    _hitung?.cancel();
+    setState(() => _jeda = 45);
+    _hitung = Timer.periodic(const Duration(seconds: 1), (t) {
+      setState(() => _jeda--);
+      if (_jeda <= 0) t.cancel();
+    });
+  }
+
+  Future<void> _kirimUlang() async {
+    final pesan = ScaffoldMessenger.of(context);
+    _mulaiJeda();
+    if (await _c.mintaAturUlang(_email.text.trim()) == null || !mounted) return;
+    _kode.clear();
+    pesan.showSnackBar(
+      const SnackBar(
+        content: Text('Kode baru dikirim. Kode sebelumnya tidak berlaku lagi.'),
+      ),
+    );
+  }
+
+  Future<void> _simpan() async {
+    if (!_kunciBaru.currentState!.validate()) return;
+    if (_kode.text.length < 6) {
+      _c.galatForm.value = 'Ketik 6 angka dari email.';
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    await _c.aturUlangSandi(_email.text.trim(), _kode.text, _sandi.text);
   }
 
   Future<void> _minta() async {
@@ -39,6 +81,7 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
       _terkirim = true;
       _otomatis = otomatis;
     });
+    if (otomatis) _mulaiJeda();
   }
 
   @override
@@ -57,17 +100,34 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
           geleng: galat != null,
           mimik: galat != null
               ? MimikNyala.heran
+              : _fSandi.hasFocus
+              ? (_lihat
+                    ? MimikNyala.lirik(_sandi.text.length)
+                    : MimikNyala.tertutup)
               : _terkirim
               ? MimikNyala.gembira
               : _fEmail.hasFocus
               ? MimikNyala.lirik(_email.text.length)
               : MimikNyala.senang,
-          kaki: _Ajakan(
-            tanya: 'Sudah punya kode?',
-            aksi: 'Masukkan kode',
-            onTap: () => context.go('/kode'),
-          ),
-          anak: _terkirim ? _hasil(context) : _formulir(galat, mengirim),
+          kaki: _terkirim && _otomatis
+              ? _Ajakan(
+                  tanya: 'Salah menulis email?',
+                  aksi: 'Ganti email',
+                  onTap: () {
+                    _c.bersihkanGalat();
+                    setState(() => _terkirim = false);
+                  },
+                )
+              : _Ajakan(
+                  tanya: 'Sudah punya kode?',
+                  aksi: 'Masukkan kode',
+                  onTap: () => context.go('/kode'),
+                ),
+          anak: !_terkirim
+              ? _formulir(galat, mengirim)
+              : _otomatis
+              ? _kodeDanSandi(context, galat, mengirim)
+              : _hasil(context),
         ),
       );
     }),
@@ -96,20 +156,74 @@ class _LupaSandiPageState extends State<LupaSandiPage> {
     ),
   );
 
+  /// Kode 6 angka dan kata sandi baru dalam satu layar. Tombol di email tetap bisa dipakai sebagai jalan lain.
+  Widget _kodeDanSandi(
+    BuildContext context,
+    String? galat,
+    bool mengirim,
+  ) => _Muncul(
+    key: const ValueKey('kode-sandi'),
+    child: Form(
+      key: _kunciBaru,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Bila ${_email.text.trim()} terdaftar, kode 6 angka segera sampai di sana dan berlaku 30 menit. Tombol di email itu juga bisa langsung dipakai.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 16),
+          KotakKode(
+            kendali: _kode,
+            galat: galat != null,
+            onUbah: (v) {
+              _c.bersihkanGalat();
+              if (v.length == 6) _fSandi.requestFocus();
+            },
+          ),
+          const SizedBox(height: 16),
+          _KolomSandi(
+            kendali: _sandi,
+            fokus: _fSandi,
+            lihat: _lihat,
+            onLihat: () => setState(() => _lihat = !_lihat),
+            onUbah: _c.bersihkanGalat,
+            onKirim: _simpan,
+            autofill: AutofillHints.newPassword,
+            bantuan: _SyaratSandi(_sandi.text.length >= 8),
+            periksa: (v) =>
+                v.length < 8 ? 'Kata sandi minimal 8 karakter.' : null,
+          ),
+          _KotakGalat(galat),
+          const SizedBox(height: 18),
+          _TombolKirim(
+            label: 'Simpan kata sandi',
+            mengirim: mengirim,
+            onTekan: _simpan,
+          ),
+          TextButton(
+            onPressed: _jeda > 0 || mengirim ? null : _kirimUlang,
+            child: Text(
+              _jeda > 0 ? 'Kirim ulang dalam $_jeda detik' : 'Kirim ulang kode',
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Widget _hasil(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          _otomatis
-              ? 'Bila ${_email.text.trim()} terdaftar, tautan untuk membuat kata sandi baru segera sampai di email itu. Tautannya berlaku 24 jam.'
-              : 'Bila ${_email.text.trim()} terdaftar, admin SMART mengirim kodenya ke email itu. Ini dikerjakan orang, jadi bisa memakan waktu sampai satu hari kerja.',
+          'Bila ${_email.text.trim()} terdaftar, admin SMART mengirim kodenya ke email itu. Ini dikerjakan orang, jadi bisa memakan waktu sampai satu hari kerja.',
           style: t.bodyMedium,
         ),
         const SizedBox(height: 10),
         Text(
-          '${_otomatis ? 'Belum ada setelah beberapa menit? Periksa folder spam, lalu minta lagi.' : 'Periksa juga folder spam.'} SMART tidak pernah meminta kata sandimu.',
+          'Periksa juga folder spam. SMART tidak pernah meminta kata sandimu.',
           style: t.bodyMedium,
         ),
         const SizedBox(height: 18),

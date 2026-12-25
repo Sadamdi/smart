@@ -61,6 +61,18 @@ def test_temuan_portal_wajib_terbukti_menerima_pelamar_asing():
     assert "sudah terdaftar" in tahan(nama, khusus, teks)
 
 
+def test_kumpulan_program_bukan_satu_beasiswa():
+    k = pemantau_ai.laman_kumpulan
+    assert k("60 Master's, PhD Scholarships and Fellowship Opportunities Currently Open", "https://a.example/60")
+    assert k("Scholarships in South Korea", "https://a.example/korea")
+    assert k("Top 10+ International Scholarships for Women", "https://a.example/women")
+    assert k("View all scholarships in Germany \u2192", "https://a.example/jerman")
+    assert k("Contoh Award", "https://www.scholarshipsads.com/search?country=contoh")
+    assert not k("Top Achiever Scholarship", "https://a.example/top")
+    assert not k("2026 CMSP Senior Postdoctoral Fellowship", "https://a.example/cmsp")
+    assert not k("Scholarships for Contoh bachelor's graduates", "https://a.example/kategori/satu")
+
+
 def test_kalimat_terbuka_bukan_dari_menu_atau_pengecualian():
     k = pemantau_ai.kalimat_terbuka
     assert k("Biaya penuh. The award is open to applicants from all countries.")

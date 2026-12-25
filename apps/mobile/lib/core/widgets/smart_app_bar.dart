@@ -7,22 +7,17 @@ import '../theme/app_theme.dart';
 import '../../features/notifikasi/presentation/notifikasi_controller.dart';
 import 'logo_smart.dart';
 import 'tombol_bulat.dart';
+import 'tombol_profil.dart';
 
-/// Kepala halaman tab: logo SMART dan lonceng notifikasi dalam lingkaran.
+/// Kepala halaman tab: judul atau logo, lonceng notifikasi, lalu foto profil di paling kanan.
 class SmartAppBar extends StatefulWidget implements PreferredSizeWidget {
-  const SmartAppBar({
-    super.key,
-    this.judul,
-    this.setelahJudul,
-    this.profil = true,
-  });
+  const SmartAppBar({super.key, this.judul, this.setelahJudul});
 
   /// Judul layar tab; null menampilkan logo.
   final String? judul;
 
   /// Tombol tepat di kanan judul, misalnya titik tiga.
   final Widget? setelahJudul;
-  final bool profil;
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
@@ -77,23 +72,14 @@ class _SmartAppBarState extends State<SmartAppBar> {
               ],
             ),
       actions: [
-        if (widget.profil) ...[
-          TombolBulat(
-            ikon: Icons.person_outline,
-            tooltip: 'Profil',
-            onTap: () => context.go('/profil'),
-          ),
-          const SizedBox(width: 8),
-        ],
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: TombolBulat(
-            ikon: Icons.notifications_none,
-            tooltip: 'Notifikasi',
-            onTap: () => context.push('/notifikasi'),
-            lencana: belumDibaca,
-          ),
+        TombolBulat(
+          ikon: Icons.notifications_none,
+          tooltip: 'Notifikasi',
+          onTap: () => context.push('/notifikasi'),
+          lencana: belumDibaca,
         ),
+        const TombolProfil(),
+        const SizedBox(width: 12),
       ],
     );
   }

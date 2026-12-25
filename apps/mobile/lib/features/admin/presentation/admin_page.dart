@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ilustrasi_gerak.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../../core/widgets/tombol_bulat.dart';
+import '../../../core/widgets/tombol_profil.dart';
 import '../data/admin_repository.dart';
 import 'kelola_akses.dart';
 
@@ -242,6 +243,7 @@ class _AdminPageState extends State<AdminPage>
           child: TombolBulat.kembali(context),
         ),
         title: Text('Panel admin', style: t.titleMedium),
+        actions: const [TombolProfil(), SizedBox(width: 12)],
         bottom: TabBar(
           controller: _tab,
           isScrollable: true,

@@ -203,9 +203,25 @@ def tahun_terbaru(nama: str) -> int:
     return max((int(t) for t in ciri(nama).tahun), default=0)
 
 
+def _alamat(tautan: str | None) -> str:
+    p = urlparse(tautan or "")
+    jalur = p.path.rstrip("/")
+    return f"{domain(tautan)}{jalur}?{p.query}" if jalur else ""
+
+
+def satu_laman(nama_a: str, nama_b: str, tautan_a: str | None, tautan_b: str | None) -> bool:
+    """Nama yang sama di laman yang sama adalah satu program walau tahunnya ditulis berbeda, karena satu laman hanya memuat
+    periode yang berlaku. Singkatan dalam kurung dan kata depan tidak dihitung pembeda."""
+    if not _alamat(tautan_a) or _alamat(tautan_a) != _alamat(tautan_b):
+        return False
+    a, b = (ciri(re.sub(r"\([^)]*\)", " ", n)) for n in (nama_a, nama_b))
+    return bool(a.kata) and a.kata - {"at"} == b.kata - {"at"} and (a.angka, a.romawi) == (b.angka, b.romawi)
+
+
 @dataclass
 class _Entri:
     kunci: object
+    nama: str
     ciri: Ciri
     penyelenggara: str | None
     tautan: str | None
@@ -221,7 +237,7 @@ class IndeksGanda:
         self._per_kata: dict[str, list[_Entri]] = {}
 
     def tambah(self, kunci: object, nama: str, penyelenggara: str | None = None, tautan: str | None = None) -> None:
-        e = _Entri(kunci, ciri(nama), penyelenggara, tautan)
+        e = _Entri(kunci, nama, ciri(nama), penyelenggara, tautan)
         for k in e.ciri.kata:
             self._per_kata.setdefault(k, []).append(e)
 
@@ -234,6 +250,8 @@ class IndeksGanda:
                 if id(e) in dilihat:
                     continue
                 dilihat.add(id(e))
-                if sama_ciri(c, e.ciri, penyelenggara, e.penyelenggara, tautan, e.tautan):
+                if sama_ciri(c, e.ciri, penyelenggara, e.penyelenggara, tautan, e.tautan) or satu_laman(
+                    nama, e.nama, tautan, e.tautan
+                ):
                     return e.kunci
         return None

@@ -7,6 +7,8 @@ export const skemaSurat = z.object({
   judul: z.string().min(1).max(300),
   isi: z.array(z.string().max(2000)).min(1).max(12),
   kode: z.string().max(40).nullish(),
+  /** otp: kode 6 angka yang diketik di layar yang memintanya. Tanpa nilai: kode panjang untuk halaman Punya kode. */
+  jenis_kode: z.enum(["otp"]).nullish(),
   tautan: z.url({ protocol: /^https?$/ }).max(300).nullish(),
   label: z.string().max(60).nullish(),
   /** Baris yang tampil di kotak masuk sebelum surat dibuka. */
@@ -38,8 +40,10 @@ const GELAP = `@media (prefers-color-scheme:dark){.latar{background:#0b1428!impo
 export function suratTeks(s: Surat): string {
   const bagian = ["Halo,", ...s.isi];
   if (s.tenggat?.length) bagian.push(s.tenggat.map((t) => `- ${t.nama}\n  ${t.tanggal} (${t.sisa})`).join("\n"));
+  const otp = s.kode && s.jenis_kode === "otp";
+  if (otp) bagian.push(`Kode Anda: ${s.kode}`);
   if (s.tautan) bagian.push(`${s.label ?? "Buka SMART"}:\n${s.tautan}`);
-  if (s.kode) bagian.push(`Atau masukkan kode ini di halaman Punya kode:\n${s.kode}`);
+  if (s.kode && !otp) bagian.push(`Atau masukkan kode ini di halaman Punya kode:\n${s.kode}`);
   if (s.rincian?.length) bagian.push(s.rincian.map(([k, v]) => `${k}: ${v}`).join("\n"));
   if (s.catatan) bagian.push(s.catatan.teks);
   if (s.alasan) bagian.push(s.alasan);
@@ -51,6 +55,7 @@ export function suratHtml(s: Surat): string {
   const tabel = `role="presentation" cellpadding="0" cellspacing="0" border="0"`;
   const paragraf = s.isi.map((t) => `<p class="isi" style="margin:0 0 14px;font-size:16px;line-height:1.6;color:${W.isi}">${aman(t)}</p>`).join("");
 
+  const otp = s.jenis_kode === "otp";
   const tenggat = s.tenggat?.length
     ? `<table ${tabel} width="100%" style="margin:6px 0 22px">${s.tenggat
         .map(
@@ -61,11 +66,11 @@ export function suratHtml(s: Surat): string {
     : "";
 
   const tombol = s.tautan
-    ? `<table ${tabel} style="margin:10px 0 14px"><tr><td bgcolor="${W.biru}" style="border-radius:14px;background:${W.biru}"><a href="${aman(s.tautan)}" style="display:inline-block;padding:15px 28px;border-radius:14px;color:#ffffff;font-size:16px;line-height:1.2;font-weight:700;text-decoration:none">${aman(s.label ?? "Buka SMART")}</a></td></tr></table><p class="redup" style="margin:0 0 22px;font-size:13px;line-height:1.6;color:${W.redup}">Tombol tidak bisa ditekan? Salin alamat ini ke peramban:<br><a class="tautan" href="${aman(s.tautan)}" style="color:${W.biru};word-break:break-all">${aman(s.tautan)}</a></p>`
+    ? `<table ${tabel} style="margin:10px 0 ${otp ? 26 : 14}px"><tr><td bgcolor="${W.biru}" style="border-radius:14px;background:${W.biru}"><a href="${aman(s.tautan)}" style="display:inline-block;padding:15px 28px;border-radius:14px;color:#ffffff;font-size:16px;line-height:1.2;font-weight:700;text-decoration:none">${aman(s.label ?? "Buka SMART")}</a></td></tr></table>${otp ? "" : `<p class="redup" style="margin:0 0 22px;font-size:13px;line-height:1.6;color:${W.redup}">Tombol tidak bisa ditekan? Salin alamat ini ke peramban:<br><a class="tautan" href="${aman(s.tautan)}" style="color:${W.biru};word-break:break-all">${aman(s.tautan)}</a></p>`}`
     : "";
 
   const kode = s.kode
-    ? `<table ${tabel} width="100%" style="margin:0 0 22px"><tr><td class="kotak" align="center" style="padding:18px 12px;border-radius:14px;background:${W.kotak};color:${W.navy}"><div class="redup" style="margin-bottom:6px;font-size:14px;line-height:1.5;color:${W.redup}">Atau masukkan kode ini di halaman Punya kode</div><div style="font-family:Consolas,Menlo,'Courier New',monospace;font-size:19px;line-height:1.5;font-weight:700">${aman(s.kode)}</div></td></tr></table>`
+    ? `<table ${tabel} width="100%" style="margin:0 0 22px"><tr><td class="kotak" align="center" style="padding:18px 12px;border-radius:14px;background:${W.kotak};color:${W.navy}"><div class="redup" style="margin-bottom:6px;font-size:14px;line-height:1.5;color:${W.redup}">${otp ? "Kode Anda" : "Atau masukkan kode ini di halaman Punya kode"}</div><div style="font-family:Consolas,Menlo,'Courier New',monospace;font-size:${otp ? "34px;letter-spacing:8px;padding-left:8px" : "19px"};line-height:1.4;font-weight:700">${aman(s.kode)}</div></td></tr></table>`
     : "";
 
   const rincian = s.rincian?.length
@@ -83,5 +88,5 @@ export function suratHtml(s: Surat): string {
       ? `<table ${tabel} width="100%" style="margin:0 0 22px"><tr><td class="${s.catatan.nada}" style="padding:14px 16px;border-radius:14px;background:${nada.latar};color:${nada.huruf};font-size:14px;line-height:1.6">${aman(s.catatan.teks)}</td></tr></table>`
       : "";
 
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${aman(s.judul)}</title><style>${GELAP}</style></head><body class="latar" style="margin:0;padding:0;background:${W.latar};font-family:${HURUF}"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${aman(s.pratinjau ?? s.isi[0])}</div><table ${tabel} class="latar" width="100%" style="background:${W.latar}"><tr><td align="center" style="padding:24px 12px"><table ${tabel} class="kartu" width="100%" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden"><tr><td bgcolor="${W.hero}" style="padding:20px 28px;background:${W.hero}"><table ${tabel} width="100%"><tr><td width="52" style="vertical-align:middle"><img src="cid:${LOGO_CID}" width="52" height="52" alt="" style="display:block;border:0;border-radius:14px"></td><td style="padding-left:14px;vertical-align:middle"><div style="font-size:22px;line-height:1.2;font-weight:800;color:#ffffff">SMART</div><div style="margin-top:2px;font-size:13px;line-height:1.4;color:#c6d6f8">${NAMA_PANJANG}</div></td></tr></table></td></tr><tr><td style="padding:30px 28px 8px"><h1 class="judul" style="margin:0 0 14px;font-size:24px;line-height:1.3;font-weight:800;color:${W.navy}">${aman(s.judul)}</h1>${paragraf}${tenggat}${tombol}${kode}${rincian}${catatan}</td></tr><tr><td class="garis" style="padding:18px 28px 26px;border-top:1px solid ${W.garis}"><p class="redup" style="margin:0;font-size:13px;line-height:1.6;color:${W.redup}">${s.alasan ? `${aman(s.alasan)} ` : ""}${KAKI}</p></td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${aman(s.judul)}</title><style>${GELAP}</style></head><body class="latar" style="margin:0;padding:0;background:${W.latar};font-family:${HURUF}"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${aman(s.pratinjau ?? s.isi[0])}</div><table ${tabel} class="latar" width="100%" style="background:${W.latar}"><tr><td align="center" style="padding:24px 12px"><table ${tabel} class="kartu" width="100%" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden"><tr><td bgcolor="${W.hero}" style="padding:20px 28px;background:${W.hero}"><table ${tabel} width="100%"><tr><td width="52" style="vertical-align:middle"><img src="cid:${LOGO_CID}" width="52" height="52" alt="" style="display:block;border:0;border-radius:14px"></td><td style="padding-left:14px;vertical-align:middle"><div style="font-size:22px;line-height:1.2;font-weight:800;color:#ffffff">SMART</div><div style="margin-top:2px;font-size:13px;line-height:1.4;color:#c6d6f8">${NAMA_PANJANG}</div></td></tr></table></td></tr><tr><td style="padding:30px 28px 8px"><h1 class="judul" style="margin:0 0 14px;font-size:24px;line-height:1.3;font-weight:800;color:${W.navy}">${aman(s.judul)}</h1>${paragraf}${tenggat}${otp ? kode + tombol : tombol + kode}${rincian}${catatan}</td></tr><tr><td class="garis" style="padding:18px 28px 26px;border-top:1px solid ${W.garis}"><p class="redup" style="margin:0;font-size:13px;line-height:1.6;color:${W.redup}">${s.alasan ? `${aman(s.alasan)} ` : ""}${KAKI}</p></td></tr></table></td></tr></table></body></html>`;
 }

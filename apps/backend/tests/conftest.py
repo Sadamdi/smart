@@ -1,13 +1,27 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_beasiswa_repo, get_dosen_instansi_repo, get_dosen_repo, get_instansi_repo, get_pengguna_repo
+from app.api.deps import (
+    get_beasiswa_repo,
+    get_dosen_instansi_repo,
+    get_dosen_repo,
+    get_instansi_repo,
+    get_pengguna_repo,
+    get_verifikasi_repo,
+)
 from app.api.v1.beasiswa import profil_kelayakan
 from app.core.config import Settings, get_settings
 from app.core.ratelimit import pembatas_login
 from app.main import app
 from app.rekomendasi.kelayakan import ProfilKelayakan
-from tests.fakes import BeasiswaRepoPalsu, DosenInstansiRepoPalsu, InstansiRepoPalsu, PenggunaRepoPalsu, ProfilDosenRepoPalsu
+from tests.fakes import (
+    BeasiswaRepoPalsu,
+    DosenInstansiRepoPalsu,
+    InstansiRepoPalsu,
+    PenggunaRepoPalsu,
+    ProfilDosenRepoPalsu,
+    VerifikasiRepoPalsu,
+)
 
 SETTINGS_UJI = Settings(
     _env_file=None,
@@ -44,7 +58,13 @@ def dosen_instansi_repo(instansi_repo):
 
 
 @pytest.fixture
-def klien(pengguna_repo, beasiswa_repo, dosen_repo, instansi_repo, dosen_instansi_repo):
+def verifikasi_repo():
+    return VerifikasiRepoPalsu()
+
+
+@pytest.fixture
+def klien(pengguna_repo, beasiswa_repo, dosen_repo, instansi_repo, dosen_instansi_repo, verifikasi_repo):
+    app.dependency_overrides[get_verifikasi_repo] = lambda: verifikasi_repo
     app.dependency_overrides[get_pengguna_repo] = lambda: pengguna_repo
     app.dependency_overrides[get_dosen_instansi_repo] = lambda: dosen_instansi_repo
     app.dependency_overrides[get_instansi_repo] = lambda: instansi_repo

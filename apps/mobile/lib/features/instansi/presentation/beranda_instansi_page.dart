@@ -6,9 +6,9 @@ import '../../../core/dependensi.dart';
 import '../../../core/widgets/laut.dart';
 import '../../../core/widgets/pemandangan.dart';
 import '../../../core/widgets/state_widgets.dart';
+import '../../../core/widgets/tombol_profil.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../notifikasi/presentation/notifikasi_controller.dart';
-import '../../profil/presentation/foto_profil.dart';
 import '../domain/instansi.dart';
 import 'instansi_controller.dart';
 import 'komponen_instansi.dart';
@@ -57,6 +57,7 @@ class _BerandaInstansiPageState extends State<BerandaInstansiPage> {
                     onTap: () => context.push('/notifikasi'),
                     lencana: notif.belumDibaca,
                   ),
+                  const TombolProfil(),
                 ],
                 angka: [
                   (
@@ -74,12 +75,6 @@ class _BerandaInstansiPageState extends State<BerandaInstansiPage> {
                 ],
               ),
               DeretPintasan([
-                (
-                  depan: AvatarSaya(nama ?? 'Admin', ukuran: 30),
-                  ikon: null,
-                  label: 'Akun',
-                  aksi: () => context.go('/profil'),
-                ),
                 (
                   depan: null,
                   ikon: Icons.list_alt_rounded,

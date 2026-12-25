@@ -1,5 +1,6 @@
 import time
 import uuid
+from datetime import UTC, datetime
 
 from app.core.config import Settings
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
@@ -8,8 +9,10 @@ from app.core.security import AKSES, PENYEGAR, baca_klaim, buat_token, cek_sandi
 from app.models import Pengguna
 from app.models.tables import preferensi_awal
 from app.repositories.pengguna import PenggunaRepo
+from app.repositories.verifikasi import VerifikasiRepo
 from app.schemas.pengguna import PERAN_DAFTAR, DaftarIn, GantiEmailIn, GantiSandiIn, MasukIn, TokenOut
-from app.services import foto
+from app.schemas.verifikasi import BuktiVerifikasi
+from app.services import foto, surel, verifikasi
 
 # Lama sesi admin tetap dianggap lolos verifikasi dua langkah, termasuk lewat token penyegar.
 MFA_JAM = 12
@@ -88,29 +91,42 @@ def keluar(repo: PenggunaRepo, pengguna: Pengguna) -> None:
     repo.naikkan_versi(pengguna)
 
 
-def ganti_kata_sandi(repo: PenggunaRepo, pengguna: Pengguna, data: GantiSandiIn, settings: Settings) -> TokenOut:
+def ganti_kata_sandi(
+    repo: PenggunaRepo, bukti: VerifikasiRepo, pengguna: Pengguna, data: GantiSandiIn, settings: Settings
+) -> TokenOut:
     if not cek_sandi(pengguna.kata_sandi, data.kata_sandi_lama):
         raise Forbidden("Kata sandi lama salah")
+    verifikasi.pakai(bukti, pengguna, data, verifikasi.GANTI_SANDI, settings)
     pengguna.kata_sandi = hash_sandi(data.kata_sandi_baru)
     pengguna = repo.naikkan_versi(pengguna)
     return token_untuk(pengguna, settings)
 
 
-def ganti_email(repo: PenggunaRepo, pengguna: Pengguna, data: GantiEmailIn, settings: Settings) -> TokenOut:
+def ganti_email(
+    repo: PenggunaRepo, bukti: VerifikasiRepo, pengguna: Pengguna, data: GantiEmailIn, settings: Settings
+) -> TokenOut:
     if not cek_sandi(pengguna.kata_sandi, data.kata_sandi):
         raise Forbidden("Kata sandi salah")
     email = data.email_baru.lower()
     pemilik = repo.by_email(email)
     if pemilik is not None and pemilik.id != pengguna.id:
         raise Conflict("Email sudah dipakai akun lain")
+    verifikasi.pakai(bukti, pengguna, data, verifikasi.GANTI_EMAIL, settings, email)
+    if surel.aktif(settings):  # kodenya dikirim ke alamat baru, jadi alamat itu sudah terbukti
+        pengguna.email_terverifikasi_pada = datetime.now(UTC)
+    elif email != pengguna.email.lower():
+        pengguna.email_terverifikasi_pada = None
     pengguna.email = email
     pengguna = repo.naikkan_versi(pengguna)
     return token_untuk(pengguna, settings)
 
 
-def hapus_akun(repo: PenggunaRepo, pengguna: Pengguna, settings: Settings) -> None:
+def hapus_akun(
+    repo: PenggunaRepo, bukti: VerifikasiRepo, pengguna: Pengguna, data: BuktiVerifikasi, settings: Settings
+) -> None:
     if repo.by_id(pengguna.id) is None:
         raise NotFound("Akun tidak ditemukan")
+    verifikasi.pakai(bukti, pengguna, data, verifikasi.HAPUS_AKUN, settings)
     pengguna_id = pengguna.id
     repo.hapus(pengguna)
     foto.hapus_semua_berkas(settings, pengguna_id)

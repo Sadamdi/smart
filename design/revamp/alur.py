@@ -5,6 +5,7 @@ import dasbor
 import interaksi
 import mobil
 import sambut
+import verifikasi
 import web
 from akses import tab_admin
 from dasar import B, art, bulatik, chips, ik, kolom, kosong, lg, maskot, mini, saklar, tbl, tulisan
@@ -138,9 +139,11 @@ mobil.LAYAR = interaksi.pasang(mobil.LAYAR, akses.GANTI_HP, akses.HP)
 web.LAYAR = interaksi.pasang(web.LAYAR, akses.GANTI_WEB, akses.WEB)
 mobil.LAYAR = interaksi.pasang(mobil.LAYAR, dasbor.GANTI_HP, dasbor.HP)
 web.LAYAR = interaksi.pasang(web.LAYAR, dasbor.GANTI_WEB, dasbor.WEB)
+mobil.LAYAR = interaksi.pasang(mobil.LAYAR, verifikasi.GANTI_HP, verifikasi.HP)
+web.LAYAR = interaksi.pasang(web.LAYAR, verifikasi.GANTI_WEB, verifikasi.WEB)
 mobil.LAYAR = [(g, n, akses.dengan_bantuan(f) if n.startswith("Masuk") else f) for g, n, f in mobil.LAYAR]
 web.LAYAR = [(g, n, akses.dengan_bantuan(f) if n.startswith("Masuk") else f) for g, n, f in web.LAYAR]
-mobil.TANPA_STATUS |= akses.NAMA_HP | (dasbor.NAMA_HP - {"Asisten: menjawab", "Asisten: gagal"})
+mobil.TANPA_STATUS |= akses.NAMA_HP | verifikasi.NAMA_HP | (dasbor.NAMA_HP - {"Asisten: menjawab", "Asisten: gagal"})
 
 # ---------- Alur: (judul, keterangan, langkah HP, langkah web); langkah = (nama layar, tindakan) ----------
 
@@ -169,5 +172,5 @@ ALUR = [
      [("Keadaan layar", "Memuat, kosong, galat")]),
 ]
 
-ALUR = ALUR[:1] + akses.ALUR[:1] + ALUR[1:5] + akses.ALUR[1:] + ALUR[5:-1] + dasbor.ALUR + interaksi.ALUR + ALUR[-1:]
-CSS += interaksi.CSS + sambut.CSS + akses.CSS + dasbor.CSS
+ALUR = ALUR[:1] + akses.ALUR[:1] + verifikasi.ALUR + ALUR[1:5] + akses.ALUR[1:] + ALUR[5:-1] + dasbor.ALUR + interaksi.ALUR + ALUR[-1:]
+CSS += interaksi.CSS + sambut.CSS + akses.CSS + dasbor.CSS + verifikasi.CSS

@@ -1,20 +1,32 @@
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends
 
-from app.api.deps import get_pengguna_repo, pengguna_saat_ini
+from app.api.deps import get_pengguna_repo, get_verifikasi_repo, pengguna_saat_ini
 from app.core.config import Settings, get_settings
 from app.core.ratelimit import pembatas_login
 from app.models import Pengguna
 from app.repositories.pengguna import PenggunaRepo
+from app.repositories.verifikasi import VerifikasiRepo
 from app.schemas.common import Amplop, Kosong
 from app.schemas.pengguna import DaftarIn, GantiEmailIn, GantiSandiIn, MasukIn, PenggunaOut, SegarkanIn, TokenOut
+from app.schemas.verifikasi import (
+    BuktiVerifikasi,
+    KeadaanOut,
+    MintaVerifikasiIn,
+    PutusanIn,
+    TautanIn,
+    TautanOut,
+    VerifikasiOut,
+)
 from app.services import auth as layanan
-from app.services import surel
+from app.services import surel, verifikasi
 
 router = APIRouter(prefix="/auth", tags=["autentikasi"])
 
 RepoDep = Annotated[PenggunaRepo, Depends(get_pengguna_repo)]
+BuktiDep = Annotated[VerifikasiRepo, Depends(get_verifikasi_repo)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 SaatIni = Annotated[Pengguna, Depends(pengguna_saat_ini)]
 
@@ -51,9 +63,14 @@ def keluar(pengguna: SaatIni, repo: RepoDep) -> Amplop[Kosong]:
     response_model=Amplop[TokenOut],
 )
 def ganti_kata_sandi(
-    data: GantiSandiIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep, latar: BackgroundTasks
+    data: GantiSandiIn,
+    pengguna: SaatIni,
+    repo: RepoDep,
+    bukti: BuktiDep,
+    settings: SettingsDep,
+    latar: BackgroundTasks,
 ) -> Amplop[TokenOut]:
-    token = layanan.ganti_kata_sandi(repo, pengguna, data, settings)
+    token = layanan.ganti_kata_sandi(repo, bukti, pengguna, data, settings)
     latar.add_task(surel.sandi_berubah, settings, pengguna.email)
     return Amplop(data=token)
 
@@ -64,10 +81,61 @@ def ganti_kata_sandi(
     response_model=Amplop[TokenOut],
 )
 def ganti_email(
-    data: GantiEmailIn, pengguna: SaatIni, repo: RepoDep, settings: SettingsDep, latar: BackgroundTasks
+    data: GantiEmailIn,
+    pengguna: SaatIni,
+    repo: RepoDep,
+    bukti: BuktiDep,
+    settings: SettingsDep,
+    latar: BackgroundTasks,
 ) -> Amplop[TokenOut]:
     lama = pengguna.email
-    token = layanan.ganti_email(repo, pengguna, data, settings)
+    token = layanan.ganti_email(repo, bukti, pengguna, data, settings)
     if lama.lower() != data.email_baru.lower():
         latar.add_task(surel.email_berubah, settings, lama)
     return Amplop(data=token)
+
+
+# ---------- verifikasi lewat email: kode 6 angka atau tautan ----------
+
+
+@router.post(
+    "/verifikasi", summary="Kirim kode dan tautan verifikasi untuk satu perubahan akun", response_model=Amplop[VerifikasiOut]
+)
+def minta_verifikasi(
+    data: MintaVerifikasiIn,
+    pengguna: SaatIni,
+    repo: RepoDep,
+    bukti: BuktiDep,
+    settings: SettingsDep,
+    latar: BackgroundTasks,
+) -> Amplop[VerifikasiOut]:
+    hasil = verifikasi.minta(bukti, repo, pengguna, data, settings)
+    if hasil.perlu and data.tujuan == verifikasi.GANTI_EMAIL:
+        latar.add_task(surel.email_akan_diganti, settings, pengguna.email)
+    return Amplop(data=hasil)
+
+
+@router.get(
+    "/verifikasi/{verifikasi_id}",
+    summary="Keadaan permintaan, dipantau layar yang menunggu persetujuan lewat tautan",
+    response_model=Amplop[KeadaanOut],
+)
+def keadaan_verifikasi(verifikasi_id: uuid.UUID, pengguna: SaatIni, bukti: BuktiDep) -> Amplop[KeadaanOut]:
+    return Amplop(data=KeadaanOut(status=verifikasi.keadaan(bukti, pengguna, verifikasi_id)))
+
+
+@router.post("/verifikasi-email", summary="Selesaikan verifikasi email akun dengan kode", response_model=Amplop[PenggunaOut])
+def verifikasi_email(
+    data: BuktiVerifikasi, pengguna: SaatIni, repo: RepoDep, bukti: BuktiDep, settings: SettingsDep
+) -> Amplop[PenggunaOut]:
+    return Amplop(data=PenggunaOut.model_validate(verifikasi.verifikasi_email(bukti, repo, pengguna, data, settings)))
+
+
+@router.post("/tautan/periksa", summary="Isi permintaan di balik tautan email, tanpa sesi", response_model=Amplop[TautanOut])
+def periksa_tautan(data: TautanIn, bukti: BuktiDep) -> Amplop[TautanOut]:
+    return Amplop(data=verifikasi.periksa_tautan(bukti, data.rahasia))
+
+
+@router.post("/tautan/putuskan", summary="Setujui atau tolak permintaan dari tautan email", response_model=Amplop[TautanOut])
+def putuskan_tautan(data: PutusanIn, repo: RepoDep, bukti: BuktiDep) -> Amplop[TautanOut]:
+    return Amplop(data=verifikasi.putuskan(bukti, repo, data.rahasia, data.setuju))

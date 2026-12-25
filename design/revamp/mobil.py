@@ -23,6 +23,9 @@ def atas(judul, kanan=None, kembali=True):
     return f"<div class=bar>{kiri}<h2 class=isi>{judul}</h2>{kn}</div>"
 
 
+PROFIL = "<div data-ke='Akun|smartAnimate|left|320|gentle'><span class=pfl>AD</span></div>"
+
+
 def cari(t="Cari beasiswa"):
     return f"<div class=cari>{ik('cari', 20)}<span>{t}</span><i>{ik('saring', 18)}</i></div>"
 
@@ -98,7 +101,7 @@ def agenda(n):
 
 def kalender():
     hari = "".join(f"<div class='{c}'><small>{h}</small><b>{t}</b><i></i></div>" for h, t, c in [("Sen", 21, ""), ("Sel", 22, ""), ("Rab", 23, "kini"), ("Kam", 24, "tanda"), ("Jum", 25, ""), ("Sab", 26, "tanda"), ("Min", 27, "")])
-    return (f"<div class=kopk>{status()}<div class=bar><h1 class=isi>Desember 2026</h1><span class=bulat>{ik('tambah')}</span></div><div class=minggu>{hari}</div><div class=tarik><i></i><small>Tarik untuk sebulan</small></div></div>"
+    return (f"<div class=kopk>{status()}<div class=bar><h1 class=isi>Desember 2026</h1><span class=bulat>{ik('tambah')}</span>{PROFIL}</div><div class=minggu>{hari}</div><div class=tarik><i></i><small>Tarik untuk sebulan</small></div></div>"
             f"<h3>Agenda tenggatmu</h3>{agenda(4)}" + nav(3))
 
 

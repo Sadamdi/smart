@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_mobile/core/format.dart';
+import 'package:smart_mobile/core/preferensi.dart';
 import 'package:smart_mobile/core/theme/app_theme.dart';
 import 'package:smart_mobile/core/widgets/cincin_skor.dart';
 import 'package:smart_mobile/core/widgets/kartu_beasiswa.dart';
@@ -72,7 +74,7 @@ Future<void> _pasang(
 Future<void> _tab(WidgetTester t, String label) async {
   await t.tap(
     label == 'Profil'
-        ? find.text('Akun')
+        ? find.byTooltip('Profil')
         : find.descendant(
             of: find.byType(NavigationBar),
             matching: find.text(label),
@@ -527,6 +529,32 @@ void main() {
       await t.pumpAndSettle();
       expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'tenggat');
       expect(find.textContaining('Peluang'), findsNothing);
+
+      // Bentuk kartu atau daftar juga dipilih di lembar yang sama, dan baru berlaku setelah Terapkan.
+      final pref = Get.find<PreferensiLokal>();
+      expect(pref.tampilan.value, 'kartu');
+      await t.tap(find.byTooltip('Atur rekomendasi'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Daftar'));
+      await t.pumpAndSettle();
+      expect(pref.tampilan.value, 'kartu');
+      await t.tap(find.text('Terapkan'));
+      await t.pumpAndSettle();
+      expect(pref.tampilan.value, 'daftar');
+    });
+
+    testWidgets('tombol profil ada di pojok kanan atas setiap tab', (t) async {
+      final s = ServerPalsu(_rutePokok());
+      await _pasang(t, s);
+      final letak = <Offset>{};
+      for (final tab in [null, 'Rekomendasi', 'Jelajah', 'Kalender', 'Asisten']) {
+        if (tab != null) await _tab(t, tab);
+        letak.add(t.getCenter(find.byTooltip('Profil').hitTestable()));
+      }
+      expect(letak.map((o) => o.dx.round()).toSet(), hasLength(1));
+      await t.tap(find.byTooltip('Profil').hitTestable());
+      await t.pumpAndSettle();
+      expect(s.hitung('GET /me'), greaterThan(0));
     });
 
     testWidgets('Jelajah: lingkup, provinsi, dan Indonesia dari bola dunia', (

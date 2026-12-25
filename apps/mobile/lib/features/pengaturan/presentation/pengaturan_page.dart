@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/dependensi.dart';
 import '../../../core/preferensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/tema_controller.dart';
@@ -10,6 +11,7 @@ import '../../../core/update/versi_aplikasi.dart';
 import '../../../core/widgets/samudra.dart';
 import '../../../core/widgets/tab_segmen.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../auth/presentation/lembar_verifikasi.dart';
 import 'pengaturan_controller.dart';
 
 class PengaturanPage extends StatefulWidget {
@@ -38,6 +40,14 @@ class _PengaturanPageState extends State<PengaturanPage> {
     final pesan = ScaffoldMessenger.of(context);
 
     Future<void> ubah({required bool email, required bool push}) async {
+      if (email && !p!.emailTerverifikasi) {
+        try {
+          if (!await verifikasiEmailAkun(context)) return;
+        } catch (e) {
+          pesan.showSnackBar(SnackBar(content: Text(pesanGalat(e))));
+          return;
+        }
+      }
       final galat = await _ctrl.ubahPreferensi(email: email, push: push);
       if (galat != null) {
         pesan.showSnackBar(SnackBar(content: Text(galat)));

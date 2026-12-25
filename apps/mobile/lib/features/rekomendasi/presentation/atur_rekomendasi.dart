@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../../core/preferensi.dart';
 import '../../../core/theme/app_theme.dart';
 import 'rekomendasi_controller.dart';
 
-/// Lembar di balik titik tiga Untukmu: wilayah, urutan, dan hitung ulang. Pilihan baru berlaku saat Terapkan ditekan.
+/// Lembar di balik titik tiga Untukmu: wilayah, urutan, tampilan, dan hitung ulang. Pilihan baru berlaku saat Terapkan ditekan.
 Future<void> aturRekomendasi(
   BuildContext context, {
   required VoidCallback onHitungUlang,
@@ -14,17 +14,13 @@ Future<void> aturRekomendasi(
   showDragHandle: true,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (ctx) => _Atur(
-    onHitungUlang: onHitungUlang,
-    onPengaturan: () => context.push('/pengaturan'),
-  ),
+  builder: (_) => _Atur(onHitungUlang: onHitungUlang),
 );
 
 class _Atur extends StatefulWidget {
-  const _Atur({required this.onHitungUlang, required this.onPengaturan});
+  const _Atur({required this.onHitungUlang});
 
   final VoidCallback onHitungUlang;
-  final VoidCallback onPengaturan;
 
   @override
   State<_Atur> createState() => _AturState();
@@ -34,9 +30,12 @@ class _AturState extends State<_Atur> {
   final _c = Get.find<RekomendasiController>();
   late String _wilayah = _c.wilayah.value;
   late String _urut = _c.urut.value;
+  final _pref = Get.find<PreferensiLokal>();
+  late String _tampilan = _pref.tampilan.value;
 
   Future<void> _terapkan() async {
     Navigator.pop(context);
+    _pref.aturTampilan(_tampilan);
     // Urutan diganti lebih dulu tanpa menunggu, supaya daftar wilayah baru langsung diminta dengan urutan yang benar.
     _c.urut.value = _urut;
     await _c.pilihWilayah(_wilayah);
@@ -91,6 +90,21 @@ class _AturState extends State<_Atur> {
               onTap: () => setState(() => _urut = 'tenggat'),
             ),
           ]),
+          judul('Tampilan'),
+          _Baris([
+            _Opsi(
+              Icons.style_outlined,
+              'Kartu',
+              aktif: _tampilan == 'kartu',
+              onTap: () => setState(() => _tampilan = 'kartu'),
+            ),
+            _Opsi(
+              Icons.view_agenda_outlined,
+              'Daftar',
+              aktif: _tampilan == 'daftar',
+              onTap: () => setState(() => _tampilan = 'daftar'),
+            ),
+          ]),
           const SizedBox(height: 12),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -99,14 +113,6 @@ class _AturState extends State<_Atur> {
             onTap: _c.menghitung.value
                 ? null
                 : () => _tutupLalu(widget.onHitungUlang),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.style_outlined, color: Warna.primary),
-            title: Text('Tampilan kartu atau daftar', style: t.titleSmall),
-            subtitle: Text('Ada di Pengaturan', style: t.bodySmall),
-            trailing: const Icon(Icons.arrow_forward_rounded, size: 18),
-            onTap: () => _tutupLalu(widget.onPengaturan),
           ),
           const SizedBox(height: 12),
           FilledButton(onPressed: _terapkan, child: const Text('Terapkan')),
