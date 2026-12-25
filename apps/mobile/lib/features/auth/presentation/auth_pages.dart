@@ -8,7 +8,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../domain/kode_akses.dart';
+import '../domain/verifikasi.dart';
 import 'auth_controller.dart';
+import 'lembar_verifikasi.dart';
 import '../../../core/widgets/kotak_kode.dart';
 import '../../../core/widgets/laut.dart';
 

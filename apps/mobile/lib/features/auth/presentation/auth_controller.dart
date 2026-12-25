@@ -76,9 +76,13 @@ class AuthController extends GetxController {
   Future<bool?> mintaAturUlang(String email) =>
       _coba(() => _repo.mintaAturUlang(email));
 
-  /// Kode 6 angka dari email dan kata sandi baru sekaligus. Berhasil berarti langsung masuk.
-  Future<void> aturUlangSandi(String email, String kode, String sandi) =>
-      _kirim(() => _repo.aturUlangSandi(kode, sandi, email: email));
+  /// Kode panjang untuk [aturUlangSandi], atau null bila kode 6 angkanya salah.
+  Future<String?> tukarKodeSandi(String email, String kode) =>
+      _coba(() => _repo.tukarKodeSandi(email, kode));
+
+  /// Berhasil berarti langsung masuk.
+  Future<void> aturUlangSandi(String kode, String sandi) =>
+      _kirim(() => _repo.aturUlangSandi(kode, sandi));
 
   Future<IsiKode?> periksaKode(String kode) =>
       _coba(() => _repo.periksaKode(kode));
@@ -105,7 +109,27 @@ class AuthController extends GetxController {
     String email,
     String sandi, {
     String peran = 'mahasiswa',
-  }) => _kirim(() => _repo.daftar(nama, email, sandi, peran: peran));
+  }) => _kirim(() async {
+    final p = await _repo.daftar(nama, email, sandi, peran: peran);
+    // Verifikasi hanya disarankan. Bila kodenya gagal dikirim, pendaftar langsung masuk dan diingatkan di Beranda.
+    try {
+      final v = await _repo.mintaVerifikasi(
+        const MintaVerifikasi(TujuanVerifikasi.emailAkun),
+      );
+      if (v.perlu) verifikasiAwal = v;
+    } on Object {
+      verifikasiAwal = null;
+    }
+    return p;
+  });
+
+  /// Kode yang dikirim saat mendaftar. Selama terisi, router menampilkan ajakan verifikasi.
+  PermintaanVerifikasi? verifikasiAwal;
+
+  void lewatiVerifikasi() {
+    verifikasiAwal = null;
+    state.refresh();
+  }
 
   /// Membersihkan pesan galat saat berpindah antara layar masuk dan daftar.
   void bersihkanForm() {
@@ -126,20 +150,17 @@ class AuthController extends GetxController {
     state.value = AuthState(StatusAuth.masuk, p);
   }
 
-  Future<void> gantiSandi(
-    String lama,
-    String baru,
-    BuktiVerifikasi bukti,
-  ) async => perbaruiPengguna(await _repo.gantiSandi(lama, baru, bukti));
+  Future<void> gantiSandi(String baru, BuktiVerifikasi bukti) async =>
+      perbaruiPengguna(await _repo.gantiSandi(baru, bukti));
 
-  Future<void> gantiEmail(
-    String email,
-    String sandi,
-    BuktiVerifikasi bukti,
-  ) async => perbaruiPengguna(await _repo.gantiEmail(email, sandi, bukti));
+  Future<void> gantiEmail(String email, BuktiVerifikasi bukti) async =>
+      perbaruiPengguna(await _repo.gantiEmail(email, bukti));
 
-  Future<void> verifikasiEmail(BuktiVerifikasi bukti) async =>
-      perbaruiPengguna(await _repo.verifikasiEmail(bukti));
+  Future<void> verifikasiEmail(BuktiVerifikasi bukti) async {
+    final p = await _repo.verifikasiEmail(bukti);
+    verifikasiAwal = null;
+    perbaruiPengguna(p);
+  }
 
   Future<void> hapusAkun(BuktiVerifikasi bukti) => _repo.hapusAkun(bukti);
 

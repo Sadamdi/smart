@@ -54,18 +54,17 @@ class _PrivasiPageState extends State<PrivasiPage> {
   }
 
   Future<void> _hapus() async {
-    final sandi = await showDialog<String>(
+    final yakin = await showDialog<bool>(
       context: context,
       builder: (_) => const _YakinHapusAkun(),
     );
-    if (sandi == null || !mounted) return;
+    if (yakin != true || !mounted) return;
     await _jalankan(() async {
       final c = Get.find<AuthController>();
       final selesai = await verifikasiLalu(
         context,
-        TujuanVerifikasi.hapusAkun,
-        sandi: sandi,
-        jalankan: c.hapusAkun,
+        const MintaVerifikasi(TujuanVerifikasi.hapusAkun),
+        c.hapusAkun,
       );
       if (!selesai) return null;
       await c.akunDihapus();
@@ -120,8 +119,8 @@ class _PrivasiPageState extends State<PrivasiPage> {
   }
 }
 
-/// Penghapusan permanen baru dapat ditekan sesudah HAPUS dan kata sandi diketik, sama seperti di web. Mengembalikan kata
-/// sandinya untuk meminta kode konfirmasi.
+/// Penghapusan permanen baru dapat ditekan sesudah HAPUS diketik, sama seperti di web. Kode konfirmasinya dikirim lewat
+/// email sesudah ini.
 class _YakinHapusAkun extends StatefulWidget {
   const _YakinHapusAkun();
 
@@ -131,7 +130,6 @@ class _YakinHapusAkun extends StatefulWidget {
 
 class _YakinHapusAkunState extends State<_YakinHapusAkun> {
   var _isi = '';
-  var _sandi = '';
 
   @override
   Widget build(BuildContext context) {
@@ -154,14 +152,6 @@ class _YakinHapusAkunState extends State<_YakinHapusAkun> {
             ),
             onChanged: (v) => setState(() => _isi = v.trim()),
           ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('sandi-hapus'),
-            obscureText: true,
-            autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Kata sandi'),
-            onChanged: (v) => setState(() => _sandi = v),
-          ),
         ],
       ),
       actions: [
@@ -171,8 +161,8 @@ class _YakinHapusAkunState extends State<_YakinHapusAkun> {
         ),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: Warna.error),
-          onPressed: _isi == 'HAPUS' && _sandi.isNotEmpty
-              ? () => Navigator.pop(context, _sandi)
+          onPressed: _isi == 'HAPUS'
+              ? () => Navigator.pop(context, true)
               : null,
           child: const Text('Hapus akun'),
         ),
