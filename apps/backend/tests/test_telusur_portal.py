@@ -3,7 +3,7 @@ from datetime import date
 from sqlalchemy import select
 
 from app.models import Beasiswa, Pengaturan
-from app.services import laman, telusur_portal
+from app.services import laman, pemantau_ai, telusur_portal
 from tests.test_integrasi_db import pytestmark as butuh_db
 from tests.test_integrasi_db import sesi  # noqa: F401 (fixture)
 
@@ -27,6 +27,27 @@ def test_sasaran_portal_keliru_diabaikan(monkeypatch):
     for host, wni in (("www.wemakescholars.com", False), ("portal.example", True)):
         r = telusur_portal.periksa(f"https://{host}/scholarship/merit", lambda *_: True, HARI)
         assert r["petunjuk"]["terbuka_wni"] is wni
+
+
+def test_katalog_internal_kampus_dilewati(monkeypatch):
+    html = """<h1>Alumni Award at Contoh College</h1>
+    <a href="https://contoh.academicworks.com/opportunities/12">Official website</a>"""
+    monkeypatch.setattr(laman, "ambil_dokumen", lambda u, **_: laman.Dokumen("", html))
+    r = telusur_portal.periksa("https://portal.example/scholarship/alumni", lambda *_: False, HARI, True)
+    assert r["hasil"] == "katalog internal kampus"
+    assert not telusur_portal.katalog_internal("https://www.contoh.example/academicworks.com")
+
+
+def test_temuan_portal_wajib_terbukti_menerima_pelamar_asing():
+    teks = "Open to all international students. Applicants must be currently enrolled at Contoh College."
+    tahan = pemantau_ai.alasan_temuan_ditahan
+    buka = {"terbuka_untuk_wni": True, "kutipan_kewarganegaraan": "Open to all international students"}
+    assert tahan(buka, teks) is None
+    assert tahan({"_syarat": [], "terbuka_untuk_wni": True}, teks) is None  # sudah dibuktikan oleh aturan
+    assert "tidak menyebut" in tahan({"terbuka_untuk_wni": None}, teks)
+    assert "tidak menyebut" in tahan({**buka, "kutipan_kewarganegaraan": "tidak ada di laman"}, teks)
+    khusus = {**buka, "khusus_warga_kampus": True, "kutipan_khusus": "must be currently enrolled at Contoh College"}
+    assert "sudah terdaftar" in tahan(khusus, teks)
 
 
 @butuh_db

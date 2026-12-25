@@ -95,6 +95,7 @@ Target bertahap SMART adalah sekitar 300 sumber dan 1.500 beasiswa terbit, lalu 
 ### Batas biaya AI per hari
 
 - Penelusuran portal harian (`app/services/telusur_portal.py`) berjalan pukul 01.10 sampai 06.10. Tiap jam dibaca paling banyak 60 artikel baru dari tiga portal bergiliran. Portal hanya menjadi penunjuk: yang disimpan adalah tautan laman resmi penyelenggara, masuk sebagai `menunggu_validasi`, lalu dibuktikan satu per satu oleh validasi (aturan dulu, AI untuk yang tidak jelas) sebelum terbit. Kemajuannya tersimpan di Pengaturan kunci `temuan_portal_harian`.
+- Temuan portal di luar negeri hanya terbit bila laman resminya terbukti menerima pelamar dari Indonesia atau semua negara, dengan kutipan yang ada di laman. Hadiah internal kampus dilewati: alamat sistem beasiswa kampus tidak diantrekan, dan program yang khusus bagi mahasiswa yang sudah terdaftar ditahan untuk admin.
 - `AI_BATAS_HARIAN_RINCIAN` (bawaan 200) membatasi pembacaan rincian agar sisa kuota pemantau tetap ada untuk validasi. Rincian dan validasi beasiswa baru mencoba aturan lebih dulu; AI hanya untuk laman yang tidak jelas.
 - `AI_BATAS_HARIAN_PEMANTAU` (bawaan 400) membatasi jumlah panggilan AI per hari untuk pembacaan laman daftar, validasi beasiswa, dan pelengkapan data. Kuota obrolan pengguna (`AI_BATAS_HARIAN`) terpisah.
 - Hitungan disimpan di tabel `pengaturan` dengan kunci `kuota_ai_pemantau` dan dimulai dari nol setiap hari. Bila batas tercapai, putaran berhenti dan sisanya dilanjutkan esok hari. Beasiswa yang belum sempat divalidasi tidak ditandai sudah diproses.

@@ -43,7 +43,12 @@ PORTAL = (
 )
 # keterangan sasaran di portal ini kerap keliru, jadi keterbukaan bagi WNI hanya dinilai dari laman resminya
 SASARAN_KELIRU = {"www.wemakescholars.com"}
-URL_SUMBER = "temuan://portal"
+URL_SUMBER = pemantau_ai.URL_TEMUAN_PORTAL
+# sistem beasiswa internal kampus: isinya hadiah bagi mahasiswa yang sudah terdaftar di sana
+KATALOG_INTERNAL = re.compile(
+    r"(^|\.)(academicworks\.(com|ca|co\.uk)|awardspring\.com|scholarshipuniverse\.com)$|^awards\.mohawkcollege\.ca$",
+    re.IGNORECASE,
+)
 KUNCI_HARIAN = "temuan_portal_harian"
 SEMUA_STATUS = ("menunggu_validasi", "terbit", "kedaluwarsa", "ditolak")
 _ARTIKEL = re.compile(r"scholar|fellow|beasiswa|bursar|stipend|studentship|awards?-(for|at|in)", re.IGNORECASE)
@@ -97,6 +102,10 @@ def peta_situs(host: str, sejak: str) -> list[str]:
     return [u for u, _ in sorted(hasil.items(), key=lambda x: ("2027" in x[0], x[1]), reverse=True)]
 
 
+def katalog_internal(url: str) -> bool:
+    return bool(KATALOG_INTERNAL.search(urlparse(url).hostname or ""))
+
+
 def periksa(url: str, kenal, hari_ini: date, tanpa_tenggat: bool = False) -> dict:
     """Satu artikel: hasil 'terbit' (data dari laman resmi), 'antre', atau alasan dilewati."""
     t = temuan_portal.baca_artikel(laman.ambil_dokumen(url).html, url)
@@ -115,7 +124,10 @@ def periksa(url: str, kenal, hari_ini: date, tanpa_tenggat: bool = False) -> dic
     if kenal(t.nama, t.petunjuk.penyelenggara, t.tautan):
         return {**dasar, "hasil": "sudah ada"}
     antre = None
-    for resmi in t.tautan:
+    luar = [x for x in t.tautan if not katalog_internal(x)]
+    if not luar:
+        return {**dasar, "hasil": "katalog internal kampus", "tautan": t.tautan[0]}
+    for resmi in luar:
         try:
             d = laman.ambil_dokumen(resmi, maks=pemantau_ai.POTONGAN * pemantau_ai.POTONGAN_MAKS)
         except laman.LamanGagal:
@@ -134,7 +146,7 @@ def periksa(url: str, kenal, hari_ini: date, tanpa_tenggat: bool = False) -> dic
             and temuan_portal.laman_program(t.nama, d)
         ):
             antre = {**dasar, "hasil": "antre", "tautan": resmi}
-    return antre or {**dasar, "hasil": "laman resmi tidak jelas", "tautan": t.tautan[0]}
+    return antre or {**dasar, "hasil": "laman resmi tidak jelas", "tautan": luar[0]}
 
 
 def _sumber(sesi: Session) -> Sumber:
@@ -163,6 +175,9 @@ def simpan(
         p, judul = r["petunjuk"], r.get("judul") or r["nama"]
         r["nama"] = temuan_portal.nama_program(r["nama"])
         p["penyelenggara"] = temuan_portal.penyelenggara_dari(r["nama"], p["penyelenggara"])
+        if katalog_internal(r["tautan"]):
+            hitung["katalog internal kampus"] += 1
+            continue
         if BUKAN_WNI.search(r["nama"]):
             hitung["bukan untuk WNI"] += 1
             continue

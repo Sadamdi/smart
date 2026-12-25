@@ -175,7 +175,7 @@ def test_pemantau_tidak_menyimpan_program_bukan_wni_dan_nama_generik(monkeypatch
 def _beasiswa(nama="Program Beasiswa Contoh"):
     return SimpleNamespace(id="b1", nama=nama, tautan_resmi="https://contoh.org/program", status="menunggu_validasi",
                            alasan_ditandai=None, penyelenggara=None, negara=None, manfaat=None, jenjang=None,
-                           tenggat=None)  # fmt: skip
+                           tenggat=None, sumber_id=None)  # fmt: skip
 
 
 def _validasi(monkeypatch, jawaban: dict, teks: str, nama: str = "Program Beasiswa Contoh") -> SimpleNamespace:
