@@ -6,7 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
-import 'laut.dart';
+import '../../../core/widgets/laut.dart';
 
 const _adegan = [
   (

@@ -51,7 +51,7 @@ export function FormLupaSandi() {
             {terkirim.otomatis ? "Belum ada setelah beberapa menit? Periksa folder spam, lalu minta lagi." : "Periksa juga folder spam."} SMART tidak pernah meminta kata sandimu.
           </p>
         </div>
-        <Link href="/kode" className="flex min-h-11 w-full items-center justify-center rounded-kontrol bg-fill px-5 text-sm font-semibold text-white hover:bg-fill-hover">
+        <Link href="/kode" className="flex min-h-11 w-full items-center justify-center rounded-kontrol aksi px-5 text-sm font-semibold  hover:brightness-105">
           Saya sudah punya kode
         </Link>
         <p className="text-center text-sm">

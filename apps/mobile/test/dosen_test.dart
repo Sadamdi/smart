@@ -302,7 +302,7 @@ void main() {
     final s = ServerPalsu(_rute());
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Profil'));
+    await t.tap(find.text('Akun'));
     await t.pumpAndSettle();
     expect(find.text('Profil Akademik'), findsOneWidget);
 
@@ -342,7 +342,7 @@ void main() {
     _layarTinggi(t);
     await t.pumpWidget(aplikasi(ServerPalsu(_rute())));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Profil'));
+    await t.tap(find.text('Akun'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(
       find.text('Keluar'),
@@ -369,7 +369,7 @@ void main() {
     _layarTinggi(t);
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Profil'));
+    await t.tap(find.text('Akun'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     expect(find.byKey(const Key('jenjang-target')), findsOneWidget);
@@ -396,7 +396,6 @@ void main() {
     expect(find.text('NUPTK'), findsOneWidget);
     expect(find.text('Pascadoktoral'), findsOneWidget);
     expect(find.text('4 dari 8 data utama terisi'), findsOneWidget);
-    expect(find.text('Informatika · Menuju Pascadoktoral'), findsOneWidget);
   });
 
   for (final peran in ['mahasiswa', 'dosen']) {
@@ -441,7 +440,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Halo, Rina'), findsOneWidget);
       expect(find.text('7'), findsOneWidget);
-      expect(find.text('Hampir memenuhi'), findsOneWidget);
+      expect(find.text('Hampir'), findsOneWidget);
       expect(find.text('Beasiswa Teratas'), findsOneWidget);
       expect(find.text('Beasiswa Bertenggat'), findsOneWidget);
       expect(find.text('Beasiswa Simpanan'), findsOneWidget);
@@ -454,6 +453,8 @@ void main() {
         peran == 'dosen' ? findsOneWidget : findsNothing,
       );
 
+      await t.ensureVisible(find.text('Tenggat'));
+      await t.pump(const Duration(milliseconds: 300));
       await t.tap(find.text('Tenggat'));
       // ilustrasi checklist kosong bergerak terus, jadi cukup beberapa bingkai
       await t.pump();
@@ -511,7 +512,7 @@ void main() {
     );
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Profil'));
+    await t.tap(find.text('Akun'));
     await t.pumpAndSettle();
     await t.tap(find.text('Ubah data diri'));
     await t.pumpAndSettle();
@@ -570,7 +571,7 @@ void main() {
     );
     await t.pumpWidget(aplikasi(s));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Profil'));
+    await t.tap(find.text('Akun'));
     await t.pumpAndSettle();
     String ipk() => t
         .widget<TextFormField>(

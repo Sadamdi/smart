@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/chips.dart';
+import '../../../core/widgets/laut.dart';
 import '../../../core/widgets/metrik_dan_progres.dart';
 import '../../../core/widgets/state_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -34,14 +35,9 @@ class _BerandaDosenPageState extends State<BerandaDosenPage> {
   Widget build(BuildContext context) => Obx(() {
     final profil = _c.profil.state.value;
     final p = profil.data;
-    final info = [
-      if ((p?.bidangIlmu ?? '').isNotEmpty) p!.bidangIlmu!,
-      if (labelJenjangTarget(p?.jenjangTarget) case final j?) 'Menuju $j',
-    ];
     return IsiBeranda(
       nama: Get.find<AuthController>().pengguna?.namaDepan ?? 'Dosen',
-      info: info.isEmpty ? null : info.join(' · '),
-      keterangan: 'Lihat beasiswa studi lanjut yang paling sesuai dengan profil Anda dan tenggat yang perlu dikejar.',
+      mimik: MimikNyala.gembira.berkacamata(true),
       kosong: kelengkapanDosen(p).kurang,
       total: jumlahKolomPenting,
       pesanLengkapi: 'Lengkapi profil akademik (pendidikan terakhir, jenjang target, bidang ilmu) agar Mesin Rekomendasi dapat menyusun pilihan untuk Anda.',

@@ -72,14 +72,14 @@ export function TabWilayah({ nilai, onPilih, className }: { nilai: Wilayah; onPi
       onClick={() => onPilih(w)}
       className={cx(
         "min-h-10 flex-1 rounded-full px-5 text-sm font-bold transition-colors duration-150 sm:flex-none sm:min-w-40",
-        nilai === w ? "bg-card text-primary shadow-kartu" : "text-navy hover:bg-card/50",
+        nilai === w ? "pilihan" : "text-navy hover:bg-card/50",
       )}
     >
       {label}
     </button>
   );
   return (
-    <div role="tablist" aria-label="Wilayah beasiswa" className={cx("flex w-full gap-1 rounded-full bg-c4 p-1 sm:w-fit", className)}>
+    <div role="tablist" aria-label="Wilayah beasiswa" className={cx("flex w-full gap-1 rounded-full bg-c2 p-1 sm:w-fit", className)}>
       {pil("dalam", "Dalam negeri")}
       {pil("luar", "Luar negeri")}
     </div>

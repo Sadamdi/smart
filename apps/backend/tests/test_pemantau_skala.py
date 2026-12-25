@@ -127,7 +127,7 @@ def test_validasi_menolak_program_yang_sudah_terbit(monkeypatch):
     indeks.tambah("terbit-1", "Chevening Scholarship", "FCDO", "https://www.chevening.org/scholarships/")
     b = SimpleNamespace(id="baru", nama="Chevening Scholarship", tautan_resmi="https://contoh.org/chevening",
                         status="menunggu_validasi", alasan_ditandai=None, penyelenggara=None, negara=None,
-                        manfaat=None, jenjang=None, tenggat=None)  # fmt: skip
+                        manfaat=None, jenjang=None, tenggat=None, sumber_id=None)  # fmt: skip
     teks = "Chevening Scholarship dari FCDO untuk magister di Inggris. " * 5
     assert pemantau_ai.validasi_beasiswa(None, S, b, HARI, teks=teks, indeks=indeks) == "ditolak"
     assert b.status == "ditolak" and "sudah terbit" in b.alasan_ditandai
@@ -139,7 +139,7 @@ def test_negara_internasional_diganti_negara_baku_dari_laman(monkeypatch):
     monkeypatch.setattr(pemantau_ai, "_simpan_syarat", lambda *a, **k: None)
     b = SimpleNamespace(id="x", nama="UNU-IAS MSc Scholarship", tautan_resmi="https://unu.edu/ias/msc",
                         status="menunggu_validasi", alasan_ditandai=None, penyelenggara=None, negara="Internasional",
-                        manfaat=None, jenjang=None, tenggat=None)  # fmt: skip
+                        manfaat=None, jenjang=None, tenggat=None, sumber_id=None)  # fmt: skip
     pemantau_ai.validasi_beasiswa(None, S, b, HARI, teks="UNU-IAS MSc Scholarship di Tokyo, Japan. " * 5)
     assert b.negara == "Jepang"
 

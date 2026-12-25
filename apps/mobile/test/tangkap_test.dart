@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smart_mobile/features/beasiswa/presentation/bola_dunia.dart';
+
 import 'data_tangkap.dart';
 import 'helpers.dart';
 
@@ -19,10 +21,11 @@ void main() {
       'Rekomendasi',
       'Jelajah',
       'Kalender',
-      'Profil',
     ]) {
       testWidgets('tangkap $layar $mode', skip: !aktif, (t) async {
         await muatHurufTangkap();
+        // Peta dibaca di isolat lain, jadi butuh waktu nyata.
+        await t.runAsync(BolaDuniaState.muatPeta);
         t.view.physicalSize = const Size(390 * 2, 844 * 2);
         t.view.devicePixelRatio = 2;
         t.platformDispatcher.platformBrightnessTestValue = gelap
@@ -43,6 +46,11 @@ void main() {
           );
           await t.pumpAndSettle();
         }
+        // Peta dan gambar SVG selesai dimuat di waktu nyata, bukan waktu tiruan.
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 400)),
+        );
+        await t.pumpAndSettle();
         await expectLater(
           find.byType(Navigator).first,
           matchesGoldenFile('../../../design/render/mobile/$layar-$mode.png'),

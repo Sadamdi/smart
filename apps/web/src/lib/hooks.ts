@@ -95,7 +95,16 @@ export const useDetail = (id: string) =>
 export const useNegara = () =>
   useQuery({ queryKey: ["jelajah", "negara"], queryFn: () => ambil<NegaraTujuan[]>("/beasiswa/negara"), staleTime: 5 * 60_000 });
 
-export function useJelajah(filter: { q: string; jenjang: string; negara: string; wilayah?: string }, aktif = true) {
+/** Provinsi kantor penyelenggara beasiswa dalam negeri, terbanyak dahulu; dibentuk seperti daftar negara. */
+export const useProvinsi = (aktif = true) =>
+  useQuery({
+    enabled: aktif,
+    queryKey: ["jelajah", "provinsi"],
+    queryFn: async () => (await ambil<{ provinsi: string; jumlah: number }[]>("/beasiswa/provinsi")).map((p): NegaraTujuan => ({ negara: p.provinsi, jumlah: p.jumlah, luar_negeri: false })),
+    staleTime: 5 * 60_000,
+  });
+
+export function useJelajah(filter: { q: string; jenjang: string; negara: string; provinsi?: string; wilayah?: string }, aktif = true) {
   return useInfiniteQuery({
     enabled: aktif,
     queryKey: ["jelajah", filter],
@@ -105,6 +114,7 @@ export function useJelajah(filter: { q: string; jenjang: string; negara: string;
       if (filter.q) q.set("q", filter.q);
       if (filter.jenjang) q.set("jenjang", filter.jenjang);
       if (filter.negara) q.set("negara", filter.negara);
+      if (filter.provinsi) q.set("provinsi", filter.provinsi);
       if (filter.wilayah) q.set("wilayah", filter.wilayah);
       if (pageParam) q.set("kursor", pageParam);
       const r = await api<BeasiswaRingkas[]>(`/beasiswa?${q}`);

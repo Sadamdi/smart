@@ -838,6 +838,8 @@ class MesinLokal {
         return _jelajah(q);
       case '/beasiswa/negara':
         return _negara();
+      case '/beasiswa/provinsi':
+        return _provinsi();
       case '/me/tersimpan':
         return Respons([
           for (final x in hitung().where((x) => _tersimpan.contains(x.b['id'])))
@@ -972,6 +974,22 @@ class MesinLokal {
     ], null);
   }
 
+  Respons _provinsi() {
+    final jumlah = <String, int>{};
+    for (final x in hitung()) {
+      final p = '${x.b['provinsi'] ?? ''}';
+      if (p.isNotEmpty) jumlah[p] = (jumlah[p] ?? 0) + 1;
+    }
+    final urut = jumlah.keys.toList()
+      ..sort((a, b) {
+        final j = jumlah[b]!.compareTo(jumlah[a]!);
+        return j != 0 ? j : a.compareTo(b);
+      });
+    return Respons([
+      for (final p in urut) {'provinsi': p, 'jumlah': jumlah[p]},
+    ], null);
+  }
+
   Respons _jelajah(Map<String, dynamic> q) {
     var daftar = hitung()
         .where((x) => _wilayahSesuai(x, q['wilayah'] as String?))
@@ -981,6 +999,10 @@ class MesinLokal {
       daftar = daftar
           .where((x) => '${x.b['negara'] ?? ''}'.toLowerCase() == negara)
           .toList();
+    }
+    final provinsi = '${q['provinsi'] ?? ''}';
+    if (provinsi.isNotEmpty) {
+      daftar = daftar.where((x) => x.b['provinsi'] == provinsi).toList();
     }
     final kata = ('${q['q'] ?? ''}').toLowerCase().trim();
     if (kata.isNotEmpty) {

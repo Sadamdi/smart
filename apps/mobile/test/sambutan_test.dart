@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_mobile/core/theme/app_theme.dart';
-import 'package:smart_mobile/features/auth/presentation/laut.dart';
+import 'package:smart_mobile/core/widgets/laut.dart';
 
 import 'data_tangkap.dart';
 import 'helpers.dart';

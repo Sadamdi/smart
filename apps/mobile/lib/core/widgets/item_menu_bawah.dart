@@ -24,7 +24,7 @@ class ItemMenuBawah extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final warna = aktif ? Warna.primary : Warna.muted;
+    final warna = aktif ? Warna.navy : Warna.muted;
     final gaya = Theme.of(context).textTheme.labelSmall?.copyWith(
       fontSize: 11,
       letterSpacing: 0,
@@ -45,10 +45,14 @@ class ItemMenuBawah extends StatelessWidget {
               width: 56,
               height: 30,
               decoration: BoxDecoration(
-                color: aktif ? Warna.container3 : Colors.transparent,
+                gradient: aktif ? Gradien.aksi : null,
                 borderRadius: BorderRadius.circular(15),
               ),
-              child: Icon(aktif ? ikonAktif : ikon, size: 24, color: warna),
+              child: Icon(
+                aktif ? ikonAktif : ikon,
+                size: 24,
+                color: aktif ? Warna.diAksi : warna,
+              ),
             ),
             const SizedBox(height: 4),
             Padding(

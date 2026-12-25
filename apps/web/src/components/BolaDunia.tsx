@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { type PointerEvent as Penunjuk, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -13,6 +13,7 @@ import {
   negaraDi,
   type Pandangan,
   PERBESAR_MAKS,
+  PUSAT_PROVINSI,
   type Pin,
   proyeksi,
   siapkanPeta,
@@ -20,14 +21,18 @@ import {
 } from "@/lib/globe";
 import { kodeNegara } from "@/lib/logo";
 import type { NegaraTujuan } from "@/lib/types";
-import { Bendera } from "./Bendera";
 
-const AWAL: Pandangan = { bujur: 112, lintang: 14, perbesar: 1 };
+export type Lingkup = "semua" | "dalam" | "luar";
+const AWAL: Record<Lingkup, Pandangan> = {
+  semua: { bujur: 112, lintang: 8, perbesar: 1 },
+  dalam: { bujur: 117.5, lintang: -2.4, perbesar: 3.2 },
+  luar: { bujur: 60, lintang: 30, perbesar: 1 },
+};
 const TERBANG_MS = 650;
 /** Bola berputar pelan sampai disentuh, paling lama sekian milidetik. */
 const PUTAR_MS = 30_000;
 const DERAJAT_PER_DETIK = 4;
-const TOMBOL = "flex h-11 w-11 items-center justify-center rounded-[14px] border border-outline bg-card text-primary hover:bg-c2 disabled:opacity-40";
+const TOMBOL = "flex h-11 w-11 items-center justify-center rounded-full bg-[var(--nila)] text-white hover:brightness-125 disabled:opacity-40";
 
 const kurangiGerak = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const halus = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -36,10 +41,23 @@ const jepit = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 type Gerak = { mulai: number; lama: number; dari: Pandangan; ke: Pandangan; tujuan?: string; selesai?: () => void };
 
 /**
- * Bola dunia yang bisa diputar. Hanya negara yang punya beasiswa terbit yang berwarna, berangka, dan bisa dipilih.
- * Untuk pembaca layar dan papan ketik, daftar negara di sebelahnya memuat pilihan yang sama, jadi kanvas disembunyikan.
+ * Bola dunia yang bisa diputar, digambar untuk latar gelap. Hanya negara atau provinsi yang punya beasiswa terbit yang
+ * berangka dan bisa dipilih. Untuk pembaca layar dan papan ketik, daftar di bawahnya memuat pilihan yang sama, jadi
+ * kanvas disembunyikan.
  */
-export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih: (negara: string) => void }) {
+export function BolaDunia({
+  daftar,
+  onPilih,
+  lingkup = "luar",
+  terpilih = "",
+}: {
+  /** Negara, atau provinsi bila lingkupnya dalam negeri. */
+  daftar: NegaraTujuan[];
+  onPilih: (nama: string) => void;
+  lingkup?: Lingkup;
+  /** Negara atau provinsi yang sedang dibuka; bola mendekat dan menandainya kuning. */
+  terpilih?: string;
+}) {
   const berkas = useQuery({
     queryKey: ["peta-dunia"],
     queryFn: async () => {
@@ -51,20 +69,21 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
   });
   const peta = berkas.data;
   const kanvas = useRef<HTMLCanvasElement>(null);
-  const [tengah, setTengah] = useState<string | null>(null);
-  const [perbesar, setPerbesar] = useState(1);
+  const provinsi = lingkup === "dalam";
+  const [perbesar, setPerbesar] = useState(AWAL[lingkup].perbesar);
   const negara = useMemo(() => {
     const m = new Map<string, NegaraTujuan>();
     for (const n of daftar) {
-      const k = kodeNegara(n.negara);
-      if (k && peta?.pusat[k] && !m.has(k)) m.set(k, n);
+      const k = provinsi ? n.negara : kodeNegara(n.negara);
+      if (k && (provinsi ? PUSAT_PROVINSI[k] : peta?.pusat[k]) && !m.has(k)) m.set(k, n);
     }
     return m;
-  }, [daftar, peta]);
+  }, [daftar, peta, provinsi]);
+  const kodeTerpilih = [...negara].find(([, n]) => n.negara === terpilih)?.[0] ?? null;
 
   // Keadaan gambar disimpan di ref: berubah tiap bingkai dan tidak perlu menggambar ulang komponen React.
   const k = useRef({
-    p: AWAL,
+    p: AWAL[lingkup],
     gerak: null as Gerak | null,
     laju: [0, 0] as [number, number],
     putarSampai: 0,
@@ -85,13 +104,16 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
   const jadwalkan = () => {
     if (!k.jadwal && k.tampak) k.jadwal = requestAnimationFrame(() => k.gambar());
   };
-  const jariJari = (el: HTMLCanvasElement) => Math.min(el.clientWidth, el.clientHeight) / 2 - 8;
+  const jariJari = (el: HTMLCanvasElement) => Math.min(el.clientWidth, el.clientHeight) / 2 - 18;
 
   useEffect(() => {
     const el = kanvas.current;
     const c = el?.getContext("2d");
     if (!el || !c || !peta) return;
-    k.putarSampai = kurangiGerak() ? 0 : performance.now() + PUTAR_MS;
+    k.putarSampai = kurangiGerak() || provinsi || kodeTerpilih ? 0 : performance.now() + PUTAR_MS;
+    const pusat = provinsi ? PUSAT_PROVINSI : peta.pusat;
+    // Kuning: yang disorot atau dibuka; pada lingkup semua negara, Indonesia sebagai penanda rumah.
+    const penanda = kodeTerpilih ?? (lingkup === "semua" ? "id" : null);
 
     const langkah = (kini: number): boolean => {
       const dt = Math.min(64, kini - (k.lalu || kini)) / 1000;
@@ -144,20 +166,26 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
       };
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, W, H);
-      c.fillStyle = w("--primary-tunggal");
-      c.globalAlpha = 0.12;
-      lingkar(cx, cy, r0 + 6);
-      c.fill();
+      c.fillStyle = w("--fajar");
+      for (const [tambah, pekat] of [[16, 0.1], [8, 0.15]]) {
+        c.globalAlpha = pekat;
+        lingkar(cx, cy, r0 + tambah);
+        c.fill();
+      }
       c.globalAlpha = 1;
       c.save();
       lingkar(cx, cy, r0);
       c.clip();
-      c.fillStyle = w("--laut");
+      const laut = c.createLinearGradient(0, cy - r0, 0, cy + r0);
+      laut.addColorStop(0, w("--langit-c"));
+      laut.addColorStop(1, w("--langit-b"));
+      c.fillStyle = laut;
       c.fillRect(0, 0, W, H);
 
+      const kuning = tujuan ?? k.sorot ?? penanda;
       const jalur = { kosong: new Path2D(), ada: new Path2D(), sorot: new Path2D() };
       for (const n of peta.negara) {
-        const j = jalur[n.kode === (tujuan ?? k.sorot) ? "sorot" : negara.has(n.kode) ? "ada" : "kosong"];
+        const j = jalur[n.kode === kuning ? "sorot" : (provinsi ? n.kode === "id" : negara.has(n.kode)) ? "ada" : "kosong"];
         for (const { ruang } of n.cincin) {
           const titik: number[] = [];
           let depan = false;
@@ -181,9 +209,9 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
       }
       c.fillStyle = w("--darat");
       c.fill(jalur.kosong);
-      c.fillStyle = c.strokeStyle = w("--primary-tunggal");
+      c.fillStyle = w("--darat-ada");
       c.fill(jalur.ada);
-      c.strokeStyle = w("--laut");
+      c.strokeStyle = w("--langit-c");
       c.lineWidth = 0.6;
       c.stroke(jalur.kosong);
       c.stroke(jalur.ada);
@@ -193,21 +221,18 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
       const bulat = c.createRadialGradient(cx - r0 * 0.35, cy - r0 * 0.4, r0 * 0.2, cx, cy, r0);
       bulat.addColorStop(0, "rgba(255,255,255,0.16)");
       bulat.addColorStop(0.55, "rgba(255,255,255,0)");
-      bulat.addColorStop(1, "rgba(5,20,60,0.26)");
+      bulat.addColorStop(1, "rgba(10,20,64,0.3)");
       c.fillStyle = bulat;
       c.fillRect(0, 0, W, H);
 
       const pin: Pin[] = [];
-      let terdekat: string | null = null;
-      let maks = 0.2;
       for (const [kode, n] of negara) {
-        const [x, y, z] = proyeksi(s, keRuang(...peta.pusat[kode]));
-        if (z > maks) [terdekat, maks] = [kode, z];
+        const [x, y, z] = proyeksi(s, keRuang(...pusat[kode]));
         if (z > 0.12 && Math.hypot(x, y) * r < r0 - 6) pin.push({ kode, jumlah: n.jumlah, x: cx + x * r, y: cy - y * r });
       }
-      k.pin = kelompokkan(pin, 30);
+      k.pin = kelompokkan(pin, provinsi ? 26 : 32);
       c.restore();
-      if (tujuan && peta.pusat[tujuan] && k.gerak) {
+      if (tujuan && !provinsi && peta.pusat[tujuan] && k.gerak) {
         const t = jepit((performance.now() - k.gerak.mulai) / (TERBANG_MS * 0.85), 0, 1);
         const [a, b] = [keRuang(...peta.pusat.id), keRuang(...peta.pusat[tujuan])];
         c.save();
@@ -235,17 +260,19 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
       c.textBaseline = "middle";
       c.font = `700 12px ${gaya.fontFamily}`;
       for (const p of k.pin) {
-        const gabungan = p.kode.length > 1;
-        lingkar(p.x, p.y, 14);
-        c.fillStyle = gabungan ? w("--fill") : w("--card");
+        const aktif = kuning !== null && p.kode.includes(kuning);
+        const gabungan = !aktif && p.kode.length > 1;
+        const lebar = Math.max(28, c.measureText(String(p.jumlah)).width + 16);
+        c.beginPath();
+        c.roundRect(p.x - lebar / 2, p.y - 13, lebar, 26, 13);
+        c.fillStyle = aktif ? w("--aksi-b") : gabungan ? w("--senja-b") : "#fff";
         c.fill();
-        c.strokeStyle = gabungan ? w("--card") : w("--primary-tunggal");
+        c.strokeStyle = gabungan ? "#fff" : w("--langit-b");
         c.lineWidth = 2;
         c.stroke();
-        c.fillStyle = gabungan ? "#fff" : w("--navy");
+        c.fillStyle = gabungan ? "#fff" : w("--langit-b");
         c.fillText(String(p.jumlah), p.x, p.y + 0.5);
       }
-      setTengah(tujuan ?? k.sorot ?? terdekat);
       if (lanjut || k.gerak) jadwalkan();
       else k.lalu = 0;
     };
@@ -271,7 +298,7 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
     };
     // k adalah ref yang tetap; jadwalkan hanya memakai k.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [peta, negara]);
+  }, [peta, negara, provinsi, lingkup, kodeTerpilih]);
 
   const gerakkan = (ke: Partial<Pandangan>, tambahan: Pick<Gerak, "tujuan" | "selesai"> = {}, lama = 320) => {
     const penuh = { ...k.p, ...ke };
@@ -286,11 +313,24 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
     jadwalkan();
   };
 
+  const pusatKode = (kode: string) => (provinsi ? PUSAT_PROVINSI[kode] : peta?.pusat[kode]);
+
+  // Mendekat ke yang dipilih, atau kembali ke pandangan awal saat lingkupnya berganti.
+  const siap = Boolean(peta);
+  useEffect(() => {
+    if (!siap) return;
+    const p = kodeTerpilih ? pusatKode(kodeTerpilih) : null;
+    gerakkan(p ? { bujur: p[0], lintang: p[1], perbesar: provinsi ? 6 : 1.8 } : AWAL[lingkup], {}, TERBANG_MS);
+    if (!p && !provinsi && !kurangiGerak()) k.putarSampai = performance.now() + PUTAR_MS;
+    // gerakkan dan pusatKode dibuat ulang tiap render, isinya hanya bergantung pada nilai di bawah ini.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siap, lingkup, kodeTerpilih]);
+
   const terbang = (kode: string) => {
     const n = negara.get(kode);
-    const pusat = peta?.pusat[kode];
+    const pusat = pusatKode(kode);
     if (!n || !pusat || k.gerak?.tujuan) return;
-    gerakkan({ bujur: pusat[0], lintang: jepit(pusat[1], -75, 75), perbesar: jepit(k.p.perbesar, 1, 2.5) }, { tujuan: kode, selesai: () => pilihTerbaru.current(n.negara) }, TERBANG_MS);
+    gerakkan({ bujur: pusat[0], lintang: jepit(pusat[1], -75, 75), perbesar: provinsi ? 6 : Math.max(1.8, jepit(k.p.perbesar, 1, 2.5)) }, { tujuan: kode, selesai: () => pilihTerbaru.current(n.negara) }, TERBANG_MS);
   };
 
   /** Kode negara atau kelompok angka di titik itu. */
@@ -303,6 +343,8 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
     const r0 = jariJari(el);
     const [dx, dy] = [x - el.clientWidth / 2, el.clientHeight / 2 - y];
     if (Math.hypot(dx, dy) > r0) return null;
+    // Batas provinsi tidak ada di peta; angkanya saja yang bisa dipilih.
+    if (provinsi) return pin && jarak(pin) <= 26 ? pin : null;
     const di = balik(sumbu(k.p), dx / (r0 * k.p.perbesar), dy / (r0 * k.p.perbesar));
     const kode = di && negaraDi(peta, ...di);
     if (kode && negara.has(kode)) return { kode: [kode], jumlah: 0, x, y };
@@ -314,7 +356,7 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
     if (!kena || !peta) return;
     if (kena.kode.length === 1 || k.p.perbesar >= PERBESAR_MAKS - 0.01) return terbang(kena.kode[0]);
     const n = kena.kode.length;
-    const rata = kena.kode.reduce<[number, number, number]>((a, kd) => keRuang(...peta.pusat[kd]).map((v, i) => a[i] + v / n) as [number, number, number], [0, 0, 0]);
+    const rata = kena.kode.reduce<[number, number, number]>((a, kd) => keRuang(...pusatKode(kd)!).map((v, i) => a[i] + v / n) as [number, number, number], [0, 0, 0]);
     gerakkan({
       bujur: (Math.atan2(rata[1], rata[0]) * 180) / Math.PI,
       lintang: (Math.atan2(rata[2], Math.hypot(rata[0], rata[1])) * 180) / Math.PI,
@@ -376,8 +418,7 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
     jadwalkan();
   };
 
-  if (berkas.isError || (peta && negara.size === 0)) return null;
-  const pilihan = tengah ? negara.get(tengah) : undefined;
+  if (berkas.isError) return null;
 
   return (
     <div className="relative mx-auto w-full max-w-[26rem]">
@@ -386,7 +427,7 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
         aria-hidden
         data-testid="bola-dunia"
         className="block aspect-square w-full cursor-grab select-none active:cursor-grabbing"
-        style={{ touchAction: perbesar > 1.05 ? "none" : "pan-y" }}
+        style={{ touchAction: perbesar > AWAL[lingkup].perbesar * 1.05 ? "none" : "pan-y" }}
         onPointerDown={turun}
         onPointerMove={pindah}
         onPointerUp={lepas}
@@ -398,31 +439,12 @@ export function BolaDunia({ daftar, onPilih }: { daftar: NegaraTujuan[]; onPilih
           }
         }}
       />
-      <div className="mt-2 flex items-center gap-2">
-        <button
-          type="button"
-          disabled={!pilihan}
-          onClick={() => tengah && terbang(tengah)}
-          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-[16px] border border-outline bg-card px-3.5 py-2 text-left hover:bg-c1"
-        >
-          {pilihan ? (
-            <>
-              <Bendera key={pilihan.negara} negara={pilihan.negara} className="w-9" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-navy">{pilihan.negara}</span>
-                <span className="block text-xs text-muted">{pilihan.jumlah} beasiswa</span>
-              </span>
-              <ArrowRight className="h-5 w-5 shrink-0 text-primary" aria-hidden />
-            </>
-          ) : (
-            <span className="text-sm text-muted">{peta ? "Putar bola dunia, lalu pilih negara berwarna biru" : "Memuat bola dunia"}</span>
-          )}
+      <div className="absolute bottom-1 right-1 flex gap-1.5">
+        <button type="button" aria-label="Perkecil bola dunia" className={TOMBOL} disabled={perbesar <= 1.01} onClick={() => gerakkan({ perbesar: Math.max(1, k.p.perbesar / 1.6) })}>
+          <Minus className="h-5 w-5" aria-hidden />
         </button>
         <button type="button" aria-label="Perbesar bola dunia" className={TOMBOL} disabled={perbesar >= PERBESAR_MAKS - 0.01} onClick={() => gerakkan({ perbesar: Math.min(PERBESAR_MAKS, k.p.perbesar * 1.6) })}>
           <Plus className="h-5 w-5" aria-hidden />
-        </button>
-        <button type="button" aria-label="Perkecil bola dunia" className={TOMBOL} disabled={perbesar <= 1.01} onClick={() => gerakkan({ perbesar: Math.max(1, k.p.perbesar / 1.6) })}>
-          <Minus className="h-5 w-5" aria-hidden />
         </button>
       </div>
     </div>

@@ -706,7 +706,7 @@ class _HeaderProfil extends StatelessWidget {
                 ActionChip(
                   label: Text(() {
                     final n = b.butir.where(kosong.contains).length;
-                    return n > 0 ? '${b.judul} · $n kosong' : b.judul;
+                    return n > 0 ? '${b.judul}, $n kosong' : b.judul;
                   }()),
                   onPressed: () => onBagian(b.id),
                 ),

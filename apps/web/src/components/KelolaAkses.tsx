@@ -24,7 +24,7 @@ export function LembarKode({ k, tutup }: { k: KodeBaru; tutup: () => void }) {
   const kirimSendiri = (
       <div className="space-y-4 text-sm text-ink">
         <p className="select-all rounded-[18px] bg-c2 px-4 py-5 text-center text-lg font-extrabold tracking-wide text-navy sm:text-2xl">{k.kode}</p>
-        <a href={suratKode(k, tautan)} className="flex min-h-11 items-center justify-center gap-2 rounded-kontrol bg-fill px-5 text-sm font-semibold text-white hover:bg-fill-hover">
+        <a href={suratKode(k, tautan)} className="flex min-h-11 items-center justify-center gap-2 rounded-kontrol aksi px-5 text-sm font-semibold  hover:brightness-105">
           <Mail className="h-4 w-4" aria-hidden /> Tulis email ke penerima
         </a>
         <div className="grid grid-cols-2 gap-2">

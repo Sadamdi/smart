@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Bookmark, BookmarkCheck, CalendarDays, CircleAlert, CircleCheck, CircleHelp, CircleX, ExternalLink, Globe, Info, MessageCircle } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, CalendarDays, CircleAlert, CircleCheck, CircleHelp, CircleX, ExternalLink, Info, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ComponentType } from "react";
@@ -8,12 +8,12 @@ import { Thumbnail } from "@/components/Gambar";
 import { RincianResmi, adaRincian } from "@/components/RincianResmi";
 import { Tampil, pesanGalat } from "@/components/state";
 import { adaPenilaian as adaSkor } from "@/components/Skor";
-import { ChipStatus, JudulBagian, Kartu, Lencana, Pilihan, Tombol, cx } from "@/components/ui";
+import { ChipStatus, JudulBagian, Kartu, Pilihan, Tombol, cx } from "@/components/ui";
 import { kirim } from "@/lib/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { kunci, useAksi, useChecklist, useDetail, useTersimpan } from "@/lib/hooks";
 import type { Tersimpan } from "@/lib/types";
-import { LABEL_SYARAT, labelSisa, labelTautan, nilaiBatas, sisaHari, tanggalIndo } from "@/lib/format";
+import { LABEL_SYARAT, labelSisa, labelTautan, nilaiBatas, tanggalIndo } from "@/lib/format";
 
 const RENCANA: Record<string, string> = {
   akan_daftar: "Akan mendaftar",
@@ -81,8 +81,6 @@ export default function DetailBeasiswa() {
   return (
     <Tampil kueri={detail}>
       {(b) => {
-        const sisa = sisaHari(b.tenggat);
-        const dekat = sisa !== null && sisa >= 0 && sisa <= 7;
         const adaStatus = b.persyaratan?.some((s) => s.status) ?? false;
         const adaPenilaian = Boolean(b.kategori) || (b.alasan?.length ?? 0) > 0 || (b.catatan_kekurangan?.length ?? 0) > 0;
         const lamanResmi = (kelas: string) => (
@@ -94,7 +92,7 @@ export default function DetailBeasiswa() {
               kirim(`/beasiswa/${id}/interaksi`, "POST", { aksi: "klik" }).catch(() => undefined);
             }}
             className={cx(
-              "inline-flex min-h-11 items-center justify-center gap-2 rounded-kontrol bg-fill px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-fill-hover",
+              "inline-flex min-h-11 items-center justify-center gap-2 rounded-kontrol bg-c2 px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-c3",
               kelas,
             )}
           >
@@ -112,29 +110,25 @@ export default function DetailBeasiswa() {
             </Link>
 
             <section className="rounded-hero bg-card p-5 shadow-kartu sm:p-7">
-              <div className="-mx-5 -mt-5 mb-5 flex justify-center rounded-t-hero bg-c4 py-3 sm:-mx-7 sm:-mt-7">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/gambar/kalender.svg" alt="" className="h-28" />
-              </div>
-              <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="kartu-malam cincin-latar relative -mx-5 -mt-5 mb-5 flex flex-wrap items-start justify-between gap-4 overflow-hidden rounded-t-hero p-5 text-white sm:-mx-7 sm:-mt-7 sm:p-7">
                 <Thumbnail beasiswa={b} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-muted">{b.penyelenggara ?? "Penyelenggara belum tercatat"}</p>
-                  <h1 className="mt-1 text-2xl font-extrabold leading-tight text-navy sm:text-[28px]">{b.nama}</h1>
+                <div className="relative min-w-0 flex-1 basis-60">
+                  <p className="text-sm text-[var(--on-hero-muted)]">{b.penyelenggara ?? "Penyelenggara belum tercatat"}</p>
+                  <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-[30px]">{b.nama}</h1>
+                  <p className="mt-3 flex items-center gap-2 text-sm font-bold text-[var(--tenggat)]">
+                    <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
+                    {b.tenggat ? `${labelSisa(b.tenggat)}, ${tanggalIndo(b.tenggat)}` : "Tenggat belum diumumkan, cek tautan resmi"}
+                  </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {b.kategori && <ChipStatus kategori={b.kategori} />}
-                    {b.negara && (
-                      <Lencana nada="info">
-                        <Globe className="h-3 w-3" aria-hidden />
-                        {b.negara}
-                      </Lencana>
-                    )}
-                    {b.jenjang?.map((j) => (
-                      <Lencana key={j}>{j}</Lencana>
+                    {[b.negara, ...(b.jenjang ?? [])].filter(Boolean).map((x) => (
+                      <span key={x} className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
+                        {x}
+                      </span>
                     ))}
                   </div>
                 </div>
-                <div className="hidden lg:block">{tombolSimpan()}</div>
+                <div className="relative hidden lg:block">{tombolSimpan()}</div>
               </div>
               {adaSkor(b) && (
                 <div className="mt-5 rounded-[20px] border border-c4/60 bg-card p-4">
@@ -165,16 +159,6 @@ export default function DetailBeasiswa() {
                   )}
                 </div>
               )}
-              <div
-                className={cx(
-                  "mt-5 flex flex-wrap items-center gap-2 rounded-[14px] px-4 py-3 text-sm font-semibold",
-                  dekat ? "bg-danger-soft text-danger-ink" : "bg-c1 text-navy",
-                )}
-              >
-                <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
-                <span>Tenggat {b.tenggat ? tanggalIndo(b.tenggat) : "belum diumumkan, cek tautan resmi"}</span>
-                {b.tenggat && <span className="ml-auto">{labelSisa(b.tenggat)}</span>}
-              </div>
             </section>
 
             {simpan.isError && (

@@ -39,7 +39,7 @@ class TabSegmen<T> extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: Warna.container2,
-          borderRadius: BorderRadius.circular(Jari.kartuDalam),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
           children: [
@@ -49,7 +49,7 @@ class TabSegmen<T> extends StatelessWidget {
                   button: true,
                   selected: p.nilai == nilai,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(Jari.kontrol),
+                    borderRadius: BorderRadius.circular(20),
                     onTap: () => onPilih(p.nilai),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 150),
@@ -57,9 +57,8 @@ class TabSegmen<T> extends StatelessWidget {
                       alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: BoxDecoration(
-                        color: p.nilai == nilai ? Warna.kartu : null,
-                        borderRadius: BorderRadius.circular(Jari.kontrol),
-                        boxShadow: p.nilai == nilai ? bayanganKartu : null,
+                        gradient: p.nilai == nilai ? Gradien.pilihan : null,
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -69,7 +68,7 @@ class TabSegmen<T> extends StatelessWidget {
                               p.ikon,
                               size: 18,
                               color: p.nilai == nilai
-                                  ? Warna.primary
+                                  ? Warna.putih
                                   : Warna.muted,
                             ),
                             const SizedBox(width: 8),
@@ -84,7 +83,7 @@ class TabSegmen<T> extends StatelessWidget {
                               style: t.labelLarge?.copyWith(
                                 fontSize: 13,
                                 color: p.nilai == nilai
-                                    ? Warna.primary
+                                    ? Warna.putih
                                     : Warna.ink,
                                 fontWeight: p.nilai == nilai
                                     ? FontWeight.w700

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/laut.dart';
+import '../../../core/widgets/pemandangan.dart';
 import '../../../core/widgets/samudra.dart';
 import '../../../core/dependensi.dart';
 import '../../../core/theme/app_theme.dart';
@@ -313,20 +315,34 @@ class _AdminPageState extends State<AdminPage>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _bantuan('Alur kerja admin', const [
-          '1. Di tab Sumber, tekan Pantau sekarang agar sistem membaca laman resmi.',
-          '2. Di tab Antrean, terbitkan atau tolak beasiswa yang masuk.',
-          '3. Hanya beasiswa terbit yang tampil ke mahasiswa. Laman yang menolak robot (403) otomatis ditolak dan tidak dicoba lagi.',
-        ]),
-        DeretAngka([
-          UbinAngka(Icons.schedule_rounded, '${l.menunggu}', 'Menunggu'),
-          UbinAngka(Icons.check_rounded, '${l.terbit}', 'Terbit'),
-          UbinAngka(
-            Icons.public_off_rounded,
-            '${l.sumberGagal}',
-            'Sumber gagal',
-          ),
-        ]),
+        KepalaPemandangan(
+          tertanam: true,
+          judul: 'Jaga data beasiswa tetap akurat',
+          keterangan: l.menunggu == 0
+              ? 'Antrean kosong.'
+              : '${l.menunggu} menunggu diperiksa.',
+          mimik: MimikNyala.lirik(8),
+          angka: [
+            (
+              ikon: Icons.check_rounded,
+              angka: '${l.terbit}',
+              label: 'Terbit',
+              onTap: null,
+            ),
+            (
+              ikon: Icons.schedule_rounded,
+              angka: '${l.menunggu}',
+              label: 'Menunggu',
+              onTap: () => _tab.animateTo(TabAdmin.antrean.index),
+            ),
+            (
+              ikon: Icons.public_off_rounded,
+              angka: '${l.sumberGagal}',
+              label: 'Gagal',
+              onTap: () => _tab.animateTo(TabAdmin.sumber.index),
+            ),
+          ],
+        ),
         const SizedBox(height: 18),
         Text('Perlu tindakan', style: t.titleMedium),
         const SizedBox(height: 8),
@@ -352,6 +368,12 @@ class _AdminPageState extends State<AdminPage>
           '${l.jumlahMahasiswa} mahasiswa dan ${l.jumlahDosen} dosen terdaftar, ${l.jumlahSumber} sumber dipantau.',
           style: t.bodySmall,
         ),
+        const SizedBox(height: 18),
+        _bantuan('Alur kerja admin', const [
+          '1. Di tab Sumber, tekan Pantau sekarang agar sistem membaca laman resmi.',
+          '2. Di tab Antrean, terbitkan atau tolak beasiswa yang masuk.',
+          '3. Hanya beasiswa terbit yang tampil ke mahasiswa. Laman yang menolak robot (403) otomatis ditolak dan tidak dicoba lagi.',
+        ]),
       ],
     );
   }

@@ -1,5 +1,5 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { cx } from "./ui";
 
 export type RasaNyala = "senang" | "lirik" | "tutup" | "girang" | "bingung";
@@ -11,6 +11,8 @@ export type MimikNyala = { rasa: RasaNyala; panjang?: number; kacamata?: boolean
  */
 export function Nyala({ mimik, className, style }: { mimik: MimikNyala; className?: string; style?: CSSProperties }) {
   const { rasa, kacamata = false, panjang = 0 } = mimik;
+  // Gradien butuh id yang unik karena Nyala bisa tampil lebih dari sekali di satu halaman.
+  const warna = useId();
   const tanda = `${rasa}-${kacamata}`;
   // Dua nama animasi yang sama isinya dipakai bergantian supaya gerakannya terulang tiap kali mimik berganti.
   const [reaksi, setReaksi] = useState({ tanda, ke: 0 });
@@ -22,20 +24,30 @@ export function Nyala({ mimik, className, style }: { mimik: MimikNyala; classNam
   const terpejam = rasa === "tutup" || rasa === "girang";
   return (
     <svg viewBox="0 0 200 200" aria-hidden data-rasa={rasa} data-kacamata={kacamata} className={cx("ny", gerak, className)} style={style}>
+      <defs>
+        <linearGradient id={`${warna}b`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5a8bff" />
+          <stop offset="1" stopColor="#5a3fc0" />
+        </linearGradient>
+        <linearGradient id={`${warna}s`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f3efff" />
+          <stop offset="1" stopColor="#c3b6ff" />
+        </linearGradient>
+      </defs>
       <circle cx="100" cy="164" r="30" fill="#ffe7b0" />
-      <path d="M84 52Q78 26 62 22M116 52Q122 26 138 22" fill="none" stroke="#5b8ff0" strokeWidth="5" strokeLinecap="round" />
+      <path d="M84 52Q78 26 62 22M116 52Q122 26 138 22" fill="none" stroke="#7f7be8" strokeWidth="5" strokeLinecap="round" />
       <circle cx="62" cy="22" r="7" fill="#ffb627" />
       <circle cx="138" cy="22" r="7" fill="#ffb627" />
-      <path className="ny-sayap ny-sayap-kiri" d="M70 98C30 66 12 92 24 112C34 128 58 122 70 112Z" fill="#cfdfff" />
-      <path className="ny-sayap ny-sayap-kanan" d="M130 98C170 66 188 92 176 112C166 128 142 122 130 112Z" fill="#cfdfff" />
+      <path className="ny-sayap ny-sayap-kiri" d="M70 98C30 66 12 92 24 112C34 128 58 122 70 112Z" fill={`url(#${warna}s)`} />
+      <path className="ny-sayap ny-sayap-kanan" d="M130 98C170 66 188 92 176 112C166 128 142 122 130 112Z" fill={`url(#${warna}s)`} />
       <path d="M78 138Q100 190 122 138Z" fill="#ffb627" />
-      <path d="M58 104C58 76 76 62 100 62S142 76 142 104C142 134 124 150 100 150S58 134 58 104Z" fill="#2f6fe0" />
+      <path d="M58 104C58 76 76 62 100 62S142 76 142 104C142 134 124 150 100 150S58 134 58 104Z" fill={`url(#${warna}b)`} />
       <g className="ny-mata" style={{ transform: `scaleY(${terpejam ? 0 : 1})` }}>
         <circle cx="82" cy="102" r="13" fill="#fff" />
         <circle cx="118" cy="102" r="13" fill="#fff" />
         <g className="ny-bola" style={{ transform: `translate(${geser[0]}px, ${geser[1]}px)` }}>
-          <circle cx="84" cy="104" r="7" fill="#0b2a66" />
-          <circle cx="116" cy="104" r="7" fill="#0b2a66" />
+          <circle cx="84" cy="104" r="7" fill="#14206a" />
+          <circle cx="116" cy="104" r="7" fill="#14206a" />
           <circle cx="87" cy="101" r="2.5" fill="#fff" />
           <circle cx="119" cy="101" r="2.5" fill="#fff" />
         </g>
@@ -53,8 +65,8 @@ export function Nyala({ mimik, className, style }: { mimik: MimikNyala; classNam
         <circle cx="118" cy="102" r="17" />
         <path d="M99 100Q100 98 101 100" />
       </g>
-      <path d="M76 66V76Q100 66 124 76V66Z" fill="#a9c3ff" />
-      <path d="M100 34 148 54 100 72 52 54Z" fill="#a9c3ff" />
+      <path d="M76 66V76Q100 66 124 76V66Z" fill={`url(#${warna}s)`} />
+      <path d="M100 34 148 54 100 72 52 54Z" fill={`url(#${warna}s)`} />
       <path d="M142 57V82" fill="none" stroke="#ffb627" strokeWidth="4" strokeLinecap="round" />
       <circle cx="142" cy="86" r="6" fill="#ffb627" />
     </svg>

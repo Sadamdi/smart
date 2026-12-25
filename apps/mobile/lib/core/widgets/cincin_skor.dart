@@ -202,7 +202,7 @@ class TabWilayah extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: aktif ? Warna.kartu : Colors.transparent,
+                gradient: aktif ? Gradien.pilihan : null,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -210,7 +210,7 @@ class TabWilayah extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: aktif ? Warna.primary : Warna.navy,
+                  color: aktif ? Warna.putih : Warna.navy,
                 ),
               ),
             ),
@@ -222,7 +222,7 @@ class TabWilayah extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: Warna.container4,
+        color: Warna.container2,
         borderRadius: BorderRadius.circular(23),
       ),
       child: Row(

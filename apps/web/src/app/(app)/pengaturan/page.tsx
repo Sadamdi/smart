@@ -1,18 +1,19 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Layers, LayoutList, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { KepalaAkun } from "@/components/FotoProfil";
 import { pesanGalat } from "@/components/state";
 import { useTema } from "@/components/Tema";
-import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, TautanTombol, Tombol, cx } from "@/components/ui";
+import { JudulHalaman, Kartu, Masukan, MasukanSandi, Medan, TabSegmen, TautanTombol, Tombol, cx } from "@/components/ui";
 import type { PilihanTema } from "@/lib/tema";
 import { kirim } from "@/lib/api";
 import { kunci, useAksi, useSaya } from "@/lib/hooks";
 import { JALUR_AJUKAN } from "@/lib/navigasi";
+import { TAMPILAN_REKOMENDASI, aturPreferensi, usePreferensi } from "@/lib/preferensi";
 import { tokenStore } from "@/lib/token";
 import type { Pengguna, TokenOut } from "@/lib/types";
 
@@ -33,6 +34,7 @@ const OPSI_TEMA: { nilai: PilihanTema; label: string; deskripsi: string; ikon: t
 
 function Tampilan() {
   const { pilihan, terpakai, atur } = useTema();
+  const bentuk = usePreferensi(TAMPILAN_REKOMENDASI) === "daftar" ? "daftar" : "kartu";
   return (
     <Kartu>
       <h2 className="mb-1 text-lg font-bold text-navy">Tampilan</h2>
@@ -60,6 +62,18 @@ function Tampilan() {
           );
         })}
       </div>
+      <h3 className="mb-1 mt-6 text-sm font-bold text-navy">Bentuk rekomendasi</h3>
+      <p className="mb-3 text-sm text-ink">{bentuk === "kartu" ? "Satu per satu: geser kanan untuk menyimpan, kiri untuk melewati." : "Semua sekaligus, urut dari yang paling sesuai profil Anda."}</p>
+      <TabSegmen
+        label="Bentuk rekomendasi"
+        nilai={bentuk}
+        onPilih={(v) => aturPreferensi(TAMPILAN_REKOMENDASI, v)}
+        className="w-fit"
+        pilihan={[
+          { nilai: "kartu", label: "Kartu", ikon: Layers },
+          { nilai: "daftar", label: "Daftar", ikon: LayoutList },
+        ]}
+      />
     </Kartu>
   );
 }

@@ -219,7 +219,10 @@ class _DokumenPageState extends State<DokumenPage> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Warna.error),
+            style: FilledButton.styleFrom(
+              backgroundColor: Warna.bahaya,
+              foregroundColor: Warna.putih,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Hapus'),
           ),

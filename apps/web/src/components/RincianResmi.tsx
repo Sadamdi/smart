@@ -28,7 +28,7 @@ function Bagian({ judul, jumlah, buka = true, children }: { judul: string; jumla
 function Butir({ isi, nomor }: { isi: string[]; nomor?: boolean }) {
   const Daftar = nomor ? "ol" : "ul";
   return (
-    <Daftar className={`space-y-2 pl-5 marker:text-muted ${nomor ? "list-decimal" : "list-disc"}`}>
+    <Daftar className={`space-y-2 pl-5 ${nomor ? "list-decimal marker:text-muted" : "list-disc marker:text-gold"}`}>
       {isi.map((t, i) => (
         <li key={i} className="break-words pl-1">
           {t}
@@ -67,7 +67,7 @@ export function RincianResmi({ rincian: r }: { rincian: RincianBeasiswa }) {
         </p>
       )}
       {r.manfaat.length > 0 && (
-        <Bagian judul="Manfaat" jumlah={r.manfaat.length}>
+        <Bagian judul="Yang kamu dapat" jumlah={r.manfaat.length}>
           <Butir isi={r.manfaat} />
         </Bagian>
       )}
@@ -85,9 +85,10 @@ export function RincianResmi({ rincian: r }: { rincian: RincianBeasiswa }) {
       )}
       {r.jadwal.length > 0 && (
         <Bagian judul="Jadwal" jumlah={r.jadwal.length}>
-          <ul className="space-y-3">
+          <ul className="ml-1.5 border-l-2 border-c4">
             {r.jadwal.map((j, i) => (
-              <li key={i} className="break-words">
+              <li key={i} className="relative break-words pb-4 pl-5 last:pb-0">
+                <span aria-hidden className={`absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 ${i === 0 ? "border-gold bg-gold" : "border-primary bg-card"}`} />
                 {j.waktu && !j.teks.includes(j.waktu) && <p className="font-semibold text-navy">{j.waktu}</p>}
                 <p>{j.teks}</p>
               </li>

@@ -6,25 +6,27 @@ import '../../../core/widgets/bendera.dart';
 import '../../../core/widgets/samudra.dart';
 import '../domain/beasiswa.dart';
 
-/// Negara tujuan di Jelajah: baris geser berisi negara terbanyak, atau kepala negara bila satu negara sudah dipilih.
-class NegaraTujuanStrip extends StatelessWidget {
-  const NegaraTujuanStrip({
+/// Negara atau provinsi tujuan di Jelajah: baris pil berisi yang terbanyak, atau kepala tujuan bila satu sudah dipilih.
+class StripTujuan extends StatelessWidget {
+  const StripTujuan({
     super.key,
     required this.daftar,
     required this.terpilih,
     required this.terdekat,
     required this.onPilih,
+    this.provinsi = false,
   });
 
   final List<NegaraTujuan> daftar;
   final String? terpilih;
 
-  /// Tenggat paling dekat di negara terpilih, bila diketahui.
+  /// Tenggat paling dekat di tujuan terpilih, bila diketahui.
   final DateTime? terdekat;
   final ValueChanged<String?> onPilih;
+  final bool provinsi;
 
   Future<void> _semua(BuildContext context) async {
-    final n = await pilihNegaraLembar(context, daftar);
+    final n = await pilihNegaraLembar(context, daftar, provinsi: provinsi);
     if (n != null) onPilih(n);
   }
 
@@ -41,123 +43,89 @@ class NegaraTujuanStrip extends StatelessWidget {
           sisa == 0 ? 'terdekat hari ini' : 'terdekat $sisa hari lagi',
       ].join(', ');
       return BarisKartu(
-        depan: Bendera(pilih, lebar: 44),
+        depan: provinsi
+            ? const UbinIkon(Icons.apartment_rounded)
+            : Bendera(pilih, lebar: 44),
         judul: pilih,
         keterangan: info.isEmpty ? null : info,
         onTap: () => _semua(context),
         ekor: IconButton(
-          tooltip: 'Tampilkan semua negara',
+          tooltip: provinsi
+              ? 'Tampilkan semua provinsi'
+              : 'Tampilkan semua negara',
           onPressed: () => onPilih(null),
           icon: const Icon(Icons.close_rounded),
         ),
       );
     }
-    final total = daftar.fold(0, (a, x) => a + x.jumlah);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text('Negara tujuan', style: t.titleMedium)),
-            TextButton(
-              onPressed: () => _semua(context),
-              child: Text('Lihat ${daftar.length} negara'),
-            ),
-          ],
-        ),
-        SizedBox(
-          height: 104,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: daftar.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (_, i) => i == 0
-                ? _Ubin(nama: null, jumlah: total, aktif: true, onTap: () {})
-                : _Ubin(
-                    nama: daftar[i - 1].nama,
-                    jumlah: daftar[i - 1].jumlah,
-                    aktif: false,
-                    onTap: () => onPilih(daftar[i - 1].nama),
+    return SizedBox(
+      height: 46,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: daftar.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final n = daftar[i];
+          return Semantics(
+            button: true,
+            label: '${n.nama}, ${n.jumlah} beasiswa',
+            excludeSemantics: true,
+            child: Material(
+              color: Warna.kartu,
+              shape: StadiumBorder(
+                side: BorderSide(
+                  color: Warna.gelap ? Colors.transparent : Warna.container3,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => onPilih(n.nama),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    children: [
+                      provinsi
+                          ? Icon(
+                              Icons.apartment_rounded,
+                              size: 18,
+                              color: Warna.primary,
+                            )
+                          : Bendera(n.nama, lebar: 26),
+                      const SizedBox(width: 8),
+                      Text(n.nama, style: t.titleSmall),
+                      const SizedBox(width: 6),
+                      Text('${n.jumlah}', style: t.bodySmall),
+                    ],
                   ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Ubin extends StatelessWidget {
-  const _Ubin({
-    required this.nama,
-    required this.jumlah,
-    required this.aktif,
-    required this.onTap,
-  });
-
-  final String? nama;
-  final int jumlah;
-  final bool aktif;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Semantics(
-      button: true,
-      selected: aktif,
-      label: '${nama ?? 'Semua negara'}, $jumlah beasiswa',
-      excludeSemantics: true,
-      child: Material(
-        color: aktif ? Warna.container4 : Warna.kartu,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: SizedBox(
-            width: 92,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Bendera(nama, lebar: 36),
-                  const SizedBox(height: 6),
-                  Text(
-                    nama ?? 'Semua',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.bodySmall?.copyWith(
-                      color: Warna.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text('$jumlah', style: t.bodySmall),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 }
 
-/// Lembar "Pilih negara" dengan pencarian. Mengembalikan nama negara, atau null bila ditutup.
+/// Lembar pilihan negara atau provinsi dengan pencarian. Mengembalikan namanya, atau null bila ditutup.
 Future<String?> pilihNegaraLembar(
   BuildContext context,
-  List<NegaraTujuan> daftar,
-) => showModalBottomSheet<String>(
+  List<NegaraTujuan> daftar, {
+  bool provinsi = false,
+}) => showModalBottomSheet<String>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) => _LembarNegara(daftar),
+  builder: (_) => _LembarNegara(daftar, provinsi),
 );
 
 class _LembarNegara extends StatefulWidget {
-  const _LembarNegara(this.daftar);
+  const _LembarNegara(this.daftar, this.provinsi);
 
   final List<NegaraTujuan> daftar;
+  final bool provinsi;
 
   @override
   State<_LembarNegara> createState() => _LembarNegaraState();
@@ -185,10 +153,13 @@ class _LembarNegaraState extends State<_LembarNegara> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Pilih negara', style: t.titleLarge),
+                  Text(
+                    widget.provinsi ? 'Pilih provinsi' : 'Pilih negara',
+                    style: t.titleLarge,
+                  ),
                   const SizedBox(height: 12),
                   KotakCari(
-                    petunjuk: 'Cari negara',
+                    petunjuk: widget.provinsi ? 'Cari provinsi' : 'Cari negara',
                     onUbah: (v) => setState(() => _q = v),
                   ),
                 ],
@@ -209,7 +180,9 @@ class _LembarNegaraState extends State<_LembarNegara> {
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 20,
                         ),
-                        leading: Bendera(hasil[i].nama, lebar: 36),
+                        leading: widget.provinsi
+                            ? const UbinIkon(Icons.apartment_rounded)
+                            : Bendera(hasil[i].nama, lebar: 36),
                         title: Text(hasil[i].nama, style: t.titleSmall),
                         trailing: Text(
                           '${hasil[i].jumlah} beasiswa',

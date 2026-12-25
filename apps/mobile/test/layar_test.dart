@@ -72,7 +72,7 @@ Future<void> _pasang(
 Future<void> _tab(WidgetTester t, String label) async {
   await t.tap(
     label == 'Profil'
-        ? find.byTooltip('Profil')
+        ? find.text('Akun')
         : find.descendant(
             of: find.byType(NavigationBar),
             matching: find.text(label),
@@ -225,10 +225,10 @@ void main() {
       await _pasang(t, s);
       expect(find.text('Halo, Nabila'), findsOneWidget);
       expect(find.text('Memenuhi'), findsOneWidget);
-      expect(find.text('Hampir memenuhi'), findsOneWidget);
+      expect(find.text('Hampir'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
       await t.scrollUntilVisible(
-        find.text('Tenggat Terdekat'),
+        find.text('Tenggat terdekat'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
@@ -377,9 +377,9 @@ void main() {
         find.text('Perlu skor TOEFL 500, skor saat ini 470'),
         findsOneWidget,
       );
-      expect(find.text('Semua (7)'), findsOneWidget);
-      await t.ensureVisible(find.text('Hampir (1)'));
-      await t.tap(find.text('Hampir (1)'));
+      expect(find.text('Semua 7'), findsOneWidget);
+      await t.ensureVisible(find.text('Hampir 1'));
+      await t.tap(find.text('Hampir 1'));
       await t.pumpAndSettle();
       expect(
         s.terakhir('GET /rekomendasi').queryParameters['kategori'],
@@ -463,8 +463,18 @@ void main() {
         s.terakhir('GET /rekomendasi').queryParameters['wilayah'],
         'dalam',
       );
+      await t.tap(find.byTooltip('Atur rekomendasi'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Luar negeri'));
       await t.pumpAndSettle();
+      // Belum berlaku sebelum Terapkan ditekan.
+      expect(
+        s.terakhir('GET /rekomendasi').queryParameters['wilayah'],
+        'dalam',
+      );
+      await t.tap(find.text('Terapkan'));
+      await t.pumpAndSettle();
+      expect(find.text('Luar negeri, paling sesuai'), findsOneWidget);
       expect(s.terakhir('GET /rekomendasi').queryParameters['wilayah'], 'luar');
       expect(
         s.terakhir('GET /rekomendasi/ringkasan').queryParameters['wilayah'],
@@ -477,12 +487,13 @@ void main() {
       (t) async {
         final s = ServerPalsu(_rutePokok());
         await _pasang(t, s);
-        await t.tap(
-          find.descendant(
-            of: find.byType(TabWilayah),
-            matching: find.text('Luar negeri'),
-          ),
+        final luar = find.descendant(
+          of: find.byType(TabWilayah),
+          matching: find.text('Luar negeri'),
         );
+        await t.ensureVisible(luar);
+        await t.pumpAndSettle();
+        await t.tap(luar);
         await t.pumpAndSettle();
         final minta = s.permintaan.where(
           (o) => o.path.endsWith('/rekomendasi') && o.method == 'GET',
@@ -491,7 +502,7 @@ void main() {
           minta.any(
             (o) =>
                 o.queryParameters['wilayah'] == 'luar' &&
-                o.queryParameters['batas'] == 1,
+                o.queryParameters['batas'] == 2,
           ),
           isTrue,
           reason: 'Pilihan utama Beranda harus diminta ulang untuk wilayah luar (bug: memuat terus)',
@@ -509,22 +520,54 @@ void main() {
         s.terakhir('GET /rekomendasi').queryParameters['urut'],
         'kecocokan',
       );
-      await t.ensureVisible(find.text('Sesuai, tenggat terdekat'));
+      await t.tap(find.byTooltip('Atur rekomendasi'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Sesuai, tenggat terdekat'));
+      await t.tap(find.text('Tenggat terdekat'));
+      await t.tap(find.text('Terapkan'));
       await t.pumpAndSettle();
       expect(s.terakhir('GET /rekomendasi').queryParameters['urut'], 'tenggat');
       expect(find.textContaining('Peluang'), findsNothing);
     });
 
-    testWidgets('Jelajah memakai tab wilayah dan meneruskannya', (t) async {
-      final s = ServerPalsu(_rutePokok());
+    testWidgets('Jelajah: lingkup, provinsi, dan Indonesia dari bola dunia', (
+      t,
+    ) async {
+      final s = ServerPalsu(
+        _rutePokok(
+          tambahan: {
+            'GET /beasiswa/negara': (o) => Balasan.ok([
+              {'negara': 'Indonesia', 'jumlah': 9, 'luar_negeri': false},
+              {'negara': 'Jepang', 'jumlah': 4, 'luar_negeri': true},
+            ]),
+            'GET /beasiswa/provinsi': (o) => Balasan.ok([
+              {'provinsi': 'Jawa Timur', 'jumlah': 5},
+            ]),
+          },
+        ),
+      );
       await _pasang(t, s);
       await _tab(t, 'Jelajah');
-      expect(s.terakhir('GET /beasiswa').queryParameters['wilayah'], 'dalam');
+      Map<String, dynamic> q() => s.terakhir('GET /beasiswa').queryParameters;
+      expect(q()['wilayah'], isNull);
+      expect(find.text('13 beasiswa'), findsOneWidget);
       await t.tap(find.text('Luar negeri'));
       await t.pumpAndSettle();
-      expect(s.terakhir('GET /beasiswa').queryParameters['wilayah'], 'luar');
+      expect(q()['wilayah'], 'luar');
+      expect(find.text('4 beasiswa luar negeri'), findsOneWidget);
+      await t.tap(find.text('Dalam negeri'));
+      await t.pumpAndSettle();
+      expect(q()['wilayah'], 'dalam');
+      await t.tap(find.text('Jawa Timur'));
+      await t.pumpAndSettle();
+      expect(q()['provinsi'], 'Jawa Timur');
+      await t.tap(find.byTooltip('Tampilkan semua provinsi'));
+      await t.pumpAndSettle();
+      expect(q()['provinsi'], isNull);
+      await t.tap(find.text('Semua').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Indonesia'));
+      await t.pumpAndSettle();
+      expect(q()['wilayah'], 'dalam');
     });
   });
 
@@ -1046,30 +1089,25 @@ void main() {
       );
       await _pasang(t, s);
       await _tab(t, 'Asisten');
-      expect(find.text('Mulai bertanya'), findsOneWidget);
-      expect(find.text('Lihat riwayat'), findsOneWidget);
+      expect(find.text('Mau tanya apa?'), findsOneWidget);
+      expect(find.byTooltip('Riwayat percakapan'), findsOneWidget);
       expect(find.text('Ini daftarnya'), findsNothing);
       expect(s.hitung('GET /chat/riwayat'), 0);
 
-      await t.tap(find.text('Mulai bertanya'));
+      await t.ensureVisible(find.text('Lanjutkan: Beasiswa Jepang'));
       await t.pumpAndSettle();
-      expect(
-        t.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
-        isTrue,
-      );
-
       await t.tap(find.text('Lanjutkan: Beasiswa Jepang'));
       await t.pumpAndSettle();
       expect(find.text('Cari beasiswa Jepang'), findsOneWidget);
-      expect(find.text('Mulai bertanya'), findsNothing);
+      expect(find.text('Mau tanya apa?'), findsNothing);
     });
 
     testWidgets('tanpa riwayat tidak menawarkan melanjutkan', (t) async {
       await _pasang(t, ServerPalsu(rute([])));
       await _tab(t, 'Asisten');
-      expect(find.text('Mulai bertanya'), findsOneWidget);
+      expect(find.text('Mau tanya apa?'), findsOneWidget);
       expect(find.textContaining('Lanjutkan:'), findsNothing);
-      expect(find.text('Lihat riwayat'), findsNothing);
+      expect(find.textContaining('Lanjutkan:'), findsNothing);
     });
   });
 }
