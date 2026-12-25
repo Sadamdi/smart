@@ -19,4 +19,4 @@ Setiap perubahan atau rencana punya satu entri. Plan dibuat sebelum kode, diubah
 | v1.25.2 | 2026-12-24 | [v20261224-template-email.md](./v20261224-template-email.md) | In Progress | Email otomatis aktif, tampilan baru untuk semua surat |
 | v1.26.0 | 2026-12-25 | [v20261225-rincian-resmi-tanpa-ai.md](./v20261225-rincian-resmi-tanpa-ai.md) | Released | Rincian dari laman resmi, validasi tanpa AI, temuan lewat portal, perbaikan Asisten |
 | v1.27.0 | 2026-12-24 | [v20261224-laut-senja-dan-rincian.md](./v20261224-laut-senja-dan-rincian.md) | Released | Warna Laut Senja dan susunan layar baru untuk web dan aplikasi |
-| v1.28.0 | 2026-12-25 | [v20261225-verifikasi-email.md](./v20261225-verifikasi-email.md) | In Progress | Kode 6 angka atau tautan email untuk perubahan akun, tombol profil konsisten, pilihan Kartu atau Daftar |
+| v1.28.0 | 2026-12-25 | [v20261225-verifikasi-email.md](./v20261225-verifikasi-email.md) | Released | Kode 6 angka atau tautan email untuk perubahan akun, tombol profil konsisten, pilihan Kartu atau Daftar |
