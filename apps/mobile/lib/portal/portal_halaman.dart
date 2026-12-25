@@ -82,7 +82,9 @@ class _MuatState<T> extends State<Muat<T>> {
         final e = s.error;
         return GalatState(
           pesan: e is ApiException ? e.message : 'Data gagal dimuat.',
-          cobaLagi: () => setState(() => _f = widget.ambil()),
+          cobaLagi: () => setState(() {
+            _f = widget.ambil();
+          }),
         );
       }
       return s.hasData
