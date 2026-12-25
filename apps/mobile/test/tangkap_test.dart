@@ -46,6 +46,11 @@ void main() {
           );
           await t.pumpAndSettle();
         }
+        // Peta dan gambar SVG selesai dimuat di waktu nyata, bukan waktu tiruan.
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 400)),
+        );
+        await t.pumpAndSettle();
         await expectLater(
           find.byType(Navigator).first,
           matchesGoldenFile('../../../design/render/mobile/$layar-$mode.png'),

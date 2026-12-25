@@ -66,8 +66,8 @@ class _ChatPageState extends State<ChatPage> {
   late final Worker _pendengarKembali;
 
   void _isiKembali(String? teks) {
-    if (teks == null || _isi.text.isNotEmpty)
-      return; // ketikan baru tidak ditimpa
+    // Ketikan baru tidak ditimpa.
+    if (teks == null || _isi.text.isNotEmpty) return;
     _isi.text = teks;
     _isi.selection = TextSelection.collapsed(offset: teks.length);
   }

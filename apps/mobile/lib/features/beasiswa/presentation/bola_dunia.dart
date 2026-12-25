@@ -603,8 +603,9 @@ class _Pelukis extends CustomPainter {
     }
     s._pin = kelompokkanPin(pin, provinsi ? 26 : 32);
 
-    if (tujuan != null && !provinsi)
+    if (tujuan != null && !provinsi) {
       _busur(c, peta, sumbu, tujuan, layar, tengah, r0);
+    }
     for (final k in s._pin) {
       final aktif = k.kode.contains(kuning);
       final gabungan = !aktif && k.kode.length > 1;
