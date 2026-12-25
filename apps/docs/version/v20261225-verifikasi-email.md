@@ -4,7 +4,7 @@
 | --- | --- |
 | **Versi** | v1.28.0 |
 | **Tanggal** | 2026-12-25 |
-| **Status** | In Progress |
+| **Status** | Released |
 | **Author** | Tim SMART |
 | **Sumber bisnis** | Arahan pengguna 25 Desember 2026; FR-SM-05, FR-SM-14 |
 | **Tipe** | Feature |
