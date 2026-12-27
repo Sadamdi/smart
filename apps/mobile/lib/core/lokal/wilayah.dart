@@ -1,4 +1,4 @@
-/// Pencocokan wilayah untuk syarat domisili, dipindah dari server (app/rekomendasi/wilayah.py) agar
+/// Pemeriksaan wilayah untuk syarat domisili, dipindah dari server (app/rekomendasi/wilayah.py) agar
 /// perhitungan kelayakan dapat berjalan di perangkat saat luring. Tabelnya diekspor server ke assets/data/wilayah.json.
 library;
 
