@@ -15,7 +15,7 @@ Jalankan dari akar repo dengan Git Bash. Butuh Python 3.12 dan Pillow, Node 22 k
 | `pasang-backend.sh LAMA BARU [--ya]` | menyalin berkas backend yang berubah dan memulai ulang layanan | ya, hanya dengan `--ya` |
 | `pasang-web.sh smart` atau `doktoral` `[commit] [--ya]` | memasang web ke hosting | ya, hanya dengan `--ya` |
 | `peta.py [--periksa]` | menyusun `../PETA-KODE.md` dari kode | tidak |
-| `hp.sh` | HP dan emulator: nyalakan, pasang, foto, rekam, galat | tidak |
+| `hp.sh` | HP dan emulator: nyalakan, pasang, foto, rekam, galat; pilih perangkat lewat env `HP` | tidak |
 | `jajar.py keluar.png TINGGI a.png b.png` | menjajarkan gambar layar | tidak |
 | `catat_pelajaran.py "isi" --tag web` | menambah `../PELAJARAN.md` | tidak |
 

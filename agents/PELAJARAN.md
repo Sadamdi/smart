@@ -62,3 +62,5 @@ Baca sebelum mulai. Tambah dengan `python agents/tools/catat_pelajaran.py "isi" 
 - [rilis] Tanda kutip ganda di catatan rilis membuat `gh` gagal di PowerShell 5.1. Perbaiki lalu `release.ps1 -PublishOnly`.
 - [rilis] Rilis yang gagal di tengah bisa meninggalkan versi baru di `pubspec.yaml`. Kembalikan hanya bila tagnya belum terbit.
 - [alat] Berkas yang ikut dilacak git di satu cabang hilang dari folder saat pindah ke cabang lama yang mengabaikannya. Cadangkan catatan lokal sebelum mengubah `.gitignore`.
+- [uji] Data uji yang dihitung dari hari ini bisa pindah bulan. Uji Kalender gagal tiap akhir bulan karena layar kosongnya beranimasi terus dan `pumpAndSettle` tidak pernah selesai. Matikan animasi di uji tata letak.
+- [alat] Emulator proyek lain bisa sedang menyala. Sebut nomor serinya lewat env `HP`, jangan mematikan yang tidak dinyalakan sendiri.
