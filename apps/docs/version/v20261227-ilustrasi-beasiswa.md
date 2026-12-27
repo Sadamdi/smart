@@ -2,15 +2,15 @@
 
 | Atribut | Nilai |
 | --- | --- |
-| **Versi** | belum dirilis |
+| **Versi** | v1.29.1, portal 1.1.1 |
 | **Tanggal** | 2026-12-27 |
-| **Status** | In Progress |
+| **Status** | Released |
 | **Author** | Tim SMART |
 | **Sumber bisnis** | Temuan pemeriksaan aset 27 Desember 2026 |
 | **Tipe** | Fix |
 | **Module** | web / mobile |
 | **Branch** | `fix/ilustrasi-beasiswa` |
-| **PR / Commit** | menyusul |
+| **PR / Commit** | PR 219, 220 |
 | **Last Updated** | 2026-12-27 |
 
 ## 1. Tujuan
@@ -27,7 +27,7 @@ Beasiswa tanpa logo penyelenggara seharusnya memakai ilustrasi SMART, tetapi kot
 
 - [x] Perbaiki pengekspor dan bangun ulang aset
 - [x] Uji di web dan HP yang membaca semua SVG
-- [ ] Pasang web dan masukkan ke rilis APK berikutnya
+- [x] Pasang web dan rilis APK (SMART 1.29.1 build 43, SMART Doktoral 1.1.1 build 3)
 
 ## 4. Bukti
 
