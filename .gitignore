@@ -33,13 +33,23 @@ apps/**/storage/
 # keluaran dokumen kelas, dan dokumen kelompok lain). Tetap ada di folder lokal dan Drive tim.
 /docs/
 /tools/
-/agents/
+/agents/*
 /referensi/
 /.claude/
 /.kaneo/
 /.mcp.example.json
-/AGENTS.md
 /CLAUDE.md
 apps/backend/data/
 .vercel
 design/prototipe-*.html
+
+# Panduan dan alat kerja yang ikut repo. Berkas lain di agents/ tetap lokal kecuali didaftarkan di sini.
+!/agents/README.md
+!/agents/ALUR-KERJA.md
+!/agents/DESAIN-DAN-ASET.md
+!/agents/MASKOT-DAN-ANIMASI.md
+!/agents/PELAJARAN.md
+!/agents/PETA-KODE.md
+!/agents/PETA-PROYEK.md
+!/agents/RILIS.md
+!/agents/tools/

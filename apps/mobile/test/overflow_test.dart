@@ -120,6 +120,9 @@ void main() {
         t.view.physicalSize = const Size(320 * 2, 640 * 2);
         t.view.devicePixelRatio = 2;
         t.platformDispatcher.textScaleFactorTestValue = 1.3;
+        // Mulai tanggal 26 datanya jatuh ke bulan depan dan ilustrasi kosong yang bergerak terus membuat uji tidak pernah selesai.
+        t.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
         t.platformDispatcher.platformBrightnessTestValue = gelap
             ? Brightness.dark
             : Brightness.light;
