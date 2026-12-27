@@ -15,6 +15,7 @@ SINI = pathlib.Path(__file__).resolve().parent
 AKAR = SINI.parents[2]
 sys.path[:0] = [str(SINI), str(AKAR / "design/revamp")]
 import nyala as N  # noqa: E402
+from PIL import ImageFont  # noqa: E402
 from render import bingkai, potret, simpan_gerak  # noqa: E402
 from sambut import adegan  # noqa: E402
 from dasar import tulisan  # noqa: E402
@@ -23,14 +24,36 @@ UKURAN = {"og": (1200, 630), "persegi": (1080, 1080), "potret": (1080, 1350), "c
 HURUF = "".join(f"@font-face{{font-family:PJS;font-weight:{b};src:url('{(AKAR / 'apps/mobile/assets/google_fonts' / f'PlusJakartaSans-{n}.ttf').as_uri()}')}}" for b, n in ((500, "Medium"), (800, "Bold")))
 
 
-def susun(w, h):
-    """Letak Nyala dan tulisan: berdampingan bila melebar, bertumpuk bila tinggi. Nyala selalu di atas permukaan air."""
-    air = round(h * (.24 if w > h else .2))
-    if w > h * 1.25:
+def baris(teks, nama, f, lebar):
+    """Jumlah baris bila teks dilipat pada lebar itu."""
+    if not teks:
+        return 0
+    huruf, n, kini = ImageFont.truetype(str(AKAR / f"apps/mobile/assets/google_fonts/PlusJakartaSans-{nama}.ttf"), round(f)), 1, ""
+    for kata in teks.split():
+        coba = f"{kini} {kata}".strip()
+        if kini and huruf.getlength(coba) > lebar:
+            n, kini = n + 1, kata
+        else:
+            kini = coba
+    return n
+
+
+def susun(w, h, judul, sub, logo):
+    """Letak Nyala dan tulisan: berdampingan bila melebar, bertumpuk bila tinggi. Tinggi teks dihitung dulu supaya tidak tertutup Nyala."""
+    lebar_mode = w > h * 1.25
+    air, tw = round(h * (.24 if lebar_mode else .2)), round(w * (.5 if lebar_mode else .84))
+    f, batas = (h * .125, h * .8) if lebar_mode else (w * .088, h * .46)
+    while True:  # huruf dikecilkan sampai teksnya muat
+        tinggi = (f * (2.6 * 130 / 430 + .5) if logo else 0) + baris(judul, "Bold", f, tw) * f * 1.12 + (f * .3 + baris(sub, "Medium", f * .42, tw) * f * .42 * 1.45 if sub else 0)
+        if tinggi <= batas or f < 24:
+            break
+        f *= .94
+    if lebar_mode:
         n = round(h * .62)
-        return n, w - n - round(w * .05), round(h * .14), round(w * .06), round(h * .22), round(w * .5), round(h * .125), "left", air
-    n = round(min(w * .62, h * .44))
-    return n, (w - n) // 2, round(h * .4), round(w * .08), round(h * .13), round(w * .84), round(w * .088), "center", air
+        return n, w - n - round(w * .05), round(h * .14), round(w * .06), round((h - tinggi) / 2), tw, round(f), "left", air
+    ty = round(h * (.11 if h > w * 1.5 else .06))
+    n = round(min(w * .62, h - air * .75 - ty - tinggi))
+    return n, (w - n) // 2, round(ty + tinggi + (h - air * .75 - ty - tinggi - n) / 2), round(w * .08), ty, tw, round(f), "center", air
 
 
 def main():
@@ -47,7 +70,7 @@ def main():
     a.add_argument("--tanpa-logo", action="store_true")
     o = a.parse_args()
     w, h = UKURAN.get(o.ukuran) or map(int, o.ukuran.split("x"))
-    n, nx, ny, tx, ty, tw, f, rata, air = susun(w, h)
+    n, nx, ny, tx, ty, tw, f, rata, air = susun(w, h, o.judul, o.sub, not o.tanpa_logo)
     bintang = [((i * 197) % w, (i * 83) % round(h * .5), 1.5 + i % 3) for i in range(1, 22)]
     pakai = tuple(p for p in o.pakai.split(",") if p)
     bergerak = not o.keluar.lower().endswith(".png")
