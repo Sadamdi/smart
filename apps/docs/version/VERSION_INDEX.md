@@ -23,3 +23,4 @@ Setiap perubahan atau rencana punya satu entri. Plan dibuat sebelum kode, diubah
 | v1.29.0 | 2026-12-25 | [v20261225-kode-dulu-baru-isi.md](./v20261225-kode-dulu-baru-isi.md) | Released | Bukti lewat email dulu, baru formulir perubahan akun; ganti email lewat email lama; saran verifikasi sesudah mendaftar |
 | portal 1.0.0 | 2026-12-25 | [v20261225-portal-studi-lanjut.md](./v20261225-portal-studi-lanjut.md) | Released | SMART Doktoral: portal studi doktoral tanpa akun, web dan aplikasi HP |
 | portal 1.1.0 | 2026-12-25 | [v20261225-laporan-excel-doktoral.md](./v20261225-laporan-excel-doktoral.md) | Released | Unggah laporan Excel oleh pengelola; Dashboard mengikuti laporan yang masuk |
+| belum dirilis | 2026-12-27 | [v20261227-ilustrasi-beasiswa.md](./v20261227-ilustrasi-beasiswa.md) | In Progress | Ilustrasi pengganti logo beasiswa tampil lagi di web dan HP |
